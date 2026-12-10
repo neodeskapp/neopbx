@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "id": "voip2gsm-sip-trunk",
+  "country": "DE",
+  "provider": "VOIP2GSM",
+  "product": "SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://support.voip2gsm.eu/kb/faq.php?id=35",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "t38": false
+      },
+      "quirks": [
+        "The registrar is the SIP server the customer centre names under Anschlüsse, such as a.vsip.eu; the line signs in with its SIP ID, not with the number.",
+        "For incoming calls, switch on SIP-Trunk for the line in the customer centre; one device should not mix a trunk and single SIP IDs.",
+        "VOIP2GSM wants the caller's number in national form (089123456789, never +49) and number presentation and suppression in the display name.",
+        "VOIP2GSM names no transport; a.vsip.eu publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263). Keep the NAT binding alive every 30 seconds."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://support.voip2gsm.eu/kb/faq.php?id=35"
+        ],
+        "/media": [
+          "https://support.voip2gsm.eu/kb/faq.php?id=35"
+        ],
+        "/mode": [
+          "https://support.voip2gsm.eu/kb/faq.php?id=35"
+        ],
+        "/quirks": [
+          "https://support.voip2gsm.eu/kb/faq.php?id=35"
+        ],
+        "/registrar": [
+          "https://support.voip2gsm.eu/kb/faq.php?id=35"
+        ],
+        "/transports": [
+          "https://support.voip2gsm.eu/kb/faq.php?id=35"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

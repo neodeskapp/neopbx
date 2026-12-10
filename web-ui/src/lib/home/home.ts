@@ -283,6 +283,12 @@ export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 				detail: t('home.att_directory_disabled_detail'),
 				actionLabel: t('home.att_accounts_action')
 			};
+		case 'directory_accounts_unchecked':
+			return {
+				title: tn('home.att_directory_unchecked_one', 'home.att_directory_unchecked_other', item.count),
+				detail: t('home.att_directory_unchecked_detail', { hours: formatNumber(parseCount(d.hours)) }),
+				actionLabel: t('home.att_accounts_action')
+			};
 		case 'directory_check_held':
 			return {
 				title: t('home.att_directory_held_title'),

@@ -26,7 +26,7 @@ const provisioningXML = "application/xml; charset=utf-8"
 
 var (
 	grandstreamMACFile = regexp.MustCompile(`(?i)^cfg([0-9a-f]{12})\.xml$`)
-	grandstreamUA      = regexp.MustCompile(`(?i)^(?:Grandstream[ /]+)?((?:GRP|GXP|DP|HT|GDS)[0-9]+[a-z0-9]*(?: V2| Pro)?)(?:[/ ;(]+([0-9]+(?:\.[0-9]+)+))?(?:$|[ ;(])`)
+	grandstreamUA      = regexp.MustCompile(`(?i)^(?:Grandstream[ /]+)?((?:GRP|GXP|GHP|WP|DP|HT|GDS)[0-9]+[a-z0-9]*(?: V2| Pro)?)(?:[/ ;(]+([0-9]+(?:\.[0-9]+)+))?(?:$|[ ;(])`)
 	agentMAC           = regexp.MustCompile(`(?i)\b(?:[0-9a-f]{12}|[0-9a-f]{2}(?::[0-9a-f]{2}){5}|[0-9a-f]{2}(?:-[0-9a-f]{2}){5})\b`)
 )
 
@@ -107,11 +107,36 @@ func grandstreamView(v *Vendor, spec FileSpec, in RenderInput, warn func(string,
 	return cfg, nil
 }
 
+// grandstreamLacks are the settings a family's alias template does not
+// have, so the desk path leaves them out and says so: the GHP6xx hotel
+// phones (1.0.1.101) have no language, phone book or programmable keys, the
+// WP8x6 (1.0.3.44) and WP810/822/825 (1.0.11.86) Wi-Fi phones no LLDP,
+// Ethernet VLAN or programmable keys.
+var grandstreamLacks = map[string]struct{ language, phonebook, keys, port bool }{
+	"GHP6xx": {language: true, phonebook: true, keys: true},
+	"WP8x6":  {keys: true, port: true},
+	"WP8xx":  {keys: true, port: true},
+}
+
+// languageMap names the vendor map of a family's language codes: the
+// WP810/822/825 template writes Czech as cs and has no Swedish.
+func languageMap(m *Model) string {
+	if m.Family == "WP8xx" {
+		return "language_wp8xx"
+	}
+	return "language"
+}
+
 func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(string, ...any)) error {
 	// GRP26xx 1.0.15.23, GRP260x 1.0.7.71 and GXP21xx 1.0.11.106
 	// alias templates, Account, Security, Network and Upgrade sections.
 	transport := map[string]string{TransportUDP: "UDP", TransportTCP: "TCP", TransportTLS: "Tls Or Tcp"}[p.Server.Transport]
 	srtp := map[string]string{SRTPOff: "Disabled", SRTPOptional: "Optional", SRTPRequired: "EnabledAndForced"}[p.Server.SRTP]
+	if m.Family == "WP8xx" && p.Server.SRTP == SRTPOff {
+		// WP810/822/825 1.0.11.86: "No, EnabledButNotForced, ..."
+		srtp = "No"
+	}
+	lacks := grandstreamLacks[m.Family]
 	codecs := codecsFor(p, m, warn)
 	if len(codecs) == 0 {
 		return invalid("codecs", "none of the requested codecs are available on the %s", m.Name)
@@ -149,7 +174,12 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 		}
 		// The named choice list has no off value. Repeating the least
 		// preferred codec also replaces factory choices after the list.
-		for slot := 1; slot <= 8; slot++ {
+		choices := 8
+		if m.Family == "WP8xx" {
+			// WP810/822/825 1.0.11.86 has seven vocoder choices
+			choices = 7
+		}
+		for slot := 1; slot <= choices; slot++ {
 			codec, _ := v.Map("codec", codecs[min(slot, len(codecs))-1])
 			set(fmt.Sprintf("codec.choice.%d", slot), codec)
 		}
@@ -158,7 +188,11 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 	if p.AdminPassword != "" {
 		c.set("users.admin.password", p.AdminPassword)
 	}
-	if lang := lookup(v, "language", p.Language, "language", warn); lang != "" {
+	if lacks.language {
+		if p.Language != "" {
+			warn("set the language of the Grandstream %s on the phone", m.Name)
+		}
+	} else if lang := lookup(v, languageMap(m), p.Language, "language", warn); lang != "" {
 		c.set("language.gui", lang)
 	}
 	if p.Country != "" {
@@ -198,15 +232,27 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 		c.set("provisioning.auto.minute", strconv.Itoa(p.ResyncMinutes))
 	}
 	c.firmware(m, p.Firmware, warn)
-	c.set("network.lldp.enable", gsYes(p.Network.LLDP))
-	c.set("network.port.eth.1.vlan.enable", gsYes(p.Network.VLANID != 0))
-	c.set("network.port.eth.1.vlan.tag", strconv.Itoa(p.Network.VLANID))
-	c.set("network.port.eth.1.vlan.priority", strconv.Itoa(p.Network.VLANPriority))
-	c.desktopDirectory(p, warn)
+	if lacks.port {
+		if p.Network.VLANID != 0 {
+			warn("the Grandstream %s has no Ethernet VLAN; set its Wi-Fi network on the phone", m.Name)
+		}
+	} else {
+		c.set("network.lldp.enable", gsYes(p.Network.LLDP))
+		c.set("network.port.eth.1.vlan.enable", gsYes(p.Network.VLANID != 0))
+		c.set("network.port.eth.1.vlan.tag", strconv.Itoa(p.Network.VLANID))
+		c.set("network.port.eth.1.vlan.priority", strconv.Itoa(p.Network.VLANPriority))
+	}
+	c.desktopDirectory(p, !lacks.phonebook, warn)
+	if lacks.keys {
+		if len(p.Keys) > 0 {
+			warn("the Grandstream %s template has no programmable keys; set them on the phone", m.Name)
+		}
+		return nil
+	}
 	return c.desktopKeys(m, p, warn)
 }
 
-func (c *grandstreamConfig) desktopDirectory(p *Profile, warn func(string, ...any)) {
+func (c *grandstreamConfig) desktopDirectory(p *Profile, phonebook bool, warn func(string, ...any)) {
 	// GRP26xx 1.0.15.23, GRP260x 1.0.7.71 and GXP21xx 1.0.11.106
 	// alias templates, Phonebook, Multicast Listening and Syslog.
 	if sl := p.Syslog; sl != nil {
@@ -220,7 +266,11 @@ func (c *grandstreamConfig) desktopDirectory(p *Profile, warn func(string, ...an
 			c.set("maintain.syslog.level", levels[sl.Level])
 		}
 	}
-	if pb := p.Phonebook; pb != nil {
+	if !phonebook {
+		if p.Phonebook != nil {
+			warn("set the Grandstream phone book on the phone")
+		}
+	} else if pb := p.Phonebook; pb != nil {
 		if len(pb.URL) > 256 {
 			warn("Grandstream phonebook URL exceeds 256 bytes")
 		} else {

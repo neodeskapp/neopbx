@@ -113,6 +113,13 @@ func (s *Service) Identify(next http.Handler) http.Handler {
 				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.token_invalid", nil), "token_invalid")
 				return
 			}
+			if errors.Is(err, ErrProviderSignInNeeded) {
+				// A session_ code, which the phone app takes for a sign-in
+				// it must do again
+				w.Header().Set("WWW-Authenticate", `DPoP realm="NeoPBX", error="invalid_token"`)
+				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.session_provider_sign_in", nil), "session_provider_sign_in")
+				return
+			}
 			if err != nil {
 				logging.Logf("authn", "ERROR: check an app session: %v", err)
 				kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.internal", nil), "internal")
@@ -141,6 +148,11 @@ func (s *Service) Identify(next http.Handler) http.Handler {
 			a, found, err := GetAccount(ctx, s.db, t.UserID)
 			if err != nil || !found {
 				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.token_invalid", nil), "token_invalid")
+				return
+			}
+			if s.ProviderStale(ctx, a) {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="NeoPBX", error="invalid_token"`)
+				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.provider_sign_in_needed", nil), "provider_sign_in_needed")
 				return
 			}
 			p := &Principal{Account: a, Token: &t}
@@ -179,6 +191,13 @@ func (s *Service) Identify(next http.Handler) http.Handler {
 			return
 		}
 		own, found, err := GetAccount(ctx, s.db, sess.AccountID)
+		if err == nil && found && own.Status == "active" && s.ProviderStale(ctx, own) {
+			kit.SetSessionEnded(r, "session_provider_sign_in")
+			session.ClearCookie(w, kit.Secure(r))
+			_ = s.sessions.Delete(ctx, sess.ID)
+			next.ServeHTTP(w, r)
+			return
+		}
 		if err != nil || !found || own.Status != "active" {
 			kit.SetSessionEnded(r, "session_signed_out")
 			session.ClearCookie(w, kit.Secure(r))

@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'desktop_permissions.dart';
+import 'desktop_platform.dart';
+
 /// State of a system permission the app checks before using audio or alerts.
 enum PermissionState {
   /// The system has not asked the person yet.
@@ -173,4 +176,6 @@ class FakeAppPermissions implements AppPermissions {
   }
 }
 
-final appPermissionsProvider = Provider<AppPermissions>((ref) => const PlatformAppPermissions());
+final appPermissionsProvider = Provider<AppPermissions>(
+  (ref) => isDesktopPlatform ? DesktopAppPermissions() : const PlatformAppPermissions(),
+);

@@ -1477,6 +1477,29 @@ class AppLocalizationsCs extends AppLocalizations {
   String get deleteLabel => 'Smazat';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Z odkazu $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Nejdřív přidej telefonní systém a pak odkaz otevři znovu.';
+
+  @override
+  String get desktopLinkPrefill => 'Vložit do číselníku';
+
+  @override
+  String get desktopLinkTitle => 'Volat z telefonního odkazu';
+
+  @override
+  String get desktopOpenLinks => 'Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Spouštět NeoPBX po přihlášení k tomuto počítači';
+
+  @override
+  String get desktopStartTitle => 'Spuštění a telefonní odkazy';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Znovu zavolat $name, $number';
   }
@@ -2631,6 +2654,10 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.';
+
+  @override
+  String get signInNoKeyring =>
+      'Tenhle počítač nemá klíčenku, která by bezpečně uložila tvoje přihlášení. Nastav GNOME Keyring nebo KWallet a zkus to znovu.';
 
   @override
   String get signInNoMethods => 'Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.';

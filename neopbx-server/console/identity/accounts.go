@@ -28,6 +28,9 @@ type Person struct {
 	ProviderID int64
 	// ExternalID is the provider's sub or the directory entry's DN.
 	ExternalID string
+	// EntryID is the directory entry's unique id (ldap.Person.EntryID),
+	// "" for a provider's person and an entry without one.
+	EntryID string
 	// Username is the name the account gets, lower-cased.
 	Username      string
 	Email         string
@@ -207,11 +210,13 @@ func usableEmail(s string) string {
 var ErrEntryChanged = fmt.Errorf("%w: the account belongs to another directory entry", authn.ErrCollision)
 
 // EntryError is ErrEntryChanged with the account and both entries, for the
-// audit entry of the refusal.
+// audit entry of the refusal: another DN, or the account's DN with an
+// entry of another id in it.
 type EntryError struct {
 	AccountID          int64
 	Username           string
 	StoredDN, SignInDN string
+	StoredID, SignInID string
 }
 
 func (e *EntryError) Error() string { return ErrEntryChanged.Error() }
@@ -228,12 +233,14 @@ func accountID(ctx context.Context, q store.Querier, query string, args ...any) 
 }
 
 // findExternal finds the account of a person: a provider's by provider
-// and sub; a directory account by its entry's DN, else by its name when
-// its stored DN is the same entry in another spelling (ldap.SameDN). A
-// directory account of the name whose entry is another one, or that has
-// none, is an *EntryError: in a directory whose name attribute is not
-// unique, another entry of the same name never gets in. An admin gives an
-// account another entry on the server (BindEntry).
+// and sub; a directory account by its entry's id wherever the entry is
+// now, else by its entry's DN, else by its name when its stored DN is the
+// same entry in another spelling (ldap.SameDN). A directory account of
+// the name whose entry is another one (another DN, or the account's DN
+// with an entry of another id in it), or that has none, is an
+// *EntryError: in a directory whose name attribute is not unique, or that
+// gave a departed person's DN to a new entry, another entry never gets
+// in. An admin gives an account another entry on the server (BindEntry).
 func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account, bool, error) {
 	if p.Source == authn.SourceOIDC {
 		id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'oidc' AND identity_provider_id = ? AND external_id = ?`,
@@ -242,6 +249,25 @@ func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account
 			return authn.Account{}, false, err
 		}
 		return authn.GetAccount(ctx, q, id)
+	}
+	if p.EntryID != "" {
+		id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND directory_entry_id = ?`, p.EntryID)
+		if err != nil {
+			return authn.Account{}, false, err
+		}
+		if ok {
+			a, found, err := authn.GetAccount(ctx, q, id)
+			if err != nil {
+				return a, found, err
+			}
+			// An id is the account's only with its DN or its name: an id
+			// attribute people can write, set to a colleague's value, or one
+			// several people share, never signs in to another's account. The
+			// DN and the name decide then, as without an id.
+			if found && (ldap.SameDN(a.ExternalID, p.ExternalID) || a.Username == p.Username) {
+				return a, true, nil
+			}
+		}
 	}
 	id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND external_id <> '' AND lower(external_id) = lower(?)`,
 		p.ExternalID)
@@ -257,8 +283,9 @@ func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account
 	if err != nil || !found {
 		return a, found, err
 	}
-	if !ldap.SameDN(a.ExternalID, p.ExternalID) {
-		return authn.Account{}, false, &EntryError{AccountID: a.ID, Username: a.Username, StoredDN: a.ExternalID, SignInDN: p.ExternalID}
+	if !ldap.SameDN(a.ExternalID, p.ExternalID) || ldap.SameKindOfID(a.DirectoryEntryID, p.EntryID) && a.DirectoryEntryID != p.EntryID {
+		return authn.Account{}, false, &EntryError{AccountID: a.ID, Username: a.Username, StoredDN: a.ExternalID, SignInDN: p.ExternalID,
+			StoredID: a.DirectoryEntryID, SignInID: p.EntryID}
 	}
 	return a, true, nil
 }
@@ -366,6 +393,16 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 		if first == "" && last == "" {
 			first, last = a.FirstName, a.LastName
 		}
+		if p.Source == authn.SourceLDAP {
+			if err := heardOf(ctx, tx, a, p, actor, now); err != nil {
+				return authn.Account{}, out, err
+			}
+		}
+		if p.Source == authn.SourceOIDC {
+			if err := SignedInAtProvider(ctx, tx, a.ID, now); err != nil {
+				return authn.Account{}, out, err
+			}
+		}
 		if email != a.Email || confirmed != a.EmailConfirmed || first != a.FirstName || last != a.LastName ||
 			(p.Source == authn.SourceLDAP && a.ExternalID != p.ExternalID) {
 			ext := a.ExternalID
@@ -420,6 +457,16 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 	if err != nil {
 		return authn.Account{}, out, err
 	}
+	if p.EntryID != "" {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET directory_entry_id = ? WHERE id = ?`, p.EntryID, id); err != nil {
+			return authn.Account{}, out, err
+		}
+	}
+	if p.Source == authn.SourceOIDC {
+		if err := SignedInAtProvider(ctx, tx, id, now); err != nil {
+			return authn.Account{}, out, err
+		}
+	}
 	a, _, err = authn.GetAccount(ctx, tx, id)
 	if err != nil {
 		return authn.Account{}, out, err
@@ -440,6 +487,36 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 	}
 	a, _, err = authn.GetAccount(ctx, tx, a.ID)
 	return a, out, err
+}
+
+// SignedInAtProvider records that a provider account signed in or
+// stepped up at its provider now (authn.ProviderStale).
+func SignedInAtProvider(ctx context.Context, q store.Querier, id int64, now time.Time) error {
+	_, err := q.Exec(ctx, `UPDATE accounts SET provider_signed_in_at = ? WHERE id = ? AND identity_source = 'oidc'`, store.TimeValue(now), id)
+	return err
+}
+
+// heardOf records a directory sign-in on its account: the entry is there,
+// so the job's marks of an entry it found gone or could not check go; the
+// entry's id is kept (the first time, or when the directory gives one of
+// another attribute); and an entry found by its id under another DN moved,
+// which the audit log says (account.directory_entry_moved). The DN itself
+// is written by Account.
+func heardOf(ctx context.Context, tx *store.Tx, a authn.Account, p Person, actor auditlog.Actor, now time.Time) error {
+	id := a.DirectoryEntryID
+	if p.EntryID != "" {
+		id = p.EntryID
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET directory_entry_id = ?, directory_gone_since = NULL, directory_unchecked_since = NULL,
+		directory_unchecked_late = 0 WHERE id = ?`, id, a.ID); err != nil {
+		return err
+	}
+	if ldap.SameDN(a.ExternalID, p.ExternalID) {
+		return nil
+	}
+	actor.ID, actor.Name = a.ID, a.Username
+	return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_moved", TargetType: "account",
+		TargetID: itoa(a.ID), Details: map[string]any{"username": a.Username, "previous_dn": a.ExternalID, "dn": p.ExternalID}})
 }
 
 func departmentRoles(d Desired) map[string]string {

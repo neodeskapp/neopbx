@@ -1480,6 +1480,29 @@ class AppLocalizationsUk extends AppLocalizations {
   String get deleteLabel => 'Видалити';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Із посилання $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Спершу додай телефонну систему, а потім відкрий посилання знову.';
+
+  @override
+  String get desktopLinkPrefill => 'Вставити на клавіатуру';
+
+  @override
+  String get desktopLinkTitle => 'Виклик за телефонним посиланням';
+
+  @override
+  String get desktopOpenLinks => 'Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Запускати NeoPBX під час входу на цей комп\'ютер';
+
+  @override
+  String get desktopStartTitle => 'Запуск і телефонні посилання';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Подзвонити $name ще раз, $number';
   }
@@ -2638,6 +2661,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Твоя телефонна система спершу вимагає другий фактор. Налаштуй його у вебконсолі, а потім увійди тут.';
+
+  @override
+  String get signInNoKeyring =>
+      'На цьому комп’ютері немає в’язки ключів, щоб безпечно зберегти твій вхід. Налаштуй GNOME Keyring або KWallet і спробуй ще раз.';
 
   @override
   String get signInNoMethods => 'Ця телефонна система не пропонує жодного способу входу для цього застосунку.';

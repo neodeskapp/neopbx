@@ -511,7 +511,7 @@ func renderTrunks(cfg Config) *confWriter {
 		w.set("type", "endpoint")
 		w.set("context", TrunkContext)
 		w.set("message_context", MessageContext)
-		w.set("transport", TransportName(t.Transport))
+		w.set("transport", trunkTransport(cfg.System, t))
 		w.set("aors", name)
 		if peer {
 			// The other system registers and calls with the endpoint's
@@ -534,6 +534,10 @@ func renderTrunks(cfg Config) *confWriter {
 		w.setBool("allow_overlap", false)
 		w.setBool("rtp_symmetric", !t.NATOff)
 		mediaAddress(w, cfg.System)
+		if t.IPv6() {
+			// Audio goes the way signalling goes: RTP on "::".
+			w.setBool("rtp_ipv6", true)
+		}
 		w.setBool("force_rport", !t.NATOff)
 		w.setBool("rewrite_contact", !t.NATOff)
 		w.setBool("trust_id_inbound", true)
@@ -614,7 +618,7 @@ func renderTrunks(cfg Config) *confWriter {
 		if t.Mode == TrunkRegister {
 			w.section(name)
 			w.set("type", "registration")
-			w.set("transport", TransportName(t.Transport))
+			w.set("transport", trunkTransport(cfg.System, t))
 			w.set("outbound_auth", name)
 			w.set("server_uri", sipURI(t.ServerUser, t.Host, t.Port, t.Transport))
 			w.set("client_uri", sipURI(t.Username, orDefault(t.ClientDomain, orDefault(t.FromDomain, t.Host)), t.ClientPort, ""))
@@ -661,6 +665,17 @@ func renderTrunks(cfg Config) *confWriter {
 		}
 	}
 	return w
+}
+
+// trunkTransport names the transport a trunk's requests leave on: the
+// IPv6 one when the next hop is an IPv6 address and the IPv6 transports
+// exist. A listener bound to one IPv6 address (no IPv6Address) is itself
+// the IPv6 transport.
+func trunkTransport(s System, t Trunk) string {
+	if t.IPv6() && s.IPv6Address != "" {
+		return TransportName6(t.Transport)
+	}
+	return TransportName(t.Transport)
 }
 
 // proxyURI is the trunk's outbound proxy as a loose-routing SIP URI.

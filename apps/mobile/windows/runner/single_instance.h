@@ -1,0 +1,30 @@
+#ifndef RUNNER_SINGLE_INSTANCE_H_
+#define RUNNER_SINGLE_INSTANCE_H_
+
+#include <flutter/binary_messenger.h>
+#include <windows.h>
+
+#include <string>
+#include <vector>
+
+// One NeoPBX per Windows session. A second start hands its arguments (a
+// tel: link from a browser, the identity provider's way back) to the
+// running app over WM_COPYDATA and ends. The channel
+// org.neopbx.app/desktop_links gives Dart the start's links ("start") and
+// each later batch ("onLinks"): lib/core/platform/desktop_links.dart.
+
+// True when another NeoPBX runs and took [arguments]: this process ends.
+bool ForwardToRunningInstance(const std::vector<std::string>& arguments);
+
+// Keeps the start's arguments for the channel's "start".
+void SetStartArguments(const std::vector<std::string>& arguments);
+
+// Whether the app was started with --hidden (at sign-in).
+bool StartedHidden();
+
+void RegisterDesktopLinksChannel(flutter::BinaryMessenger* messenger);
+
+// Handles a WM_COPYDATA from a second start: true when it was one.
+bool HandleSecondStart(HWND window, LPARAM lparam);
+
+#endif  // RUNNER_SINGLE_INSTANCE_H_

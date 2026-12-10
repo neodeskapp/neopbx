@@ -93,6 +93,24 @@ var ylCommon = []string{
 
 var ylNumber = regexp.MustCompile(`\.[0-9]+(\.|$)`)
 
+// Yealink's files for TestFilesUseOnlyTheirFirmwaresSettings: the
+// parameter names of "name = value" lines, every number between dots
+// written as X, as the guides write them.
+var _ = readsFirmwareSettings("yealink", func(t *testing.T, body []byte) []string {
+	var out []string
+	for _, line := range strings.Split(string(body), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		name, _, ok := strings.Cut(line, " = ")
+		if !ok {
+			t.Fatalf("not a parameter line: %q", line)
+		}
+		out = append(out, ylNumber.ReplaceAllString(name, ".X$1"))
+	}
+	return out
+})
+
 // ylAllowed reports whether the model's firmware knows the parameter,
 // with the numbers in it inside the model's ranges.
 func ylAllowed(g yealinkGuideModel, param string) error {

@@ -4,7 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform/desktop_platform.dart';
 import '../design/design.dart';
+import '../features/desktop/desktop_link.dart';
+import '../features/desktop/desktop_providers.dart';
+import '../features/desktop/phone_link_sheet.dart';
 import '../features/settings/app_lock_gate.dart';
 import '../features/settings/settings_providers.dart';
 import '../l10n/l10n.dart';
@@ -21,11 +25,43 @@ class NeoPbxApp extends ConsumerStatefulWidget {
 
 class _NeoPbxAppState extends ConsumerState<NeoPbxApp> {
   StreamSubscription<String>? _enrolLinks;
+  StreamSubscription<String>? _desktopLinks;
 
   @override
   void initState() {
     super.initState();
     Future.microtask(_listenForEnrolmentLinks);
+    if (isDesktopPlatform) Future.microtask(_listenForDesktopLinks);
+  }
+
+  /// Links other programs hand the desktop app: setup links, the identity
+  /// provider's way back and phone links.
+  Future<void> _listenForDesktopLinks() async {
+    if (!mounted) return;
+    final links = ref.read(desktopLinksProvider);
+    _desktopLinks = links.links.listen((l) => unawaited(_handleDesktopLink(l)));
+    for (final link in await links.takeInitialLinks()) {
+      await _handleDesktopLink(link);
+    }
+  }
+
+  Future<void> _handleDesktopLink(String raw) async {
+    if (!mounted) return;
+    switch (classifyDesktopLink(raw)) {
+      case SetupLink(:final raw):
+        _handleEnrolmentLink(raw);
+      case SignInReturnLink(:final uri):
+        ref.read(desktopBrowserSignInProvider).complete(uri);
+      case final PhoneLink link:
+        // The phone systems load first, so a link that started the app
+        // finds the one that is signed in.
+        await ref.read(phoneSystemsProvider.future);
+        final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+        if (!mounted || context == null || !context.mounted) return;
+        await showPhoneLinkSheet(context, link);
+      case null:
+        break;
+    }
   }
 
   Future<void> _listenForEnrolmentLinks() async {
@@ -55,6 +91,7 @@ class _NeoPbxAppState extends ConsumerState<NeoPbxApp> {
   @override
   void dispose() {
     unawaited(_enrolLinks?.cancel());
+    unawaited(_desktopLinks?.cancel());
     super.dispose();
   }
 
@@ -70,6 +107,7 @@ class _NeoPbxAppState extends ConsumerState<NeoPbxApp> {
       themeMode: mode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
       // The system bars take the page's background and readable icons.

@@ -5,6 +5,8 @@ import (
 	"encoding/xml"
 	"errors"
 	"flag"
+	"fmt"
+	"hash/fnv"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,10 +17,10 @@ import (
 
 var update = flag.Bool("update", false, "write the golden files from this run")
 
-// goldenModels are the models whose files are compared with reviewed
-// golden files, at least three per vendor; every model of the vendors in
-// everyModelGolden comes on top.
-var goldenModels = []string{}
+// Every model of every vendor has golden files, so a new vendor touches
+// no shared list. A vendor listed in someModelsGolden keeps the goldens of
+// the models named there until it has all.
+var someModelsGolden = map[string][]string{}
 
 func testDrivers(t *testing.T) (*Catalog, Drivers) {
 	t.Helper()
@@ -79,19 +81,28 @@ func macFor(vendor string) string {
 		return "00005e005301"
 	case "grandstream":
 		return "00005e005302"
-	default:
+	case "auerswald":
+		return "00005e005304"
+	case "yealink":
 		return "001565aabb01"
+	default:
+		// A new vendor gets an address of the documentation range
+		// (RFC 7042) from its name, so it needs no case here
+		h := fnv.New32a()
+		h.Write([]byte(vendor))
+		return fmt.Sprintf("00005e00%04x", h.Sum32()&0xffff)
 	}
 }
 
-// everyModelGolden are the vendors whose every model has golden files.
-var everyModelGolden = []string{"fanvil", "grandstream", "snom", "yealink"}
-
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)
-	ids := append([]string(nil), goldenModels...)
-	for _, vendor := range everyModelGolden {
-		for _, m := range c.Vendor(vendor).Models {
+	var ids []string
+	for _, v := range c.Vendors() {
+		if some, ok := someModelsGolden[v.ID]; ok {
+			ids = append(ids, some...)
+			continue
+		}
+		for _, m := range v.Models {
 			ids = append(ids, m.ID)
 		}
 	}

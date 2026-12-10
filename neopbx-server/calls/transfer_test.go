@@ -3,6 +3,7 @@
 package calls_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -163,6 +164,118 @@ func TestAttendedTransferByAPhone(t *testing.T) {
 	second, err := pbx.WaitEnded(ctx, "c2")
 	must(t, err)
 	wantOutcome(t, second, engine.OutcomeAnswered, engine.EndedByCaller)
+	pbx.AssertIdle(ctx)
+}
+
+// Desk phones, baresip and Linphone name the target in Refer-To as well
+// as in Replaces: the number, or a URI of another domain. The two calls
+// are still joined: bob and carol hear each other, carol's phone does not
+// ring a second time and bob hears no music on hold.
+func TestAttendedTransferWithTheTargetInReferTo(t *testing.T) {
+	t.Parallel()
+	for _, target := range []string{"203", "sip:+493023125203@pbx.other.example"} {
+		t.Run(target, func(t *testing.T) {
+			t.Parallel()
+			pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol()})
+			ctx := pbx.Context()
+			first, in := answered(t, pbx)
+			a1, b1, c1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1")
+
+			must(t, first.Hold(ctx))
+			must(t, in.HearsOtherAudio(ctx))
+			consult, err := a1.Dial(ctx, "203")
+			must(t, err)
+			carol, err := c1.WaitCall(ctx)
+			must(t, err)
+			must(t, carol.Answer(ctx))
+			must(t, consult.HearsOnly(ctx, c1.Tone()))
+			_, err = pbx.WaitRecord(ctx, "c2", func(r engine.CallRecord) bool { return !r.AnsweredAt.IsZero() })
+			must(t, err)
+
+			must(t, first.AttendedTransferTo(ctx, consult, target))
+			if code, err := first.WaitTransferResult(ctx); err != nil || code != 200 {
+				t.Fatalf("alice's transfer: %d %v", code, err)
+			}
+			must(t, first.WaitEnded(ctx))
+			must(t, consult.WaitEnded(ctx))
+			must(t, in.HearsOnly(ctx, c1.Tone()))
+			must(t, carol.HearsOnly(ctx, b1.Tone()))
+			must(t, in.WaitIdentity(ctx, "203"))
+			must(t, carol.WaitIdentity(ctx, "202"))
+			short, cancel := context.WithTimeout(ctx, 2*time.Second)
+			again, err := c1.WaitCall(short)
+			cancel()
+			if err == nil {
+				t.Errorf("carol's phone rang a second time, from %+v", again.Remote())
+			}
+
+			must(t, in.Hangup(ctx))
+			must(t, carol.WaitEnded(ctx))
+			rec, err := pbx.WaitEnded(ctx, "c1")
+			must(t, err)
+			wantSegments(t, rec, "ring:bob:answered", "talk:bob:held", "hold:alice:transferred", "talk:carol:answered")
+			second, err := pbx.WaitEnded(ctx, "c2")
+			must(t, err)
+			wantOutcome(t, second, engine.OutcomeAnswered, engine.EndedByCaller)
+			if n := len(pbx.Journal.All()); n != 2 {
+				t.Errorf("%d journal records, want the two calls", n)
+			}
+			pbx.AssertIdle(ctx)
+		})
+	}
+}
+
+// Alice's consultation call to carol still rings when her phone joins it
+// with bob's call, naming carol's number in Refer-To. The ringing call
+// ends and bob's call rings carol instead; once she answers, bob and carol
+// hear each other.
+func TestAttendedTransferToAConsultationCallThatStillRings(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol()})
+	ctx := pbx.Context()
+	first, in := answered(t, pbx)
+	b1, c1 := pbx.Phone("b1"), pbx.Phone("c1")
+
+	must(t, first.Hold(ctx))
+	must(t, in.HearsOtherAudio(ctx))
+	consult, err := pbx.Phone("a1").Dial(ctx, "203")
+	must(t, err)
+	ringing, err := c1.WaitCall(ctx)
+	must(t, err)
+	must(t, ringing.Ring(ctx))
+	must(t, consult.WaitRinging(ctx))
+
+	must(t, first.AttendedTransferTo(ctx, consult, "203"))
+	if code, err := first.WaitTransferResult(ctx); err != nil || code != 200 {
+		t.Fatalf("alice's transfer: %d %v", code, err)
+	}
+	must(t, first.WaitEnded(ctx))
+	must(t, consult.WaitEnded(ctx))
+	must(t, ringing.WaitEnded(ctx))
+	target, err := c1.WaitCall(ctx)
+	must(t, err)
+	if got := target.Remote(); got.User != "202" {
+		t.Errorf("carol's phone shows %+v, want bob", got)
+	}
+	must(t, in.HearsOtherAudio(ctx))
+	must(t, target.Answer(ctx))
+	must(t, in.HearsOnly(ctx, c1.Tone()))
+	must(t, target.HearsOnly(ctx, b1.Tone()))
+	short, cancel := context.WithTimeout(ctx, 2*time.Second)
+	again, err := c1.WaitCall(short)
+	cancel()
+	if err == nil {
+		t.Errorf("carol's phone rang a third time, from %+v", again.Remote())
+	}
+
+	must(t, target.Hangup(ctx))
+	must(t, in.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:held", "hold:alice:transferred", "ring:carol:answered", "talk:carol:answered")
+	second, err := pbx.WaitEnded(ctx, "c2")
+	must(t, err)
+	wantOutcome(t, second, engine.OutcomeCancelled, engine.EndedByCaller)
 	pbx.AssertIdle(ctx)
 }
 

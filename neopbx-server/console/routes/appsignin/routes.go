@@ -141,6 +141,8 @@ func (h *handlers) signInFailure(w http.ResponseWriter, r *http.Request, err err
 		code = "code_invalid"
 	case errors.Is(err, errMustEnrol):
 		status, code = http.StatusForbidden, "second_factor_enrolment_required"
+	case errors.Is(err, authn.ErrProviderSignInNeeded):
+		status, code = http.StatusForbidden, "provider_sign_in_needed"
 	case errors.Is(err, authn.ErrCredentials), errors.Is(err, authn.ErrDisabled), errors.Is(err, authn.ErrNoAccount),
 		errors.Is(err, authn.ErrCollision), errors.Is(err, authn.ErrDirectoryDown), errors.Is(err, appsession.ErrInvalid):
 	default:

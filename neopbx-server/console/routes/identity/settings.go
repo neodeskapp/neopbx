@@ -62,6 +62,7 @@ func settingError(w http.ResponseWriter, r *http.Request, err error) bool {
 		identity.ErrNetworks:        "api_errors.networks_invalid",
 		identity.ErrClaim:           "api_errors.claim_invalid",
 		identity.ErrScopes:          "api_errors.scopes_invalid",
+		identity.ErrFreshSignIn:     "api_errors.fresh_sign_in_invalid",
 		identity.ErrDefaultRole:     "api_errors.default_role_invalid",
 		identity.ErrGroupMap:        "api_errors.group_map_invalid",
 		identity.ErrOwnerOnly:       "api_errors.only_owner_assigns",
@@ -127,6 +128,7 @@ type providerView struct {
 	DefaultRole         string      `json:"default_role"`
 	GroupMap            []groupRule `json:"group_map"`
 	SignOutAtProvider   bool        `json:"sign_out_at_provider"`
+	FreshSignInDays     int         `json:"fresh_sign_in_days"`
 	LinkedAccounts      int         `json:"linked_accounts"`
 	RedirectURL         string      `json:"redirect_url"`
 	CreatedAt           httpx.Time  `json:"created_at"`
@@ -147,7 +149,7 @@ func (h *handlers) view(ctx context.Context, r *http.Request, p identity.Provide
 		ClaimEmail: p.ClaimEmail, ClaimName: p.ClaimName, ClaimGroups: p.ClaimGroups, AutoProvision: p.AutoProvision,
 		LinkByEmail: p.LinkByEmail, DefaultDepartmentID: routeutil.IDText(p.Mapping.DefaultDepartmentID),
 		DefaultRole: p.Mapping.DefaultRole, GroupMap: rulesOut(p.Mapping), SignOutAtProvider: p.SignOutAtProvider,
-		LinkedAccounts: n, RedirectURL: h.registeredRedirectURL(r), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+		FreshSignInDays: p.FreshSignInDays, LinkedAccounts: n, RedirectURL: h.registeredRedirectURL(r), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}, nil
 }
 
@@ -202,6 +204,7 @@ type providerInput struct {
 	DefaultRole         *string      `json:"default_role"`
 	GroupMap            *[]groupRule `json:"group_map"`
 	SignOutAtProvider   *bool        `json:"sign_out_at_provider"`
+	FreshSignInDays     *int         `json:"fresh_sign_in_days"`
 }
 
 // apply puts the members that were sent onto p and names them.
@@ -272,6 +275,10 @@ func (in providerInput) apply(p *identity.Provider, sealer func(string) (string,
 		changed = append(changed, "group_map")
 	}
 	boolean("sign_out_at_provider", in.SignOutAtProvider, &p.SignOutAtProvider)
+	if in.FreshSignInDays != nil && *in.FreshSignInDays != p.FreshSignInDays {
+		p.FreshSignInDays = *in.FreshSignInDays
+		changed = append(changed, "fresh_sign_in_days")
+	}
 	return changed, nil
 }
 
@@ -537,6 +544,9 @@ type directoryView struct {
 	GroupBaseDN         string      `json:"group_base_dn"`
 	GroupFilter         string      `json:"group_filter"`
 	AttrGroupName       string      `json:"attr_group_name"`
+	AttrEntryID         string      `json:"attr_entry_id"`
+	HoldBackPercent     int         `json:"hold_back_percent"`
+	UncheckedAlertHours int         `json:"unchecked_alert_hours"`
 	TimeoutSeconds      int         `json:"timeout_seconds"`
 	AllowedNetworks     []string    `json:"allowed_networks"`
 	AutoCreate          bool        `json:"auto_create"`
@@ -552,6 +562,7 @@ func directoryOut(d identity.Directory, linked int) directoryView {
 		CACertificate: d.CACertificate, BindDN: d.BindDN, BindPasswordSet: d.SealedBindPassword != "", BaseDN: d.BaseDN,
 		UserFilter: d.UserFilter, DirectBindDN: d.DirectBindDN, AttrUsername: d.AttrUsername, AttrEmail: d.AttrEmail,
 		AttrName: d.AttrName, GroupBaseDN: d.GroupBaseDN, GroupFilter: d.GroupFilter, AttrGroupName: d.AttrGroupName,
+		AttrEntryID: d.AttrEntryID, HoldBackPercent: d.HoldBackPercent, UncheckedAlertHours: d.UncheckedAlertHours,
 		TimeoutSeconds: d.TimeoutSeconds, AllowedNetworks: d.AllowedNetworks, AutoCreate: d.AutoCreate,
 		DefaultDepartmentID: routeutil.IDText(d.DefaultDepartment), DefaultRole: d.DefaultRole,
 		GroupMap: rulesOut(d.Mapping()), LinkedAccounts: linked,
@@ -596,6 +607,9 @@ type directoryInput struct {
 	GroupBaseDN         *string      `json:"group_base_dn"`
 	GroupFilter         *string      `json:"group_filter"`
 	AttrGroupName       *string      `json:"attr_group_name"`
+	AttrEntryID         *string      `json:"attr_entry_id"`
+	HoldBackPercent     *int         `json:"hold_back_percent"`
+	UncheckedAlertHours *int         `json:"unchecked_alert_hours"`
 	TimeoutSeconds      *int         `json:"timeout_seconds"`
 	AllowedNetworks     *[]string    `json:"allowed_networks"`
 	AutoCreate          *bool        `json:"auto_create"`
@@ -657,6 +671,9 @@ func (in directoryInput) apply(d *identity.Directory, sealer func(string) (strin
 	str("group_base_dn", in.GroupBaseDN, &d.GroupBaseDN)
 	str("group_filter", in.GroupFilter, &d.GroupFilter)
 	str("attr_group_name", in.AttrGroupName, &d.AttrGroupName)
+	str("attr_entry_id", in.AttrEntryID, &d.AttrEntryID)
+	num("hold_back_percent", in.HoldBackPercent, &d.HoldBackPercent)
+	num("unchecked_alert_hours", in.UncheckedAlertHours, &d.UncheckedAlertHours)
 	num("timeout_seconds", in.TimeoutSeconds, &d.TimeoutSeconds)
 	if in.AllowedNetworks != nil {
 		d.AllowedNetworks = *in.AllowedNetworks
@@ -724,6 +741,10 @@ type testResult struct {
 	Email       string   `json:"email"`
 	DN          string   `json:"dn"`
 	Groups      []string `json:"groups"`
+	// EntryIDAttribute is the attribute of the person's entry id
+	// (entryUUID, objectGUID), "" when the directory gave none: then
+	// accounts follow their entry by its DN alone.
+	EntryIDAttribute string `json:"entry_id_attribute"`
 }
 
 // testDirectory connects with the settings in the body over the saved
@@ -778,6 +799,13 @@ func (h *handlers) testDirectory(w http.ResponseWriter, r *http.Request) {
 	if res.Found {
 		p := res.Person
 		out.Username, out.DisplayName, out.Email, out.DN = p.Username, p.DisplayName, p.Email, p.DN
+		attr := ldap.IDAttribute(p.EntryID)
+		for _, name := range append([]string{d.AttrEntryID}, ldap.DetectedIDAttrs...) {
+			if attr != "" && strings.EqualFold(name, attr) {
+				out.EntryIDAttribute = name
+				break
+			}
+		}
 		out.Groups = append(out.Groups, p.GroupNames...)
 		for _, g := range p.Groups {
 			if len(p.GroupNames) == 0 {

@@ -466,6 +466,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'directory',
+		'ldap-attr-entry-id',
+		'identity.attr_entry_id',
+		'identity.ldap_search',
+		['identity.attr_entry_id_help'],
+		'integration.view'
+	],
+	[
+		'directory',
 		'ldap-direct-bind',
 		'identity.direct_bind_dn',
 		'identity.ldap_search',
@@ -494,6 +502,22 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'identity.default_role',
 		'identity.ldap_accounts',
 		['identity.default_role_hint'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-hold-back',
+		'identity.hold_back',
+		'identity.ldap_accounts',
+		['identity.hold_back_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-unchecked-alert',
+		'identity.unchecked_alert',
+		'identity.ldap_accounts',
+		['identity.unchecked_alert_help'],
 		'integration.view'
 	],
 	[

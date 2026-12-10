@@ -173,7 +173,8 @@ type System struct {
 	// "::" for every IPv6 address. pjproject needs a transport per
 	// address family. Devices then send audio over IPv6 too. The NAT
 	// settings stay on the IPv4 transports: IPv6 has no NAT. Empty means
-	// SIP and audio over IPv4 only. Trunks stay on IPv4.
+	// SIP and audio over IPv4 only. Trunks stay on IPv4 unless their next
+	// hop is an IPv6 address (see Trunk.IPv6).
 	IPv6Address string
 	// WebSocket adds the "ws" transport for web calling. It runs on
 	// Asterisk's HTTP server (see HTTP); the server proxies it.
@@ -560,6 +561,19 @@ type EmergencyHop struct {
 // call sends.
 func (t Trunk) CarriesCallerID() bool { return t.FromUser == "" || t.SendPAI }
 
+// IPv6 reports whether the trunk's next hop (its outbound proxy, or else
+// its host) is an IPv6 address. Such a trunk sends on the IPv6 transport
+// and its audio runs over IPv6, so it needs System.IPv6Address. A host
+// name stays on IPv4.
+func (t Trunk) IPv6() bool {
+	hop := t.Host
+	if t.OutboundProxy != "" {
+		hop = t.OutboundProxy
+	}
+	ip, err := netip.ParseAddr(hop)
+	return err == nil && ip.Is6() && !ip.Is4In6()
+}
+
 // FirstHopWithoutCallerID returns the first trunk of an emergency route
 // when it cannot carry the caller ID (CarriesCallerID), so the status
 // can warn that emergency calls go out with the trunk's own number. It
@@ -662,4 +676,22 @@ func Defaults() Config {
 			{Name: "default", Directory: "/var/lib/asterisk/moh", Sort: "random"},
 		},
 	}
+}
+
+// ReachesIPv6 reports whether requests on the transport can go to an IPv6
+// address: the IPv6 transports exist (IPv6Address), or the transport's
+// listener is bound to an IPv6 address itself.
+func (s System) ReachesIPv6(t Transport) bool {
+	if s.IPv6Address != "" {
+		return true
+	}
+	l := s.UDP
+	switch t {
+	case TransportTCP:
+		l = s.TCP
+	case TransportTLS:
+		l = s.TLS
+	}
+	ip, err := netip.ParseAddr(l.Address)
+	return err == nil && ip.Is6() && !ip.Is4In6()
 }

@@ -1483,6 +1483,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get deleteLabel => 'Excluir';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'A partir de um link $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Adiciona primeiro um sistema telefónico e depois abre a ligação de novo.';
+
+  @override
+  String get desktopLinkPrefill => 'Colocar no teclado';
+
+  @override
+  String get desktopLinkTitle => 'Ligar a partir de link telefónico';
+
+  @override
+  String get desktopOpenLinks => 'Abrir links de telefone (tel:, callto: e sip:) com o NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Iniciar o NeoPBX quando entrar neste computador';
+
+  @override
+  String get desktopStartTitle => 'Arranque e ligações telefónicas';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ligar de novo a $name, $number';
   }
@@ -2649,6 +2672,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'A tua central pede primeiro um segundo fator. Configura-o na consola web e depois inicia sessão aqui.';
+
+  @override
+  String get signInNoKeyring =>
+      'Este computador não tem um porta-chaves para guardar o teu início de sessão em segurança. Configura o GNOME Keyring ou o KWallet e tenta novamente.';
 
   @override
   String get signInNoMethods => 'Esta central não oferece nenhuma forma de iniciar sessão nesta app.';
