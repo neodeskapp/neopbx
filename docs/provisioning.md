@@ -250,9 +250,23 @@ transport and folder, `P145` for its DHCP override, and `P22030` and `P8463` for
 checks. GDS372x uses the opposite polarity for `P8463`. Both XML formats escape values before
 writing them. Unused accounts are disabled and their password fields are cleared.
 
+The GDS3710 and GDS3712 video door stations (1.0.13.15) and the GDS3702 and GDS3705 audio ones
+(1.0.3.18) share one layout, the GDS37xx family: four accounts with the GDS372x numbers plus a
+fourth in the 600 block, four vocoder choices each, and none of the settings their templates lack
+(`P31` registration, the account label, `P2367` certificate chain, `P22030` hostname check,
+`P238`). Auto answer is one switch for the station, `P14580` Disable Auto Answer, set from line 1.
+The bell calls what key 1 dials: a speed dial to an extension or ring group goes into `P10462`
+Number Called When Doorbell Pressed, with `P14856` Call Mode on SIP number where the model has a
+keypad (not the GDS3712). A station whose key 1 is not set keeps the number set on it by hand, an
+emptied key 1 empties it, and any other key kind or a number with more than digits is refused.
+Their time zones are numbered fixed offsets and stay on the station; `P5006` turns NTP on with the
+server, `P10006` sets its interval (60 to 1440 minutes) and `P194` = 1 checks every `P193` minutes.
+Opening the door from a call (#1197) and the camera picture (#1198) are not provisioned.
+
 Grandstream firmware uses a server folder and a model-specific basename. The cited firmware
 release notes give examples including `grp2600fw.bin`, `grp26xxafw.bin`, `grp26xxbfw.bin`,
-`grp26xx_profw.bin`, `ht80xv2fw.bin`, `ht81xv2fw.bin` and `gds372xfw.bin`. The engine omits the
+`grp26xx_profw.bin`, `ht80xv2fw.bin`, `ht81xv2fw.bin`, `gds372xfw.bin`, `gds37xx_fw.bin` (GDS3710,
+GDS3712), `gds3702fw.bin` and `gds3705fw.bin`. The engine omits the
 firmware settings once the recorded firmware equals the configured target version. A model
 shared by multiple hardware generations can require a transition image. Follow the release
 notes for that hardware before switching the firmware server. The renderer does not select an
