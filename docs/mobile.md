@@ -1070,6 +1070,11 @@ Who else can use the install key and the session on the same computer:
 - **Awake during calls** (`keepAwakeWhileCallingProvider`): while a call rings or runs the computer
   does not go to sleep: `SetThreadExecutionState` on Windows, an IOKit power assertion on macOS,
   systemd-logind's sleep and idle inhibitor on Linux.
+- **Diagnostics** (`desktopDiagnosticsProvider`, `DesktopDiagnosticsExporter`): Settings, Save
+  diagnostics, writes the redacted report where the person says in the system's save dialog, with
+  a Desktop part: how the window sits, whether the tray took its icon, the shortcuts (set, held by
+  another program, or not offered by the desktop), what the policy file sets and what in it the app
+  did not understand, and whether the system's do not disturb is on.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
