@@ -1,0 +1,5 @@
+Avaya loads languages from its own language files; set the language on the phone
+Avaya phones fetch their scripts at start; set a polling time on the phone
+Avaya takes an admin password of 6 to 31 letters and digits; the phone keeps its own
+set the Avaya call progress tones on the phone
+set the Avaya phone book, paging and firmware on the phone

@@ -333,6 +333,36 @@ Auerswald, FONtevo or COMfortel and a D model, and the fetch log shows any other
 (the documents say "check-sync"); TLS versions (firmware 2.12 enabled TLS 1.3; no setting for the
 lowest version is documented).
 
+### Avaya
+
+The J129, J139, J159, J169, J179 and J189 in Open SIP read scripts of `SET NAME "value"` lines, as
+"Installing and Administering Avaya J100 Series SIP IP Phones in Open SIP" (Release 4.0.11)
+describes. A phone fetches `J100Supgrade.txt`, which GETs `46xxsettings.txt`, which GETs
+`$MACADDR.txt`, its MAC address in lower case. A successful GET ends the script it is in, so each
+GET is the last line. NeoPBX writes:
+
+| Script | What |
+|---|---|
+| `J100Supgrade.txt` | `GET 46xxsettings.txt` and no firmware. A phone that finds no upgrade script looks in the server's root, so NeoPBX serves one |
+| `46xxsettings.txt` | `ENABLE_3PCC_ENVIRONMENT` 1, `3PCC_SERVER_MODE` 0 (any call server) and `GET $MACADDR.txt`; the same for every phone |
+| `<mac>.txt` | `SIP_CONTROLLER_LIST` (`host:port;transport=udp, tcp or tls`), `SIPDOMAIN`, `FORCE_SIP_USERNAME` and `FORCE_SIP_EXTENSION` (the device's SIP login), `FORCE_SIP_PASSWORD`, `REGISTERWAIT`, `MEDIAENCRYPTION` (1 AES-CM-128 HMAC-SHA1-80, 9 none; `1,9` when SRTP is optional), `TLS_VERSION` 1 (TLS 1.2 only), `CODEC_PRIORITY`, `PSTN_VM_NUM` (voicemail), `ADMIN_PASSWORD` (6 to 31 letters and digits), `SNTPSRVR`, `GMTOFFSET`, `DAYLIGHT_SAVING_SETTING_MODE`, `DSTOFFSET`, `DSTSTART` and `DSTSTOP` (Europe: `LSunMar1U` and `LSunOct1U`, the last Sundays of March and October at 1:00 UTC; the US zones: `2SunMar2L` and `1SunNov2L`), `L2Q` and `L2QVLAN`, `LLDP_ENABLED`, `LOGSRVR`, and `PHONEKEY` per key: `Type=line;Name=primary`, `Type=feature;Name=blf;attr1=<extension>`, `Type=autodial;Name=autodial;attr1=<number>`, with `Label` and `Forced` |
+
+| | Avaya |
+|---|---|
+| Models | [avaya.md](provisioning/avaya.md) |
+| Files | `J100Supgrade.txt`, `46xxsettings.txt`, `<mac>.txt` in the phone's own folder |
+| MAC path | the two common scripts go to anyone; `<mac>.txt` sets `HTTPSRVR` empty and `TLSSRVR`, `TLSPORT` and `TLSDIR` to the phone's own folder, over HTTPS only, as the guide's MAC address file on a cloud server does. DHCP option 242 points the phone at the MAC path: `TLSSRVR=<host>,TLSDIR=provisioning/mac` |
+| By hand | the phone's own URL on the Enter provisioning details screen (Config soft key) |
+| Resync | no NOTIFY event is documented for Open SIP; the phone fetches its scripts at start |
+| Device certificate | none documented |
+| Left on the phone | language (the phone loads it from Avaya's language files), tones, polling, phone book, paging, firmware, auto answer, DTMF, intercom, voicemail and park keys (no key type in Open SIP), and a time zone NeoPBX has no rule for: the preview says so, and you set it in the phone's web interface under Date & Time, Daylight Saving (Daylight Saving Mode automatic, DST Offset, DST Start and DST Stop in the same `LSunMar1U` form) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names Avaya
+and a J1x9 model); that the phone takes the new server from `<mac>.txt` at once rather than at its
+next start; the NOTIFY events. The guide asks for a DNS name as SIP controller in Open SIP, and the
+preview warns when the server is an address. The button modules (JBM24, JEM24) are not in the
+catalog: the guide numbers `PHONEKEY` keys 1 to 96 and does not say where module keys start.
+
 ## Supported models
 
 Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
