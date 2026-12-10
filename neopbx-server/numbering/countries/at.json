@@ -10,7 +10,18 @@
   "mobile_prefixes": ["650", "651", "652", "653", "655", "657", "659", "660", "661", "663", "664", "665", "666", "667", "668", "669", "670", "671", "672", "673", "674", "675", "676", "677", "678", "679", "680", "681", "682", "683", "684", "685", "686", "687", "688", "689", "690", "691", "692", "693", "694", "695", "696", "697", "698", "699"],
   "emergency": {
     "numbers": ["112", "122", "128", "133", "140", "141", "142", "144", "147"],
-    "dialled_prefixes": ["0"]
+    "dialled_prefixes": ["0"],
+    "basis": {
+      "112": "KEM-V 2009 § 18 Z 1: European emergency number",
+      "122": "KEM-V 2009 § 18 Z 2: fire brigade",
+      "128": "KEM-V 2009 § 18 Z 3: gas leaks",
+      "133": "KEM-V 2009 § 18 Z 4: police",
+      "140": "KEM-V 2009 § 18 Z 5: mountain rescue",
+      "141": "KEM-V 2009 § 18 Z 6: doctor on call",
+      "142": "KEM-V 2009 § 18 Z 7: Telefonseelsorge",
+      "144": "KEM-V 2009 § 18 Z 8: ambulance",
+      "147": "KEM-V 2009 § 18 Z 9: help line for children and young people"
+    }
   },
   "anonymous_prefixes": [],
   "refused_by_default": [

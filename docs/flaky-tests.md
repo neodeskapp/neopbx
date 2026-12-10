@@ -53,5 +53,6 @@ the step that failed.
 - A Swift Testing test runs off the main thread and in parallel with the others. Code that
   queues work on the main queue (CarPlay's coordinator) then races the test; such suites run
   on the main actor (#1080).
-- A reconnect asked for while a socket is still opening must not open a second one: the server
-  keeps only a device's newest socket (#1061).
+- A push wake and the app coming to the front both reconnected the SIP socket of a running
+  app; the server keeps one socket per device, so the two replaced each other. The app opens
+  one socket at a time (#1061).

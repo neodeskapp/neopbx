@@ -12,7 +12,15 @@
 			"sip_port": 5061,
 			"transport": "tls",
 			"user": "dev-4",
-			"password": "fixture-sip-password-not-real"
+			"password": "fixture-sip-password-not-real",
+			"handsets": [
+				{
+					"slot": 2,
+					"extension_number": "202",
+					"user": "dev-18",
+					"password": "handset-pass-18"
+				}
+			]
 		},
 		"redirect_error": null
 	}
