@@ -347,5 +347,15 @@ void main() {
       systemLineText(const ChatSystemLine(code: 'closed_idle', vars: {'days': '7'}), l10n),
       'Closed after 7 days without a message.',
     );
+    // A website visitor's conversation (the live chat's channel "web").
+    expect(systemLineText(const ChatSystemLine(code: 'visitor_left', vars: {}), l10n), 'The visitor left the chat.');
+    expect(
+      systemLineText(const ChatSystemLine(code: 'visitor_offline_message', vars: {}), l10n),
+      'The visitor left a message while nobody was available.',
+    );
+    expect(
+      systemLineText(const ChatSystemLine(code: 'visitor_missed', vars: {}), l10n),
+      'Nobody answered in time. The visitor was asked to leave a message.',
+    );
   });
 }

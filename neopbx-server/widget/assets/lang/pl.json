@@ -1,5 +1,6 @@
 {
   "agent": "Konsultant",
+  "busy": "Właśnie pisze do nas wiele osób. Spróbuj ponownie za kilka minut.",
   "call": "Zadzwoń do nas",
   "call_connected": "Połączono",
   "call_ended": "Połączenie zakończone.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Napisz wiadomość",
   "messages": "Wiadomości",
   "mic_denied": "Przeglądarka nie zezwoliła na mikrofon.",
+  "missed": "Nikt nie zdążył odpowiedzieć. Zostaw nam wiadomość, a odezwiemy się.",
   "mute": "Wycisz",
   "name": "Imię i nazwisko",
   "new_chat": "Rozpocznij nowy czat",

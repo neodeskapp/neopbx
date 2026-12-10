@@ -1,5 +1,6 @@
 {
   "agent": "Ügyintéző",
+  "busy": "Most sokan írnak nekünk. Próbáld újra néhány perc múlva.",
   "call": "Hívjon minket",
   "call_connected": "Kapcsolódva",
   "call_ended": "A hívás véget ért.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Írjon üzenetet",
   "messages": "Üzenetek",
   "mic_denied": "A böngésző nem engedélyezte a mikrofont.",
+  "missed": "Senki sem tudott időben válaszolni. Hagyj nekünk üzenetet, és jelentkezünk.",
   "mute": "Némítás",
   "name": "Név",
   "new_chat": "Új csevegés indítása",

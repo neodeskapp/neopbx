@@ -89,7 +89,7 @@ func Register(d *kit.Deps, a *authn.Service, sends *notifications.Notifier) *Cha
 		dir = filepath.Join(d.Config.MediaDir, chat.FilesFolder)
 	}
 	note := &notifier{sends: sends}
-	s := chat.New(chat.Options{DB: d.Store, Bus: d.Bus, FilesDir: dir, Channels: reg, Notifier: note})
+	s := chat.New(chat.Options{DB: d.Store, Bus: d.Bus, FilesDir: dir, Channels: reg, Notifier: note, Now: a.Now})
 	h := &handlers{d: d, a: a, s: s, sms: smsSvc}
 
 	auth := d.RequireAuth
@@ -1042,6 +1042,8 @@ type settingsInput struct {
 	MaxFileBytes   *int64  `json:"max_file_bytes"`
 	DigestMinutes  *int    `json:"digest_minutes"`
 	ClamdAddress   *string `json:"clamd_address"`
+	// VisitorRetentionDays is how long website visitors are kept.
+	VisitorRetentionDays *int `json:"visitor_retention_days"`
 }
 
 func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
@@ -1069,6 +1071,7 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		set("close_after_days", &st.CloseAfterDays, in.CloseAfterDays)
 		set("edit_minutes", &st.EditMinutes, in.EditMinutes)
 		set("digest_minutes", &st.DigestMinutes, in.DigestMinutes)
+		set("visitor_retention_days", &st.VisitorRetentionDays, in.VisitorRetentionDays)
 		if in.MaxFileBytes != nil && *in.MaxFileBytes != st.MaxFileBytes {
 			st.MaxFileBytes = *in.MaxFileBytes
 			changed["max_file_bytes"] = st.MaxFileBytes

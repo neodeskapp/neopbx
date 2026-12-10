@@ -1240,6 +1240,18 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Pracovník ukončil chat návštěvníka.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Návštěvník opustil chat.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Nikdo neodpověděl včas. Návštěvník dostal nabídku zanechat zprávu.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Návštěvník zanechal zprávu, když nikdo nebyl k dispozici.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

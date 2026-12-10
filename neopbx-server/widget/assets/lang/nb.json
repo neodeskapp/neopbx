@@ -1,5 +1,6 @@
 {
   "agent": "Medarbeider",
+  "busy": "Mange skriver til oss akkurat nå. Prøv igjen om noen minutter.",
   "call": "Ring oss",
   "call_connected": "Tilkoblet",
   "call_ended": "Samtalen er avsluttet.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Skriv en melding",
   "messages": "Meldinger",
   "mic_denied": "Nettleseren tillot ikke mikrofonen.",
+  "missed": "Ingen rakk å svare i tide. Legg igjen en melding, så tar vi kontakt.",
   "mute": "Demp",
   "name": "Navn",
   "new_chat": "Start en ny chat",

@@ -36,6 +36,7 @@
     "kind": "json",
     "json": {
      "agent": "Mitarbeiter",
+     "busy": "Gerade schreiben uns viele Menschen. Versuch es bitte in ein paar Minuten noch einmal.",
      "call": "Ruf uns an",
      "call_connected": "Verbunden",
      "call_ended": "Der Anruf ist beendet.",
@@ -62,6 +63,7 @@
      "message_placeholder": "Schreib eine Nachricht",
      "messages": "Nachrichten",
      "mic_denied": "Der Browser hat das Mikrofon nicht freigegeben.",
+     "missed": "Niemand konnte rechtzeitig antworten. Hinterlass uns eine Nachricht, wir melden uns bei dir.",
      "mute": "Stumm schalten",
      "name": "Name",
      "new_chat": "Neuen Chat starten",

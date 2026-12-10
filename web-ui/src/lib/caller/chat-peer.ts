@@ -62,9 +62,11 @@ export function formatIfPhone(value: string): string {
 
 /** Title of a chat conversation in the caller: resolves known phonebook names and formats numbers. */
 export function callerChatTitle(
-	c: Pick<ChatConversation, 'kind' | 'title' | 'contact'>,
+	c: Pick<ChatConversation, 'kind' | 'title' | 'contact'> & Partial<Pick<ChatConversation, 'channel'>>,
 	nameOf?: (number: string) => string
 ): string {
+	// A website visitor is the name they typed, else the widget's name.
+	if (c.kind === 'external' && c.channel === 'web') return c.contact?.name || c.title;
 	if (c.kind === 'external') {
 		const addr = c.contact?.address ?? '';
 		const known = c.contact?.name || (addr && nameOf ? nameOf(addr) : '');
