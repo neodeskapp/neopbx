@@ -85,6 +85,15 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
       let width = CGFloat((args["width"] as? NSNumber)?.doubleValue ?? 76)
       dock(right: (args["edge"] as? String) != "left", width: width, focus: (args["focus"] as? Bool) ?? false)
       result(nil)
+    case "state":
+      // What the system made of the window, for the tests.
+      guard let w = Self.window else { result(nil); return }
+      result([
+        "borderless": !w.styleMask.contains(.titled),
+        "floating": w.level == .floating,
+        "allSpaces": w.collectionBehavior.contains(.canJoinAllSpaces),
+        "frame": [w.frame.origin.x, w.frame.origin.y, w.frame.size.width, w.frame.size.height],
+      ])
     case "undock":
       undock()
       result(nil)

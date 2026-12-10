@@ -137,6 +137,27 @@ void RegisterDesktopWindowChannel(flutter::BinaryMessenger* messenger, HWND wind
       bool f = focus && std::holds_alternative<bool>(*focus) && std::get<bool>(*focus);
       Dock(right, w, r, f);
       result->Success();
+    } else if (method == "state") {
+      // What the system made of the window, for the tests: whether the
+      // shell keeps the edge (the work area of the primary screen shrinks),
+      // and whether it is on top.
+      RECT work{};
+      SystemParametersInfo(SPI_GETWORKAREA, 0, &work, 0);
+      RECT rect{};
+      GetWindowRect(g_state.window, &rect);
+      auto list = [](const RECT& r) {
+        return EncodableValue(flutter::EncodableList{EncodableValue(static_cast<int32_t>(r.left)),
+                                                     EncodableValue(static_cast<int32_t>(r.top)),
+                                                     EncodableValue(static_cast<int32_t>(r.right)),
+                                                     EncodableValue(static_cast<int32_t>(r.bottom))});
+      };
+      result->Success(EncodableValue(EncodableMap{
+          {EncodableValue("appBar"), EncodableValue(g_state.registered)},
+          {EncodableValue("topmost"),
+           EncodableValue((GetWindowLongPtr(g_state.window, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0)},
+          {EncodableValue("workArea"), list(work)},
+          {EncodableValue("window"), list(rect)},
+      }));
     } else if (method == "undock") {
       Undock();
       result->Success();
