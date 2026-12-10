@@ -188,6 +188,21 @@ class FakeSipServer {
   /// If > 0, the next N [connect] calls fail with [SipSocketConnectException].
   int failNextConnects = 0;
 
+  /// While true, [connect] waits until the test calls [releaseConnect]: the
+  /// WebSocket handshake is in flight.
+  bool holdConnects = false;
+  final List<Completer<void>> _heldConnects = <Completer<void>>[];
+
+  /// Handshakes [holdConnects] keeps waiting.
+  int get heldConnectCount =>
+      _heldConnects.where((c) => !c.isCompleted).length;
+
+  /// Lets the [index]th held handshake (in the order the client asked) finish.
+  void releaseConnect(int index) => _heldConnects[index].complete();
+
+  /// Most sockets of the device open at once, as the server saw them.
+  int maxOpenSockets = 0;
+
   /// Whether outgoing INVITEs auto-respond with 180 + 200 (or custom status).
   bool autoAnswerOutgoing = true;
 
@@ -256,11 +271,23 @@ class FakeSipServer {
       failNextConnects--;
       throw const SipSocketConnectException('simulated connect failure');
     }
+    if (holdConnects) {
+      final held = Completer<void>();
+      _heldConnects.add(held);
+      await held.future;
+    }
     final socket = FakeSipSocket(
       uri: uri,
       headers: Map<String, String>.from(headers),
       onClientSend: _handleClientFrame,
     );
+    final open = sockets.where((s) => s.isOpen).length + 1;
+    if (open > maxOpenSockets) maxOpenSockets = open;
+    // Like the server's /ws/sip: one socket per device, the newest wins and
+    // the one before it closes as replaced (4000).
+    for (final older in sockets.where((s) => s.isOpen).toList()) {
+      older.closeFromServer(4000, 'replaced');
+    }
     sockets.add(socket);
     return socket;
   }
@@ -1159,6 +1186,7 @@ class FakePeerConnection implements CallPeerConnection {
 
   @override
   Future<void> attachLocalTrack(LocalAudioTrack? track) async {
+    _throwIfClosed('attachLocalTrack');
     attachedTrack = track;
     attachedHistory.add(track);
   }
@@ -1202,6 +1230,7 @@ class FakePeerConnection implements CallPeerConnection {
     if (answerGate != null) {
       await answerGate!.future;
     }
+    _throwIfClosed('createAnswer');
     if (signalingState != 'have-remote-offer') {
       throw StateError('createAnswer called in wrong state: $signalingState');
     }
@@ -1255,6 +1284,14 @@ class FakePeerConnection implements CallPeerConnection {
 
   @override
   Future<List<RtcStatEntry>> getStats() async => nextStats;
+
+  // A closed flutter_webrtc peer connection throws on every use.
+  void _throwIfClosed(String what) {
+    if (closed) {
+      throw StateError(
+          'Unable to RTCPeerConnection::$what: peerConnection is null');
+    }
+  }
 
   @override
   Future<void> close() async {
