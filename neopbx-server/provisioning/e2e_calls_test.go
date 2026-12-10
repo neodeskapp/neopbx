@@ -369,12 +369,13 @@ func TestAYealinkPhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
-func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
+func TestFanvilGrandstreamAndAlePhonesProvisionAndRegister(t *testing.T) {
 	for _, tc := range []struct {
 		vendor, model, ua string
 	}{
 		{"fanvil", "fanvil-x303", fanvilTestAgent},
 		{"grandstream", "grandstream-grp2624", grandstreamTestAgent},
+		{"ale", "ale-m5", strings.Replace(aleTestAgent, "00:00:5e:00:53:a1", FormatMAC(macFor("ale")), 1)},
 	} {
 		t.Run(tc.vendor, func(t *testing.T) {
 			t.Parallel()
@@ -414,6 +415,14 @@ func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
 				user = one(t, p, "SIP1 Register User")
 				password = one(t, p, "SIP1 Register Pswd")
 				registrar = net.JoinHostPort(one(t, p, "SIP1 Register Addr"), one(t, p, "SIP1 Register Port"))
+			case "ale":
+				p, _ := aleSettings(t, []byte(body))
+				user = p["SIPGroup1AuthenticationName"]
+				password = p["SIPGroup1AuthenticationPassword"]
+				registrar = net.JoinHostPort(p["SIPServer1Address"], p["SIPServer1Port"])
+				if got := p["SIPGroup1TransportMode"]; got != "0" {
+					t.Fatalf("ALE transport: %s", got)
+				}
 			case "grandstream":
 				_, p := grandstreamParameters(t, []byte(body))
 				user = one(t, p, "account.1.sip.subscriber.userid")

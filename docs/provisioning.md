@@ -276,6 +276,33 @@ company CA, upload that CA into the phone's trusted certificates in its own web 
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
 
+### Alcatel-Lucent Enterprise
+
+The Myriad M3, M5 and M7 take one XML file per phone, `config.<mac>.xml`: a `<settings>` list of
+`<setting id="..." value="..." override="true"/>` entries, as the template of ALE's Cloud Edition and
+Myriad Series SIP Phones Deployment Guide shows. NeoPBX writes:
+
+| Settings | What |
+|---|---|
+| Accounts 1 to 8 | `SipUserPhoneEnable<n>`, `SIPGroup<n>DeviceUri` and `AuthenticationName` (the device's SIP login), `AuthenticationPassword`, `DisplayName`, `LabelName`, `DomainName`, `DtmfMode` (RFC 2833), `TransportMode` (0 UDP, 1 TCP, 2 TLS), `SrtpWorkingMode` (0 none, 1 best effort, 2 strict), `SIPServer<n>Address`, `Port`, `RegisterExpire`, `SIPPreferredVocoder<n>` (RTP payload types: 8 G.711 A-law, 0 G.711 µ-law, 9 G.722, 18 G.729), `TelephonyVmNumber<n>`, `TelephonyInterphonyStatus<n>` (auto answer); an unused account is switched off with empty credentials |
+| Program keys | `PhoneProgKey<n>Type`, `Account`, `Label`, `Number`: 60 account, 59 BLF, 1 speed dial, 5 voicemail, 14 DTMF, 17 call park, 21 intercom, 0 not used; 20 keys on the M3, 28 on the M5 and M7 |
+| Device | `DmAdminPasswd`, `DmEnetcfgSntp` (one time server), `DmEnetcfgSntpRefreshPeriod`, and for the zones with Paris's rules `DmAdmcfgTimeZoneUtoffset` `+1:00`, `DmAdmcfgTimeZoneLocation` `Paris` and `DmAdmcfgDstEnable` `2`, the guide's own example |
+
+| | Alcatel-Lucent Enterprise |
+|---|---|
+| Models | [ale.md](provisioning/ale.md) |
+| Files | `config.<mac>.xml` in the phone's own URL |
+| MAC path | nothing: the guide names no setting for the provisioning URL, so NeoPBX cannot move a phone to its own URL |
+| By hand | the phone's own URL as Provision URL (web: Settings, Auto Provision). A URL from DHCP option 66 takes precedence over it, so leave the option off for these phones |
+| Resync | no NOTIFY event is documented; the phone fetches its file at start |
+| Redirect service | ALE's Easy Deployment Server: not built |
+| Device certificate | none documented |
+| Left on the phone | display language and tones (the guide lists no codes), time zones other than Paris's, polling, phone book, paging, syslog, firmware, VLAN, keys on the EM20 and EM200 modules |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names ALE or
+Alcatel-Lucent and an M3, M5 or M7, and the fetch log shows any other); the NOTIFY events. The M8,
+the Halo series (H3G, H6) and the Cloud Edition phones are not in the catalog yet (#1167).
+
 ### Auerswald
 
 The COMfortel D-100, D-110, D-200, D-210, D-400 and D-600 (also sold as FONtevo) take one XML file
@@ -327,7 +354,7 @@ useless at once; so does a new server secret, for every phone.
 
 | Way | How | What the admin does |
 |---|---|---|
-| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL) | copies the URL from `GET /api/phones/{id}/provisioning` |
+| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL; other makers: the By hand row of their section above) | copies the URL from `GET /api/phones/{id}/provisioning` |
 | QR code | the same URL as an SVG, `GET /api/phones/{id}/provisioning/qr` | scans it into the laptop that sets the phone up |
 | DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
 | SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |
@@ -587,7 +614,7 @@ A vendor is data, templates and a small driver:
 
 1. `vendors/<id>/vendor.json`: `id`, `name`, `sources` (title, version, URL of every document used),
    `client_ca` (PEM files in `ca/` with a `SOURCE.md`, or empty), `check_sync` (the Event headers of
-   resync and reboot), `redirect`, `pnp`, `maps` (at least `language` and `tones`; time zones and
+   resync and reboot), `redirect`, `pnp`, `maps` (`language` and `tones` where the vendor documents their codes; time zones and
    codecs as the vendor needs) and `models` with `id` (`<vendor>-<model>`), `name`, `family`,
    `user_agent_model`, `lines`, `line_keys`, `expansion` (`name`, `modules`, `keys`, `first_index`
    for vendors that number every key in one range), `codecs`, `tls_versions`, `srtp`, `vars`,
@@ -609,8 +636,9 @@ A vendor is data, templates and a small driver:
 5. Goldens for every model (`go test ./provisioning/ -run Golden -update` finds the vendor in the
    catalog), reviewed line by line against the vendor's parameter reference; `go run ./cmd/phonedocs`
    for its models file `docs/provisioning/<vendor>.md`; a
-   model change test; the injection test with the new
-   driver; the fake phone of `e2e_calls_test.go` for the new vendor.
+   model change test; the injection test, which the vendor's test file joins with
+   `checksInjection` (a model, a reader of its files, the fields it leaves out); the fake phone of
+   `e2e_calls_test.go` for the new vendor.
 
 ## Tests
 
