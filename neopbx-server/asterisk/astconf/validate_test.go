@@ -187,7 +187,7 @@ func TestEmergencyNumbers(t *testing.T) {
 
 func TestToneZones(t *testing.T) {
 	got := ToneZones()
-	if len(got) != 40 || got[0] != "at" || !slices.Contains(got, "de") || !slices.Contains(got, "uk") || !slices.IsSorted(got) {
+	if len(got) != 41 || got[0] != "at" || !slices.Contains(got, "de") || !slices.Contains(got, "uk") || !slices.IsSorted(got) {
 		t.Fatalf("zones: %v", got)
 	}
 	// Germany's tones as Asterisk's sample has them: 425 Hz, rings one
@@ -195,7 +195,12 @@ func TestToneZones(t *testing.T) {
 	if z, ok := ToneZoneInfo("de"); !ok || z.Description != "Germany" || z.Ring != "425/1000,0/4000" || z.Dial != "425" {
 		t.Fatalf("de: %+v %v", z, ok)
 	}
-	for country, zone := range map[string]string{"DE": "de", "GB": "uk", "US": "us", "AT": "at", "XX": "", "": ""} {
+	// Luxembourg's, which Asterisk's sample lacks, from the ITU's list:
+	// 425 Hz, busy 0.48 s on and off, rings one second in five.
+	if z, ok := ToneZoneInfo("lu"); !ok || z.Busy != "425/480,0/480" || z.Ring != "425/1000,0/4000" || z.Dial != "425" {
+		t.Fatalf("lu: %+v %v", z, ok)
+	}
+	for country, zone := range map[string]string{"DE": "de", "GB": "uk", "US": "us", "AT": "at", "LU": "lu", "IT": "it", "FR": "fr", "XX": "", "": ""} {
 		if got := ToneZoneForCountry(country); got != zone {
 			t.Errorf("ToneZoneForCountry(%q) = %q, want %q", country, got, zone)
 		}

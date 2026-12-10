@@ -23,15 +23,16 @@ class EmergencyNumbers {
     'DK': {'112'},
     'ES': {'112', '091', '092', '080', '061'},
     'FI': {'112'},
-    'FR': {'112', '15', '17', '18', '114'},
+    'FR': {'112', '15', '17', '18', '114', '115', '119', '191', '196', '197', '116000', '116117'},
     'GB': {'999', '112'},
     'HU': {'112', '104', '105', '107'},
     'ID': {'112', '110', '113', '118', '119'},
     'IE': {'999', '112'},
     'IN': {'112', '100', '101', '102', '108'},
-    'IT': {'112', '113', '115', '118'},
+    'IT': {'112', '113', '114', '115', '118', '1530'},
     'JP': {'110', '118', '119'},
     'KR': {'112', '119'},
+    'LU': {'112', '113'},
     'NL': {'112'},
     'NO': {'110', '112', '113'},
     'NZ': {'111', '112'},
@@ -75,7 +76,7 @@ class EmergencyNumbers {
     '33': ['FR'],
     '34': ['ES'],
     '351': ['PT'],
-    '352': [],
+    '352': ['LU'],
     '353': ['IE'],
     '354': [],
     '356': [],
@@ -218,6 +219,13 @@ class EmergencyNumbers {
       return cleaned;
     }
 
+    // France's 3651 hides the caller's number for one call; the server's
+    // number plan reads an emergency number after it as one ("365115").
+    if (iso == 'FR' && cleaned.length > 4 && cleaned.startsWith('3651')) {
+      final rest = match(cleaned.substring(4), countryIso: iso, extraNumbers: extras);
+      if (rest != null) return rest;
+    }
+
     // 2. Outside-line leading '0' prefix (e.g. "0112" -> "112", "0110" -> "110").
     // NeoPBX internal extensions never start with '0'.
     if (cleaned.startsWith('0') && cleaned.length > 1) {
@@ -244,6 +252,12 @@ class EmergencyNumbers {
     }
 
     if (intlDigits != null && intlDigits.isNotEmpty) {
+      // A lone plus or 00 before the number ("+112", "0015"): no number of
+      // any country is that short, so the server's plan reads it as the
+      // emergency number.
+      if (localAllowed.contains(intlDigits)) {
+        return intlDigits;
+      }
       for (final ccLen in const [3, 2, 1]) {
         if (intlDigits.length <= ccLen) continue;
         final cc = intlDigits.substring(0, ccLen);
