@@ -191,6 +191,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callJoin => 'دمج';
 
   @override
+  String get callKeyOffOnHold => 'يعمل بعد استئناف المكالمة';
+
+  @override
+  String get callKeyOffReconnecting => 'يعمل مجددًا عند عودة المكالمة';
+
+  @override
+  String get callKeyOffTwoCalls => 'يعمل مع مكالمة واحدة: ادمج المكالمة الأخرى أو أنهها أولًا';
+
+  @override
+  String get callKeyOffUntilAnswered => 'يعمل بعد الرد على المكالمة';
+
+  @override
   String get callMicOpen => 'فتح إعدادات الهاتف';
 
   @override
@@ -1493,10 +1505,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'إزالة من هذا الكمبيوتر';
+
+  @override
+  String get desktopSameAsComputer => 'مثل الكمبيوتر';
+
+  @override
   String get desktopStartAtSignIn => 'شغّل NeoPBX عند تسجيل دخولك إلى هذا الحاسوب';
 
   @override
   String get desktopStartTitle => 'التشغيل وروابط الهاتف';
+
+  @override
+  String get desktopStripAskBeforeCall => 'اسأل قبل الاتصال من الشريط';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'الاتصال بـ $name؟';
+  }
+
+  @override
+  String get desktopStripEdge => 'حافة الشاشة';
+
+  @override
+  String get desktopStripEdgeLeft => 'يسار';
+
+  @override
+  String get desktopStripEdgeRight => 'يمين';
+
+  @override
+  String get desktopStripFold => 'طي';
+
+  @override
+  String get desktopStripMacCovers => 'لا يترك macOS حافة شاشة فارغة للتطبيقات، لذلك قد تقع نوافذ أخرى تحت NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'لا يسمح سطح المكتب هذا للتطبيقات بالبقاء على حافة الشاشة، لذلك يفتح NeoPBX كنافذة عادية.';
+
+  @override
+  String get desktopStripOpen => 'فتح';
+
+  @override
+  String get desktopStripSearch => 'الاسم أو الرقم';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -8,9 +8,11 @@ import (
 	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	link "github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
@@ -153,7 +155,8 @@ func (h *handlers) setHandset(w http.ResponseWriter, r *http.Request) {
 		engineError(w, r, "set handset", err)
 		return
 	}
-	if newDevice != 0 && h.d.Calling != nil {
+	ended := replaced != "" && replaced != *in.DeviceID && h.endHandsetLogin(r, ph, slot, replaced)
+	if (newDevice != 0 || ended) && h.d.Calling != nil {
 		h.d.Calling.Changed()
 	}
 	updated, err := h.svc.Store.Phone(r.Context(), ph.ID)
@@ -192,6 +195,37 @@ func (h *handlers) tellBase(r *http.Request, ph prov.Phone) (prov.Phone, *string
 	}
 	ph.WindowUntil, ph.WindowAddress = res.WindowUntil, res.WindowAddress
 	return ph, nil
+}
+
+// endHandsetLogin gives the device that left a handset a new SIP
+// password. The base still holds the old one until it fetches its file
+// again, and a base that never does (switched off, unreachable, or kept
+// on purpose) must not go on registering or calling with it (#1120). It
+// says whether the password changed; a device that is gone needs none.
+func (h *handlers) endHandsetLogin(r *http.Request, ph prov.Phone, slot int, deviceID string) bool {
+	id, err := strconv.ParseInt(deviceID, 10, 64)
+	if err != nil || h.d.Calling == nil {
+		return false
+	}
+	ctx := r.Context()
+	dept := ph.DepartmentID
+	if dev, err := h.svc.Store.Device(ctx, deviceID); err == nil {
+		dept = dev.DepartmentID
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := h.d.Calling.RegeneratePassword(ctx, tx, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "device.password_regenerated", TargetType: "device",
+			TargetID: deviceID, DepartmentID: dept, Details: map[string]any{"reason": "handset_left", "phone_id": ph.ID, "slot": slot}})
+	})
+	if err != nil {
+		if !errors.Is(err, calling.ErrDeviceNotFound) {
+			logging.Logf("provisioning", "ERROR: the device %s that left handset %d of %s keeps its SIP password: %v", deviceID, slot, ph, err)
+		}
+		return false
+	}
+	return true
 }
 
 func resyncResult(code *string) string {
@@ -250,6 +284,9 @@ func (h *handlers) removeHandset(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.Store.UpdatePhone(r.Context(), ph); err != nil {
 		engineError(w, r, "remove handset", err)
 		return
+	}
+	if h.endHandsetLogin(r, ph, slot, removed) && h.d.Calling != nil {
+		h.d.Calling.Changed()
 	}
 	updated, err := h.svc.Store.Phone(r.Context(), ph.ID)
 	if err != nil {

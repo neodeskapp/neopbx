@@ -338,12 +338,17 @@ class RoundCallAction extends StatelessWidget {
     super.key,
     this.onPressed,
     this.size = NeoSize.answer,
+    this.keyHint,
   });
 
   final String label;
   final CallTone tone;
   final VoidCallback? onPressed;
   final double size;
+
+  /// The key that does the same on a computer ("Enter"), shown beside the
+  /// label.
+  final String? keyHint;
 
   @override
   Widget build(BuildContext context) {
@@ -375,14 +380,44 @@ class RoundCallAction extends StatelessWidget {
             ),
           ),
           const SizedBox(height: NeoSpace.s2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: NeoText.bodyStrong.copyWith(color: c.ink),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: NeoText.bodyStrong.copyWith(color: c.ink),
+                ),
+              ),
+              if (keyHint != null) ...[const SizedBox(width: NeoSpace.s2), KeyCap(keyHint!)],
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A key's name in a thin frame: "Esc", "Enter".
+class KeyCap extends StatelessWidget {
+  const KeyCap(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          border: Border.all(color: c.lineStrong),
+          borderRadius: BorderRadius.circular(NeoRadius.s / 2),
+        ),
+        child: Text(name, style: NeoText.caption.copyWith(color: c.ink2)),
       ),
     );
   }

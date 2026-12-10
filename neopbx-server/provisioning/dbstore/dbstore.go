@@ -415,9 +415,11 @@ func (s *Store) UpdatePhone(ctx context.Context, p prov.Phone) error {
 		if !p.Version.IsZero() && !current.Time.Equal(p.Version) {
 			return prov.ErrPhoneChanged
 		}
-		if !p.UpdatedAt.After(current.Time) {
+		if !p.UpdatedAt.Truncate(time.Millisecond).After(current.Time) {
 			// Every write moves updated_at, so a copy read before it is
-			// told apart from the new row even within one clock tick
+			// told apart from the new row even within one clock tick; the
+			// column keeps milliseconds, so a write less than one after
+			// the stored time counts as the same tick
 			v.updated = store.TimeValue(current.Time.Add(time.Millisecond))
 		}
 		if err := taken(ctx, tx, id, v); err != nil {

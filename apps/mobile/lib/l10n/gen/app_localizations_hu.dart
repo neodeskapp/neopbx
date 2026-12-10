@@ -195,6 +195,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callJoin => 'Összevonás';
 
   @override
+  String get callKeyOffOnHold => 'A hívás folytatása után működik';
+
+  @override
+  String get callKeyOffReconnecting => 'Újra működik, amint a hívás helyreáll';
+
+  @override
+  String get callKeyOffTwoCalls => 'Egy hívással működik: előbb kapcsold össze vagy fejezd be a másikat';
+
+  @override
+  String get callKeyOffUntilAnswered => 'A hívás fogadása után működik';
+
+  @override
   String get callMicOpen => 'Telefon beállításainak megnyitása';
 
   @override
@@ -1500,10 +1512,50 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
 
   @override
+  String get desktopRemoveFromComputer => 'Eltávolítás erről a számítógépről';
+
+  @override
+  String get desktopSameAsComputer => 'Mint a számítógép';
+
+  @override
   String get desktopStartAtSignIn => 'A NeoPBX indítása, amikor bejelentkezel erre a számítógépre';
 
   @override
   String get desktopStartTitle => 'Indítás és telefonos linkek';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Kérdezzen, mielőtt a sávból hív';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Felhívod: $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Képernyő széle';
+
+  @override
+  String get desktopStripEdgeLeft => 'Bal';
+
+  @override
+  String get desktopStripEdgeRight => 'Jobb';
+
+  @override
+  String get desktopStripFold => 'Becsukás';
+
+  @override
+  String get desktopStripMacCovers =>
+      'A macOS nem tart szabadon képernyőszélt az alkalmazásoknak, ezért más ablakok a NeoPBX alá kerülhetnek.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Ez az asztal nem enged helyet az alkalmazásoknak a képernyő szélén, ezért a NeoPBX normál ablakként nyílik meg.';
+
+  @override
+  String get desktopStripOpen => 'Megnyitás';
+
+  @override
+  String get desktopStripSearch => 'Név vagy szám';
 
   @override
   String dialCallAgain(String name, String number) {

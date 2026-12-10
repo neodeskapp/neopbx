@@ -610,7 +610,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			snap.model.hints = append(snap.model.hints, *h)
 		}
 	}
-	snap.model.emergency = astconf.Emergency{Countries: []string{plan.Country}, Aliases: plan.EmergencyAliases(), Route: serverRoute}
+	snap.model.emergency = astconf.Emergency{Countries: []string{plan.Country}, Route: serverRoute}
 	if fb, err := config(ctx, q, KeyFallbackExtension); err != nil {
 		return nil, err
 	} else if id, ok := parseID(fb); ok {

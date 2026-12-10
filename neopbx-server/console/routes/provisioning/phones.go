@@ -46,9 +46,13 @@ type phoneView struct {
 	RedirectError *string `json:"redirect_error"`
 	// ResyncError is set on a handset change the base could not be told
 	// of (#1120): it takes the change at its next fetch. Absent otherwise.
-	ResyncError *string    `json:"resync_error,omitempty"`
-	CreatedAt   httpx.Time `json:"created_at"`
-	UpdatedAt   httpx.Time `json:"updated_at"`
+	ResyncError *string `json:"resync_error,omitempty"`
+	// FirmwareNeeded is the oldest firmware the phone needs when its
+	// newest request named an older one; null otherwise, and always in
+	// lists.
+	FirmwareNeeded *string    `json:"firmware_needed"`
+	CreatedAt      httpx.Time `json:"created_at"`
+	UpdatedAt      httpx.Time `json:"updated_at"`
 }
 
 type lastFetchView struct {
@@ -157,7 +161,16 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	kit.OK(w, r, h.viewOf(ph))
+	v := h.viewOf(ph)
+	need, err := h.svc.FirmwareNeeded(r.Context(), ph)
+	if err != nil {
+		routeutil.Internal(w, r, "phone firmware", err)
+		return
+	}
+	if need != "" {
+		v.FirmwareNeeded = &need
+	}
+	kit.OK(w, r, v)
 }
 
 // phoneInput is the body of create and update.

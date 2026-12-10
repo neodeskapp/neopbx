@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
@@ -53,7 +54,12 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 	h := &handlers{d: d, s: flows}
 	h.dbg = &callflows.Debugger{Requests: callflows.HTTPRequester{Settings: func(ctx context.Context) (callflows.Settings, error) {
 		return callflows.LoadSettings(ctx, d.Store)
-	}}}
+	}},
+		// A try at a time the script names no state for asks the office
+		// hours themselves, from a fresh read.
+		Hours: func(ctx context.Context, id string, at time.Time) (engine.HoursState, error) {
+			return schedules.New(d.Store).HoursState(ctx, id, at)
+		}}
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)

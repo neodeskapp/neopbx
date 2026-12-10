@@ -6,8 +6,6 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"fmt"
-	"log/slog"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,7 +43,10 @@ type call struct {
 	mu       sync.Mutex
 	members  map[string]member
 	speakers map[string]*Speaker
-	botc     *botConn
+	// listeners left the call but still get the bot's frames
+	// (Speaker.LeaveButListen).
+	listeners []*Speaker
+	botc      *botConn
 
 	// The group, owned by the loop.
 	groupID []byte
@@ -56,7 +57,12 @@ type call struct {
 	epoch   uint64
 	kps     map[string][]byte
 	queue   []string
-	pending *transition
+	// removals are members to remove once no transition is in flight.
+	removals []string
+	pending  *transition
+	// ahead holds proposals for the next epoch sent while pending, an
+	// announced transition, waits for its execution (Fake.ProposeEarly).
+	ahead   *transition
 	nextTID uint16
 	// Transitions counts the executed transitions, for tests.
 	transitions int
@@ -65,6 +71,8 @@ type call struct {
 type transition struct {
 	id        uint16
 	adds      []string
+	removes   []string
+	refs      [][]byte
 	committed bool
 	waiting   map[string]bool
 	timer     *time.Timer
@@ -192,10 +200,10 @@ func (c *call) join(m member) {
 			}
 		}
 		m.sendBinary(25, c.extPkg)
-		if c.kps[u] != nil && !c.inGroup[u] {
+		if c.kps[u] != nil && !contains(c.queue, u) {
 			c.queue = append(c.queue, u)
-			c.process()
 		}
+		c.process()
 	})
 }
 
@@ -204,7 +212,13 @@ func (c *call) leave(u string) {
 	c.post(func() { c.leaveNow(u) })
 }
 
+// leaveNow takes a member out of the call. A member of the group is
+// removed with a Remove proposal once the transition in flight is done: a
+// transition the gateway announced is always executed (when every member
+// is ready or after a timeout), and the next proposals wait for it
+// (Discord's DAVE protocol, "Commit Handling", "Member Remove").
 func (c *call) leaveNow(u string) {
+	c.dbg("leave", "user", u, "in_group", c.inGroup[u])
 	c.mu.Lock()
 	_, was := c.members[u]
 	delete(c.members, u)
@@ -220,142 +234,264 @@ func (c *call) leaveNow(u string) {
 		o.sendJSON(13, map[string]any{"user_id": u})
 	}
 	delete(c.kps, u)
+	c.unqueue(u)
+	c.dropFromGroup(u)
+}
+
+// unqueue takes u out of the members waiting to be added.
+func (c *call) unqueue(u string) {
 	for i, q := range c.queue {
 		if q == u {
 			c.queue = append(c.queue[:i], c.queue[i+1:]...)
-			break
+			return
 		}
 	}
-	c.dropFromGroup(u)
+}
+
+// dropFromGroup has u removed from the group: it no longer holds up the
+// transition in flight, and its removal follows that transition.
+func (c *call) dropFromGroup(u string) {
+	if c.inGroup[u] && !contains(c.removals, u) {
+		c.removals = append(c.removals, u)
+	}
+	if t := c.pending; t != nil && t.waiting != nil && t.waiting[u] {
+		delete(t.waiting, u)
+		if len(t.waiting) == 0 {
+			c.execute()
+			return
+		}
+	}
+	if t := c.pending; t != nil && !t.committed && len(c.staying()) == 0 {
+		// Nobody is left who could commit the proposals in flight.
+		c.dbg("transition abandoned: no member left to commit it", "adds", t.adds, "removes", t.removes)
+		c.abandon(t)
+	}
 	c.process()
 }
 
-// dropFromGroup removes u from the MLS group: a Remove proposal to the
-// others, or the sole member reset when one is left.
-func (c *call) dropFromGroup(u string) {
-	if !c.inGroup[u] {
-		return
-	}
-	leaf := c.leaves[u]
-	delete(c.inGroup, u)
-	delete(c.leaves, u)
-	if c.pending != nil {
-		if c.pending.timer != nil {
-			c.pending.timer.Stop()
-		}
-		for _, a := range c.pending.adds {
-			if a != u && c.kps[a] != nil && !c.inGroup[a] {
-				c.queue = append(c.queue, a)
-			}
-		}
-		c.pending = nil
-	}
-	switch len(c.inGroup) {
-	case 0:
-		c.epoch = 0
-	case 1:
-		var last string
-		for id := range c.inGroup {
-			last = id
-		}
-		c.inGroup, c.leaves, c.epoch = map[string]bool{}, map[string]uint32{}, 0
-		if m := c.member(last); m != nil {
-			// Sole member reset: a new group, a new key package.
-			m.sendJSON(24, map[string]any{"epoch": 1, "protocol_version": 1})
-			m.sendBinary(25, c.extPkg)
-		}
-	default:
-		prop := c.proposal(group.NewRemoveProposal(group.LeafNodeIndex(leaf)))
-		if prop == nil {
-			return
-		}
-		c.pending = &transition{}
-		c.armTimeout(c.pending)
-		batch := append([]byte{0}, vl(prop)...)
-		for id := range c.inGroup {
-			if m := c.member(id); m != nil {
-				m.sendBinary(27, batch)
-			}
+// staying are the group's members that stay in it: connected and not to
+// be removed.
+func (c *call) staying() []string {
+	var out []string
+	for id := range c.inGroup {
+		if c.member(id) != nil && !contains(c.removals, id) && (c.pending == nil || !contains(c.pending.removes, id)) {
+			out = append(out, id)
 		}
 	}
+	return out
 }
 
 func (c *call) keyPackage(u string, kp []byte) {
 	c.post(func() {
+		c.dbg("key package", "user", u, "member", c.member(u) != nil, "in_group", c.inGroup[u])
 		c.kps[u] = append([]byte(nil), kp...)
 		if c.member(u) == nil {
 			// A speaker's key package can overtake its join; join
 			// queues it.
 			return
 		}
-		for _, q := range c.queue {
-			if q == u {
-				return
-			}
+		if !contains(c.queue, u) {
+			c.queue = append(c.queue, u)
 		}
-		c.queue = append(c.queue, u)
 		c.process()
 	})
 }
 
-// process starts the next join.
+// process starts the next transition when none is in flight: the
+// removals first, then the next member to add.
 func (c *call) process() {
-	dbg("process", "queue", c.queue, "pending", c.pending != nil, "inGroup", c.inGroup, "epoch", c.epoch)
+	c.dbg("process", "queue", c.queue, "removals", c.removals, "pending", c.pending != nil, "in_group", c.inGroup, "epoch", c.epoch)
+	if c.v.f.held.Load() {
+		return
+	}
+	if cur := c.pending; cur != nil {
+		if !c.v.f.early.Load() || !cur.committed || c.ahead != nil || len(c.staying()) < 2 {
+			return
+		}
+		// Discord may send the next epoch's proposals before the
+		// announced transition is executed; the members queue them.
+		c.pending = nil
+		c.propose(false)
+		c.ahead, c.pending = c.pending, cur
+		if c.ahead != nil {
+			c.dbg("proposals for the next epoch sent early", "adds", c.ahead.adds, "removes", c.ahead.removes)
+			if c.ahead.timer != nil {
+				c.ahead.timer.Stop()
+				c.ahead.timer = nil
+			}
+		}
+		return
+	}
+	c.propose(true)
+}
+
+// propose sends the next proposals: the removals first, then the next
+// member to add. mayReset allows the sole member reset when one member
+// would be left.
+func (c *call) propose(mayReset bool) {
+	var rm []string
+	for _, u := range c.removals {
+		if c.inGroup[u] {
+			rm = append(rm, u)
+		}
+	}
+	c.removals = nil
+	if len(rm) > 0 {
+		stay := c.staying()
+		var gone []string
+		for id := range c.inGroup {
+			if !contains(stay, id) && !contains(rm, id) {
+				gone = append(gone, id)
+			}
+		}
+		rm = append(rm, gone...)
+		if len(stay) <= 1 && !mayReset {
+			c.removals = rm
+			return
+		}
+		if len(stay) <= 1 {
+			c.resetGroup(stay)
+		} else {
+			var batch []byte
+			t := &transition{removes: rm}
+			for _, u := range rm {
+				prop, ref := c.proposal(group.NewRemoveProposal(group.LeafNodeIndex(c.leaves[u])))
+				if prop == nil {
+					continue
+				}
+				batch = append(batch, prop...)
+				t.refs = append(t.refs, ref)
+			}
+			c.dbg("remove proposal", "users", rm, "epoch", c.epoch)
+			c.pending = t
+			c.armTimeout(t)
+			c.toMembers(stay, 27, append([]byte{0}, vl(batch)...))
+			return
+		}
+	}
 	for c.pending == nil && len(c.queue) > 0 {
 		u := c.queue[0]
+		m, kp := c.member(u), c.kps[u]
+		if m == nil || kp == nil {
+			c.queue = c.queue[1:]
+			continue
+		}
 		c.queue = c.queue[1:]
-		m := c.member(u)
-		kp := c.kps[u]
-		if m == nil || kp == nil || c.inGroup[u] {
+		if c.inGroup[u] {
+			// Already in the group with another key package.
 			continue
 		}
 		if len(c.inGroup) == 0 {
+			c.dbg("first member, transition 0", "user", u)
 			c.inGroup[u], c.leaves[u], c.epoch = true, 0, 0
+			delete(c.kps, u)
 			m.sendJSON(21, map[string]any{"transition_id": 0, "protocol_version": 1})
 			continue
 		}
 		key, err := keypackages.UnmarshalKeyPackage(kp)
 		if err != nil {
-			dbg("bad key package", "err", err)
+			c.dbg("bad key package", "err", err)
 			continue
 		}
-		prop := c.proposal(group.NewAddProposal(key))
+		prop, ref := c.proposal(group.NewAddProposal(key))
 		if prop == nil {
-			dbg("no proposal")
+			c.dbg("no proposal")
 			continue
 		}
-		dbg("add proposal", "user", u)
-		c.pending = &transition{adds: []string{u}}
-		c.armTimeout(c.pending)
-		batch := append([]byte{0}, vl(prop)...)
-		for id := range c.inGroup {
-			if mm := c.member(id); mm != nil {
-				mm.sendBinary(27, batch)
-			}
+		c.dbg("add proposal", "user", u, "epoch", c.epoch)
+		t := &transition{adds: []string{u}, refs: [][]byte{ref}}
+		c.pending = t
+		c.armTimeout(t)
+		c.toMembers(c.staying(), 27, append([]byte{0}, vl(prop)...))
+	}
+}
+
+// resetGroup replaces the group with a new, unestablished one; the one
+// member left gets the sole member reset (Discord's DAVE protocol, "Sole
+// member reset") and joins it with its next key package.
+func (c *call) resetGroup(stay []string) {
+	c.inGroup, c.leaves, c.epoch, c.removals = map[string]bool{}, map[string]uint32{}, 0, nil
+	for _, last := range stay {
+		c.dbg("sole member reset", "user", last)
+		delete(c.kps, last)
+		c.unqueue(last)
+		if m := c.member(last); m != nil {
+			m.sendJSON(24, map[string]any{"epoch": 1, "protocol_version": 1})
+			m.sendBinary(25, c.extPkg)
 		}
 	}
 }
 
-// armTimeout gives up a transition that stalls.
+// toMembers sends a binary DAVE message to the members named.
+func (c *call) toMembers(ids []string, op int, payload []byte) {
+	for _, id := range ids {
+		if m := c.member(id); m != nil {
+			m.sendBinary(op, payload)
+		}
+	}
+}
+
+// The fake's patience: members get readyTimeout to say they are ready for
+// an announced transition (Discord's voice gateway waits about two
+// seconds), and commitTimeout to commit proposals.
+const (
+	readyTimeout  = 2 * time.Second
+	commitTimeout = 5 * time.Second
+)
+
+// armTimeout ends a transition that stalls: one the gateway announced is
+// executed, proposals nobody committed are revoked and proposed again.
 func (c *call) armTimeout(t *transition) {
-	t.timer = time.AfterFunc(5*time.Second, func() {
+	d := commitTimeout
+	if t.committed {
+		d = readyTimeout
+	}
+	t.timer = time.AfterFunc(d, func() {
 		c.post(func() {
 			if c.pending != t {
 				return
 			}
+			c.dbg("transition timed out", "committed", t.committed, "tid", t.id, "waiting", t.waiting)
 			if t.committed {
 				c.execute()
 				return
 			}
-			c.pending = nil
-			c.queue = append(c.queue, t.adds...)
+			c.abandon(t)
 			c.process()
 		})
 	})
 }
 
-// proposal signs a proposal as the external sender for the current epoch.
-func (c *call) proposal(p *group.Proposal) []byte {
+// abandon gives up proposals nobody committed: the members are told to
+// revoke them, the members to add queue again and the members to remove
+// are removed with the next proposals.
+func (c *call) abandon(t *transition) {
+	if t.timer != nil {
+		t.timer.Stop()
+	}
+	if len(t.refs) > 0 {
+		var refs []byte
+		for _, r := range t.refs {
+			refs = append(refs, r...)
+		}
+		c.toMembers(c.staying(), 27, append([]byte{1}, vl(refs)...))
+	}
+	c.pending = nil
+	for _, a := range t.adds {
+		if c.member(a) != nil && c.kps[a] != nil && !contains(c.queue, a) {
+			c.queue = append([]string{a}, c.queue...)
+		}
+	}
+	for _, r := range t.removes {
+		if !contains(c.removals, r) {
+			c.removals = append(c.removals, r)
+		}
+	}
+}
+
+// proposal signs a proposal as the external sender for the current epoch
+// and returns it with its reference (RFC 9420, 5.2), for a revoke.
+func (c *call) proposal(p *group.Proposal) ([]byte, []byte) {
 	content := framing.FramedContent{
 		GroupID:           c.groupID,
 		Epoch:             c.epoch,
@@ -365,32 +501,37 @@ func (c *call) proposal(p *group.Proposal) []byte {
 	}
 	pm, err := framing.NewPublicMessage(content, ciphersuite.NewSignaturePrivateKey(c.ext), nil, nil, ciphersuite.MLS128DHKEMP256)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
-	return framing.NewMLSMessagePublic(pm).Marshal()
+	ac := &framing.AuthenticatedContent{WireFormat: framing.WireFormatPublicMessage, Content: pm.Content, Auth: pm.Auth}
+	return framing.NewMLSMessagePublic(pm).Marshal(), group.ComputeProposalRef(ac.Marshal(), ciphersuite.MLS128DHKEMP256)
 }
 
 // commitWelcome takes a member's commit (and welcome); the first for the
-// current epoch wins.
+// current epoch wins (Discord's DAVE protocol, "Commit Ordering").
 func (c *call) commitWelcome(u string, payload []byte) {
 	payload = append([]byte(nil), payload...)
 	c.post(func() {
 		t := c.pending
-		dbg("commit in", "from", u, "pending", t != nil, "committed", t != nil && t.committed, "in", c.inGroup[u], "len", len(payload))
-		if t == nil || t.committed || !c.inGroup[u] {
+		c.dbg("commit in", "from", u, "pending", t != nil, "committed", t != nil && t.committed, "in", c.inGroup[u], "len", len(payload))
+		if t == nil || t.committed || !c.inGroup[u] || contains(t.removes, u) || contains(c.removals, u) {
 			return
 		}
 		msg, commit := splitCommit(payload)
 		if msg == nil || msg.PublicMessage == nil || msg.PublicMessage.Content.Epoch != c.epoch {
-			dbg("commit refused", "epoch", c.epoch)
+			c.dbg("commit refused", "epoch", c.epoch)
 			return
 		}
-		dbg("commit", "from", u)
 		welcome := payload[len(commit):]
 		if len(t.adds) > 0 && len(welcome) == 0 {
+			c.dbg("commit refused: no welcome", "from", u)
 			return
 		}
 		t.committed = true
+		if t.timer != nil {
+			t.timer.Stop()
+		}
+		c.armTimeout(t)
 		t.id = c.nextTID
 		c.nextTID++
 		if c.nextTID == 0 {
@@ -398,12 +539,13 @@ func (c *call) commitWelcome(u string, payload []byte) {
 		}
 		tid := make([]byte, 2)
 		binary.BigEndian.PutUint16(tid, t.id)
-		for id := range c.inGroup {
-			if m := c.member(id); m != nil {
-				m.sendBinary(29, append(append([]byte(nil), tid...), commit...))
-			}
-		}
 		c.epoch++
+		c.dbg("commit announced", "from", u, "tid", t.id, "epoch", c.epoch, "adds", t.adds, "removes", t.removes)
+		for _, r := range t.removes {
+			delete(c.inGroup, r)
+			delete(c.leaves, r)
+		}
+		c.toMembers(c.staying(), 29, append(append([]byte(nil), tid...), commit...))
 		for _, a := range t.adds {
 			c.inGroup[a] = true
 			c.leaves[a] = c.freeLeaf(a)
@@ -412,8 +554,15 @@ func (c *call) commitWelcome(u string, payload []byte) {
 			}
 		}
 		t.waiting = map[string]bool{}
-		for id := range c.inGroup {
+		for _, id := range c.staying() {
 			t.waiting[id] = true
+		}
+		if len(t.waiting) == 0 {
+			c.execute()
+			return
+		}
+		if c.v.f.early.Load() {
+			c.process()
 		}
 	})
 }
@@ -434,7 +583,7 @@ func (c *call) freeLeaf(self string) uint32 {
 
 func (c *call) transitionReady(u string, tid uint16) {
 	c.post(func() {
-		dbg("ready", "user", u, "tid", tid)
+		c.dbg("ready", "user", u, "tid", tid)
 		t := c.pending
 		if t == nil || !t.committed || t.id != tid {
 			return
@@ -454,42 +603,102 @@ func (c *call) execute() {
 	if t.timer != nil {
 		t.timer.Stop()
 	}
-	for id := range c.inGroup {
+	c.dbg("execute transition", "tid", t.id, "epoch", c.epoch, "not_ready", t.waiting)
+	for _, id := range c.staying() {
 		if m := c.member(id); m != nil {
 			m.sendJSON(22, map[string]any{"transition_id": t.id})
 		}
 	}
 	c.pending = nil
 	c.transitions++
+	if t := c.ahead; t != nil {
+		// Its proposals are out already; the members commit them now.
+		c.ahead, c.pending = nil, t
+		c.armTimeout(t)
+		return
+	}
 	c.process()
 }
 
-// invalid: a member could not process a commit or welcome; it is removed
-// and added again with its next key package.
+// invalid: a member could not process a commit or welcome. It is removed
+// from the group and added again with its next key package (Discord's
+// DAVE protocol, "Recovery from Invalid Commit or Welcome").
 func (c *call) invalid(u string, tid uint16) {
 	c.post(func() {
+		c.dbg("invalid commit or welcome", "user", u, "tid", tid)
 		delete(c.kps, u)
+		c.unqueue(u)
 		c.dropFromGroup(u)
-		c.process()
+	})
+}
+
+// recreate makes every member start a new group, as Discord does when the
+// protocol version changes (Discord's DAVE protocol, "Protocol Version
+// Changes"): an epoch of 1 for everyone, new key packages, the first
+// becomes the group, the others are added.
+//
+// The speakers hear of it lag after the bot; until then they go on
+// sending with the old group's keys, as members on a slower path do.
+func (c *call) recreate(lag time.Duration) {
+	c.post(func() {
+		c.dbg("recreate the group")
+		if t := c.pending; t != nil && t.timer != nil {
+			t.timer.Stop()
+		}
+		c.pending, c.ahead, c.removals, c.queue = nil, nil, nil, nil
+		c.inGroup, c.leaves, c.epoch, c.kps = map[string]bool{}, map[string]uint32{}, 0, map[string][]byte{}
+		c.mu.Lock()
+		ms := make([]member, 0, len(c.members))
+		for _, m := range c.members {
+			ms = append(ms, m)
+		}
+		c.mu.Unlock()
+		for _, m := range ms {
+			reset := func() {
+				m.sendJSON(24, map[string]any{"epoch": 1, "protocol_version": 1})
+				m.sendBinary(25, c.extPkg)
+			}
+			if _, speaker := m.(*Speaker); speaker && lag > 0 {
+				time.AfterFunc(lag, reset)
+				continue
+			}
+			reset()
+		}
 	})
 }
 
 // botGone runs when the bot's websocket closed; without a resume within
-// five seconds the bot leaves the call.
+// five seconds that session leaves the call. Like Discord's voice server it
+// goes by the session: when the bot has joined again with a new session in
+// the meantime, the new one stays.
 func (c *call) botGone(b *botConn, ws any) {
 	time.AfterFunc(5*time.Second, func() {
 		b.mu.Lock()
 		same := any(b.ws) == ws
 		b.mu.Unlock()
 		if same {
-			c.leave(BotUserID)
+			c.leaveSession(b)
 		}
+	})
+}
+
+// leaveSession takes the bot out when b is still its session in the call.
+func (c *call) leaveSession(b *botConn) {
+	c.post(func() {
+		if c.bot() != b {
+			c.dbg("an old session of the bot is gone; the bot stays")
+			return
+		}
+		c.leaveNow(BotUserID)
 	})
 }
 
 // botAudio hands a frame the bot sent to every speaker.
 func (c *call) botAudio(frame []byte) {
-	for _, s := range c.speakerList() {
+	c.mu.Lock()
+	listeners := append([]*Speaker(nil), c.listeners...)
+	c.mu.Unlock()
+	for _, s := range append(c.speakerList(), listeners...) {
 		s.receive(frame)
 	}
 }
@@ -549,12 +758,9 @@ func skipVL(b []byte, i int) (int, bool) {
 	return i + h + n, true
 }
 
-var dbgOn = os.Getenv("DISCORD_FAKE_LOG") != ""
-
-func dbg(msg string, args ...any) {
-	if dbgOn {
-		slog.Info("fake: "+msg, args...)
-	}
+// dbg logs a step of the call's group to the fake's log.
+func (c *call) dbg(msg string, args ...any) {
+	c.v.f.o.Log.Info("discordfake: "+msg, append([]any{"voice", c.v.idx, "channel", c.channel}, args...)...)
 }
 
 // Debug describes the calls' groups, for test failures.
