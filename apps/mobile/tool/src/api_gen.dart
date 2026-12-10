@@ -359,7 +359,7 @@ class _ApiGenerator {
   // ------------------------------------------------------------- operations
 
   void _operation(StringBuffer out, String path, String method, Map<String, Object?> op, List<Object?> shared) {
-    final id = op['operationId']! as String;
+    final id = 'broken${op['operationId']! as String}';
     final params = <Map<String, Object?>>[];
     for (final p in [...shared, ...((op['parameters'] as List<Object?>?) ?? const [])]) {
       params.add(_deref(p! as Map<String, Object?>));
