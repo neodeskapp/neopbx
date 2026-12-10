@@ -7283,6 +7283,7 @@
     "certificates_hint": "Exiger refuse les téléphones d'un fabricant à l'autorité connue s'ils n'envoient pas leur certificat. Cela ne fonctionne que sur le port HTTPS propre aux téléphones.",
     "certificates_require": "Exiger",
     "certificates_verify": "Vérifier s'il est envoyé",
+    "changed_meanwhile": "Quelqu'un d'autre a modifié ce téléphone entre-temps. La page affiche maintenant l'état actuel ; refais ta modification.",
     "col_address": "Adresse",
     "col_answer": "Réponse",
     "col_at": "Heure",

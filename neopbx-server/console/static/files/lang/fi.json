@@ -7283,6 +7283,7 @@
     "certificates_hint": "Vaadi hylkää tunnetun varmentajan valmistajan puhelimet, jos ne eivät lähetä varmennettaan. Se toimii vain puhelinten omassa HTTPS-portissa.",
     "certificates_require": "Vaadi",
     "certificates_verify": "Tarkista, jos lähetetään",
+    "changed_meanwhile": "Joku muu muutti tätä puhelinta sillä välin. Sivu näyttää nyt voimassa olevan tilan; tee muutoksesi uudelleen.",
     "col_address": "Osoite",
     "col_answer": "Vastaus",
     "col_at": "Aika",

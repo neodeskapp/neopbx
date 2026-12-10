@@ -7283,6 +7283,7 @@
     "certificates_hint": "Cere respinge telefoanele unui producător cu autoritate cunoscută dacă nu își trimit certificatul. Funcționează doar pe portul HTTPS propriu al telefoanelor.",
     "certificates_require": "Cere",
     "certificates_verify": "Verifică dacă e trimis",
+    "changed_meanwhile": "Altcineva a modificat între timp acest telefon. Pagina arată acum starea actuală; fă din nou modificarea.",
     "col_address": "Adresă",
     "col_answer": "Răspuns",
     "col_at": "Ora",

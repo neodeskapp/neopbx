@@ -7283,6 +7283,7 @@
     "certificates_hint": "Kræv afviser telefoner fra en producent med kendt udsteder, hvis de ikke sender deres certifikat. Det virker kun på telefonernes egen HTTPS-port.",
     "certificates_require": "Kræv",
     "certificates_verify": "Kontrollér, hvis det sendes",
+    "changed_meanwhile": "En anden har ændret denne telefon i mellemtiden. Siden viser nu, hvad der gælder; foretag din ændring igen.",
     "col_address": "Adresse",
     "col_answer": "Svar",
     "col_at": "Tid",

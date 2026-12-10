@@ -7283,6 +7283,7 @@
     "certificates_hint": "Wymagaj odrzuca telefony producenta ze znanym urzędem, jeśli nie wyślą certyfikatu. Działa tylko na własnym porcie HTTPS telefonów.",
     "certificates_require": "Wymagaj",
     "certificates_verify": "Sprawdzaj, jeśli wysłany",
+    "changed_meanwhile": "Ktoś inny zmienił w międzyczasie ten telefon. Strona pokazuje teraz aktualny stan; wprowadź swoją zmianę ponownie.",
     "col_address": "Adres",
     "col_answer": "Odpowiedź",
     "col_at": "Czas",

@@ -7283,6 +7283,7 @@
     "certificates_hint": "Vereisen weigert telefoons van een fabrikant met bekende autoriteit als ze geen certificaat sturen. Dit werkt alleen op de eigen HTTPS-poort van de telefoons.",
     "certificates_require": "Vereisen",
     "certificates_verify": "Controleren als het wordt gestuurd",
+    "changed_meanwhile": "Iemand anders heeft deze telefoon intussen gewijzigd. De pagina toont nu wat geldt; voer je wijziging opnieuw uit.",
     "col_address": "Adres",
     "col_answer": "Antwoord",
     "col_at": "Tijd",

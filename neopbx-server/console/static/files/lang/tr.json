@@ -7283,6 +7283,7 @@
     "certificates_hint": "Zorunlu, yetkilisi bilinen bir üreticinin telefonlarını sertifikalarını göndermezlerse reddeder. Yalnızca telefonlara ait HTTPS bağlantı noktasında çalışır.",
     "certificates_require": "Zorunlu",
     "certificates_verify": "Gönderilirse denetle",
+    "changed_meanwhile": "Bu arada başka biri bu telefonu değiştirdi. Sayfa artık geçerli durumu gösteriyor; değişikliğini yeniden yap.",
     "col_address": "Adres",
     "col_answer": "Yanıt",
     "col_at": "Zaman",

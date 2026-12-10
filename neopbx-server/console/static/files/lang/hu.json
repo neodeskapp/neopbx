@@ -7283,6 +7283,7 @@
     "certificates_hint": "A Megkövetelés elutasítja az ismert hitelesítésszolgáltatójú gyártó telefonjait, ha nem küldik el a tanúsítványukat. Csak a telefonok saját HTTPS-portján működik.",
     "certificates_require": "Megkövetelés",
     "certificates_verify": "Ellenőrzés, ha elküldik",
+    "changed_meanwhile": "Valaki más időközben módosította ezt a telefont. Az oldal most az érvényes állapotot mutatja; végezd el újra a módosítást.",
     "col_address": "Cím",
     "col_answer": "Válasz",
     "col_at": "Idő",

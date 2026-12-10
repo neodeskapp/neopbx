@@ -7283,6 +7283,7 @@
     "certificates_hint": "Wajibkan menolak telepon dari pabrikan dengan otoritas yang dikenal jika tidak mengirim sertifikatnya. Hanya berlaku pada port HTTPS khusus telepon.",
     "certificates_require": "Wajibkan",
     "certificates_verify": "Periksa jika dikirim",
+    "changed_meanwhile": "Orang lain mengubah telepon ini sementara itu. Halaman kini menampilkan keadaan terbaru; lakukan perubahan Anda lagi.",
     "col_address": "Alamat",
     "col_answer": "Jawaban",
     "col_at": "Waktu",

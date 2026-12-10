@@ -7283,6 +7283,7 @@
     "certificates_hint": "Bắt buộc sẽ từ chối điện thoại của nhà sản xuất có tổ chức chứng thực đã biết nếu chúng không gửi chứng chỉ. Chỉ hoạt động trên cổng HTTPS riêng cho điện thoại.",
     "certificates_require": "Bắt buộc",
     "certificates_verify": "Kiểm tra nếu được gửi",
+    "changed_meanwhile": "Trong lúc đó có người khác đã thay đổi điện thoại này. Trang hiện hiển thị trạng thái hiện tại; hãy thực hiện lại thay đổi của bạn.",
     "col_address": "Địa chỉ",
     "col_answer": "Phản hồi",
     "col_at": "Thời gian",

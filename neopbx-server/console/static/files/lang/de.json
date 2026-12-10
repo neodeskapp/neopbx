@@ -7283,6 +7283,7 @@
     "certificates_hint": "Verlangen lehnt Telefone eines Herstellers mit bekannter Zertifizierungsstelle ab, wenn sie kein Zertifikat senden. Das geht nur über den eigenen HTTPS-Port der Telefone.",
     "certificates_require": "Verlangen",
     "certificates_verify": "Prüfen, wenn gesendet",
+    "changed_meanwhile": "Jemand anderes hat dieses Telefon inzwischen geändert. Die Seite zeigt jetzt den aktuellen Stand; nimm deine Änderung noch einmal vor.",
     "col_address": "Adresse",
     "col_answer": "Antwort",
     "col_at": "Zeit",

@@ -7283,6 +7283,7 @@
     "certificates_hint": "Vyžadovat odmítne telefony výrobce se známou autoritou, pokud nepošlou certifikát. Funguje jen na vlastním portu HTTPS telefonů.",
     "certificates_require": "Vyžadovat",
     "certificates_verify": "Ověřit, pokud je poslán",
+    "changed_meanwhile": "Někdo jiný mezitím tento telefon změnil. Stránka teď ukazuje aktuální stav; proveď svou změnu znovu.",
     "col_address": "Adresa",
     "col_answer": "Odpověď",
     "col_at": "Čas",

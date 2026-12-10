@@ -7283,6 +7283,7 @@
     "certificates_hint": "选择“必须提供”时，已知证书颁发机构的厂商话机如果不发送证书就会被拒绝。此项只在话机专用的 HTTPS 端口上有效。",
     "certificates_require": "必须提供",
     "certificates_verify": "发送时检查",
+    "changed_meanwhile": "其他人在此期间更改了这部电话。页面现在显示当前状态；请再做一次你的更改。",
     "col_address": "地址",
     "col_answer": "响应",
     "col_at": "时间",

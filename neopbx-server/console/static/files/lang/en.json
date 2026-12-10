@@ -7283,6 +7283,7 @@
     "certificates_hint": "Require refuses phones of a vendor with a known authority unless they send their certificate. It works on the phones' own HTTPS port only.",
     "certificates_require": "Require",
     "certificates_verify": "Check when sent",
+    "changed_meanwhile": "Someone else changed this phone meanwhile. The page now shows what holds; make your change again.",
     "col_address": "Address",
     "col_answer": "Answer",
     "col_at": "Time",

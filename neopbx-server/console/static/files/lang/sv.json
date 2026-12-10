@@ -7283,6 +7283,7 @@
     "certificates_hint": "Kräv nekar telefoner från en tillverkare med känd utfärdare om de inte skickar sitt certifikat. Det fungerar bara på telefonernas egen HTTPS-port.",
     "certificates_require": "Kräv",
     "certificates_verify": "Kontrollera om det skickas",
+    "changed_meanwhile": "Någon annan har ändrat den här telefonen under tiden. Sidan visar nu vad som gäller; gör din ändring igen.",
     "col_address": "Adress",
     "col_answer": "Svar",
     "col_at": "Tid",

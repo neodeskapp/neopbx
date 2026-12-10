@@ -7283,6 +7283,7 @@
     "certificates_hint": "필수로 하면 인증 기관이 알려진 제조사의 전화기가 인증서를 보내지 않을 때 거부합니다. 전화기 전용 HTTPS 포트에서만 작동합니다.",
     "certificates_require": "필수",
     "certificates_verify": "보내면 확인",
+    "changed_meanwhile": "그사이 다른 사람이 이 전화기를 변경했습니다. 이제 페이지에 현재 상태가 표시됩니다. 변경을 다시 하세요.",
     "col_address": "주소",
     "col_answer": "응답",
     "col_at": "시간",
