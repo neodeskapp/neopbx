@@ -1,0 +1,16 @@
+// Maven Central through Google's mirror of it, asked before every other
+// repository of the build and of the builds it includes (Flutter's Gradle
+// plugin): repo.maven.apache.org answers the runners' shared addresses with
+// 429 Too Many Requests for half an hour at a time, and Gradle's own retries
+// end long before that. What the mirror lacks (Google's and the plugin
+// portal's own artifacts) is asked of the next repository as before.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.maven { url = mirror; name = 'MavenCentralMirror' }
+}
+
+allprojects {
+    buildscript.repositories.maven { url = mirror; name = 'MavenCentralMirror' }
+    repositories.maven { url = mirror; name = 'MavenCentralMirror' }
+}
