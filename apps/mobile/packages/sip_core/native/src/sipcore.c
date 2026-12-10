@@ -44,6 +44,16 @@ struct dtmf_job {
 	bool down;
 };
 
+/* A hold or resume asked for while the call's last offer still waits for
+ * its answer: baresip would change only the local state then, and the
+ * far side would never hear of it. It goes out once the answer is in. */
+struct pending_hold {
+	struct le le;
+	struct tmr tmr;
+	char call[SIPCORE_HANDLE];
+	bool hold;
+};
+
 struct job {
 	int (*fn)(void *arg);
 	void *arg;
@@ -65,6 +75,7 @@ static struct {
 	struct list accounts;
 	struct list blfs;
 	struct list dtmfs;
+	struct list holds;
 } g;
 
 /* The event queue, a ring. */
@@ -194,6 +205,65 @@ static void event_for_call(sipcore_event *e, int type, struct call *call)
 }
 
 
+static struct pending_hold *pending_find(const char *h)
+{
+	struct le *le;
+
+	for (le = g.holds.head; le; le = le->next) {
+		struct pending_hold *p = le->data;
+		if (0 == str_cmp(p->call, h))
+			return p;
+	}
+	return NULL;
+}
+
+
+static void pending_destructor(void *arg)
+{
+	struct pending_hold *p = arg;
+
+	tmr_cancel(&p->tmr);
+	list_unlink(&p->le);
+}
+
+
+static void pending_retry(void *arg);
+
+
+/* Sends the hold or resume that waited, once the call takes offers; until
+ * then it looks again every 100 ms. */
+static void pending_apply(struct call *call, bool closed)
+{
+	char h[SIPCORE_HANDLE];
+	struct pending_hold *p;
+
+	handle(h, sizeof(h), call);
+	p = pending_find(h);
+	if (!p)
+		return;
+	if (!closed && !call_refresh_allowed(call)) {
+		tmr_start(&p->tmr, 100, pending_retry, p);
+		return;
+	}
+	if (!closed)
+		(void)call_hold(call, p->hold);
+	mem_deref(p);
+}
+
+
+static void pending_retry(void *arg)
+{
+	struct pending_hold *p = arg;
+	struct call *call = find_call(p->call);
+
+	if (!call) {
+		mem_deref(p);
+		return;
+	}
+	pending_apply(call, false);
+}
+
+
 /* "Voice-Message: 2/1 (0/0)" in a message-summary body. */
 static void parse_mwi(sipcore_event *e, const char *body)
 {
@@ -275,6 +345,11 @@ static void bevent_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 	default:
 		return;
 	}
+
+	if (call && (type == SIPCORE_EVENT_CALL_MEDIA_UPDATED ||
+		     type == SIPCORE_EVENT_CALL_ESTABLISHED ||
+		     type == SIPCORE_EVENT_CALL_CLOSED))
+		pending_apply(call, type == SIPCORE_EVENT_CALL_CLOSED);
 
 	event_for_call(&e, type, call);
 	if (!call && ua)
@@ -654,10 +729,24 @@ static int do_hold(void *arg)
 {
 	struct call_args *x = arg;
 	struct call *call = find_call(x->call);
+	struct pending_hold *p;
 
 	if (!call)
 		return ENOENT;
-	return call_hold(call, x->value != 0);
+	p = pending_find(x->call);
+	if (!p && call_refresh_allowed(call))
+		return call_hold(call, x->value != 0);
+	if (!p) {
+		p = mem_zalloc(sizeof(*p), pending_destructor);
+		if (!p)
+			return ENOMEM;
+		str_ncpy(p->call, x->call, sizeof(p->call));
+		list_append(&g.holds, &p->le, p);
+		tmr_start(&p->tmr, 100, pending_retry, p);
+	}
+	/* The newest wish wins. */
+	p->hold = x->value != 0;
+	return 0;
 }
 
 
@@ -1362,6 +1451,7 @@ static int engine_thread(void *arg)
 
 	list_flush(&g.dtmfs);
 	list_flush(&g.blfs);
+	list_flush(&g.holds);
 	g.mq = mem_deref(g.mq);
  out5:
 	bevent_unregister(bevent_handler);

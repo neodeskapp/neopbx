@@ -305,20 +305,17 @@ static int call_test(const char *transport, const char *codec, int srtp)
 	printf("selftest: %s %d Hz%s\n", info.codec, info.srate,
 	       info.secure ? ", SRTP" : "");
 
-	/* Hold and take back: b sees both; the hold is answered before
-	 * the next re-INVITE goes out. */
+	/* Hold and take back at once, within one round trip: b sees both,
+	 * the resume waiting for the hold's answer. */
 	m = mark();
-	if (sipcore_call_hold(acall, 1))
-		return failed("hold", NULL);
+	if (sipcore_call_hold(acall, 1) || sipcore_call_hold(acall, 0))
+		return failed("hold and resume", NULL);
 	if (await(m, SIPCORE_EVENT_CALL_HELD_REMOTE, "b", NULL) < 0)
 		return failed("held", NULL);
-	if (await(m, SIPCORE_EVENT_CALL_MEDIA_UPDATED, "a", "answer") < 0)
-		return failed("hold answered", NULL);
-	m = mark();
-	if (sipcore_call_hold(acall, 0))
-		return failed("resume", NULL);
 	if (await(m, SIPCORE_EVENT_CALL_RESUMED_REMOTE, "b", NULL) < 0)
 		return failed("resumed", NULL);
+	if (sipcore_call_info_get(acall, &info) || info.on_hold)
+		return failed("resumed", "a still holds");
 	if (both_hear(report, sizeof(report)))
 		return failed("audio after hold", report);
 	printf("selftest: hold and resume\n");
