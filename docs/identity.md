@@ -65,10 +65,9 @@ gone, and each account needs `forget-directory-entry`.
 
 Name an attribute in **Unique ID attribute** only when the directory sets it and people cannot
 change it in their own entry. As a guard against one they can change, an id found under another DN
-counts as the account's entry only when the entry's name attribute still gives the account's name:
-otherwise a sign-in is refused with `account_signs_in_otherwise`, and the job treats the answer as
-unclear and changes nothing. An entry renamed and moved at once is refused the same way, until an
-admin runs `forget-directory-entry`.
+counts as the account's entry only when the entry's name attribute still gives the account's name.
+Otherwise a sign-in goes on as without the id (by DN, then by name), and the job treats the answer
+as unclear and changes nothing. An entry renamed and moved at once is then not found by its id.
 
 Another entry that the user filter finds for a name and whose name attribute gives the same account
 name never signs into the account: the sign-in is refused with `account_signs_in_otherwise` and the

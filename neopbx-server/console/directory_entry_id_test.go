@@ -586,3 +586,40 @@ func TestAnIDOfAnotherNameElsewhereIsNotTheAccounts(t *testing.T) {
 		}
 	})
 }
+
+// An id attribute that is not unique (several people share a value)
+// still signs each person in to their own account, and the job disables
+// nobody for it.
+func TestAnIDAttributeThatIsNotUniqueSignsEveryoneInToTheirOwn(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		names := []string{"lea", "tom", "bea"}
+		entries := []fakeldap.Entry{{DN: dirService, Password: dirPassword}}
+		for _, n := range names {
+			entries = append(entries, person("uid="+n+",ou=people,dc=fernhill,dc=test", n, n+"-directory-pass", "departmentNumber", "42"))
+		}
+		d, err := fakeldap.Start("127.0.0.1", entries...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(d.Close)
+		owner.do("PATCH", "/api/settings/ldap", directorySettings(t, owner, d, map[string]any{
+			"base_dn": "dc=fernhill,dc=test", "user_filter": peopleFilter, "group_map": []any{}, "attr_entry_id": "departmentNumber",
+			"default_role": "manager"})).want(t, 200, "save")
+		run := entryJob(t, s, db)
+		for round := range 2 {
+			for i, n := range names {
+				c := s.client(fmt.Sprintf("192.0.2.%d", 210+i))
+				c.do("POST", "/api/auth/login", map[string]any{"username": n, "password": n + "-directory-pass"}).want(t, 200, n)
+				if me := c.do("GET", "/api/me", nil).want(t, 200, "me").data(); me["username"] != n {
+					t.Errorf("round %d: %s signed in as %v", round, n, me["username"])
+				}
+			}
+			if got := run("job"); len(got.Waiting)+len(got.Disabled)+len(got.Moved) != 0 {
+				t.Errorf("round %d: the job acted on a shared value: %+v", round, got)
+			}
+		}
+	})
+}
