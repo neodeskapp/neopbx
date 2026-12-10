@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etikett",
     "branch_when_of": "Betingelse for gren {n}",
     "builtins": "Hver flyt kan også lese: {names}.",
+    "call_me": "Ring telefonen min med utkastet",
+    "call_me_ringing": "Telefonen din ringer. Svar for å høre utkastet.",
     "canvas_errors": "{count} feil",
     "canvas_keys": "Piltaster går fra komponent til komponent, Shift med en pil flytter en, Enter åpner innstillingene.",
     "canvas_label": "Lerret",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Lagre ventende innringere i",
       "when": "Når"
     },
+    "figures_30": "Anrop de siste 30 dagene",
+    "figures_7": "Anrop de siste 7 dagene",
+    "figures_label": "Anrop",
+    "figures_off": "Anrop skjult",
     "header_name_of": "Navn på header {n}",
     "header_value_of": "Verdi for header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "hver dag",
       "extension_status": "Lagre hva {extension} gjør i {variable}",
       "fallback": "Hvis noe går galt",
+      "figure_one": "{count} anrop",
+      "figure_other": "{count} anrop",
       "go_back": "Gå tilbake til flyten som kjørte denne",
       "go_on": "Fortsett der",
       "go_on_at": "Fortsett ved et annet trinn",

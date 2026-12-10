@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { Catalogue, Finding, FlowNode } from '#lib/api/callflows.ts';
+	import type { Catalogue, Figures, Finding, FlowNode } from '#lib/api/callflows.ts';
 	import { formatNumber, formatWords } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -79,6 +79,8 @@
 		path?: readonly string[];
 		/** The step a step-by-step try stands at */
 		current?: string;
+		/** Real calls of the last days, shown at each step and way (#954) */
+		figures?: Figures | null;
 	}
 
 	let {
@@ -96,8 +98,21 @@
 		defaultSchedule = '',
 		readonly = false,
 		path = [],
-		current = ''
+		current = '',
+		figures = null
 	}: Props = $props();
+
+	/** Calls from one step straight to another, by "from>to" */
+	const wayCalls = $derived(new Map((figures?.ways ?? []).map((w) => [`${w.from}>${w.to}`, w.calls])));
+	/** The calls that took a branch: to the steps its ways lead to */
+	function branchCalls(node: FlowNode, ports: readonly string[]): number {
+		const to = new Set(ports.map((p) => targetOf(editor.doc, node.id, p)).filter(Boolean));
+		let n = 0;
+		for (const x of to) n += wayCalls.get(`${node.id}>${x}`) ?? 0;
+		return n;
+	}
+	const callsText = (n: number) =>
+		tn('callflows.story.figure_one', 'callflows.story.figure_other', n, { count: formatNumber(n) });
 
 	const folded = new SvelteSet<string>();
 	let focusKey = $state('');
@@ -485,6 +500,7 @@
 								<span class="story-way">{wayText(r.node, r.ports, t, names)}</span>
 								<!-- A screen reader hears whose way it is (#1016) -->
 								<span class="sr-only">{t('callflows.story.branch_of', { step: stepName(r.node.id) })}</span>
+								{#if figures}<span class="story-figure">{callsText(branchCalls(r.node, r.ports))}</span>{/if}
 							{:else if r.kind === 'step'}
 								{#if worst}
 									<span class={['story-mark', worst]} aria-hidden="true">{worst === 'error' ? '!' : '?'}</span
@@ -502,6 +518,7 @@
 										})}</span
 									>{/if}
 								{#if onPath.has(r.node.id)}<span class="sr-only">{t('callflows.story.on_path')}</span>{/if}
+								{#if figures}<span class="story-figure">{callsText(figures.steps[r.node.id] ?? 0)}</span>{/if}
 							{:else if r.kind === 'jump'}
 								<Icon name="arrow_forward" />
 								<span class="story-jump">{t('callflows.story.jump', { step: stepName(r.to) })}</span>
@@ -526,6 +543,9 @@
 								tabindex={-1}
 								onclick={() => (addAt = r.via)}
 							/>
+						{:else if figures && !readonly}
+							<!-- Keeps the counts in one column -->
+							<span class="story-add-gap" aria-hidden="true"></span>
 						{/if}
 					</div>
 					{#if r.kind === 'step' && problems.length && editor.selected !== r.node.id}
@@ -666,6 +686,14 @@
 	.story-way {
 		overflow-wrap: anywhere;
 	}
+	.story-figure {
+		margin-inline-start: auto;
+		color: var(--np-ink-2);
+		font-size: var(--text-sm);
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
 	.story-jump,
 	.story-open {
 		color: var(--np-ink-2);
@@ -706,7 +734,8 @@
 		text-decoration-thickness: 2px;
 	}
 	/* Add step is pressed all the time: a full touch target, always there */
-	.story-line :global(.story-add) {
+	.story-line :global(.story-add),
+	.story-add-gap {
 		flex: none;
 		inline-size: 2.75rem;
 		block-size: 2.75rem;

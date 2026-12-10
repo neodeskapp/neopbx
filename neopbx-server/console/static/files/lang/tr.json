@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etiket",
     "branch_when_of": "{n}. dalın koşulu",
     "builtins": "Her akış ayrıca şunları okuyabilir: {names}.",
+    "call_me": "Taslakla telefonumu ara",
+    "call_me_ringing": "Telefonun çalıyor. Taslağı duymak için aç.",
     "canvas_errors": "Hata: {count}",
     "canvas_keys": "Ok tuşları bileşenden bileşene gider, Shift ile ok birini taşır, Enter ayarlarını açar.",
     "canvas_label": "Tuval",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Bekleyen arayanları şurada tut",
       "when": "Ne zaman"
     },
+    "figures_30": "Son 30 günün aramaları",
+    "figures_7": "Son 7 günün aramaları",
+    "figures_label": "Aramalar",
+    "figures_off": "Aramalar gizli",
     "header_name_of": "{n}. başlığın adı",
     "header_value_of": "{n}. başlığın değeri",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "her gün",
       "extension_status": "{extension} ne yapıyor, {variable} içinde tut",
       "fallback": "Bir şey ters giderse",
+      "figure_one": "{count} arama",
+      "figure_other": "{count} arama",
       "go_back": "Bunu çalıştıran akışa geri dön",
       "go_on": "Orada devam et",
       "go_on_at": "Başka bir adımda devam et",

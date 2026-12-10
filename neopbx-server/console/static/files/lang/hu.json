@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Címke",
     "branch_when_of": "A(z) {n}. ág feltétele",
     "builtins": "Minden folyam olvashatja még: {names}.",
+    "call_me": "Hívd a telefonomat a piszkozattal",
+    "call_me_ringing": "Csörög a telefonod. Vedd fel, hogy meghallgasd a piszkozatot.",
     "canvas_errors": "Hibák: {count}",
     "canvas_keys": "A nyilak elemről elemre lépnek, a Shift és egy nyíl mozgat egyet, az Enter megnyitja a beállításait.",
     "canvas_label": "Munkaterület",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Várakozó hívók mentése ide",
       "when": "Mikor"
     },
+    "figures_30": "Az elmúlt 30 nap hívásai",
+    "figures_7": "Az elmúlt 7 nap hívásai",
+    "figures_label": "Hívások",
+    "figures_off": "Hívások elrejtve",
     "header_name_of": "A(z) {n}. fejléc neve",
     "header_value_of": "A(z) {n}. fejléc értéke",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "minden nap",
       "extension_status": "Annak mentése a(z) {variable} változóba, mit csinál {extension}",
       "fallback": "Ha valami elromlik",
+      "figure_one": "{count} hívás",
+      "figure_other": "{count} hívás",
       "go_back": "Visszatérés a folyamathoz, amely ezt futtatta",
       "go_on": "Folytatás ott",
       "go_on_at": "Folytatás egy másik lépésnél",

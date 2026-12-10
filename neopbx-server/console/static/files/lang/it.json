@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etichetta",
     "branch_when_of": "Condizione del ramo {n}",
     "builtins": "Ogni flusso può leggere anche: {names}.",
+    "call_me": "Chiama il mio telefono con la bozza",
+    "call_me_ringing": "Il tuo telefono squilla. Rispondi per ascoltare la bozza.",
     "canvas_errors": "{count} errori",
     "canvas_keys": "Le frecce passano da un componente all'altro, Maiusc con una freccia ne sposta uno, Invio apre le impostazioni.",
     "canvas_label": "Area di lavoro",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Tenere le chiamate in attesa in",
       "when": "Quando"
     },
+    "figures_30": "Chiamate degli ultimi 30 giorni",
+    "figures_7": "Chiamate degli ultimi 7 giorni",
+    "figures_label": "Chiamate",
+    "figures_off": "Chiamate nascoste",
     "header_name_of": "Nome dell'intestazione {n}",
     "header_value_of": "Valore dell'intestazione {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "ogni giorno",
       "extension_status": "Tenere cosa fa {extension} in {variable}",
       "fallback": "Se qualcosa va storto",
+      "figure_one": "{count} chiamata",
+      "figure_other": "{count} chiamate",
       "go_back": "Tornare al flusso che ha eseguito questo",
       "go_on": "Continua lì",
       "go_on_at": "Continua a un altro passo",

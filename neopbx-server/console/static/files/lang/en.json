@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Label",
     "branch_when_of": "Condition of branch {n}",
     "builtins": "Every flow can also read: {names}.",
+    "call_me": "Call my phone with the draft",
+    "call_me_ringing": "Your phone rings. Answer it to hear the draft.",
     "canvas_errors": "{count} errors",
     "canvas_keys": "Arrow keys go from component to component, Shift with an arrow moves one, Enter opens its settings.",
     "canvas_label": "Canvas",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Keep the callers waiting in",
       "when": "When"
     },
+    "figures_30": "Calls of the last 30 days",
+    "figures_7": "Calls of the last 7 days",
+    "figures_label": "Calls",
+    "figures_off": "Calls hidden",
     "header_name_of": "Name of header {n}",
     "header_value_of": "Value of header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "every day",
       "extension_status": "Keep what {extension} is doing in {variable}",
       "fallback": "If anything goes wrong",
+      "figure_one": "{count} call",
+      "figure_other": "{count} calls",
       "go_back": "Go back to the flow that ran this one",
       "go_on": "Go on there",
       "go_on_at": "Go on at another step",

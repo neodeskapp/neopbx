@@ -985,3 +985,64 @@ func TestAMenuTurnedIntoACallFlowAnswersLikeTheMenu(t *testing.T) {
 		t.Errorf("path %q", seg.Detail)
 	}
 }
+
+// Calling a draft (#954) on the real Asterisk: the published version
+// says goodbye, the draft plays the menu prompt and puts the call through
+// to Bob. Alice asks to try the draft: her phone rings, she answers, hears
+// the draft's prompt and talks with Bob. A call from outside to the same
+// number still hears the published goodbye.
+func TestADraftIsCalledFromOnesOwnExtension(t *testing.T) {
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	published := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion, Variables: []callflows.Variable{},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "bye", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "bye"}}}
+	draft := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion, Variables: []callflows.Variable{},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "hello", Type: callflows.TypePlay, Config: cfg(callflows.PlayConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "hello"}, {From: "hello", Port: "next", To: "bob"}}}
+	compile := func(d callflows.Document) *callflows.Program {
+		prog, fs := callflows.Check(d, callflows.Env{})
+		if callflows.HasErrors(fs) {
+			t.Fatalf("problems: %+v", fs)
+		}
+		return prog
+	}
+	flow := callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}
+	flows := flowStore{1: {Flow: flow, Program: compile(published)}}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone, "general.goodbye": flowByeTone}}
+	rt := &callflows.Runtime{Flows: flows, Speaker: speaker, Drafts: func(_ context.Context, id int64) (*callflows.Running, error) {
+		return &callflows.Running{Flow: flow, Program: compile(draft)}, nil
+	}}
+	pbx := startFlowRuntime(t, rt, speaker)
+	ctx := pbx.Context()
+	if _, err := pbx.Engine().MakeCall(ctx, engine.CallRequest{ExtensionID: "alice", Number: "700", Then: rt.Draft(1)}); err != nil {
+		t.Fatal(err)
+	}
+	mine, err := pbx.Phone("a1").WaitCall(ctx)
+	must(t, err)
+	must(t, mine.Answer(ctx))
+	must(t, mine.Hears(ctx, flowMenuTone))
+	bob, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, bob.Answer(ctx))
+	must(t, mine.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, bob.HearsOnly(ctx, pbx.Phone("a1").Tone()))
+	must(t, mine.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+	// Everyone else reaches the published version
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.Hears(ctx, flowByeTone))
+}

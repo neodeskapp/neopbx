@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etichetă",
     "branch_when_of": "Condiția ramurii {n}",
     "builtins": "Fiecare flux poate citi și: {names}.",
+    "call_me": "Sună-mi telefonul cu ciorna",
+    "call_me_ringing": "Telefonul tău sună. Răspunde ca să auzi ciorna.",
     "canvas_errors": "Erori: {count}",
     "canvas_keys": "Săgețile trec de la o componentă la alta, Shift cu o săgeată mută una, Enter îi deschide setările.",
     "canvas_label": "Suprafață de lucru",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Păstrează apelanții care așteaptă în",
       "when": "Când"
     },
+    "figures_30": "Apelurile din ultimele 30 de zile",
+    "figures_7": "Apelurile din ultimele 7 zile",
+    "figures_label": "Apeluri",
+    "figures_off": "Apeluri ascunse",
     "header_name_of": "Numele antetului {n}",
     "header_value_of": "Valoarea antetului {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "în fiecare zi",
       "extension_status": "Păstrează ce face {extension} în {variable}",
       "fallback": "Dacă ceva nu merge",
+      "figure_one": "{count} apel",
+      "figure_other": "Apeluri: {count}",
       "go_back": "Întoarce-te la fluxul care l-a rulat pe acesta",
       "go_on": "Continuă acolo",
       "go_on_at": "Continuă la alt pas",

@@ -29497,6 +29497,159 @@
         }
       }
     },
+    "/api/call-flows/{id}/call-me": {
+      "post": {
+        "operationId": "callMeWithCallFlowDraft",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Call the draft from one's own phone",
+        "description": "Rings the person's own extension; when they answer, the call runs the flow's draft through the phone system as a call to the flow's number would. Everyone else's calls keep running the published version. Needs an extension of one's own (409 `no_extension`) with a device online (409 `no_device_online`) and the phone system on (409 `asterisk_off`). Writes `call_flow.tested` with the call's id.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowCallMe"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/call-flows/{id}/figures": {
+      "get": {
+        "operationId": "getCallFlowFigures",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "How the flow's real calls went",
+        "description": "Counts the calls that ran the flow in the last 7 or 30 days from the call log: per step, per way from one step to the next, and how the flow's visits ended. A call counts once per step and way.",
+        "x-permission": "callflow.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                7,
+                30
+              ]
+            },
+            "description": "The days counted: 7 (the default) or 30."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowFigures"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/call-flows/{id}/test": {
       "post": {
         "operationId": "testCallFlow",
@@ -78808,6 +78961,89 @@
           "optional": {
             "type": "boolean",
             "description": "The output may lead nowhere, such as a transfer's after_call; the others must lead somewhere."
+          }
+        }
+      },
+      "CallFlowCallMe": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The call that rings the person's phones.",
+        "required": [
+          "call_id"
+        ],
+        "properties": {
+          "call_id": {
+            "type": "string"
+          }
+        }
+      },
+      "CallFlowFigures": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "How a flow's real calls went over the last days.",
+        "required": [
+          "days",
+          "calls",
+          "steps",
+          "ways",
+          "results"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer",
+            "enum": [
+              7,
+              30
+            ]
+          },
+          "calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many calls entered the flow."
+          },
+          "steps": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The calls that came through each step, by the step's id."
+          },
+          "ways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowWayFigure"
+            },
+            "description": "The calls that went from one step straight to another."
+          },
+          "results": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "How the flow's visits ended: `transfer`, `disconnect`, `left` (the caller hung up), `error`, `limit` and the other results of the call log."
+          }
+        }
+      },
+      "CallFlowWayFigure": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "calls"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "calls": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

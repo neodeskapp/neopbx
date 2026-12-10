@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etiket",
     "branch_when_of": "Betingelse for gren {n}",
     "builtins": "Hvert flow kan også læse: {names}.",
+    "call_me": "Ring til min telefon med kladden",
+    "call_me_ringing": "Din telefon ringer. Tag den for at høre kladden.",
     "canvas_errors": "{count} fejl",
     "canvas_keys": "Piletaster går fra komponent til komponent, Skift med en pil flytter en, Enter åbner indstillingerne.",
     "canvas_label": "Lærred",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Gem ventende opkald i",
       "when": "Hvornår"
     },
+    "figures_30": "Opkald de seneste 30 dage",
+    "figures_7": "Opkald de seneste 7 dage",
+    "figures_label": "Opkald",
+    "figures_off": "Opkald skjult",
     "header_name_of": "Navn på header {n}",
     "header_value_of": "Værdi af header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "hver dag",
       "extension_status": "Gem hvad {extension} laver i {variable}",
       "fallback": "Hvis noget går galt",
+      "figure_one": "{count} opkald",
+      "figure_other": "{count} opkald",
       "go_back": "Gå tilbage til det flow, der kørte dette",
       "go_on": "Fortsæt der",
       "go_on_at": "Fortsæt ved et andet trin",

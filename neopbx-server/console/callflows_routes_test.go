@@ -203,6 +203,7 @@ func TestCallFlowRoutesKeepDepartmentsApart(t *testing.T) {
 			{"GET", "/api/call-flows/" + other + "/secrets"}, {"POST", "/api/call-flows/" + other + "/test"},
 			{"PUT", "/api/call-flows/" + other + "/draft"}, {"GET", "/api/call-flows/" + other + "/versions/1"},
 			{"POST", "/api/call-flows/" + other + "/versions/1/publish"}, {"POST", "/api/call-flows/" + other + "/versions/1/restore"},
+			{"POST", "/api/call-flows/" + other + "/call-me"}, {"GET", "/api/call-flows/" + other + "/figures"},
 		} {
 			var body any
 			if req.method == "PATCH" {
@@ -348,5 +349,33 @@ func TestACallFlowIsMadeFromAVoiceMenu(t *testing.T) {
 		}
 		// The menu stays
 		owner.do("GET", "/api/ivr-menus/"+menu, nil).want(t, 200, "menu stays")
+	})
+}
+
+// Call me rings one's own extension and runs the draft; it needs an
+// extension and the phone system. The figures count the flow's calls of
+// the last 7 or 30 days (#954).
+func TestACallFlowsDraftIsCalledAndItsCallsCounted(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		id := owner.do("POST", "/api/call-flows", map[string]any{"number": "700", "name": "Head office"}).want(t, 201, "flow").data()["id"].(string)
+		if a := owner.do("POST", "/api/call-flows/"+id+"/call-me", nil); a.status != 409 || a.code() != "no_extension" {
+			t.Errorf("call me without an extension: %d %s", a.status, a.raw)
+		}
+		me := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "205", "name": "Olivia Example", "account_id": me}).want(t, 201, "extension")
+		if a := owner.do("POST", "/api/call-flows/"+id+"/call-me", nil); a.status != 409 || a.code() != "asterisk_off" {
+			t.Errorf("call me without the phone system: %d %s", a.status, a.raw)
+		}
+		for q, days := range map[string]float64{"": 7, "?days=30": 30} {
+			f := owner.do("GET", "/api/call-flows/"+id+"/figures"+q, nil).want(t, 200, "figures"+q).data()
+			if f["days"] != days || f["calls"] != float64(0) {
+				t.Errorf("figures%s: %v", q, f)
+			}
+		}
+		if a := owner.do("GET", "/api/call-flows/"+id+"/figures?days=5", nil); a.status != 400 || a.code() != "filter_invalid" {
+			t.Errorf("figures of 5 days: %d %s", a.status, a.raw)
+		}
 	})
 }

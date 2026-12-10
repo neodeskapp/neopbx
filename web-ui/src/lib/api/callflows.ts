@@ -108,6 +108,17 @@ export type VersionDetail = v.InferOutput<typeof VersionDetail>;
 
 export const Published = v.object({ version: v.number() });
 
+/** How a flow's real calls went over the last days (#954) */
+export const Figures = v.object({
+	days: v.number(),
+	calls: v.number(),
+	steps: v.record(v.string(), v.number()),
+	ways: v.array(v.object({ from: v.string(), to: v.string(), calls: v.number() })),
+	results: v.record(v.string(), v.number())
+});
+export type Figures = v.InferOutput<typeof Figures>;
+const CallMe = v.object({ call_id: v.string() });
+
 export const Field = v.object({
 	name: v.string(),
 	kind: v.string(),
@@ -272,6 +283,15 @@ export function publishFlow(id: string, note: string): Promise<number> {
 
 export function testFlow(id: string, source: 'draft' | 'published', script: Script): Promise<Run> {
 	return api(wrapped(Run), `${path(id)}/test`, { method: 'POST', body: { source, script } });
+}
+
+/** Rings one's own phone; answering runs the flow's draft (#954) */
+export function callMe(id: string): Promise<string> {
+	return api(wrapped(CallMe), `${path(id)}/call-me`, { method: 'POST' }).then((c) => c.call_id);
+}
+
+export function getFigures(id: string, days: 7 | 30, signal?: AbortSignal): Promise<Figures> {
+	return api(wrapped(Figures), `${path(id)}/figures`, { query: { days }, signal });
 }
 
 export function listVersions(id: string, signal?: AbortSignal): Promise<Version[]> {

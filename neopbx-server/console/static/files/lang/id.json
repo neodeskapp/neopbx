@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Label",
     "branch_when_of": "Kondisi cabang {n}",
     "builtins": "Setiap alur juga dapat membaca: {names}.",
+    "call_me": "Telepon ponsel saya dengan draf",
+    "call_me_ringing": "Ponselmu berdering. Angkat untuk mendengar draf.",
     "canvas_errors": "Kesalahan: {count}",
     "canvas_keys": "Tombol panah berpindah antar komponen, Shift dengan panah memindahkan satu, Enter membuka pengaturannya.",
     "canvas_label": "Kanvas",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Simpan jumlah penelepon yang menunggu di",
       "when": "Kapan"
     },
+    "figures_30": "Panggilan 30 hari terakhir",
+    "figures_7": "Panggilan 7 hari terakhir",
+    "figures_label": "Panggilan",
+    "figures_off": "Panggilan disembunyikan",
     "header_name_of": "Nama header {n}",
     "header_value_of": "Nilai header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "setiap hari",
       "extension_status": "Simpan apa yang dilakukan {extension} di {variable}",
       "fallback": "Jika ada yang salah",
+      "figure_one": "{count} panggilan",
+      "figure_other": "{count} panggilan",
       "go_back": "Kembali ke alur yang menjalankan alur ini",
       "go_on": "Lanjut di sana",
       "go_on_at": "Lanjut di langkah lain",

@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etikett",
     "branch_when_of": "Villkor för gren {n}",
     "builtins": "Varje flöde kan också läsa: {names}.",
+    "call_me": "Ring min telefon med utkastet",
+    "call_me_ringing": "Din telefon ringer. Svara för att höra utkastet.",
     "canvas_errors": "{count} fel",
     "canvas_keys": "Piltangenter går från komponent till komponent, Skift med en pil flyttar en, Retur öppnar inställningarna.",
     "canvas_label": "Arbetsyta",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Spara väntande samtal i",
       "when": "När"
     },
+    "figures_30": "Samtal de senaste 30 dagarna",
+    "figures_7": "Samtal de senaste 7 dagarna",
+    "figures_label": "Samtal",
+    "figures_off": "Samtal dolda",
     "header_name_of": "Namn på header {n}",
     "header_value_of": "Värde på header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "varje dag",
       "extension_status": "Spara vad {extension} gör i {variable}",
       "fallback": "Om något går fel",
+      "figure_one": "{count} samtal",
+      "figure_other": "{count} samtal",
       "go_back": "Gå tillbaka till flödet som körde det här",
       "go_on": "Fortsätt där",
       "go_on_at": "Fortsätt vid ett annat steg",

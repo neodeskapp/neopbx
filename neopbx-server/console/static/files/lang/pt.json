@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etiqueta",
     "branch_when_of": "Condição do ramo {n}",
     "builtins": "Cada fluxo também pode ler: {names}.",
+    "call_me": "Ligar para o meu telefone com o rascunho",
+    "call_me_ringing": "O teu telefone está a tocar. Atende para ouvir o rascunho.",
     "canvas_errors": "{count} erros",
     "canvas_keys": "As setas passam de componente em componente, Shift com uma seta move um, Enter abre as definições.",
     "canvas_label": "Área de trabalho",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Guardar as chamadas em espera em",
       "when": "Quando"
     },
+    "figures_30": "Chamadas dos últimos 30 dias",
+    "figures_7": "Chamadas dos últimos 7 dias",
+    "figures_label": "Chamadas",
+    "figures_off": "Chamadas ocultas",
     "header_name_of": "Nome do cabeçalho {n}",
     "header_value_of": "Valor do cabeçalho {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "todos os dias",
       "extension_status": "Guardar o que {extension} está a fazer em {variable}",
       "fallback": "Se algo correr mal",
+      "figure_one": "{count} chamada",
+      "figure_other": "{count} chamadas",
       "go_back": "Voltar ao fluxo que executou este",
       "go_on": "Continuar aí",
       "go_on_at": "Continuar noutro passo",

@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Nimike",
     "branch_when_of": "Haaran {n} ehto",
     "builtins": "Jokainen kulku voi lukea myös: {names}.",
+    "call_me": "Soita puhelimeeni luonnoksella",
+    "call_me_ringing": "Puhelimesi soi. Vastaa, niin kuulet luonnoksen.",
     "canvas_errors": "Virheitä: {count}",
     "canvas_keys": "Nuolinäppäimet siirtävät osasta toiseen, Vaihto ja nuoli siirtää osaa, Enter avaa asetukset.",
     "canvas_label": "Työtila",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Tallenna jonottavat soittajat muuttujaan",
       "when": "Milloin"
     },
+    "figures_30": "Viimeisen 30 päivän puhelut",
+    "figures_7": "Viimeisen 7 päivän puhelut",
+    "figures_label": "Puhelut",
+    "figures_off": "Puhelut piilotettu",
     "header_name_of": "Otsakkeen {n} nimi",
     "header_value_of": "Otsakkeen {n} arvo",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "joka päivä",
       "extension_status": "Tallenna, mitä {extension} tekee, muuttujaan {variable}",
       "fallback": "Jos jokin menee pieleen",
+      "figure_one": "{count} puhelu",
+      "figure_other": "{count} puhelua",
       "go_back": "Palaa kulkuun, joka suoritti tämän",
       "go_on": "Jatka siitä",
       "go_on_at": "Jatka toisesta vaiheesta",

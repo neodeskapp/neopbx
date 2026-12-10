@@ -10512,6 +10512,45 @@
       ]
     },
     {
+      "name": "call-flows call-me",
+      "summary": "Ring your own phone and run the flow's draft when you answer, as a call to its number would.",
+      "route": "POST /api/call-flows/{id}/call-me",
+      "permission": "callflow.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows call-me 3"
+      ]
+    },
+    {
+      "name": "call-flows figures",
+      "summary": "Count how a flow's calls of the last 7 or 30 days went: per step, per way and how they ended.",
+      "route": "GET /api/call-flows/{id}/figures",
+      "permission": "callflow.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the flow's id, from neopbx call-flows list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "days",
+          "in": "query",
+          "type": "int",
+          "help": "7 or 30 days, 7 by default"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows figures 3",
+        "neopbx call-flows figures 3 --days 30 --value steps"
+      ]
+    },
+    {
       "name": "call-flows versions",
       "summary": "List a flow's published versions, newest first.",
       "route": "GET /api/call-flows/{id}/versions",

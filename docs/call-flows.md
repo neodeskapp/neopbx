@@ -226,6 +226,24 @@ end, the inputs used, the duration on the call's clock, and the mails, SMS, team
 webhook events the flow would have sent; a run sends none of them. The
 designer draws the path on the canvas and lists the trace.
 
+## A real call with the draft
+
+`POST /api/call-flows/{id}/call-me` rings the person's own extension. When they answer, the call
+runs the flow's saved draft through the phone system, as a call to the flow's number would, with
+real prompts, keys, transfers, mails and requests. Every other call to the number keeps running the
+published version. It needs `callflow.edit`, an extension of one's own with a device online
+(`no_extension`, `no_device_online`) and the phone system on. The audit log has
+`call_flow.tested` with the call's id, and the call is in the call log like any other.
+
+## Figures
+
+`GET /api/call-flows/{id}/figures?days=7` (or 30) counts the calls that ran the flow from the call
+log's flow segments and their paths: how many calls came through each step, how many went from one
+step straight to another, and how the flow's visits ended. A call counts once per step and way,
+also when it went round a menu twice or came back after a transfer. The journal cuts a path after
+1000 characters; the step cut in half is left out. The story shows the counts at each step and way
+when "Calls" is set to the last 7 or 30 days.
+
 ## The API
 
 | Route | What it does |
@@ -238,6 +256,8 @@ designer draws the path on the canvas and lists the trace.
 | `PUT /api/call-flows/{id}/draft` | Save the draft |
 | `POST /api/call-flows/{id}/publish` | Publish the draft |
 | `POST /api/call-flows/{id}/test` | Test run |
+| `POST /api/call-flows/{id}/call-me` | Ring one's own phone with the draft |
+| `GET /api/call-flows/{id}/figures` | The real calls of the last 7 or 30 days per step and way |
 | `GET /api/call-flows/{id}/versions`, `versions/{version}` | The versions and one version's document |
 | `POST /api/call-flows/{id}/versions/{version}/publish`, `restore` | Rollback and restore |
 | `GET /api/call-flows/{id}/secrets`, `PUT`, `DELETE .../secrets/{name}` | Secret names, set and remove |
@@ -321,6 +341,9 @@ lead to the same step head one branch together.
   office hours (as they are at that time, or a state picked for the try), HTTP answers. The result
   lists what the caller hears and presses, the path, and steps through it one by one; the story and
   the map mark the path.
+- Call my phone with the draft (in More) rings one's own phone; answering runs the saved draft.
+- Calls, above the story of a published flow, shows how many real calls of the last 7 or 30 days
+  came through each step and way.
 - Import takes a file exported from any server into the draft; export saves the canonical document.
 
 ## Tests
@@ -339,7 +362,9 @@ lead to the same step head one branch together.
   hears goodbye, with two flow segments in the journal; and recording by the caller's answer: with
   "yes" and no rule the call is recorded, with "no" under a rule that records always nothing is;
   and the lookup providers: the real lookup part asks a fake NeoDesk, a known number goes to Bob, an
-  unknown one takes "not found".
+  unknown one takes "not found"; and a draft called from one's own extension: Alice answers her
+  phone, hears the draft's prompt and talks with Bob, while a call from outside to the same number
+  still hears the published goodbye.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

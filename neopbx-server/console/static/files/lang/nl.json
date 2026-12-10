@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Label",
     "branch_when_of": "Voorwaarde van tak {n}",
     "builtins": "Elke stroom kan ook lezen: {names}.",
+    "call_me": "Mijn telefoon bellen met het concept",
+    "call_me_ringing": "Je telefoon gaat over. Neem op om het concept te horen.",
     "canvas_errors": "{count} fouten",
     "canvas_keys": "Pijltjestoetsen gaan van onderdeel naar onderdeel, Shift met een pijl verplaatst er een, Enter opent de instellingen.",
     "canvas_label": "Werkvlak",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Wachtende bellers bewaren in",
       "when": "Wanneer"
     },
+    "figures_30": "Gesprekken van de laatste 30 dagen",
+    "figures_7": "Gesprekken van de laatste 7 dagen",
+    "figures_label": "Gesprekken",
+    "figures_off": "Gesprekken verborgen",
     "header_name_of": "Naam van header {n}",
     "header_value_of": "Waarde van header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "elke dag",
       "extension_status": "Bewaren wat {extension} doet in {variable}",
       "fallback": "Als er iets misgaat",
+      "figure_one": "{count} gesprek",
+      "figure_other": "{count} gesprekken",
       "go_back": "Teruggaan naar de belstroom die deze uitvoerde",
       "go_on": "Daar verder",
       "go_on_at": "Verder bij een andere stap",

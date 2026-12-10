@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "التسمية",
     "branch_when_of": "شرط الفرع {n}",
     "builtins": "يمكن لكل تدفق أن يقرأ أيضًا: {names}.",
+    "call_me": "اتصل بهاتفي بالمسودة",
+    "call_me_ringing": "هاتفك يرن. أجب لتسمع المسودة.",
     "canvas_errors": "الأخطاء: {count}",
     "canvas_keys": "تنتقل مفاتيح الأسهم من مكوّن إلى آخر، وShift مع سهم يحرّك مكوّنًا، وEnter يفتح إعداداته.",
     "canvas_label": "لوحة الرسم",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "احفظ عدد المنتظرين في",
       "when": "متى"
     },
+    "figures_30": "مكالمات آخر 30 يومًا",
+    "figures_7": "مكالمات آخر 7 أيام",
+    "figures_label": "المكالمات",
+    "figures_off": "المكالمات مخفية",
     "header_name_of": "اسم الترويسة {n}",
     "header_value_of": "قيمة الترويسة {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "كل يوم",
       "extension_status": "حفظ ما يفعله {extension} في {variable}",
       "fallback": "إذا حدث خطأ",
+      "figure_one": "المكالمات: {count}",
+      "figure_other": "المكالمات: {count}",
       "go_back": "الرجوع إلى التدفق الذي شغّل هذا",
       "go_on": "المتابعة هناك",
       "go_on_at": "المتابعة من خطوة أخرى",

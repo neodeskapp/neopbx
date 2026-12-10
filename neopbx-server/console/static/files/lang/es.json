@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etiqueta",
     "branch_when_of": "Condición de la rama {n}",
     "builtins": "Cada flujo también puede leer: {names}.",
+    "call_me": "Llamar a mi teléfono con el borrador",
+    "call_me_ringing": "Tu teléfono suena. Contesta para oír el borrador.",
     "canvas_errors": "{count} errores",
     "canvas_keys": "Las flechas van de componente en componente, Mayús con una flecha mueve uno, Intro abre sus ajustes.",
     "canvas_label": "Lienzo",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Guardar las llamadas en espera en",
       "when": "Cuándo"
     },
+    "figures_30": "Llamadas de los últimos 30 días",
+    "figures_7": "Llamadas de los últimos 7 días",
+    "figures_label": "Llamadas",
+    "figures_off": "Llamadas ocultas",
     "header_name_of": "Nombre de la cabecera {n}",
     "header_value_of": "Valor de la cabecera {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "todos los días",
       "extension_status": "Guardar qué hace {extension} en {variable}",
       "fallback": "Si algo sale mal",
+      "figure_one": "{count} llamada",
+      "figure_other": "{count} llamadas",
       "go_back": "Volver al flujo que ejecutó este",
       "go_on": "Seguir allí",
       "go_on_at": "Seguir en otro paso",

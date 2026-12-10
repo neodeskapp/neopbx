@@ -51,6 +51,58 @@ test.describe('call flows as the owner', () => {
 		await expectNoAxeViolations(page);
 	});
 
+	test("the story counts the real calls at each step and way, and Call my phone rings one's own phone", async ({
+		page
+	}) => {
+		await openFlow(page, 'Order line');
+		const rows = story(page).locator(':scope > li');
+		await expect(rows.first()).not.toContainText(/calls?$/);
+		// The seeded server has no calls through the flow yet
+		const week = page.waitForResponse((r) => /\/api\/call-flows\/\d+\/figures\?days=7$/.test(r.url()));
+		await page.getByRole('combobox', { name: 'Calls' }).selectOption({ label: 'Calls of the last 7 days' });
+		expect((await week).ok()).toBe(true);
+		await expect(rows.first()).toContainText('0 calls');
+		// A month of calls: 12 came in, 9 of them took the way of a fitting entry
+		const id = /call-flows\/(\d+)/.exec(page.url())?.[1] ?? '';
+		const detail = (await (await page.request.get(`/api/call-flows/${id}`)).json()) as {
+			data: {
+				draft: { nodes: { id: string; type: string }[]; edges: { from: string; port: string; to: string }[] };
+			};
+		};
+		const { nodes, edges } = detail.data.draft;
+		const start = nodes.find((n) => n.type === 'start')?.id ?? '';
+		const ask = nodes.find((n) => n.type === 'input')?.id ?? '';
+		const fits = edges.find((e) => e.from === ask && e.port === 'valid');
+		await page.route('**/api/call-flows/*/figures?days=30', (route) =>
+			route.fulfill({
+				json: {
+					success: true,
+					data: {
+						days: 30,
+						calls: 12,
+						steps: { [start]: 12 },
+						ways: fits ? [{ from: fits.from, to: fits.to, calls: 9 }] : [],
+						results: { transfer: 12 }
+					}
+				}
+			})
+		);
+		await page.getByRole('combobox', { name: 'Calls' }).selectOption({ label: 'Calls of the last 30 days' });
+		await expect(rows.first()).toContainText('12 calls');
+		await expect(story(page).getByRole('button', { name: /^If the entry fits .*9 calls$/ })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await page.getByRole('combobox', { name: 'Calls' }).selectOption({ label: 'Calls hidden' });
+		await expect(rows.first()).not.toContainText('12 calls');
+
+		await page.route('**/api/call-flows/*/call-me', (route) =>
+			route.fulfill({ json: { success: true, data: { call_id: 'c-e2e' } } })
+		);
+		const ring = nextRequest(page, 'POST', /\/api\/call-flows\/\d+\/call-me$/);
+		await more(page, 'Call my phone with the draft');
+		await ring;
+		await expect(page.getByText('Your phone rings. Answer it to hear the draft.')).toBeVisible();
+	});
+
 	test('the keyboard goes from step to step, opens one, and undo takes a change back', async ({ page }) => {
 		await openFlow(page, 'Order line');
 		await step(page, 'When someone calls').focus();

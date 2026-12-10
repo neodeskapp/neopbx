@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "ラベル",
     "branch_when_of": "分岐 {n} の条件",
     "builtins": "すべてのフローは次も参照できます: {names}。",
+    "call_me": "下書きで自分の電話を呼び出す",
+    "call_me_ringing": "電話が鳴っています。出ると下書きを聞けます。",
     "canvas_errors": "エラー: {count}",
     "canvas_keys": "矢印キーでコンポーネント間を移動し、Shift と矢印で1つ動かし、Enter で設定を開きます。",
     "canvas_label": "キャンバス",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "待っている発信者の数を入れる変数",
       "when": "タイミング"
     },
+    "figures_30": "過去 30 日間の通話",
+    "figures_7": "過去 7 日間の通話",
+    "figures_label": "通話",
+    "figures_off": "通話を非表示",
     "header_name_of": "ヘッダー {n} の名前",
     "header_value_of": "ヘッダー {n} の値",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "毎日",
       "extension_status": "{extension} の状態を {variable} に入れる",
       "fallback": "問題が起きたとき",
+      "figure_one": "{count} 件の通話",
+      "figure_other": "{count} 件の通話",
       "go_back": "このフローを実行したフローに戻る",
       "go_on": "そこから続ける",
       "go_on_at": "別のステップから続ける",

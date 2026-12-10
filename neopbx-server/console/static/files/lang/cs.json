@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Popisek",
     "branch_when_of": "Podmínka větve {n}",
     "builtins": "Každý tok může číst také: {names}.",
+    "call_me": "Zavolat na můj telefon s konceptem",
+    "call_me_ringing": "Tvůj telefon zvoní. Přijmi hovor a uslyšíš koncept.",
     "canvas_errors": "Chyby: {count}",
     "canvas_keys": "Šipky přecházejí mezi prvky, Shift se šipkou prvek posune, Enter otevře jeho nastavení.",
     "canvas_label": "Plocha",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Uložit počet čekajících do",
       "when": "Kdy"
     },
+    "figures_30": "Hovory za posledních 30 dní",
+    "figures_7": "Hovory za posledních 7 dní",
+    "figures_label": "Hovory",
+    "figures_off": "Hovory skryté",
     "header_name_of": "Název hlavičky {n}",
     "header_value_of": "Hodnota hlavičky {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "každý den",
       "extension_status": "Uložit, co dělá {extension}, do {variable}",
       "fallback": "Když se něco pokazí",
+      "figure_one": "{count} hovor",
+      "figure_other": "Hovory: {count}",
       "go_back": "Vrátit se do toku, který spustil tento",
       "go_on": "Pokračovat tam",
       "go_on_at": "Pokračovat u jiného kroku",

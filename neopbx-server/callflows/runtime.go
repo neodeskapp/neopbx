@@ -137,6 +137,9 @@ type Runtime struct {
 	// Mailer queues mails; nil makes every mail take "failed". It can be
 	// set after the engine started (SetMailer).
 	Mailer Mailer
+	// Drafts gives a flow's draft for the calls that try it (Draft); nil
+	// runs the published version.
+	Drafts func(ctx context.Context, id int64) (*Running, error)
 	// Messages sends texts, team chat posts and webhook events; nil makes
 	// texts and posts take "failed" and sends no event. It can be set
 	// after the engine started (SetMessages).
@@ -387,9 +390,48 @@ func (r *Runtime) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, e
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	run, err := r.Flows.Running(ctx, id)
+	var run *Running
+	if d, _ := c.Value(valueDraft).(string); d == ref.ID && r.Drafts != nil {
+		// A call that tries the draft runs it whenever it comes back to
+		// this flow: after a transfer, from a sub-flow
+		run, err = r.Drafts(ctx, id)
+	} else {
+		run, err = r.Flows.Running(ctx, id)
+	}
 	if err != nil && err != ErrNotPublished {
 		return nil, err
 	}
 	return &app{r: r, run: run, ref: engine.Ref{Kind: Kind, ID: ref.ID}}, nil
 }
+
+// valueDraft is the id of the flow whose draft a call tries.
+const valueDraft = "callflow.draft"
+
+// Draft is the application of a call that tries a flow's draft: the
+// engine enters it once the person's phone answers (engine.CallRequest's
+// Then). Calls from anyone else keep running the published version.
+func (r *Runtime) Draft(flowID int64) engine.Application {
+	return draftStart{r: r, id: strconv.FormatInt(flowID, 10)}
+}
+
+type draftStart struct {
+	r  *Runtime
+	id string
+}
+
+func (d draftStart) Name() string { return "call_flow_draft" }
+
+func (d draftStart) Enter(c *engine.Call) {
+	c.SetValue(valueDraft, d.id)
+	app, err := d.r.Resolve(c, engine.Ref{Kind: Kind, ID: d.id})
+	if err != nil {
+		c.Logger().Warn("the draft does not run", "flow", d.id, "err", err)
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	c.Enter(app)
+}
+
+func (draftStart) Event(*engine.Call, *engine.Leg, asterisk.Event) {}
+func (draftStart) Timer(*engine.Call, string)                      {}
+func (draftStart) Leave(*engine.Call)                              {}

@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Beschriftung",
     "branch_when_of": "Bedingung von Zweig {n}",
     "builtins": "Jeder Ablauf kann auch lesen: {names}.",
+    "call_me": "Mein Telefon mit dem Entwurf anrufen",
+    "call_me_ringing": "Dein Telefon klingelt. Nimm ab, um den Entwurf zu hören.",
     "canvas_errors": "{count} Fehler",
     "canvas_keys": "Pfeiltasten gehen von Baustein zu Baustein, Umschalt mit Pfeil verschiebt einen, Enter öffnet seine Einstellungen.",
     "canvas_label": "Arbeitsfläche",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Wartende Anrufer speichern in",
       "when": "Wann"
     },
+    "figures_30": "Anrufe der letzten 30 Tage",
+    "figures_7": "Anrufe der letzten 7 Tage",
+    "figures_label": "Anrufe",
+    "figures_off": "Anrufe ausgeblendet",
     "header_name_of": "Name von Header {n}",
     "header_value_of": "Wert von Header {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "jeden Tag",
       "extension_status": "Speichern, was {extension} tut, in {variable}",
       "fallback": "Wenn etwas schiefgeht",
+      "figure_one": "{count} Anruf",
+      "figure_other": "{count} Anrufe",
       "go_back": "Zum Call Flow zurückgehen, der diesen ausgeführt hat",
       "go_on": "Dort weitermachen",
       "go_on_at": "Bei einem anderen Schritt weitermachen",

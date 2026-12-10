@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Nhãn",
     "branch_when_of": "Điều kiện của nhánh {n}",
     "builtins": "Mọi luồng cũng có thể đọc: {names}.",
+    "call_me": "Gọi điện thoại của tôi bằng bản nháp",
+    "call_me_ringing": "Điện thoại của bạn đang đổ chuông. Hãy nghe máy để nghe bản nháp.",
     "canvas_errors": "Lỗi: {count}",
     "canvas_keys": "Phím mũi tên đi từ thành phần này sang thành phần khác, Shift với mũi tên di chuyển một thành phần, Enter mở cài đặt của nó.",
     "canvas_label": "Khung vẽ",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Lưu số người gọi đang chờ vào",
       "when": "Khi nào"
     },
+    "figures_30": "Cuộc gọi trong 30 ngày qua",
+    "figures_7": "Cuộc gọi trong 7 ngày qua",
+    "figures_label": "Cuộc gọi",
+    "figures_off": "Đã ẩn cuộc gọi",
     "header_name_of": "Tên của tiêu đề {n}",
     "header_value_of": "Giá trị của tiêu đề {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "mỗi ngày",
       "extension_status": "Lưu việc {extension} đang làm vào {variable}",
       "fallback": "Nếu có gì trục trặc",
+      "figure_one": "{count} cuộc gọi",
+      "figure_other": "{count} cuộc gọi",
       "go_back": "Quay lại luồng đã chạy luồng này",
       "go_on": "Tiếp tục ở đó",
       "go_on_at": "Tiếp tục ở bước khác",

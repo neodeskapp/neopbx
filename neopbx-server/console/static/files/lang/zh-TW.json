@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "標籤",
     "branch_when_of": "分支 {n} 的條件",
     "builtins": "每個流程也可以讀取：{names}。",
+    "call_me": "用草稿撥打我的電話",
+    "call_me_ringing": "你的電話正在響。接聽即可聽到草稿。",
     "canvas_errors": "錯誤：{count}",
     "canvas_keys": "方向鍵在元件之間移動，Shift 加方向鍵移動一個元件，Enter 開啟其設定。",
     "canvas_label": "畫布",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "把等待的來電者數量存入",
       "when": "時機"
     },
+    "figures_30": "最近 30 天的通話",
+    "figures_7": "最近 7 天的通話",
+    "figures_label": "通話",
+    "figures_off": "已隱藏通話",
     "header_name_of": "標頭 {n} 的名稱",
     "header_value_of": "標頭 {n} 的值",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "每天",
       "extension_status": "把 {extension} 的狀態存入 {variable}",
       "fallback": "出錯時",
+      "figure_one": "{count} 通通話",
+      "figure_other": "{count} 通通話",
       "go_back": "返回執行本流程的流程",
       "go_on": "從那裡繼續",
       "go_on_at": "從另一個步驟繼續",

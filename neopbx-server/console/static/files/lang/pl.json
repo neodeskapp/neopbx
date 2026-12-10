@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Etykieta",
     "branch_when_of": "Warunek gałęzi {n}",
     "builtins": "Każdy przepływ może też czytać: {names}.",
+    "call_me": "Zadzwoń na mój telefon z wersją roboczą",
+    "call_me_ringing": "Twój telefon dzwoni. Odbierz, aby usłyszeć wersję roboczą.",
     "canvas_errors": "Błędy: {count}",
     "canvas_keys": "Strzałki przechodzą między elementami, Shift ze strzałką przesuwa element, Enter otwiera ustawienia.",
     "canvas_label": "Obszar roboczy",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Zapisz liczbę czekających w",
       "when": "Kiedy"
     },
+    "figures_30": "Połączenia z ostatnich 30 dni",
+    "figures_7": "Połączenia z ostatnich 7 dni",
+    "figures_label": "Połączenia",
+    "figures_off": "Połączenia ukryte",
     "header_name_of": "Nazwa nagłówka {n}",
     "header_value_of": "Wartość nagłówka {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "codziennie",
       "extension_status": "Zapisać, co robi {extension}, w {variable}",
       "fallback": "Jeśli coś pójdzie nie tak",
+      "figure_one": "{count} połączenie",
+      "figure_other": "Połączenia: {count}",
       "go_back": "Wrócić do przepływu, który uruchomił ten",
       "go_on": "Kontynuuj tam",
       "go_on_at": "Kontynuuj w innym kroku",

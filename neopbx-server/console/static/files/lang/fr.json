@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "Libellé",
     "branch_when_of": "Condition de la branche {n}",
     "builtins": "Chaque flux peut aussi lire : {names}.",
+    "call_me": "Appeler mon téléphone avec le brouillon",
+    "call_me_ringing": "Votre téléphone sonne. Décrochez pour entendre le brouillon.",
     "canvas_errors": "{count} erreurs",
     "canvas_keys": "Les flèches passent d'un composant à l'autre, Maj avec une flèche en déplace un, Entrée ouvre ses réglages.",
     "canvas_label": "Canevas",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "Garder les appelants en attente dans",
       "when": "Quand"
     },
+    "figures_30": "Appels des 30 derniers jours",
+    "figures_7": "Appels des 7 derniers jours",
+    "figures_label": "Appels",
+    "figures_off": "Appels masqués",
     "header_name_of": "Nom de l'en-tête {n}",
     "header_value_of": "Valeur de l'en-tête {n}",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "tous les jours",
       "extension_status": "Garder ce que fait {extension} dans {variable}",
       "fallback": "En cas de problème",
+      "figure_one": "{count} appel",
+      "figure_other": "{count} appels",
       "go_back": "Revenir au flux qui a exécuté celui-ci",
       "go_on": "Continuer là",
       "go_on_at": "Continuer à une autre étape",

@@ -1914,6 +1914,8 @@
     "branch_label_placeholder": "लेबल",
     "branch_when_of": "शाखा {n} की शर्त",
     "builtins": "हर फ़्लो ये भी पढ़ सकता है: {names}।",
+    "call_me": "ड्राफ़्ट के साथ मेरे फ़ोन पर कॉल करें",
+    "call_me_ringing": "आपका फ़ोन बज रहा है। ड्राफ़्ट सुनने के लिए उठाएँ।",
     "canvas_errors": "त्रुटियाँ: {count}",
     "canvas_keys": "तीर कुंजियाँ एक घटक से दूसरे पर जाती हैं, Shift के साथ तीर एक को खिसकाता है, Enter उसकी सेटिंग खोलता है।",
     "canvas_label": "कैनवस",
@@ -2042,6 +2044,10 @@
       "waiting_variable": "इंतज़ार कर रहे कॉलरों को इसमें रखें",
       "when": "कब"
     },
+    "figures_30": "पिछले 30 दिनों के कॉल",
+    "figures_7": "पिछले 7 दिनों के कॉल",
+    "figures_label": "कॉल",
+    "figures_off": "कॉल छिपे हैं",
     "header_name_of": "हेडर {n} का नाम",
     "header_value_of": "हेडर {n} का मान",
     "hint": {
@@ -2303,6 +2309,8 @@
       "every_day": "हर दिन",
       "extension_status": "{extension} क्या कर रहा है, उसे {variable} में रखें",
       "fallback": "अगर कुछ गड़बड़ हो",
+      "figure_one": "{count} कॉल",
+      "figure_other": "{count} कॉल",
       "go_back": "उस फ़्लो पर वापस जाएँ जिसने इसे चलाया",
       "go_on": "वहीं जारी रखें",
       "go_on_at": "किसी दूसरे चरण पर जारी रखें",
