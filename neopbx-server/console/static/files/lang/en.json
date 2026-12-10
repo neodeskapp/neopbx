@@ -7143,6 +7143,7 @@
     "filter_any": "Every phone",
     "filters_clear": "Clear filters",
     "firmware": "Firmware",
+    "firmware_needed": "This firmware is too old to fetch settings securely: update the phone to {version} or later.",
     "first_contact": "First contact",
     "first_contact_hint": "Window serves a phone's files while its window is open, then only to the addresses it used.",
     "first_contact_open": "Anyone with the URL",

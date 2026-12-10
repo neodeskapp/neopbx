@@ -76,3 +76,6 @@ require (
 )
 
 replace github.com/neodeskapp/neopbx/relay => ../relay
+
+// dave-go with the option WithSendRetention (third_party/dave-go/NOTICE.md).
+replace github.com/thomas-vilte/dave-go => ./third_party/dave-go

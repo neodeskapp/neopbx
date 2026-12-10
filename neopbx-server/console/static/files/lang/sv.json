@@ -7143,6 +7143,7 @@
     "filter_any": "Alla telefoner",
     "filters_clear": "Rensa filter",
     "firmware": "Firmware",
+    "firmware_needed": "Den här firmwaren är för gammal för att hämta inställningar säkert: uppdatera telefonen till {version} eller senare.",
     "first_contact": "Första kontakt",
     "first_contact_hint": "Fönster lämnar ut en telefons filer medan dess fönster är öppet, sedan bara till adresser den har använt.",
     "first_contact_open": "Alla som har URL:en",

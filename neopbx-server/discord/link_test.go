@@ -11,8 +11,10 @@ import (
 	"math"
 	"net"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,15 +22,81 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/discord/discordfake"
 )
 
-func testLog() *slog.Logger {
-	if os.Getenv("DISCORD_TEST_LOG") != "" {
-		return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+// testLogs are the tests' logs: the bridge's and the fake's in one, so a
+// failure shows both sides of the DAVE group in order.
+var testLogs sync.Map // *testing.T -> *slog.Logger
+
+// testLog is a test's log. It is printed when the test fails;
+// DISCORD_TEST_LOG prints it as it comes, with the bridge's debug lines.
+func testLog(t *testing.T) *slog.Logger {
+	if l, ok := testLogs.Load(t); ok {
+		return l.(*slog.Logger)
 	}
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	var l *slog.Logger
+	if os.Getenv("DISCORD_TEST_LOG") != "" {
+		l = slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	} else {
+		buf := &logBuffer{}
+		testBuffers.Store(t, buf)
+		t.Cleanup(func() { testBuffers.Delete(t) })
+		l = slog.New(slog.NewTextHandler(buf, nil))
+		t.Cleanup(func() {
+			if t.Failed() {
+				t.Logf("the bridge's and the fake's log:\n%s", buf.String())
+			}
+		})
+	}
+	t.Cleanup(func() { testLogs.Delete(t) })
+	testLogs.Store(t, l)
+	return l
+}
+
+// testBuffers hold the tests' logs while DISCORD_TEST_LOG is unset.
+var testBuffers sync.Map // *testing.T -> *logBuffer
+
+// logged is what a test logged so far; "" with DISCORD_TEST_LOG set.
+func logged(t *testing.T) string {
+	if b, ok := testBuffers.Load(t); ok {
+		return b.(*logBuffer).String()
+	}
+	return ""
+}
+
+type logBuffer struct {
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func (b *logBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *logBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+// audioSlots limits how many tests that measure audio in real time run at
+// once: each runs a fake Discord, a bridge and Opus coders that must keep
+// up with 20 ms frames, so on a small or busy runner too many at once
+// measure the machine instead of the bridge. Half the CPUs, at least one.
+var audioSlots = make(chan struct{}, max(1, runtime.GOMAXPROCS(0)/2))
+
+// audioSlot waits for a slot and gives it back when the test ends. Call it
+// right after t.Parallel.
+func audioSlot(t *testing.T) {
+	audioSlots <- struct{}{}
+	t.Cleanup(func() { <-audioSlots })
 }
 
 func startFake(t *testing.T, o discordfake.Options) *discordfake.Fake {
 	t.Helper()
+	if o.Log == nil {
+		o.Log = testLog(t)
+	}
 	f, err := discordfake.New(o)
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +107,7 @@ func startFake(t *testing.T, o discordfake.Options) *discordfake.Fake {
 
 func startManager(t *testing.T, f *discordfake.Fake, token string) *discord.Manager {
 	t.Helper()
-	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: testLog(), Version: "test"})
+	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: testLog(t), Version: "test"})
 	m.SetBots([]discord.BotConfig{{ID: 1, Token: token}})
 	t.Cleanup(m.Close)
 	return m
@@ -68,6 +136,11 @@ type phone struct {
 	amp   float64 // the tone's peak, 8000 when 0
 	muted bool
 	stop  chan struct{}
+	once  sync.Once
+	// sent counts the 20 ms frames the phone sent; uplink reads the
+	// link's frames from the phone and to Discord.
+	sent   atomic.Int64
+	uplink func() (fromPhone, toDiscord int64)
 }
 
 func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
@@ -83,11 +156,28 @@ func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
 	if _, err := conn.Write(append([]byte{0x01, 0x00, 0x10}, id...)); err != nil {
 		t.Fatal(err)
 	}
-	p := &phone{conn: conn, hz: hz, stop: make(chan struct{}), diag: func() string { return "" }}
+	p := &phone{conn: conn, hz: hz, stop: make(chan struct{}), diag: func() string { return "flow: " + discord.Flow(l) },
+		uplink: func() (int64, int64) { _, toDiscord := l.Stats(); return discord.FromPhone(l), toDiscord }}
 	go p.send()
 	go p.recv()
-	t.Cleanup(func() { close(p.stop); conn.Close() })
+	t.Cleanup(p.hangup)
 	return p
+}
+
+// hangup ends the phone's call, as Asterisk does when the media channel
+// goes.
+func (p *phone) hangup() {
+	p.once.Do(func() {
+		close(p.stop)
+		p.conn.Close()
+	})
+}
+
+// setTone changes the phone's tone.
+func (p *phone) setTone(hz float64) {
+	p.mu.Lock()
+	p.hz = hz
+	p.mu.Unlock()
 }
 
 func (p *phone) setMuted(m bool) {
@@ -107,7 +197,7 @@ func (p *phone) send() {
 		case <-tk.C:
 		}
 		p.mu.Lock()
-		muted, amp := p.muted, p.amp
+		muted, amp, hz := p.muted, p.amp, p.hz
 		p.mu.Unlock()
 		if amp == 0 {
 			amp = 8000
@@ -120,12 +210,13 @@ func (p *phone) send() {
 			if !muted {
 				v = amp * math.Sin(phase)
 			}
-			phase += 2 * math.Pi * p.hz / discord.SampleRate
+			phase += 2 * math.Pi * hz / discord.SampleRate
 			binary.LittleEndian.PutUint16(msg[3+2*i:], uint16(int16(v)))
 		}
 		if _, err := p.conn.Write(msg); err != nil {
 			return
 		}
+		p.sent.Add(1)
 	}
 }
 
@@ -484,5 +575,93 @@ func TestALinkOpenedWhileTheLastLeavesWaitsForIt(t *testing.T) {
 	case <-second.l.Done():
 		t.Errorf("the second link ended: %s", second.l.Reason())
 	default:
+	}
+}
+
+// Discord confirms a leave only after the bot gave up waiting for it, and
+// the confirmation comes while the channel's next link joins: it is the
+// old leave's, not a removal of the new link (#1048).
+func TestALateLeaveConfirmationDoesNotEndTheNextLink(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	m := startManager(t, f, discordfake.Token)
+	first := open(t, m, discordfake.ChannelSupport)
+	f.DelayLeaveConfirmations(6 * time.Second)
+	first.Close()
+	f.DelayLeaveConfirmations(0)
+	second := open(t, m, discordfake.ChannelSupport)
+	waitFor(t, "the bot to be in the channel", 5*time.Second, func() bool {
+		return f.BotChannel(discordfake.GuildID) == discordfake.ChannelSupport
+	})
+	time.Sleep(500 * time.Millisecond)
+	select {
+	case <-second.Done():
+		t.Fatalf("the next link ended: %s %v", second.Reason(), second.Err())
+	default:
+	}
+	// A removal after the next link joined still ends it.
+	f.KickBot(discordfake.GuildID)
+	select {
+	case <-second.Done():
+	case <-time.After(10 * time.Second):
+		t.Fatal("the link did not end after the bot was removed")
+	}
+	if second.Reason() != discord.ReasonBotRemoved {
+		t.Fatalf("the link ended with %q", second.Reason())
+	}
+}
+
+// When the uplink cannot keep up (a busy server), the callers' voice
+// reaches the channel late by a bounded delay: the oldest audio gives way
+// instead of the delay growing for the rest of the call (#1136).
+func TestASlowUplinkKeepsTheDelayDown(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
+	p := newPhone(t, l, 1100)
+	speakerHears(t, alice, 1100)
+	// Each frame now takes 30 ms to go out, for three seconds.
+	discord.SlowUplink(l, 30*time.Millisecond)
+	time.Sleep(3 * time.Second)
+	p.setTone(1300)
+	switched := time.Now()
+	waitFor(t, "the speaker to hear the new tone", 5*time.Second, func() bool {
+		return discordfake.Level(alice.Heard(200*time.Millisecond), discordfake.SampleRate, 1300) > 0.2
+	})
+	if d := time.Since(switched); d > 800*time.Millisecond {
+		t.Fatalf("the channel heard the phone %v late (dropped %d frames to keep up)", d.Round(10*time.Millisecond), discord.PhoneDropped(l))
+	}
+	if discord.PhoneDropped(l) == 0 {
+		t.Fatal("the uplink dropped nothing although it could not keep up")
+	}
+}
+
+// A join that fails (here the bot may no longer connect) ends with the bot
+// asking Discord to take it out of the channel. Discord's confirmation is
+// then the bot's own leave and not a removal, so a link that joins again
+// to repair its connection and fails ends as lost: its callers hear that
+// the connection broke, not that the phone was removed (#1047).
+func TestTheLeaveAfterAFailedJoinIsNotARemoval(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
+	f.DenyInChannel(discordfake.GuildID, discordfake.ChannelSupport, discordfake.PermConnect)
+	if err := discord.JoinAgain(l, time.Second); err == nil {
+		t.Fatal("the bot joined without the permission to connect")
+	}
+	waitFor(t, "Discord to take the bot out", 5*time.Second, func() bool { return f.BotChannel(discordfake.GuildID) == "" })
+	// The link itself waits two seconds before it reacts to its voice
+	// connection closing; a removal would end it at once.
+	select {
+	case <-l.Done():
+		if l.Reason() == discord.ReasonBotRemoved {
+			t.Fatalf("the leave after the failed join ended the link as %q", l.Reason())
+		}
+	case <-time.After(time.Second):
 	}
 }

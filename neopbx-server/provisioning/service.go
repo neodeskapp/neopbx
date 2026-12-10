@@ -589,3 +589,34 @@ func (s *Service) now() time.Time {
 func (p Phone) String() string {
 	return fmt.Sprintf("phone %s (%s, %s)", p.ID, FormatMAC(p.MAC), p.Model)
 }
+
+// FirmwareNeeded is the oldest firmware the phone needs when its newest
+// request named an older one, "" otherwise. A phone whose firmware cannot
+// speak TLS 1.2 with the listener's cipher suites never gets a file over
+// HTTPS, so the newest line of the fetch log counts, refused or not (a
+// request over plain HTTP still names the firmware).
+func (s *Service) FirmwareNeeded(ctx context.Context, ph Phone) (string, error) {
+	m := s.Catalog.Model(ph.Model)
+	if m == nil || m.MinFirmware == "" {
+		return "", nil
+	}
+	fw := ""
+	if ph.LastFetch != nil {
+		fw = ph.LastFetch.Firmware
+	}
+	lines, _, err := s.Store.Fetches(ctx, FetchFilter{PhoneID: ph.ID, AllDepartments: true}, 1, 0)
+	if err != nil {
+		return "", err
+	}
+	if len(lines) > 0 {
+		if d := s.Drivers[m.VendorID]; d != nil {
+			if ua, ok := d.ParseUserAgent(lines[0].UserAgent); ok && strings.EqualFold(ua.Model, m.UserAgentModel) {
+				fw = ua.Firmware
+			}
+		}
+	}
+	if m.FirmwareTooOld(fw) {
+		return m.MinFirmware, nil
+	}
+	return "", nil
+}

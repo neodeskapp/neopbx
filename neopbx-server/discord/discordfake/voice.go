@@ -123,7 +123,7 @@ func (v *voiceServer) kickBotCode(guild string, code websocket.StatusCode) {
 		return
 	}
 	if b := c.bot(); b != nil {
-		c.leave(BotUserID)
+		c.leaveSession(b)
 		b.mu.Lock()
 		ws := b.ws
 		b.mu.Unlock()
@@ -138,7 +138,7 @@ func (v *voiceServer) botLeft(guild string) {
 		return
 	}
 	if b := c.bot(); b != nil {
-		c.leave(BotUserID)
+		c.leaveSession(b)
 		b.mu.Lock()
 		ws := b.ws
 		b.mu.Unlock()
@@ -185,9 +185,7 @@ func (b *botConn) sendJSON(op int, d any) {
 	data, _ := json.Marshal(map[string]any{"op": op, "d": d, "seq": b.seq})
 	ws := b.ws
 	b.mu.Unlock()
-	ctx, cancel := ctxTimeout()
-	defer cancel()
-	_ = ws.Write(ctx, websocket.MessageText, data)
+	b.deliver(op, ws, websocket.MessageText, data)
 }
 
 func (b *botConn) sendBinary(op int, payload []byte) {
@@ -199,9 +197,39 @@ func (b *botConn) sendBinary(op int, payload []byte) {
 	msg = append(msg, payload...)
 	ws := b.ws
 	b.mu.Unlock()
-	ctx, cancel := ctxTimeout()
-	defer cancel()
-	_ = ws.Write(ctx, websocket.MessageBinary, msg)
+	b.deliver(op, ws, websocket.MessageBinary, msg)
+}
+
+// deliver writes a message to the bot, bent when a test asked for it
+// (Fake.BendBot).
+func (b *botConn) deliver(op int, ws *websocket.Conn, typ websocket.MessageType, data []byte) {
+	write := func() {
+		ctx, cancel := ctxTimeout()
+		defer cancel()
+		_ = ws.Write(ctx, typ, data)
+	}
+	bend, ok := b.v.f.takeBend(op)
+	if !ok {
+		write()
+		return
+	}
+	n := 1
+	if bend.Twice {
+		n = 2
+	}
+	switch {
+	case bend.Drop:
+	case bend.Delay > 0:
+		time.AfterFunc(bend.Delay, func() {
+			for i := 0; i < n; i++ {
+				write()
+			}
+		})
+	default:
+		for i := 0; i < n; i++ {
+			write()
+		}
+	}
 }
 
 func (b *botConn) userID() string { return BotUserID }
@@ -276,7 +304,7 @@ func (v *voiceServer) serveWS(w http.ResponseWriter, r *http.Request) {
 		}
 		if typ == websocket.MessageBinary {
 			c := b.theCall()
-			if len(data) < 1 || c == nil {
+			if len(data) < 1 || c == nil || v.f.ignored(int(data[0])) {
 				continue
 			}
 			switch data[0] {
@@ -291,7 +319,7 @@ func (v *voiceServer) serveWS(w http.ResponseWriter, r *http.Request) {
 			Op int             `json:"op"`
 			D  json.RawMessage `json:"d"`
 		}
-		if json.Unmarshal(data, &p) != nil {
+		if json.Unmarshal(data, &p) != nil || ((p.Op == 23 || p.Op == 31) && v.f.ignored(p.Op)) {
 			continue
 		}
 		switch p.Op {
@@ -414,6 +442,7 @@ func (v *voiceServer) serveWS(w http.ResponseWriter, r *http.Request) {
 				TransitionID uint16 `json:"transition_id"`
 			}
 			_ = json.Unmarshal(p.D, &t)
+			v.f.invalids.Add(1)
 			if c := b.theCall(); c != nil {
 				c.invalid(BotUserID, t.TransitionID)
 			}

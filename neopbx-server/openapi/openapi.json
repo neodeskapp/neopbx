@@ -67718,6 +67718,7 @@
           "tls_versions",
           "srtp",
           "files",
+          "min_firmware",
           "firmware",
           "tested_firmware",
           "dect_handsets"
@@ -67768,6 +67769,10 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The files a phone of the model fetches, in its order; `{mac}` stands for its MAC address."
+          },
+          "min_firmware": {
+            "type": ["string", "null"],
+            "description": "The oldest firmware that fetches from NeoPBX (TLS 1.2 with ECDHE cipher suites); null when every firmware of the model does."
           },
           "firmware": {
             "type": "string",
@@ -68018,7 +68023,6 @@
           "device_name",
           "extension_number",
           "extension_name",
-          "handsets",
           "keys",
           "settings",
           "redirect",
@@ -68026,8 +68030,10 @@
           "window_address",
           "last_fetch",
           "redirect_error",
+          "firmware_needed",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "handsets"
         ],
         "additionalProperties": false,
         "properties": {
@@ -68191,6 +68197,10 @@
           "redirect_error": {
             "type": ["string", "null"],
             "description": "On an update: redirect_failed when the redirect service could not follow a new URL or MAC address; null otherwise."
+          },
+          "firmware_needed": {
+            "type": ["string", "null"],
+            "description": "The oldest firmware the phone needs (the model's min_firmware) when its newest request named an older one; null otherwise, and always null in lists."
           },
           "last_fetch": {
             "oneOf": [

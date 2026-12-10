@@ -7143,6 +7143,7 @@
     "filter_any": "Alle telefoons",
     "filters_clear": "Filters wissen",
     "firmware": "Firmware",
+    "firmware_needed": "Deze firmware is te oud om instellingen veilig op te halen: werk de telefoon bij naar {version} of nieuwer.",
     "first_contact": "Eerste contact",
     "first_contact_hint": "Venster geeft de bestanden van een telefoon zolang het venster open is, daarna alleen aan de adressen die hij gebruikte.",
     "first_contact_open": "Iedereen met de URL",

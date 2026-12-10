@@ -7143,6 +7143,7 @@
     "filter_any": "Todos os telefones",
     "filters_clear": "Limpar filtros",
     "firmware": "Firmware",
+    "firmware_needed": "Este firmware é antigo demais para obter as configurações com segurança: atualize o telefone para {version} ou posterior.",
     "first_contact": "Primeiro contacto",
     "first_contact_hint": "Janela entrega os ficheiros de um telefone enquanto a sua janela está aberta e depois só aos endereços que usou.",
     "first_contact_open": "Qualquer pessoa com o URL",
