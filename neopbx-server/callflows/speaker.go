@@ -98,22 +98,34 @@ func promptValue(kind string, v expr.Value) (prompts.Value, bool) {
 
 // ToneSpeaker is the speaker of tests: each prompt plays as a sound file
 // of one tone, so a call test hears by frequency which prompt played.
-// Tones maps a prompt to its frequency; a prompt without one plays nothing.
-// Dir is the folder of the tone files, named by frequency.
+// Tones maps a prompt to its frequency, or "language:prompt" for one
+// language, so a test also hears which language spoke; a prompt without
+// one plays nothing. Dir is the folder of the tone files, named by
+// frequency.
 type ToneSpeaker struct {
 	Dir   string
 	Tones map[string]float64
 }
 
-// Media plays each prompt as its tone file and media as it is.
-func (t ToneSpeaker) Media(_ []string, items []SayItem, _ time.Time) ([]string, error) {
+// Media plays each prompt as its tone file in the first language that has
+// one, else its tone for every language, and media as it is.
+func (t ToneSpeaker) Media(languages []string, items []SayItem, _ time.Time) ([]string, error) {
 	var out []string
 	for _, it := range items {
 		if it.Media != "" {
 			out = append(out, it.Media)
 			continue
 		}
-		if hz, ok := t.Tones[it.Prompt]; ok {
+		hz, ok := 0.0, false
+		for _, l := range languages {
+			if hz, ok = t.Tones[l+":"+it.Prompt]; ok {
+				break
+			}
+		}
+		if !ok {
+			hz, ok = t.Tones[it.Prompt]
+		}
+		if ok {
 			out = append(out, "sound:"+t.Dir+"/"+strconv.Itoa(int(hz)))
 		}
 	}

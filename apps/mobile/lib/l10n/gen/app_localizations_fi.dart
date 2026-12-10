@@ -205,6 +205,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Toimii, kun puheluun on vastattu';
 
   @override
+  String get callMicMissing => 'Mikrofonisi on pois päältä: toinen osapuoli ei kuule sinua.';
+
+  @override
   String get callMicOpen => 'Avaa puhelimen asetukset';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Salli mikrofoni';
+
+  @override
+  String get callMicTurnOn => 'Ota mikrofoni käyttöön';
 
   @override
   String get callMove => 'Siirrä tämä puhelu';
@@ -1492,6 +1498,16 @@ class AppLocalizationsFi extends AppLocalizations {
   String get deleteLabel => 'Poista';
 
   @override
+  String get desktopAppLockHint =>
+      'Lukitsee sovelluksen avaamisen Windows Hellolla, Touch ID:llä tai tietokoneen salasanalla. Saapuvat puhelut ja ilmoitukset näkyvät silti.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
+
+  @override
+  String get desktopLinkEmergency => 'Tämä on hätänumero. Tarkista se ennen soittamista.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Linkistä $scheme';
   }
@@ -1506,13 +1522,40 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopLinkTitle => 'Soita puhelinlinkistä';
 
   @override
+  String get desktopNameOnComputer => 'Nimi tällä tietokoneella';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Ilmoitukset ovat pois päältä tietokoneen asetuksissa.';
+
+  @override
   String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
+
+  @override
+  String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';
 
   @override
   String get desktopRemoveFromComputer => 'Poista tältä tietokoneelta';
 
   @override
+  String get desktopRingToneSystem => 'Oletus';
+
+  @override
   String get desktopSameAsComputer => 'Kuten tietokone';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Tämä kirjaa tämän tietokoneen ulos tästä puhelinjärjestelmästä. Voit kirjautua myöhemmin uudelleen.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Tämä tietokone';
+
+  @override
+  String get desktopSignOutComputer => 'Kirjaudu ulos tältä tietokoneelta';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Et saa puheluita kohteesta $name tällä tietokoneella, ennen kuin kirjaudut taas sisään.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Käynnistä NeoPBX, kun kirjaudut tähän tietokoneeseen';

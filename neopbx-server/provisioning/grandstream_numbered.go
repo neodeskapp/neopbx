@@ -89,6 +89,11 @@ func (c *grandstreamConfig) configServer(m *Model, url string) {
 	c.set("provisioning.config.serverPath", url)
 	c.set("provisioning.override.dhcp.allowCommonOptions", "No")
 	c.set("provisioning.config.processAll.enable", "No")
+	if m.Family == "GAC2570" {
+		// GAC2570 1.0.3.38: one switch, Validate Certification Chain
+		c.set("provisioning.validateCertificationChain.enable", "Yes")
+		return
+	}
 	c.set("provisioning.validateHostnameInCertificate", "Yes")
 	c.set("security.validate.serverCertificate", "Yes")
 }

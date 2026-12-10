@@ -26,6 +26,7 @@ import org.neopbx.telecom.CallActionReceiver
 import org.neopbx.telecom.CallForegroundService
 import org.neopbx.telecom.CallNotificationManager
 import org.neopbx.telecom.IncomingCallActivity
+import org.neopbx.telecom.TelecomAudioRoutes
 import org.neopbx.telecom.TelecomConnectionService
 import org.neopbx.telecom.TelecomCoordinator
 import org.neopbx.telecom.TelecomEvent
@@ -82,7 +83,23 @@ class TelecomInstrumentedTest {
         for (callId in coordinator.activeCallIds()) {
             coordinator.endCall(callId, WireEndReason.LOCAL_ENDED)
         }
+        // The next test starts on a phone without this one's calls: their notifications and the
+        // routes Telecom reported for them are gone (#1155). Ending a call is quick but not
+        // instant, and a test that met the last one's call failed on it now and then.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        val deadline = System.currentTimeMillis() + 5000L
+        while (System.currentTimeMillis() < deadline &&
+            (notificationManager.activeNotifications.isNotEmpty() || TelecomAudioRoutes.snapshot() != null)
+        ) {
+            Thread.sleep(50)
+        }
         coordinator.detachEventSink()
+        assertTrue(
+            "The calls of the test are still on the phone: notifications " +
+                notificationManager.activeNotifications.map { it.id } +
+                ", Telecom routes ${TelecomAudioRoutes.snapshot()}",
+            notificationManager.activeNotifications.isEmpty() && TelecomAudioRoutes.snapshot() == null,
+        )
     }
 
     @Test
@@ -311,8 +328,11 @@ class TelecomInstrumentedTest {
         )
 
         val notificationId = CallNotificationManager.notificationIdFor("inst-push-1")
-        assertNotNull(waitForNotification(notificationId))
-        assertTrue(events.any { it is TelecomEvent.PushWakeReceived && it.provisionalCallId == "inst-push-1" })
+        assertNotNull("The push's call has no notification; events $events", waitForNotification(notificationId))
+        assertTrue(
+            "No wake event; events $events",
+            events.any { it is TelecomEvent.PushWakeReceived && it.provisionalCallId == "inst-push-1" },
+        )
 
         val activityIntent = Intent(context, IncomingCallActivity::class.java).apply {
             putExtra(IncomingCallActivity.EXTRA_CALL_ID, "inst-push-1")
@@ -330,7 +350,10 @@ class TelecomInstrumentedTest {
                     hasVideo = false,
                 ),
             )
-            assertTrue(events.contains(TelecomEvent.CallEnded("inst-push-1", WireEndReason.ANSWERED_ELSEWHERE)))
+            assertTrue(
+                "The push's call did not end as answered elsewhere; events $events",
+                events.contains(TelecomEvent.CallEnded("inst-push-1", WireEndReason.ANSWERED_ELSEWHERE)),
+            )
             assertTrue(waitForNotificationGone(notificationId))
             val deadline = System.currentTimeMillis() + 3000L
             while (scenario.state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < deadline) {

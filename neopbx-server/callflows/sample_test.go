@@ -34,6 +34,7 @@ func sampleFlow() Document {
 		node("mail", TypeEmail, EmailConfig{To: "office@fernhill.example", Subject: "Message from {{caller.number}}", Body: "Recording {{message}}"}).
 		node("callback", TypeMakeCall, MakeCallConfig{ExtensionID: "1", Number: "{{caller.number}}", When: "after_call"}).
 		node("ext", TypeExtensionGet, ExtensionStatusConfig{ExtensionID: "1", Variable: "state"}).
+		node("german", TypeSetLanguage, SetLanguageConfig{Language: "de"}).
 		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: &calling.Destination{Kind: "extension", ID: "1"}}).
 		node("outside", TypeTransfer, TransferConfig{Target: "number", Number: "+49302312{{5000 + 17}}"}).
 		node("bye", TypeDisconnect, DisconnectConfig{Prompts: []Item{{Prompt: "general.goodbye"}}}).
@@ -42,7 +43,7 @@ func sampleFlow() Document {
 		edge("hours", "open", "xmas").edge("hours", "closed", "rec").edge("hours", "break", "rec").edge("hours", "holiday", "rec").
 		edge("xmas", "match", "rec").edge("xmas", "no_match", "menu").
 		edge("menu", "1", "ext").edge("menu", "2", "pin").edge("menu", "3", "voice").edge("menu", "timeout", "bye").edge("menu", "invalid", "bye").
-		edge("ext", "next", "sales").
+		edge("ext", "next", "german").edge("german", "next", "sales").
 		edge("pin", "valid", "lookup").edge("pin", "invalid", "count").edge("pin", "timeout", "bye").
 		edge("count", "next", "again").edge("again", "repeat", "pin").edge("again", "done", "bye").
 		edge("lookup", "ok", "known").edge("lookup", "error", "phonebook").

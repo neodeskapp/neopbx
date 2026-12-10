@@ -58,9 +58,9 @@ func (d *ciscoDriver) ParseUserAgent(header string) (UserAgent, bool) {
 
 type ciscoLine struct {
 	Line
-	N                        int
-	Proxy, Transport, Secure string
-	Codecs                   [3]string
+	N                                  int
+	Proxy, Transport, Secure, FaxCodec string
+	Codecs                             [3]string
 }
 
 type ciscoData struct {
@@ -98,8 +98,18 @@ func ciscoView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...an
 	case p.Server.SRTP == SRTPOptional:
 		warn("the %s encrypts every call or only those dialled with *18; it does not encrypt", m.Name)
 	}
+	// Fax: T.38, and G.711 by re-INVITE where the other side refuses it.
+	// The adapter's own pass-through default, NSE, is Cisco's and not
+	// one NeoPBX speaks (FAX_Passthru_Method: None, NSE or ReINVITE)
+	faxCodec := "G711u"
+	for _, c := range codecs {
+		if c == CodecPCMA || c == CodecPCMU {
+			faxCodec = v.Maps["codecs"][c]
+			break
+		}
+	}
 	for i, l := range p.Lines {
-		cl := ciscoLine{Line: l, N: i + 1, Transport: strings.ToUpper(p.Server.Transport), Secure: secure,
+		cl := ciscoLine{Line: l, N: i + 1, Transport: strings.ToUpper(p.Server.Transport), Secure: secure, FaxCodec: faxCodec,
 			Proxy: fmt.Sprintf("%s:%d", hostForURI(p.Server.Host), p.Server.Port)}
 		if l.VoicemailNumber != "" {
 			// Mailbox_ID is the mailbox, not the number to dial for it

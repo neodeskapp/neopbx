@@ -358,6 +358,9 @@ class _FakeApiCaller implements ApiCaller {
   String mobileNumber = '+493023125900';
   List<String> emergencyNumbers = const ['110', '112'];
 
+  /// Answers GET /api/emergency with 403, as for a person without route.view.
+  bool emergencyRefused = false;
+
   List<Map<String, Object?>> ownDevices = <Map<String, Object?>>[];
   List<Map<String, Object?>> ownCalls = <Map<String, Object?>>[];
   List<Map<String, Object?>> liveCalls = <Map<String, Object?>>[];
@@ -432,6 +435,9 @@ class _FakeApiCaller implements ApiCaller {
       };
     }
     if (method == 'GET' && path == '/api/emergency') {
+      if (emergencyRefused) {
+        throw const ApiException(ApiFailure.refused, status: 403, code: 'forbidden', message: 'Not allowed');
+      }
       return <String, Object?>{
         'country': 'DE',
         'area_code': '030',
@@ -1074,6 +1080,100 @@ void main() {
       expect(session.lastReferTarget, contains('110'));
       expect(dialer.openedNumbers, isEmpty);
     });
+
+    // The server's list readable, and a computer as it is: no country of
+    // its own, and the list refused (403) to a person without route.view.
+    for (final (label, readable, number) in [
+      ('with the server\'s list', true, '112'),
+      ('without the server\'s list or a country', false, '144'),
+      ('without the server\'s list or a country, in another form', false, '00043 133'),
+    ]) {
+      test(
+        'on a computer an emergency call is placed with the microphone off, says so and takes it later (P84, #1185) $label',
+        () async {
+          final localTelecom = tc.FakeTelecom();
+          final localUas = <String, _FakeSipUa>{};
+          final localNotices = <CallNotice>[];
+          final desktop = MobileCallService(
+            telecom: localTelecom,
+            permissions: permissions,
+            phoneDialer: readable ? dialer : FakePhoneDialer(countryIsoValue: null),
+            connectivity: connectivity,
+            tonePlayer: tones,
+            emergencyToPhoneDialer: false,
+            engineBuilder: (systemId, config) => ce.CallEngine(
+              ce.CallEngineConfig(
+                socketBase: config.socketBase,
+                credentialProvider: config.credentialProvider,
+                iceServerProvider: config.iceServerProvider,
+                connectivityMonitor: config.connectivityMonitor,
+                audioRouteController: config.audioRouteController,
+                noiseSuppressionController: config.noiseSuppressionController,
+                mergeDelegate: config.mergeDelegate,
+                mediaEngine: media,
+                userAgentFactory: (uaCfg) {
+                  final ua = _FakeSipUa(uaCfg);
+                  localUas[systemId] = ua;
+                  return ua;
+                },
+                clock: config.clock,
+                statisticsInterval: const Duration(hours: 1),
+              ),
+            ),
+          );
+          final sub = desktop.notices.listen(localNotices.add);
+          addTearDown(() async {
+            await sub.cancel();
+            await desktop.dispose();
+            await localTelecom.dispose();
+          });
+          final s1 = _system('fernhill');
+          await desktop.syncSystems(
+            [s1],
+            activeSystemId: 'fernhill',
+            connectionFor: (_) async => _conn(
+              s1,
+              _FakeApiCaller()
+                ..emergencyNumbers = const ['110', '112']
+                ..emergencyRefused = !readable,
+            ),
+          );
+          await _pumpMicrotasks();
+
+          // The microphone is off on this computer.
+          permissions.microphone = PermissionState.denied;
+          permissions.requestMicrophoneResult = PermissionState.denied;
+          media.failMicWith = ce.CallEngineErrorCode.microphoneDenied;
+
+          // Any other number is refused as before.
+          await desktop.call('201');
+          await _pumpMicrotasks();
+          expect(localUas['fernhill']!.dialedTargets, isEmpty);
+          expect(localNotices.where((n) => n.kind == CallNoticeKind.microphoneDenied), isNotEmpty);
+
+          // The emergency number is placed, and stays up after the answer
+          // without a microphone.
+          localNotices.clear();
+          await desktop.call(number);
+          await _pumpMicrotasks();
+          expect(localUas['fernhill']!.dialedTargets, hasLength(1));
+          expect(localNotices.where((n) => n.kind == CallNoticeKind.microphoneDenied), isEmpty);
+          final session = localUas['fernhill']!.sessions.single;
+          await session.simulateRemoteAnswer();
+          await _pumpMicrotasks();
+          expect(desktop.current?.phase, CallPhase.active);
+          expect(desktop.current?.microphoneMissing, isTrue);
+
+          // The person turns it on: the call takes it.
+          permissions.microphone = PermissionState.granted;
+          media.failMicWith = null;
+          desktop.openMicrophoneSettings();
+          await _pumpMicrotasks();
+          expect(desktop.current?.microphoneMissing, isFalse);
+          expect(desktop.current?.phase, CallPhase.active);
+        },
+      );
+    }
 
     test('cold-start countryIso is awaited before emergency check and car outgoing call binds existing callId', () async {
       final isoCompleter = Completer<String?>();

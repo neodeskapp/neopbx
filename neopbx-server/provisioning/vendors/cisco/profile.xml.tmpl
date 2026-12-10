@@ -32,6 +32,9 @@
   <Use_Pref_Codec_Only_{{.N}}_ ua="na">No</Use_Pref_Codec_Only_{{.N}}_>
   <Secure_Call_Setting_{{.N}}_ ua="na">{{.Secure}}</Secure_Call_Setting_{{.N}}_>
   <DTMF_Tx_Method_{{.N}}_ ua="na">AVT</DTMF_Tx_Method_{{.N}}_>
+  <FAX_Enable_T38_{{.N}}_ ua="na">Yes</FAX_Enable_T38_{{.N}}_>
+  <FAX_Passthru_Method_{{.N}}_ ua="na">ReINVITE</FAX_Passthru_Method_{{.N}}_>
+  <FAX_Passthru_Codec_{{.N}}_ ua="na">{{.FaxCodec}}</FAX_Passthru_Codec_{{.N}}_>
 {{- end}}
 {{- range .Unused}}
   <!-- Port {{.}}: not used -->

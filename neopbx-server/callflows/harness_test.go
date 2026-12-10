@@ -123,8 +123,23 @@ type external struct{ refs *[]string }
 
 func (e external) Resolve(_ *engine.Call, ref engine.Ref) (engine.Application, error) {
 	*e.refs = append(*e.refs, string(ref.Kind)+":"+ref.ID)
+	if id, ok := strings.CutPrefix(ref.ID, "back:"); ok {
+		return backApp{flow: id}, nil
+	}
 	return endApp{}, nil
 }
+
+// backApp sends the call straight back to a flow, as a ring group, queue
+// or voice menu whose destination is that flow.
+type backApp struct{ flow string }
+
+func (backApp) Name() string { return "back" }
+func (b backApp) Enter(c *engine.Call) {
+	c.SendTo(engine.Ref{Kind: Kind, ID: b.flow})
+}
+func (backApp) Event(*engine.Call, *engine.Leg, asterisk.Event) {}
+func (backApp) Timer(*engine.Call, string)                      {}
+func (backApp) Leave(*engine.Call)                              {}
 
 type endApp struct{}
 

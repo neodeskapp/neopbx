@@ -79,7 +79,8 @@
 		lookup: ['number', 'name_variable'],
 		email: ['to', 'subject', 'body'],
 		make_call: ['extension_id', 'number', 'when'],
-		extension_status: ['extension_id', 'variable']
+		extension_status: ['extension_id', 'variable'],
+		set_language: ['language']
 	};
 
 	const comp = $derived(componentOf(catalogue, node.type));

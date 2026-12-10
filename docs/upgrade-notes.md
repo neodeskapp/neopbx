@@ -3,7 +3,7 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
-## Calls to help lines keep no number (migration 0056)
+## Calls to help lines keep no number (migration 0057)
 
 Calls to help lines of the server's country (116 123, the TelefonSeelsorge, the Swiss 143 and the
 others of [calling.md](calling.md#help-lines)) now keep their place in the call log without the
@@ -13,6 +13,22 @@ the journal from before the update keep the number they had; the update rewrites
 remove them, delete those calls (or let the journal's retention remove them). Help lines are also
 refused as internal numbers from now on; an extension that already has the number of a short code
 help line (116 123 in Germany) still gets calls dialled to it, so give it another number.
+
+## The caller's language reaches queues and voicemail
+
+A language the caller picked, with a voice menu's language key, a caller-number rule or a call
+flow's language step, now also wins over a queue's or a voicemail box's own language: the queue's
+announcements and the box's greeting play in the caller's language when the server has its sound
+pack. Before, queues and boxes always spoke their own language ([queues.md](queues.md),
+[voicemail.md](voicemail.md)).
+
+## Call flows that send calls round
+
+A call that went through call flows 20 times takes the flow's fallback only once and only when it
+is not a call flow; otherwise the caller hears that the service is not available. Before, two flows
+whose fallbacks were each other could pass the call between them without end. The designer now
+warns at a transfer or fallback into flows that send the call back (`transfer_round`)
+([call-flows.md](call-flows.md)).
 
 ## Provider accounts that must sign in at their provider again (migration 0053)
 

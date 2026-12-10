@@ -1,0 +1,117 @@
+{
+  "id": "algo",
+  "name": "Algo",
+  "sources": [
+    {
+      "title": "Algo: Paging Adapter Provisioning Parameters (8301, 8305, 8373)",
+      "version": "page of 2025-10-08, firmware 5.5",
+      "url": "https://docs.algosolutions.com/docs/paging-adapter-provisioning-parameters"
+    },
+    {
+      "title": "Algo: Central Provisioning of Algo IP Endpoints (file names, DHCP option 66 with protocol and path)",
+      "version": "page as of 2026-12-10",
+      "url": "https://docs.algosolutions.com/docs/central-provisioning-of-algo-ip-endpoints"
+    },
+    {
+      "title": "BroadSoft Partner Configuration Guide, Algo 8186/8188/8301 Paging Devices (sample algom<MAC>.conf)",
+      "version": "as of 2026-12-10",
+      "url": "https://www.algosolutions.com/wp-content/uploads/2021/08/Broadworks_Algo_8186_8188_8301-Paging-Devices.pdf"
+    }
+  ],
+  "client_ca": [],
+  "unconfirmed": [
+    "user_agent_form",
+    "device_ca_missing",
+    "first_contact_switch",
+    "tls_versions"
+  ],
+  "check_sync": {
+    "resync": "check-sync",
+    "reboot": ""
+  },
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "time_zone": {
+      "Europe/Amsterdam": "Europe/Amsterdam",
+      "Europe/Berlin": "Europe/Berlin",
+      "Europe/Brussels": "Europe/Brussels",
+      "Europe/London": "Europe/London",
+      "Europe/Madrid": "Europe/Madrid",
+      "Europe/Paris": "Europe/Paris",
+      "Europe/Prague": "Europe/Prague",
+      "Europe/Rome": "Europe/Rome",
+      "Europe/Vienna": "Europe/Vienna",
+      "Europe/Warsaw": "Europe/Warsaw",
+      "America/New_York": "US/Eastern",
+      "America/Chicago": "US/Central",
+      "America/Denver": "US/Mountain",
+      "America/Los_Angeles": "US/Pacific",
+      "UTC": "UTC",
+      "Etc/UTC": "UTC"
+    }
+  },
+  "models": [
+    {
+      "id": "algo-8301",
+      "name": "8301",
+      "family": "Paging adapter",
+      "user_agent_model": "8301",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcmu"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {
+        "ring": "on"
+      },
+      "firmware": "5.5"
+    },
+    {
+      "id": "algo-8305",
+      "name": "8305",
+      "family": "Paging adapter",
+      "user_agent_model": "8305",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcmu"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {
+        "ring": "on"
+      },
+      "firmware": "5.5"
+    },
+    {
+      "id": "algo-8373",
+      "name": "8373",
+      "family": "Paging adapter",
+      "user_agent_model": "8373",
+      "lines": 1,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcmu"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "5.5"
+    }
+  ]
+}

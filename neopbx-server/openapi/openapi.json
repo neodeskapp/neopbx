@@ -68198,6 +68198,11 @@
             "type": ["string", "null"],
             "description": "On an update: redirect_failed when the redirect service could not follow a new URL or MAC address; null otherwise."
           },
+          "resync_error": {
+            "type": "string",
+            "enum": ["asterisk_off", "asterisk_not_running", "phone_unreachable", "resync_failed"],
+            "description": "Only on a handset change of a DECT base that could not be told to fetch its file again: why. The change stands and the base takes it at its next fetch. Absent when the base was told."
+          },
           "firmware_needed": {
             "type": ["string", "null"],
             "description": "The oldest firmware the phone needs (the model's min_firmware) when its newest request named an older one; null otherwise, and always null in lists."
@@ -68267,7 +68272,7 @@
           },
           "manual": {
             "type": "object",
-            "required": ["sip_server", "sip_port", "transport", "user", "password"],
+            "required": ["sip_server", "sip_port", "transport", "user", "password", "handsets"],
             "additionalProperties": false,
             "properties": {
               "sip_server": { "type": "string" },
@@ -68277,6 +68282,21 @@
               "password": {
                 "type": "string",
                 "description": "The device's SIP password; empty while the phone has no usable device."
+              },
+              "handsets": {
+                "type": "array",
+                "description": "A DECT base's handsets past the first, each with the login the base's file carries, for a base set up by hand; a handset whose device is turned off or in another department has none. Empty on a desk phone.",
+                "items": {
+                  "type": "object",
+                  "required": ["slot", "extension_number", "user", "password"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "slot": { "type": "integer", "minimum": 2 },
+                    "extension_number": { "type": "string" },
+                    "user": { "type": "string" },
+                    "password": { "type": "string", "description": "The handset's SIP password." }
+                  }
+                }
               }
             }
           }
@@ -77392,6 +77412,18 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigSetLanguage": {
+        "additionalProperties": false,
+        "description": "The settings of a set language component.",
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigSpeechInput": {
         "additionalProperties": false,
         "description": "The settings of a speech input component.",
@@ -77866,6 +77898,9 @@
                 "$ref": "#/components/schemas/CallFlowConfigDisconnect"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigSetLanguage"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigSpeechInput"
               },
               {
@@ -77921,6 +77956,7 @@
               "record",
               "transfer",
               "disconnect",
+              "set_language",
               "speech_input",
               "condition",
               "date_time",
