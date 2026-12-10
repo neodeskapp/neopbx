@@ -6,10 +6,15 @@ import (
 	"strings"
 )
 
-// anyNumber matches every dialled string that starts with a digit, "*", "#"
-// or "+". It does not match the special extensions (h, i, s, t), which a
-// pattern such as "_." would.
-const anyNumber = "_[0-9*#+]!"
+// anyNumber matches every dialled string that starts with a digit, "*", "#",
+// "+" or an opening bracket ("(0049) 112", as a contact or a tel: link may
+// carry a number). It does not match the special extensions (h, i, s, t),
+// which a pattern such as "_." would.
+const anyNumber = "_[0-9*#+(]!"
+
+// dialledVar holds a dialled string without the characters people write
+// numbers with, in the failsafe.
+const dialledVar = "NPBX_DIALLED"
 
 // renderExtensions writes the dialplan. It is small on purpose: the call
 // engine decides what happens to every call. The dialplan only hands calls
@@ -159,11 +164,17 @@ func renderFailsafe(w *confWriter, cfg Config) {
 		}
 		// The other forms people dial (an outside-line 0 before 112) go
 		// out as the number itself.
-		for _, a := range sortedAliases(e, numbers) {
-			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,%s,1)", a, FailsafeEmergencyContext, e.Aliases[a]))
+		aliases := emergencyAliases(e)
+		for _, a := range sortedAliases(aliases, numbers) {
+			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,%s,1)", a, FailsafeEmergencyContext, aliases[a]))
 		}
 	}
-	w.dialplan(fmt.Sprintf("exten => %s,1,Hangup(34)", anyNumber))
+	// A number written with spaces, brackets or dots ("+49 (0) 112")
+	// matches nothing above: it is tried once more without them, as the
+	// engine reads numbers (numbering's clean).
+	w.dialplan(fmt.Sprintf("exten => %s,1,Set(%s=${FILTER(0123456789*#+,${EXTEN})})", anyNumber, dialledVar))
+	w.dialplan(fmt.Sprintf(` same => n,GotoIf($["${%s}" != "" & "${%s}" != "${EXTEN}"]?%s,${%s},1)`, dialledVar, dialledVar, FailsafeDeviceContext, dialledVar))
+	w.dialplan(" same => n,Hangup(34)")
 
 	if emergency {
 		w.section(FailsafeEmergencyContext,
@@ -226,13 +237,13 @@ func sortedEndpoints(ids []string) []string {
 
 // sortedAliases lists the aliases of the emergency numbers that are no
 // emergency number themselves and lead to one, sorted.
-func sortedAliases(e Emergency, numbers []string) []string {
+func sortedAliases(aliases map[string]string, numbers []string) []string {
 	is := map[string]bool{}
 	for _, n := range numbers {
 		is[n] = true
 	}
 	var out []string
-	for a, n := range e.Aliases {
+	for a, n := range aliases {
 		if is[n] && !is[a] {
 			out = append(out, a)
 		}

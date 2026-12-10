@@ -27,7 +27,7 @@ func TestFailsafeWithoutEmergencyRouteRefusesEverything(t *testing.T) {
 	if strings.Contains(got, "exten => 112,") {
 		t.Error("112 has a route without an emergency route")
 	}
-	if !strings.Contains(got, "exten => "+anyNumber+",1,Hangup(34)") {
+	if !strings.Contains(got, "exten => "+anyNumber+",1,Set("+dialledVar) || !strings.Contains(got, " same => n,Hangup(34)") {
 		t.Error("the failsafe does not refuse other numbers")
 	}
 }
@@ -63,7 +63,9 @@ func TestFailsafeEmergencyNumbersComeFromTheCountries(t *testing.T) {
 			t.Errorf("%s has no emergency route", n)
 		}
 	}
-	for alias, n := range map[string]string{"0110": "110", "0112": "112"} {
+	// Every form of the number plan, none kept here by hand.
+	for alias, n := range map[string]string{"0110": "110", "0112": "112", "+49112": "112", "+490112": "112",
+		"0049110": "110", "00490112": "112", "49112": "112", "00112": "112"} {
 		if !strings.Contains(got, "exten => "+alias+",1,Goto("+FailsafeEmergencyContext+","+n+",1)") {
 			t.Errorf("%s does not reach %s", alias, n)
 		}

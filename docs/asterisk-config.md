@@ -243,9 +243,11 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
   endpoint in the channel variables `NPBX_EMERGENCY_TRUNK_1`, `NPBX_EMERGENCY_CALLERID_1`,
   `NPBX_EMERGENCY_TRUNK_2` and so on; the others take the server's
   route (`Emergency.Route`), which the dialplan sets. A route names at most 16 trunks. When no
-  trunk answers the call is refused with cause 34. The other forms of an emergency number in
-  `Emergency.Aliases` (`0112`, with an outside-line 0) go out as the number itself. Every other
-  number is refused with cause 34 (no circuit available).
+  trunk answers the call is refused with cause 34. The other forms of an emergency number, those of
+  the countries' number plans (`0112`, `+49112`, `0049112` and the rest of calling.md's list) and
+  any in `Emergency.Aliases`, go out as the number itself. A number written with spaces, brackets
+  or dots is tried once more without them. Every other number is refused with cause 34 (no circuit
+  available).
 - From a device while the engine is connected but has no directory to route with (the store
   could not be read since the start): the engine sends the call to `neopbx-failsafe-devices`
   itself, so emergency calls go out the same way.
@@ -290,8 +292,8 @@ What Validate refuses so the failsafe keeps working:
 The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, values from
 Asterisk's sample file).
 
-The emergency numbers are data, per country, in `astconf/emergency_numbers.json`. Germany's 110 and
-112 are the first set. A config names its countries and can add more numbers. Without a route,
+The emergency numbers come from the countries' number plans (`numbering/countries/<country>.json`),
+the same list the engine uses. A config names its countries and can add more numbers. Without a route,
 neither the server's nor a device's, the failsafe has no emergency route.
 
 Caller IDs are written in the format the trunk expects; the store converts them before they reach

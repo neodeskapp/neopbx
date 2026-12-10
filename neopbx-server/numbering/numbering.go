@@ -290,31 +290,64 @@ func clean(s string) string {
 }
 
 // Emergency reports whether a dialled string is an emergency number of the
-// plan, also with one of the dialled prefixes before it, and returns the
-// number to send ("0112" gives "112").
+// plan in any form EmergencyForms lists, written with or without spaces,
+// hyphens, dots, slashes and brackets, and returns the number to send
+// ("0112", "+49 (0) 112" and "0049-112" give "112"). Only whole forms
+// match: "1120" or "112 5" is no emergency number.
 func (p *Plan) Emergency(dialled string) (string, bool) {
-	d := clean(dialled)
+	n, ok := p.EmergencyForms()[clean(dialled)]
+	return n, ok
+}
+
+// EmergencyForms maps every form in which a phone, an app, a link or a
+// redial can carry an emergency number of the plan to the number itself.
+// For each number N of the plan (Germany: 112) these are:
+//
+//   - N, and N after the national prefix ("0112")
+//   - in international form, with the national prefix kept by mistake or
+//     not: after "+" and the country code ("+49112", "+490112"), after the
+//     international prefix and the country code ("0049112", "00490112"),
+//     and after the country code alone, as E.164 without its plus
+//     ("49112", "490112")
+//   - the national and the 00 forms after a dialled prefix, such as an
+//     outside-line 0 ("0112", "00112", "00049112"); not the forms after
+//     the country code alone, which would read as a national number
+//     ("049112")
+//
+// Everything comes from the plan's emergency numbers, its prefixes and
+// its country code; no form is kept by hand.
+func (p *Plan) EmergencyForms() map[string]string {
+	out := map[string]string{}
 	for _, n := range p.EmergencyPlan.Numbers {
-		if d == n {
-			return n, true
+		national := []string{n}
+		if p.NationalPrefix != "" {
+			national = append(national, p.NationalPrefix+n)
 		}
-		for _, pre := range p.EmergencyPlan.DialledPrefixes {
-			if d == pre+n {
-				return n, true
+		for _, f := range national {
+			out["+"+p.CountryCode+f] = n
+			out[p.CountryCode+f] = n
+			for _, g := range []string{f, p.InternationalPrefix + p.CountryCode + f} {
+				out[g] = n
+				for _, pre := range p.EmergencyPlan.DialledPrefixes {
+					out[pre+g] = n
+				}
 			}
 		}
 	}
-	return "", false
+	// A number of the plan is never the form of another one.
+	for _, n := range p.EmergencyPlan.Numbers {
+		out[n] = n
+	}
+	return out
 }
 
-// EmergencyAliases maps every prefixed form of an emergency number to the
-// number ("0110" to "110"), for the failsafe dialplan.
+// EmergencyAliases maps every form of an emergency number that is no
+// emergency number itself to the number ("0110" to "110", "+49112" to
+// "112"), for the failsafe dialplan.
 func (p *Plan) EmergencyAliases() map[string]string {
-	out := map[string]string{}
+	out := p.EmergencyForms()
 	for _, n := range p.EmergencyPlan.Numbers {
-		for _, pre := range p.EmergencyPlan.DialledPrefixes {
-			out[pre+n] = n
-		}
+		delete(out, n)
 	}
 	return out
 }

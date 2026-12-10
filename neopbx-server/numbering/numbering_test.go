@@ -120,19 +120,47 @@ func TestGermanCallerNumbersFromProviders(t *testing.T) {
 
 func TestGermanEmergencyNumbers(t *testing.T) {
 	p := germany(t)
-	for in, want := range map[string]string{"110": "110", "112": "112", "0110": "110", "0112": "112", " 112 ": "112"} {
+	for in, want := range map[string]string{
+		"110": "110", "112": "112", " 112 ": "112",
+		// The outside-line 0, or the national prefix.
+		"0110": "110", "0112": "112",
+		// E.164 with and without the plus, with 00, and with the
+		// national 0 kept by mistake.
+		"+49112": "112", "+49 112": "112", "+49110": "110", "+490112": "112", "+49 (0) 112": "112",
+		"0049112": "112", "0049 112": "112", "00490112": "112",
+		"49112": "112", "490112": "112",
+		// As a tel: link or a contact writes it.
+		"+49-112": "112", "+49.112": "112", "(0)112": "112", "0049/112": "112",
+		// An outside-line 0 before the forms without a plus.
+		"00112": "112", "00049112": "112", "000490112": "112",
+	} {
 		if got, ok := p.Emergency(in); !ok || got != want {
 			t.Errorf("Emergency(%q) = %q, %v; want %q", in, got, ok, want)
 		}
 	}
-	for _, in := range []string{"111", "1120", "00112", "+49112", "116117", "11"} {
+	// Numbers that only look like one.
+	for _, in := range []string{
+		"111", "1120", "1121", "112112", "116117", "11", "",
+		"+491120", "+4911", "+49 30 112", "+43112", "0043112", "+1112", "+112",
+		"491123", "4912", "4900112", "+4900112", "0+49112", "#31#112x", "049112", "0490112",
+	} {
 		if got, ok := p.Emergency(in); ok {
 			t.Errorf("Emergency(%q) = %q, want no emergency number", in, got)
 		}
 	}
 	al := p.EmergencyAliases()
-	if al["0110"] != "110" || al["0112"] != "112" || len(al) != 2 {
-		t.Errorf("aliases %v", al)
+	for a, n := range map[string]string{"0110": "110", "0112": "112", "+49112": "112", "0049110": "110", "49112": "112", "00112": "112"} {
+		if al[a] != n {
+			t.Errorf("alias %s = %q, want %s", a, al[a], n)
+		}
+	}
+	if _, ok := al["112"]; ok {
+		t.Error("an emergency number is its own alias")
+	}
+	for a, n := range al {
+		if got, ok := p.Emergency(a); !ok || got != n {
+			t.Errorf("alias %s of %s is no emergency form: %q %v", a, n, got, ok)
+		}
 	}
 }
 

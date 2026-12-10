@@ -39,8 +39,9 @@ The code:
 Every internal number someone can dial is a row of `numbers` with its kind and the id of what owns
 it. Extensions take their numbers through `calling.Reserve`, and ring groups, queues, IVR menus,
 parking and conference rooms will too, so two things can never share a number. An internal number
-has 2 to 8 digits, does not start with 0 and is no emergency number of the server's country. In
-multi-company mode (decision P14) it lies in its department's range.
+has 2 to 8 digits, does not start with 0 and is no emergency number of the server's country in any
+of its forms (so neither `112` nor `49112`, see below). In multi-company mode (decision P14) it lies
+in its department's range.
 
 `GET /api/numbers` lists what is taken, `GET /api/numbers/free` suggests free numbers (in the
 department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns one.
@@ -202,6 +203,24 @@ country-specific is data in `numbering/countries/<country>.json`:
   directory enquiry (0118), innovative services (012), and two international networks;
 - classes of special ranges (`classes`: shared-cost 0180, personal 0700, freephone 0800, national
   032), which rules can treat as data (#411).
+
+An emergency number is an emergency call in every form a phone, an app, a link or a redial can
+carry it, and goes out as the bare number. `numbering.Plan.EmergencyForms` derives the forms from
+the plan alone, so a new country's file brings them with it. For Germany's 112:
+
+- `112`, and with the national or an outside-line 0: `0112`;
+- in international form, also with the national 0 kept by mistake: `+49112`, `+490112`,
+  `0049112`, `00490112`, and E.164 without its plus, `49112` and `490112`;
+- the national and the `00` forms after an outside-line 0: `00112`, `00049112`, `000490112`;
+- each written with spaces, hyphens, dots, slashes or brackets, as a `tel:` link or a contact
+  carries them (`+49 (0) 112`, `0049-112`).
+
+Only these whole forms match. `1120`, `112112`, `+491120`, `+4930112`, `049112` (which reads as a
+national number) and other countries' emergency numbers (`+43112`) are ordinary numbers. Emergency
+numbers come before everything else, internal numbers included: the engine checks them first
+(`engine.Decide`), and no extension, group or other internal number can take one of the forms, so
+an extension `112` or `49112` cannot exist. Through the failsafe the same forms reach the
+emergency route (asterisk-config.md).
 
 `numbering.Plan` turns what a person dials into E.164 (`Dialled`, with the server's area code for
 local numbers), what a provider sends into E.164 (`Received`), and E.164 into the form a provider
