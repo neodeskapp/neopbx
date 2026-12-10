@@ -96,6 +96,7 @@
     "kind": "json",
     "json": {
      "data": {
+      "country": "DE",
       "items": [
        {
         "country": "AT",

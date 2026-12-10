@@ -91,7 +91,11 @@ const setMembers = {
 };
 export const HolidaySet = v.object(setMembers);
 export type HolidaySet = v.InferOutput<typeof HolidaySet>;
-export const HolidaySetPage = pageOf(HolidaySet);
+export const HolidaySetPage = v.object({
+	...pageOf(HolidaySet).entries,
+	/** The server's country, whose sets come first */
+	country: v.string()
+});
 export const HolidaySetYear = v.object({ ...setMembers, year: v.number(), days: v.array(HolidayDate) });
 export type HolidaySetYear = v.InferOutput<typeof HolidaySetYear>;
 

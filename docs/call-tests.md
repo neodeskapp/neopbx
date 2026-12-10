@@ -216,7 +216,7 @@ form; the simulator turns them into E.164 before it looks at them, and records t
 
 | Number | Behaviour | Helper |
 |---|---|---|
-| `110`, `112` | the emergency sink: answers, plays `EmergencyTone` (2800 Hz) and records the caller; with `Options.EmergencyOperator` it rings that phone instead of the tone; with `Options.RefuseEmergency` it refuses calls through that trunk with `RefuseEmergencyCode` (503 by default) | |
+| `110`, `112` (or `Options.EmergencyNumbers`; `calls.Setup.Country` sets them to that country's) | the emergency sink: answers, plays `EmergencyTone` (2800 Hz) and records the caller; with `Options.EmergencyOperator` it rings that phone instead of the tone; with `Options.RefuseEmergency` it refuses calls through that trunk with `RefuseEmergencyCode` (503 by default) | |
 | `+49 30 555 1 hhhh` | answers and plays a tone of `hhhh` Hz (one of the phone farm's tones) | `ToneNumber(hz)` |
 | `+49 30 555 2 xxx` | rings until the caller gives up | `RingingNumber(n)` |
 | `+49 30 555 3 xxx` | busy (486) | `BusyNumber(n)` |
@@ -278,6 +278,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/emergency_forms_test.go` | every form of 110 and 112 (`+49112`, `0049112`, `+49 (0) 112`, `#31#112`, ...) reaches the emergency sink as the bare number from a device that may not call outside, with the engine and through the failsafe; numbers that only look like one (`1120`, `+491120`, `+43112`, `49112`, `112,1`) do not ([calling.md](calling.md)) |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
 | `calls/bridge_test.go` | two NeoPBX servers, each with its own Asterisk and engine, joined by a bridge (one accepts, the other registers with what the pairing code carries): calls both ways by prefix with audio both ways and the caller's number with the prefix, a number the other side does not have ([bridges.md](bridges.md)) |
+| `calls/country_test.go` | an Austrian and a Swiss server send forms of their emergency numbers ("0144", "+43(0)140", "01415", "#31#+41143") to the emergency trunk, with the engine and through the failsafe; lookalikes such as "1330", "14140" or "+41144" in Austria are not emergency calls |
 | `calls/music_test.go` | hold plays the uploaded music on hold class of the holding phone, converted the way the music routes convert it; a device held to emergency calls reaches the emergency sink and nothing else ([media.md](media.md)) |
 | `calls/sandbox_test.go` | the guard |
 | `calls/attack` | a SIP scanner in a container of its own blocked through Asterisk's security events and ACL while a real phone keeps calling, the block through a server stop and restart, an allow entry ([security.md](security.md)) |

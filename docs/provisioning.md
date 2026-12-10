@@ -32,9 +32,9 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
 1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
    user, password, display name, voicemail number, auto answer), the server (host, port, transport,
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
-   language, the country for the tones, the phone's admin password, the programmable keys, the
-   remote phone book, firmware, syslog, VLAN and LLDP, multicast paging, the phone's own URL and the
-   resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
+   language, the country for the tones (the server's country unless an admin picks another), the
+   phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
+   LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
 2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
    settings: the phone's own settings first, then the user's language, then the server's. The
@@ -493,6 +493,32 @@ and a J1x9 model); that the phone takes the new server from `<mac>.txt` at once 
 next start; the NOTIFY events. The guide asks for a DNS name as SIP controller in Open SIP, and the
 preview warns when the server is an address. The button modules (JBM24, JEM24) are not in the
 catalog: the guide numbers `PHONEKEY` keys 1 to 96 and does not say where module keys start.
+
+### Cisco
+
+The ATA 191 and ATA 192 analogue adapters (two phone ports each) on multiplatform firmware read an
+XML `<flat-profile>`, as the "Cisco ATA 191 and ATA 192 Analog Telephone Adapter Provisioning Guide
+for Multiplatform Firmware" (first published 2018-02-05) describes. Port N's parameters end in
+`_N_`, as in the guide's sample profile; time, VLAN, syslog and the admin login sit in
+`<router-configuration>`. cisco.com refuses automated downloads, so the guide was read from the copy
+attached to Cisco's community forum; a newer revision may exist.
+
+| | Cisco |
+|---|---|
+| Models | [cisco.md](provisioning/cisco.md) |
+| File | `cisco-<mac>.xml` in the adapter's own folder |
+| MAC path | none: the factory `Profile_Rule` is `ata$PSN.cfg` without a scheme, which the adapter fetches over TFTP and which names no MAC address |
+| By hand | Voice, Provisioning, Profile Rule: the adapter's own URL, ending in `cisco-$MA.xml` (`$MA` is the adapter's MAC address in lower case) |
+| Profile | `Profile_Rule` (the own file), `Resync_On_Reset`, `Resync_From_SIP`, `Resync_Periodic`, `Upgrade_Rule`; per port `Line_Enable`, `Proxy` (`host:port`), `SIP_Transport`, `Register_Expires`, `Display_Name`, `User_ID`, `Password`, three codecs (G.722, G.711 a-law and µ-law, G.729a), `Secure_Call_Setting` (SRTP on every outbound call when SRTP is required), `DTMF_Tx_Method` AVT; `Time_Zone` from the guide's table (`+01 2 2` for central Europe), `Time_Server`, `WAN_VLAN_Enable` and `WAN_VLAN_ID`, `Syslog_Server_IP` (an IPv4 address only), `Web_Login_Admin_Password` |
+| Resync | NOTIFY `Event: resync` (`reboot_now` to restart); the adapter challenges it with 401 and acts on an authenticated one only |
+| Device certificate | none NeoPBX can check |
+| Left on the adapter | optional SRTP (the adapter encrypts every call or only those dialled with `*18`), voicemail (Mailbox_ID is the mailbox, not the number to dial), tones and region, CDP and LLDP, a syslog server given by name |
+
+Not confirmed: that `Proxy` takes `host:port`; that Asterisk answers the adapter's 401 to the
+resync NOTIFY; the TLS versions; which of the two documented settings `Time_Server_Mode` and
+`Time_Mode` the adapter reads (NeoPBX writes both); the guide's Pacific value `-08 1 1`, which
+differs in its second field from the other US zones. The guide's own VLAN example writes
+`WAN_VALN_ID`; NeoPBX writes `WAN_VLAN_ID` as the parameter table names it.
 
 ## Supported models
 

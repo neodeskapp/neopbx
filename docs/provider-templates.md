@@ -208,6 +208,32 @@ the providers package's tests fail when it is not what the templates say.
 | wisotel | SIP-Trunk and SIP user | [`wisotel-sip-trunk`](../neopbx-server/providers/templates/de/wisotel-sip-trunk.json) | `registration` registers over UDP, TCP, TLS |  |
 | zollernalb-data | Telefonie | [`zollernalb-data-telefonie`](../neopbx-server/providers/templates/de/zollernalb-data-telefonie.json) | `registration` registers over UDP | Stadtwerke Balingen |
 
+### Austria
+
+5 products of 4 providers.
+
+| Provider | Product | Template | How it connects | Also found as |
+|---|---|---|---|---|
+| A1 | SIP-Anschluss (registering) | [`a1-sip`](../neopbx-server/providers/templates/at/a1-sip.json) | `registration` registers over UDP, TCP | A1 Telekom Austria |
+| Drei | Business SIP Connect (festnetz.drei.at) | [`drei-business-sip-connect`](../neopbx-server/providers/templates/at/drei-business-sip-connect.json) | `drei-access` registers over UDP; `other-access` registers over TLS with SRTP | Hutchison Drei, Drei Austria |
+| Drei | SIP Connect | [`drei-sip-connect`](../neopbx-server/providers/templates/at/drei-sip-connect.json) | `drei-access` registers over UDP; `other-access` registers over TLS |  |
+| peoplefone | SIP-Trunk | [`peoplefone-at`](../neopbx-server/providers/templates/at/peoplefone-at.json) | `registration` registers over UDP, TCP, TLS |  |
+| Telematica | SIP Trunk | [`telematica-sip-trunk`](../neopbx-server/providers/templates/at/telematica-sip-trunk.json) | `registration` registers over TCP, UDP, TLS |  |
+
+### Switzerland
+
+7 products of 7 providers.
+
+| Provider | Product | Template | How it connects | Also found as |
+|---|---|---|---|---|
+| Green | Talk | [`green-talk`](../neopbx-server/providers/templates/ch/green-talk.json) | `registration` registers over UDP | green.ch |
+| iWay | SIP-Trunk (new infrastructure) | [`iway-sip-trunk`](../neopbx-server/providers/templates/ch/iway-sip-trunk.json) | `registration` registers over UDP | ispvoip, isp voip |
+| peoplefone | SIP-Trunk | [`peoplefone-ch`](../neopbx-server/providers/templates/ch/peoplefone-ch.json) | `registration` registers over UDP, TCP, TLS |  |
+| Quickline | Business direct SIP trunk | [`quickline-business-sip-trunk`](../neopbx-server/providers/templates/ch/quickline-business-sip-trunk.json) | `registration` registers over UDP |  |
+| sipcall | sip trunk | [`sipcall-sip-trunk`](../neopbx-server/providers/templates/ch/sipcall-sip-trunk.json) | `registration` registers over UDP | sipcall.ch |
+| Sunrise | SIP-Trunk (Business voice direct) | [`sunrise-business-voice-direct`](../neopbx-server/providers/templates/ch/sunrise-business-voice-direct.json) | `fixed-address` by address over UDP |  |
+| Swisscom | Smart Business Connect Trunk | [`swisscom-smart-business-connect`](../neopbx-server/providers/templates/ch/swisscom-smart-business-connect.json) | `registration` registers over UDP | Smart BCon |
+
 <!-- catalogue: end -->
 
 ## Products without a template
@@ -275,6 +301,9 @@ the providers package's tests fail when it is not what the templates say.
 | HegauData (Stadtwerke Engen) | The FRITZ!Box guide dates from 2013 and shows its values only as images for an old FRITZ!OS. |
 | Firstcom Europe Universe, SKYTRON, Steffel Voice Connect | Only PBX makers' guides give the SIP settings. |
 | Callamar, e.discom, EDNT acall, RSM, e.NET, WiTCOM, Teleport, AZISTA, Tele AG, SGA IT Systems, Online NetCom, Onpoint, eins energie in sachsen | No connection guide of their own was found; the settings in circulation come from AGFEO's list or other PBX makers. |
+| Magenta Telekom Business Voice SIP (Austria) | The service description names siptrunk.magenta.at and UDP port 5060 but no login; Magenta does the first configuration with the customer. [Service description](https://www.magenta.at/content/dam/magenta_at/pdfs/business/lb/festnetz-telefonie/202111_LB_Business_Voice_SIP.pdf) |
+| UPC Business Voice IP PBX (Switzerland, now Sunrise) | Only a PBX maker's guide gives the settings. |
+| Swisscom Smart Business Connect Internet Trunk | Only PBX makers' guides describe the TLS trunk without Swisscom's session border controller. |
 | Small German carriers and city utilities without own material | Wemacom, SOCO.net, gnTel, Pfalzkom, DNS:NET, Helinet, ENTEGA Medianet, Xitylight, blueSIP, epcan, nexxtra, equada, the Stadtwerke Lübeck, Geesthacht, Nortorf and Eutin: no connection guide of their own was found; the settings in circulation come from PBX makers' lists. Stadtwerke Flensburg's SIP trunk guide link now returns a web page. |
 
 ## Accounts with one login per number
