@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Windows Hello, Touch ID या कंप्यूटर के पासवर्ड से ऐप खोलना लॉक करता है। आने वाली कॉल और सूचनाएँ फिर भी दिखती हैं।",
       "app_lock_unavailable": "पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।",
+      "call_page_answered": "जब मैं उत्तर दूँ",
+      "call_page_ringing": "जब घंटी बजे",
       "dock": "डॉक करें",
       "dock_main_screen": "मुख्य स्क्रीन",
       "dock_screen": "स्क्रीन {number}",

@@ -1509,6 +1509,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Stel eerst Windows Hello of Touch ID in op deze computer.';
 
   @override
+  String get desktopCallPageAnswered => 'Als ik opneem';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Een webadres met $number waar het nummer van de beller komt, bijvoorbeeld een zoekopdracht in je klantensysteem. Laat het leeg om niets te openen.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Typ een webadres dat met https:// begint en $number precies één keer bevat.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Als het belt';
+
+  @override
+  String get desktopCallPageTitle => 'Pagina voor inkomende gesprekken';
+
+  @override
   String get desktopDock => 'Vastzetten';
 
   @override

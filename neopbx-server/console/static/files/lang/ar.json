@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "يقفل فتح التطبيق باستخدام Windows Hello أو Touch ID أو كلمة مرور الكمبيوتر. تظل المكالمات الواردة والإشعارات تظهر.",
       "app_lock_unavailable": "اضبط Windows Hello أو Touch ID على هذا الكمبيوتر أولًا.",
+      "call_page_answered": "عندما أجيب",
+      "call_page_ringing": "عند الرنين",
       "dock": "إرساء",
       "dock_main_screen": "الشاشة الرئيسية",
       "dock_screen": "الشاشة {number}",

@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Windows Hello、Touch ID またはコンピューターのパスワードでアプリを開くことをロックします。着信と通知は引き続き表示されます。",
       "app_lock_unavailable": "まずこのコンピューターで Windows Hello または Touch ID を設定してください。",
+      "call_page_answered": "応答したとき",
+      "call_page_ringing": "着信時",
       "dock": "ドッキング",
       "dock_main_screen": "メイン画面",
       "dock_screen": "画面 {number}",

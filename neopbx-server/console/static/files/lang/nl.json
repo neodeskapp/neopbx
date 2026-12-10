@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Vergrendelt het openen van de app met Windows Hello, Touch ID of het wachtwoord van de computer. Inkomende gesprekken en meldingen verschijnen nog steeds.",
       "app_lock_unavailable": "Stel eerst Windows Hello of Touch ID in op deze computer.",
+      "call_page_answered": "Als ik opneem",
+      "call_page_ringing": "Als het belt",
       "dock": "Vastzetten",
       "dock_main_screen": "Hoofdscherm",
       "dock_screen": "Scherm {number}",

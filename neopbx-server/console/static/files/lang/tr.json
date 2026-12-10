@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Uygulamanın açılmasını Windows Hello, Touch ID veya bilgisayarın parolasıyla kilitler. Gelen aramalar ve bildirimler yine görünür.",
       "app_lock_unavailable": "Önce bu bilgisayarda Windows Hello veya Touch ID'yi kur.",
+      "call_page_answered": "Yanıtladığımda",
+      "call_page_ringing": "Çaldığında",
       "dock": "Sabitle",
       "dock_main_screen": "Ana ekran",
       "dock_screen": "Ekran {number}",

@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Windows Hellóval, Touch ID-val vagy a számítógép jelszavával zárja az alkalmazás megnyitását. A bejövő hívások és értesítések továbbra is megjelennek.",
       "app_lock_unavailable": "Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.",
+      "call_page_answered": "Amikor felveszem",
+      "call_page_ringing": "Amikor csörög",
       "dock": "Rögzítés",
       "dock_main_screen": "Fő képernyő",
       "dock_screen": "{number}. képernyő",

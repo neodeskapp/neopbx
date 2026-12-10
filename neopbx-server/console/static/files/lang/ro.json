@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Blochează deschiderea aplicației cu Windows Hello, Touch ID sau parola computerului. Apelurile primite și notificările apar în continuare.",
       "app_lock_unavailable": "Configurează mai întâi Windows Hello sau Touch ID pe acest computer.",
+      "call_page_answered": "Când răspund",
+      "call_page_ringing": "Când sună",
       "dock": "Ancorează",
       "dock_main_screen": "Ecranul principal",
       "dock_screen": "Ecranul {number}",

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform/desktop_window.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import 'call_page_settings.dart';
 import 'desktop_providers.dart';
 import 'policy.dart';
 import 'shortcuts/shortcut_settings.dart';
@@ -98,6 +99,7 @@ class DesktopSettingsSection extends ConsumerWidget {
               : () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
         ),
         const ShortcutSettings(),
+        const CallPageSettingsView(),
         // Docking only where the system can do it right (P87: off by default).
         if (docks) ...[
           GroupLabel(l10n.desktopStripEdge),

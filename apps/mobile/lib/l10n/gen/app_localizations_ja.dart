@@ -1496,6 +1496,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
 
   @override
+  String get desktopCallPageAnswered => '応答したとき';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return '発信者の番号が入る位置に $number を含む Web アドレス。例: 顧客システムの検索。何も開かない場合は空欄にします。';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'https:// で始まり、$number を 1 回だけ含む Web アドレスを入力してください。';
+  }
+
+  @override
+  String get desktopCallPageRinging => '着信時';
+
+  @override
+  String get desktopCallPageTitle => '着信用のページ';
+
+  @override
   String get desktopDock => 'ドッキング';
 
   @override

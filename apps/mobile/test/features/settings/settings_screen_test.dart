@@ -127,7 +127,11 @@ void main() {
     container.read(routerProvider).go('/settings');
     await tester.pumpAndSettle();
     final linux = defaultTargetPlatform == TargetPlatform.linux;
-    await tester.scrollUntilVisible(find.text('Sign out of this computer'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Sign out of this computer'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Sign out of this phone'), findsNothing);
     expect(find.text('Show calls in the phone’s own call list'), findsNothing, reason: 'a computer has no call list');
     expect(find.text('App lock'), linux ? findsNothing : findsOneWidget, reason: 'Linux has no system lock');

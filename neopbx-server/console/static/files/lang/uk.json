@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Блокує відкриття застосунку за допомогою Windows Hello, Touch ID або пароля комп'ютера. Вхідні дзвінки й сповіщення все одно з'являються.",
       "app_lock_unavailable": "Спершу налаштуйте Windows Hello або Touch ID на цьому комп'ютері.",
+      "call_page_answered": "Коли я відповідаю",
+      "call_page_ringing": "Коли дзвонить",
       "dock": "Закріпити",
       "dock_main_screen": "Головний екран",
       "dock_screen": "Екран {number}",

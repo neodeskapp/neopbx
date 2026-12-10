@@ -6215,6 +6215,8 @@
     "desktop": {
       "app_lock_hint": "Låser åpning av appen med Windows Hello, Touch ID eller datamaskinens passord. Innkommende anrop og varsler vises fortsatt.",
       "app_lock_unavailable": "Sett opp Windows Hello eller Touch ID på denne datamaskinen først.",
+      "call_page_answered": "Når jeg svarer",
+      "call_page_ringing": "Når det ringer",
       "dock": "Dokk",
       "dock_main_screen": "Hovedskjerm",
       "dock_screen": "Skjerm {number}",

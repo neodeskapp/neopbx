@@ -2199,6 +2199,36 @@
   "@desktopAppLockUnavailable": {
     "description": "Product key mobile.desktop.app_lock_unavailable"
   },
+  "desktopCallPageAnswered": "When I answer",
+  "@desktopCallPageAnswered": {
+    "description": "Product key mobile.desktop.call_page_answered"
+  },
+  "desktopCallPageHint": "A web address with {number} where the caller's number goes, such as a search in your customer system. Leave it empty to open nothing.",
+  "@desktopCallPageHint": {
+    "description": "Product key desktop.settings_call_page_hint",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopCallPageInvalid": "Type a web address that starts with https:// and holds {number} once.",
+  "@desktopCallPageInvalid": {
+    "description": "Product key desktop.settings_call_page_invalid",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopCallPageRinging": "When it rings",
+  "@desktopCallPageRinging": {
+    "description": "Product key mobile.desktop.call_page_ringing"
+  },
+  "desktopCallPageTitle": "Page for incoming calls",
+  "@desktopCallPageTitle": {
+    "description": "Product key desktop.settings_call_page_title"
+  },
   "desktopDock": "Dock",
   "@desktopDock": {
     "description": "Product key mobile.desktop.dock"
