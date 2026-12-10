@@ -205,6 +205,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Berfungsi setelah panggilan dijawab';
 
   @override
+  String get callMicMissing => 'Mikrofon Anda mati: pihak lain tidak dapat mendengar Anda.';
+
+  @override
   String get callMicOpen => 'Buka pengaturan telepon';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Izinkan mikrofon';
+
+  @override
+  String get callMicTurnOn => 'Nyalakan mikrofon';
 
   @override
   String get callMove => 'Pindahkan panggilan ini';
@@ -1498,6 +1504,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.';
+
+  @override
+  String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override
   String desktopLinkFrom(String scheme) {

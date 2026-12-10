@@ -10,9 +10,9 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | T57W | T5 | 86 | 16 | 29 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T54W | T5 | 86 | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T53W | T5 | 86 | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T48U | T4 | 86 | 16 | 29 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T46U | T4 | 86 | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T43U | T4 | 86 | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T48U | T4 | 86 | 16 | 29 | 3 EXP43, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T46U | T4 | 86 | 16 | 27 | 3 EXP43, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T43U | T4 | 86 | 12 | 21 | 3 EXP43, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T42U | T4 | 86 | 12 | 15 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T33G | T3 | 86 | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T31G | T3 | 86 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
@@ -40,3 +40,7 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | T23G | T2 | 84 | 3 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T21P E2 | T2 | 84 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T19P E2 | T2 | 84 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| T53C | T5 | 86 | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| T44U | T4 | 86 | 12 | 21 | 3 EXP43, 60 keys each | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T44W | T4 | 86 | 12 | 21 | 3 EXP43, 60 keys each | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T34W | T3 | 86 | 4 | 12 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |

@@ -204,6 +204,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'कॉल उठाए जाने पर काम करता है';
 
   @override
+  String get callMicMissing => 'आपका माइक्रोफ़ोन बंद है: दूसरी ओर आपको सुना नहीं जा सकता।';
+
+  @override
   String get callMicOpen => 'फ़ोन की सेटिंग्स खोलें';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callMicTitle => 'माइक्रोफ़ोन की अनुमति दें';
+
+  @override
+  String get callMicTurnOn => 'माइक्रोफ़ोन चालू करें';
 
   @override
   String get callMove => 'यह कॉल ले जाएँ';
@@ -1496,6 +1502,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।';
+
+  @override
+  String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
 
   @override
   String desktopLinkFrom(String scheme) {
