@@ -437,7 +437,7 @@
        {
         "client_certificate": false,
         "id": "<id>",
-        "models": 56,
+        "models": 70,
         "name": "Grandstream",
         "pnp": false,
         "redirect": "",
@@ -556,6 +556,26 @@
           "title": "Configuration Template archive, GXP16xx and GXP17xx P-values (accounts, line keys, MPKs, VPKs)",
           "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip",
           "version": "1.0.9.1, 1.0.1.133, archive 2026-12-02"
+         },
+         {
+          "title": "GHP61x(W)/GHP62x(W) Administration Guide (2 SIP accounts, 3 or 6 programmable keys, codecs)",
+          "url": "https://documentation.grandstream.com/knowledge-base/ghp6xx-w-administration-guide/",
+          "version": "online edition, read 2026-12-10"
+         },
+         {
+          "title": "WP816/WP826/WP836 Administration Guide (accounts per model, codecs)",
+          "url": "https://documentation.grandstream.com/knowledge-base/wp8x6-administration-guide/",
+          "version": "online edition, read 2026-12-10"
+         },
+         {
+          "title": "WP810/WP822/WP825 Administration Guide (accounts, codecs)",
+          "url": "https://documentation.grandstream.com/knowledge-base/wp8xx-administration-guide/",
+          "version": "online edition, read 2026-12-10"
+         },
+         {
+          "title": "Configuration Template archive, GHP6xx, WP8x6 and WP810/WP822/WP825 XML aliases",
+          "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip",
+          "version": "1.0.1.101, 1.0.3.44, 1.0.11.86, archive 2026-12-02"
          }
         ],
         "unconfirmed": [

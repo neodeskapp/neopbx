@@ -176,6 +176,13 @@ dial with nothing to dial. These phones speak TLS up to 1.2 (`P22293` takes 10, 
 seven vocoder choices on the GXP16xx and eight on the GXP17xx (Opus is 125), and check for their
 files every `P193` minutes with `P194` = 1. The GXP17xx template has no `P22030`.
 
+The GHP61x(W)/GHP62x(W) hotel phones (1.0.1.101), the WP816/WP826/WP836 (1.0.3.44) and the
+WP810/WP822/WP825 (1.0.11.86) Wi-Fi phones use the same XML aliases as the desk phones, less what
+their templates lack: the GHP6xx have no language, phone book or programmable keys, the Wi-Fi phones
+no LLDP, Ethernet VLAN or programmable keys (`grandstreamLacks`); the preview names what it left
+out. The WP810/822/825 write SRTP off as `No`, take seven vocoder choices and their own language
+codes (Czech is `cs`, no Swedish). The GHP6xx and WP8x6 speak TLS up to 1.2.
+
 The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
 The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
 `P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
@@ -384,6 +391,20 @@ the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmwa
 | GXP1760W | GXP17xx | 1.0.1.133 | 3 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | GXP1780 | GXP17xx | 1.0.1.133 | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | GXP1782 | GXP17xx | 1.0.1.133 | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP610 | GHP6xx | 1.0.1.101 | 2 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP610W | GHP6xx | 1.0.1.101 | 2 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP611 | GHP6xx | 1.0.1.101 | 2 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP611W | GHP6xx | 1.0.1.101 | 2 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP620 | GHP6xx | 1.0.1.101 | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP620W | GHP6xx | 1.0.1.101 | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP621 | GHP6xx | 1.0.1.101 | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GHP621W | GHP6xx | 1.0.1.101 | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| WP816 | WP8x6 | 1.0.3.44 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| WP826 | WP8x6 | 1.0.3.44 | 3 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| WP836 | WP8x6 | 1.0.3.44 | 3 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| WP810 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| WP822 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| WP825 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | DP750 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | DP752 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | HT801 V2 | HT80x V2 | 1.0.15.3 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
