@@ -798,10 +798,15 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
             Semantics(liveRegion: reconnecting, child: timeLine),
             for (final (text, color) in notes) ...[
               const SizedBox(height: NeoSpace.s1),
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: NeoText.body.copyWith(color: color),
+              Semantics(
+                // A screen reader says it as soon as the call is without
+                // its microphone.
+                liveRegion: text == l10n.callMicMissing,
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: NeoText.body.copyWith(color: color),
+                ),
               ),
             ],
             if (state.microphoneMissing && !moved) ...[
