@@ -156,6 +156,11 @@ groups.
 | Network, phonebook and diagnostics | `network.lldp.enable`, `network.port.eth.1.vlan.*`, `phonebook.download.*`, `maintain.syslog.*` and `multicast.listening.N.*`. The GRP guides document the optional syslog port. SSL/TLS and UDP are the supported syslog transports |
 | Upgrade and provisioning | `provisioning.config.protocol` and `serverPath`, the common DHCP override, certificate hostname and trust checks, the config file processing switch, and `provisioning.auto.mode` and `minute`. SIP registration and these check intervals are in minutes |
 
+Each family's firmware line (`vendors/grandstream/firmware`) is that family's template from the
+archive: the XML alias names, with the account and key numbers written as `N` because the templates
+list account 1 and key 1 as the pattern for every index, or the P-values, also those the templates
+leave commented out as optional (the DP75x admin password `P2`).
+
 The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
 The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
 `P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
@@ -279,52 +284,52 @@ the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmwa
 
 | Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
 |---|---|---|---|---|---|---|---|---|---|
-| GRP2601 | GRP260x |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2601P | GRP260x |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2601W | GRP260x |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602 | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602P | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602G | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602W | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2603 | GRP260x |  | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2603P | GRP260x |  | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2604 | GRP260x |  | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2604P | GRP260x |  | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2610 | GRP26xx |  | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2610P | GRP26xx |  | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2611G | GRP26xx |  | 3 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612 | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612P | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612W | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612G | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2613 | GRP26xx |  | 4 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2613W | GRP26xx |  | 6 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2614 | GRP26xx |  | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2615 | GRP26xx |  | 16 | 40 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2616 | GRP26xx |  | 16 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2624 | GRP26xx |  | 12 | 32 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2634 | GRP26xx |  | 12 | 42 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2636 | GRP26xx |  | 16 | 72 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2650 | GRP26xx |  | 16 | 56 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2670 | GRP26xx |  | 16 | 48 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2624 Pro | GRP26xx Pro |  | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2615 Pro | GRP26xx Pro |  | 16 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GXP2130 | GXP21xx |  | 3 | 20 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2135 | GXP21xx |  | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2140 | GXP21xx |  | 4 | 16 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2160 | GXP21xx |  | 6 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2170 | GXP21xx |  | 6 | 48 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| DP750 | DP75x |  | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| DP752 | DP75x |  | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| HT801 V2 | HT80x V2 |  | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT802 V2 | HT80x V2 |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT812 V2 | HT81x V2 |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT814 V2 | HT81x V2 |  | 4 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT818 V2 | HT81x V2 |  | 8 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GDS3725 | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GDS3726 | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GDS3726Q | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GDS3727 | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2601 | GRP260x | 1.0.7.71 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2601P | GRP260x | 1.0.7.71 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2601W | GRP260x | 1.0.7.71 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602 | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602P | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602G | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602W | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2603 | GRP260x | 1.0.7.71 | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2603P | GRP260x | 1.0.7.71 | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2604 | GRP260x | 1.0.7.71 | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2604P | GRP260x | 1.0.7.71 | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2610 | GRP26xx | 1.0.15.23 | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2610P | GRP26xx | 1.0.15.23 | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2611G | GRP26xx | 1.0.15.23 | 3 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612 | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612P | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612W | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612G | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2613 | GRP26xx | 1.0.15.23 | 4 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2613W | GRP26xx | 1.0.15.23 | 6 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2614 | GRP26xx | 1.0.15.23 | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2615 | GRP26xx | 1.0.15.23 | 16 | 40 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2616 | GRP26xx | 1.0.15.23 | 16 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2624 | GRP26xx | 1.0.15.23 | 12 | 32 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2634 | GRP26xx | 1.0.15.23 | 12 | 42 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2636 | GRP26xx | 1.0.15.23 | 16 | 72 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2650 | GRP26xx | 1.0.15.23 | 16 | 56 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2670 | GRP26xx | 1.0.15.23 | 16 | 48 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2624 Pro | GRP26xx Pro | 1.0.15.23 (Pro) | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2615 Pro | GRP26xx Pro | 1.0.15.23 (Pro) | 16 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GXP2130 | GXP21xx | 1.0.11.106 | 3 | 20 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2135 | GXP21xx | 1.0.11.106 | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2140 | GXP21xx | 1.0.11.106 | 4 | 16 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2160 | GXP21xx | 1.0.11.106 | 6 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2170 | GXP21xx | 1.0.11.106 | 6 | 48 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| DP750 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| DP752 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| HT801 V2 | HT80x V2 | 1.0.15.3 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT802 V2 | HT80x V2 | 1.0.15.3 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT812 V2 | HT81x V2 | 1.0.15.3 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT814 V2 | HT81x V2 | 1.0.15.3 | 4 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT818 V2 | HT81x V2 | 1.0.15.3 | 8 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GDS3725 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3726 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3726Q | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3727 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
 
 ### Snom
 

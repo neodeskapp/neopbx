@@ -400,7 +400,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
@@ -426,7 +426,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
@@ -452,7 +452,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
@@ -478,7 +478,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 8,
         "line_keys": 8,
@@ -504,7 +504,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 8,
         "line_keys": 8,
@@ -530,7 +530,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 8,
         "line_keys": 8,
@@ -556,7 +556,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 8,
         "line_keys": 8,
@@ -582,7 +582,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 12,
         "line_keys": 12,
@@ -608,7 +608,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 12,
         "line_keys": 12,
@@ -634,7 +634,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 22,
         "line_keys": 22,
@@ -660,7 +660,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.7.71",
         "id": "<id>",
         "key_capacity": 22,
         "line_keys": 22,
@@ -686,7 +686,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 8,
         "line_keys": 8,
@@ -713,7 +713,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 8,
         "line_keys": 8,
@@ -740,7 +740,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 12,
         "line_keys": 12,
@@ -767,7 +767,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 16,
         "line_keys": 16,
@@ -794,7 +794,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 16,
         "line_keys": 16,
@@ -821,7 +821,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 16,
         "line_keys": 16,
@@ -848,7 +848,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 16,
         "line_keys": 16,
@@ -875,7 +875,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 24,
         "line_keys": 24,
@@ -902,7 +902,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 24,
         "line_keys": 24,
@@ -929,7 +929,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 40,
         "line_keys": 40,
@@ -961,7 +961,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 200,
         "line_keys": 40,
@@ -988,7 +988,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 48,
         "line_keys": 48,
@@ -1020,7 +1020,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 192,
         "line_keys": 32,
@@ -1047,7 +1047,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 42,
         "line_keys": 42,
@@ -1074,7 +1074,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 72,
         "line_keys": 72,
@@ -1106,7 +1106,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 216,
         "line_keys": 56,
@@ -1138,7 +1138,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23",
         "id": "<id>",
         "key_capacity": 208,
         "line_keys": 48,
@@ -1165,7 +1165,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23 (Pro)",
         "id": "<id>",
         "key_capacity": 40,
         "line_keys": 40,
@@ -1192,7 +1192,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.23 (Pro)",
         "id": "<id>",
         "key_capacity": 40,
         "line_keys": 40,
@@ -1219,7 +1219,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.11.106",
         "id": "<id>",
         "key_capacity": 20,
         "line_keys": 20,
@@ -1245,7 +1245,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.11.106",
         "id": "<id>",
         "key_capacity": 32,
         "line_keys": 32,
@@ -1276,7 +1276,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.11.106",
         "id": "<id>",
         "key_capacity": 176,
         "line_keys": 16,
@@ -1302,7 +1302,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.11.106",
         "id": "<id>",
         "key_capacity": 48,
         "line_keys": 48,
@@ -1333,7 +1333,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.11.106",
         "id": "<id>",
         "key_capacity": 208,
         "line_keys": 48,
@@ -1359,7 +1359,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.21.33",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
@@ -1385,7 +1385,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.21.33",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
@@ -1411,7 +1411,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.3",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
@@ -1438,7 +1438,7 @@
         "files": [
          "cfg{mac}.xml"
         ],
-        "firmware": "",
+        "firmware": "1.0.15.3",
         "id": "<id>",
         "key_capacity": 0,
         "line_keys": 0,
