@@ -813,6 +813,15 @@ What differs from a phone:
 | Microphone permission | Settings, Privacy, Microphone, read from the registry (`DesktopAppPermissions`) | Asked by the system (`AppPermissionsPlugin`) | None |
 | Setup file | The system's file dialog (`DesktopEnrolmentPlatform`) | Same | Same |
 
+Who else can use the install key and the session on the same computer:
+
+| System | Other programs of the same account | Other accounts |
+|---|---|---|
+| Windows with a TPM | Can ask the TPM to sign with the key while the account is signed in; nobody can copy it out | No |
+| Windows without a TPM | Can sign with the key: it is in the software key storage under DPAPI, and "not exportable" is a policy there, not a wall. They can read the session too | No (DPAPI per account); an administrator can |
+| macOS, unsigned build (P60) | Get the system's prompt: the keychain items name this build in their access list. After an update the new build is another program to the keychain, so the app asks for the login password once per item (session and install key) | No; an administrator can |
+| Linux | Can read every item while the keyring is open: GNOME Keyring and KWallet have no access list per program | No (each account has its own session bus); root can |
+
 - The install signs in with the kind `desktop`; the server gives it a calling device with the
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
