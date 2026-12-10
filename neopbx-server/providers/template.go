@@ -3,11 +3,15 @@ package providers
 
 // Template describes a provider product. The first variant is the default.
 type Template struct {
-	Format   int       `json:"format"`
-	ID       string    `json:"id"`
-	Country  string    `json:"country"`
-	Provider string    `json:"provider"`
-	Product  string    `json:"product"`
+	Format   int    `json:"format"`
+	ID       string `json:"id"`
+	Country  string `json:"country"`
+	Provider string `json:"provider"`
+	Product  string `json:"product"`
+	// Aliases are other names people know the provider or the product by
+	// ("Telekom", "QSC", "Unitymedia"). The console's search finds the
+	// template by them.
+	Aliases  []string  `json:"aliases,omitempty"`
 	Sources  []Source  `json:"sources"`
 	Variants []Variant `json:"variants"`
 }
@@ -19,8 +23,15 @@ type Source struct {
 
 // Variant describes a connection and cites the documentation for its settings.
 type Variant struct {
-	ID                   string              `json:"id"`
-	Mode                 string              `json:"mode"`
+	ID string `json:"id"`
+	// LabelKey names the variant in plain words for the console's choice
+	// (providers.variants.*). Variants of the same mode need one.
+	LabelKey string `json:"label_key,omitempty"`
+	Mode     string `json:"mode"`
+	// LoginPerNumber marks an account where every number signs in by
+	// itself (a consumer line, one login per number): a line carries one
+	// number, and the console adds one line per number.
+	LoginPerNumber       bool                `json:"login_per_number,omitempty"`
 	Registrar            *Server             `json:"registrar,omitempty"`
 	Peer                 *Server             `json:"peer,omitempty"`
 	OutboundProxy        *Server             `json:"outbound_proxy,omitempty"`
@@ -114,8 +125,10 @@ type Emergency struct {
 }
 
 type Media struct {
-	Codecs     []string `json:"codecs"`
-	CodecOrder string   `json:"codec_order"`
+	// Codecs is empty when the provider publishes none (/media/codecs in
+	// unknown): the trunk then offers the generic G.711 pair.
+	Codecs     []string `json:"codecs,omitempty"`
+	CodecOrder string   `json:"codec_order,omitempty"`
 	G722       *bool    `json:"g722,omitempty"`
 	Opus       *bool    `json:"opus,omitempty"`
 	T38        *bool    `json:"t38,omitempty"`
@@ -160,4 +173,7 @@ type Field struct {
 	ID       string `json:"id"`
 	LabelKey string `json:"label_key"`
 	Required bool   `json:"required"`
+	// PerNumber marks a value the provider hands out for each number of a
+	// variant with LoginPerNumber (each number's own password).
+	PerNumber bool `json:"per_number,omitempty"`
 }

@@ -4,6 +4,9 @@
   "country": "DE",
   "provider": "Vodafone",
   "product": "Anlagen-Anschluss Plus",
+  "aliases": [
+    "Arcor"
+  ],
   "sources": [
     {
       "url": "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf",
