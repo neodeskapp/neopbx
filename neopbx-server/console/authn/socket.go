@@ -107,7 +107,7 @@ func (s *Service) SocketSessionActive(ctx context.Context, ss SocketSession) boo
 		if err != nil {
 			return true
 		}
-		return active
+		return active && s.appAccountUsable(ctx, ss.App.AccountID)
 	}
 	if err != nil {
 		return true

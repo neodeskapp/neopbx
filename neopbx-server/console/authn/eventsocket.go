@@ -118,7 +118,7 @@ func (s *Service) checkConsoleSocket(ctx context.Context, cs *ConsoleSocket, ope
 		if err != nil {
 			return SocketRefusedNoAnswer, false
 		}
-		if !active {
+		if !active || !s.appAccountUsable(ctx, cs.App.AccountID) {
 			return SocketRefusedSignedOut, false
 		}
 		return "", true

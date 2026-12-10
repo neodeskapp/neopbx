@@ -51,3 +51,14 @@ func (s *Service) ProviderStale(ctx context.Context, a Account) bool {
 func (s *Service) Usable(ctx context.Context, a Account) bool {
 	return a.Status == "active" && !s.ProviderStale(ctx, a)
 }
+
+// appAccountUsable is Usable for the account of an app session whose
+// socket is open: a provider account that turned stale meanwhile closes
+// it. A store that does not answer keeps it; the next check decides.
+func (s *Service) appAccountUsable(ctx context.Context, id int64) bool {
+	a, found, err := GetAccount(ctx, s.db, id)
+	if err != nil {
+		return true
+	}
+	return found && s.Usable(ctx, a)
+}
