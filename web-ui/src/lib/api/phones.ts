@@ -94,6 +94,7 @@ export const Phone = v.object({
 		v.object({ at: v.string(), address: v.string(), user_agent: v.string(), firmware: v.string() })
 	),
 	redirect_error: v.nullable(v.string()),
+	firmware_needed: v.nullable(v.string()),
 	created_at: v.string(),
 	updated_at: v.string()
 });
@@ -194,6 +195,7 @@ export const PhoneModel = v.object({
 	files: v.array(v.string()),
 	firmware: v.string(),
 	tested_firmware: v.string(),
+	min_firmware: v.nullable(v.string()),
 	dect_handsets: v.number()
 });
 export type PhoneModel = v.InferOutput<typeof PhoneModel>;
@@ -381,9 +383,10 @@ export async function listVendors(signal?: AbortSignal): Promise<PhoneVendor[]> 
 /** Every model of the catalogue (the server caps a page at 200) */
 export async function listModels(signal?: AbortSignal): Promise<PhoneModel[]> {
 	const out: PhoneModel[] = [];
-	for (let offset = 0; ; offset += 200) {
+	// The route answers up to 1000 models a page: the whole catalogue at once
+	for (let offset = 0; ; offset += 1000) {
 		const page = await api(wrapped(PhoneModelPage), '/api/provisioning/models', {
-			query: { limit: 200, offset },
+			query: { limit: 1000, offset },
 			signal
 		});
 		out.push(...page.items);

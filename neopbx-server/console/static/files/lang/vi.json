@@ -7298,6 +7298,7 @@
     "filter_any": "Mọi điện thoại",
     "filters_clear": "Xóa bộ lọc",
     "firmware": "Firmware",
+    "firmware_needed": "Firmware này quá cũ để tải cài đặt an toàn: hãy cập nhật điện thoại lên {version} hoặc mới hơn.",
     "first_contact": "Lần liên hệ đầu",
     "first_contact_hint": "Cửa sổ cấp tệp của điện thoại khi cửa sổ của nó mở, sau đó chỉ cho các địa chỉ nó đã dùng.",
     "first_contact_open": "Bất kỳ ai có URL",

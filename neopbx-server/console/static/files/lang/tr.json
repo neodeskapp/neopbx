@@ -7298,6 +7298,7 @@
     "filter_any": "Tüm telefonlar",
     "filters_clear": "Filtreleri temizle",
     "firmware": "Ürün yazılımı",
+    "firmware_needed": "Bu yazılım ayarları güvenli şekilde almak için çok eski: telefonu {version} veya daha yeni bir sürüme güncelle.",
     "first_contact": "İlk temas",
     "first_contact_hint": "Pencere, bir telefonun dosyalarını penceresi açıkken verir, sonra yalnızca kullandığı adreslere.",
     "first_contact_open": "URL'ye sahip herkes",

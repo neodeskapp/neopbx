@@ -7298,6 +7298,7 @@
     "filter_any": "Toate telefoanele",
     "filters_clear": "Șterge filtrele",
     "firmware": "Firmware",
+    "firmware_needed": "Acest firmware este prea vechi pentru a prelua setările în siguranță: actualizează telefonul la {version} sau mai nou.",
     "first_contact": "Primul contact",
     "first_contact_hint": "Fereastră servește fișierele unui telefon cât timp fereastra lui e deschisă, apoi doar către adresele pe care le-a folosit.",
     "first_contact_open": "Oricine are URL-ul",

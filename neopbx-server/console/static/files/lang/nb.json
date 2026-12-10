@@ -7298,6 +7298,7 @@
     "filter_any": "Alle telefoner",
     "filters_clear": "Fjern filtre",
     "firmware": "Fastvare",
+    "firmware_needed": "Denne fastvaren er for gammel til å hente innstillinger sikkert: oppdater telefonen til {version} eller nyere.",
     "first_contact": "Første kontakt",
     "first_contact_hint": "Vindu leverer en telefons filer mens vinduet er åpent, deretter bare til adresser den har brukt.",
     "first_contact_open": "Alle som har URL-en",

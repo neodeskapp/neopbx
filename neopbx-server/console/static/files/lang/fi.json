@@ -7298,6 +7298,7 @@
     "filter_any": "Kaikki puhelimet",
     "filters_clear": "Tyhjennä suodattimet",
     "firmware": "Laiteohjelmisto",
+    "firmware_needed": "Tämä laiteohjelmisto on liian vanha hakemaan asetuksia turvallisesti: päivitä puhelin versioon {version} tai uudempaan.",
     "first_contact": "Ensimmäinen yhteys",
     "first_contact_hint": "Ikkuna antaa puhelimen tiedostot, kun sen ikkuna on auki, ja sen jälkeen vain osoitteisiin, joita se on käyttänyt.",
     "first_contact_open": "Kuka tahansa, jolla on URL",
