@@ -304,6 +304,15 @@ func (g *Grants) Restrict(limit []string, readOnly bool) {
 	g.ReadOnly = readOnly
 }
 
+// ActsForSelf reports whether the request may act on the account's own
+// extension, phones and calls without a permission: a browser session,
+// the phone app and a full token may. A scoped token reaches only what its
+// permissions name (#354), and a token made for one purpose only its
+// purpose's routes.
+func (g *Grants) ActsForSelf() bool {
+	return g != nil && g.limit == nil
+}
+
 // CanManage reports whether the account may use p (account.edit,
 // account.delete, account.sessions) on the account target: the owner may
 // manage everyone; only the owner manages an owner; a system role manages
