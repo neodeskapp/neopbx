@@ -128,3 +128,40 @@ func TestACountryWhoseEmergencyNumbersAreTakenIsRefused(t *testing.T) {
 		}
 	})
 }
+
+// France's two-digit 15, 17 and 18, its 3651 forms, and Italy's and
+// Luxembourg's 113 as internal numbers keep a server out of the country
+// whose emergency numbers they are; Germany is fine with all of them.
+func TestFranceItalyAndLuxembourgAreRefusedWhileTheirEmergencyNumbersAreInternal(t *testing.T) {
+	for _, tc := range []struct {
+		number  string
+		refused []string
+	}{
+		{"15", []string{"FR"}},
+		{"17", []string{"FR"}},
+		{"18", []string{"FR"}},
+		{"365115", []string{"FR"}},
+		{"113", []string{"IT", "LU"}},
+		{"1530", []string{"IT"}},
+		{"118", []string{"IT"}},
+	} {
+		t.Run(tc.number, func(t *testing.T) {
+			storetest.Each(t, func(t *testing.T, db *store.DB) {
+				f := newFixture(t, db)
+				f.extension(tc.number, f.sales)
+				for _, c := range []string{"FR", "IT", "LU"} {
+					err := f.try(func(tx *store.Tx) error {
+						return f.s.SetServerEmergency(f.ctx, tx, c, "", "", "")
+					})
+					if slices.Contains(tc.refused, c) {
+						wantProblem(t, err, ErrCountryNumbersTaken)
+					} else if err != nil {
+						t.Errorf("%s with extension %s: %v", c, tc.number, err)
+					} else {
+						f.tx(func(tx *store.Tx) error { return f.s.SetServerEmergency(f.ctx, tx, "DE", "30", "", "") })
+					}
+				}
+			})
+		})
+	}
+}
