@@ -2240,6 +2240,8 @@
       "day_range": "{from} ถึง {to}",
       "disconnect": "วางสาย",
       "done": "เสร็จ",
+      "either": "{rest} หรือ {last}",
+      "either_separator": ", ",
       "email": "อีเมลถึง {to}: {subject}",
       "email_none": "ส่งอีเมล (ยังไม่มีที่อยู่)",
       "every_day": "ทุกวัน",

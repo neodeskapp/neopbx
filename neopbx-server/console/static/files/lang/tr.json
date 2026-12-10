@@ -2240,6 +2240,8 @@
       "day_range": "{from} - {to}",
       "disconnect": "Kapat",
       "done": "Tamam",
+      "either": "{rest} veya {last}",
+      "either_separator": ", ",
       "email": "{to} adresine e-posta: {subject}",
       "email_none": "E-posta gönder (henüz adres yok)",
       "every_day": "her gün",

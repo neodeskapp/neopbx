@@ -2240,6 +2240,8 @@
       "day_range": "{from} à {to}",
       "disconnect": "Raccrocher",
       "done": "Terminé",
+      "either": "{rest} ou {last}",
+      "either_separator": ", ",
       "email": "Écrire à {to} : {subject}",
       "email_none": "Envoyer un e-mail (pas encore d'adresse)",
       "every_day": "tous les jours",

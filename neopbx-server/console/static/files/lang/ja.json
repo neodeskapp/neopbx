@@ -2240,6 +2240,8 @@
       "day_range": "{from} から {to}",
       "disconnect": "電話を切る",
       "done": "完了",
+      "either": "{rest}、または{last}",
+      "either_separator": "、",
       "email": "{to} にメール: {subject}",
       "email_none": "メールを送る (宛先はまだありません)",
       "every_day": "毎日",

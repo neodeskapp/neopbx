@@ -2240,6 +2240,8 @@
       "day_range": "{from} până {to}",
       "disconnect": "Închide",
       "done": "Gata",
+      "either": "{rest} sau {last}",
+      "either_separator": ", ",
       "email": "E-mail către {to}: {subject}",
       "email_none": "Trimite un e-mail (încă fără adresă)",
       "every_day": "în fiecare zi",

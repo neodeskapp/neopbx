@@ -2240,6 +2240,8 @@
       "day_range": "{from} til {to}",
       "disconnect": "Legg på",
       "done": "Ferdig",
+      "either": "{rest} eller {last}",
+      "either_separator": ", ",
       "email": "E-post til {to}: {subject}",
       "email_none": "Send en e-post (ingen adresse ennå)",
       "every_day": "hver dag",

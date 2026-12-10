@@ -2240,6 +2240,8 @@
       "day_range": "{from} đến {to}",
       "disconnect": "Gác máy",
       "done": "Xong",
+      "either": "{rest} hoặc {last}",
+      "either_separator": ", ",
       "email": "Email tới {to}: {subject}",
       "email_none": "Gửi email (chưa có địa chỉ)",
       "every_day": "mỗi ngày",

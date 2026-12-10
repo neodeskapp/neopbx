@@ -2240,6 +2240,8 @@
       "day_range": "{from} till {to}",
       "disconnect": "Lägga på",
       "done": "Klar",
+      "either": "{rest} eller {last}",
+      "either_separator": ", ",
       "email": "Mejla {to}: {subject}",
       "email_none": "Skicka ett mejl (ingen adress än)",
       "every_day": "varje dag",

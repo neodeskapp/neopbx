@@ -2240,6 +2240,8 @@
       "day_range": "{from} sampai {to}",
       "disconnect": "Tutup panggilan",
       "done": "Selesai",
+      "either": "{rest} atau {last}",
+      "either_separator": ", ",
       "email": "Email ke {to}: {subject}",
       "email_none": "Kirim email (belum ada alamat)",
       "every_day": "setiap hari",

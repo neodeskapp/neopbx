@@ -2240,6 +2240,8 @@
       "day_range": "{from} 至 {to}",
       "disconnect": "掛斷",
       "done": "完成",
+      "either": "{rest}或{last}",
+      "either_separator": "、",
       "email": "寄信給 {to}：{subject}",
       "email_none": "傳送郵件（還沒有地址）",
       "every_day": "每天",

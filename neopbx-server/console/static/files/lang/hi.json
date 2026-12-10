@@ -2240,6 +2240,8 @@
       "day_range": "{from} से {to}",
       "disconnect": "कॉल काटें",
       "done": "हो गया",
+      "either": "{rest} या {last}",
+      "either_separator": ", ",
       "email": "{to} को ईमेल: {subject}",
       "email_none": "ईमेल भेजें (अभी कोई पता नहीं)",
       "every_day": "हर दिन",
