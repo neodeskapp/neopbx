@@ -29,7 +29,7 @@
 	} from '#lib/api/livechat.ts';
 	import { listDestinations, type DestinationOption } from '#lib/api/trunks.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
-	import { VISITOR_STATE_KEY, VISITOR_STATE_TONE, browserName, visitorState } from '#lib/livechat/widgets.ts';
+	import { VISITOR_STATE_KEY, VISITOR_STATE_TONE, visitorState } from '#lib/livechat/widgets.ts';
 	import { link } from '#lib/nav.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -354,7 +354,7 @@
 		>{/if}{/snippet}
 {#snippet widgetCell(v: Visitor)}{v.widget_name}{/snippet}
 {#snippet pageCell(v: Visitor)}{#if v.page_title || v.page_url}{v.page_title || v.page_url}<span
-			class="cell-sub">{browserName(v.user_agent)}</span
+			class="cell-sub">{v.browser}</span
 		>{:else}<Empty />{/if}{/snippet}
 {#snippet seenCell(v: Visitor)}<Time value={v.last_seen_at} />{/snippet}
 {#snippet visitorStateCell(v: Visitor)}{@const s = visitorState(v)}<Status

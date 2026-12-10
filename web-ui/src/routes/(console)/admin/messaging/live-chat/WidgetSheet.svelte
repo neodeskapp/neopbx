@@ -76,7 +76,14 @@
 		messages_per_minute: 'live_chat.limit_messages',
 		calls_per_hour: 'live_chat.limit_calls',
 		calls_at_once: 'live_chat.limit_calls_at_once',
-		max_call_seconds: 'live_chat.limit_call_seconds'
+		max_call_seconds: 'live_chat.limit_call_seconds',
+		waiting_chats: 'live_chat.limit_waiting',
+		answer_minutes: 'live_chat.limit_answer_minutes'
+	};
+	const AGENT_HINT: Record<string, string> = {
+		first: 'live_chat.agent_first_hint',
+		real: 'live_chat.agent_real_hint',
+		default: 'live_chat.agent_default_hint'
 	};
 	const LOOK_KEY: Record<string, string> = {
 		end: 'live_chat.position_end',
@@ -86,6 +93,7 @@
 		auto: 'live_chat.theme_auto',
 		light: 'live_chat.theme_light',
 		dark: 'live_chat.theme_dark',
+		first: 'live_chat.agent_first',
 		real: 'live_chat.agent_real',
 		default: 'live_chat.agent_default',
 		proof_of_work: 'live_chat.challenge_proof_of_work',
@@ -331,7 +339,12 @@
 				label={t('live_chat.field_mobile')}
 				bind:checked={form.values.look.show_on_mobile}
 			/>
-			<Field label={t('live_chat.field_agent')} error={form.errors.look} width="medium">
+			<Field
+				label={t('live_chat.field_agent')}
+				hint={t(AGENT_HINT[form.values.look.agent_display] ?? '')}
+				error={form.errors.look}
+				width="medium"
+			>
 				{#snippet children(f)}<Select
 						{...f}
 						class="w-agent"

@@ -79,6 +79,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -90,6 +91,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -118,11 +120,13 @@
         "id": "<id>",
         "language": "de",
         "limits": {
+         "answer_minutes": 30,
          "calls_at_once": 5,
          "calls_per_hour": 3,
          "max_call_seconds": 1800,
          "messages_per_minute": 20,
-         "sessions_per_hour": 10
+         "sessions_per_hour": 10,
+         "waiting_chats": 20
         },
         "look": {
          "agent_display": "default",
@@ -250,11 +254,13 @@
         "id": "<id>",
         "language": "de",
         "limits": {
+         "answer_minutes": 30,
          "calls_at_once": 5,
          "calls_per_hour": 3,
          "max_call_seconds": 1800,
          "messages_per_minute": 20,
-         "sessions_per_hour": 10
+         "sessions_per_hour": 10,
+         "waiting_chats": 20
         },
         "look": {
          "agent_display": "default",
@@ -308,14 +314,16 @@
         "id": "<id>",
         "language": "",
         "limits": {
+         "answer_minutes": 30,
          "calls_at_once": 5,
          "calls_per_hour": 3,
          "max_call_seconds": 1800,
          "messages_per_minute": 20,
-         "sessions_per_hour": 10
+         "sessions_per_hour": 10,
+         "waiting_chats": 20
         },
         "look": {
-         "agent_display": "real",
+         "agent_display": "first",
          "agent_name": "",
          "color": "#1f5fbf",
          "position": "end",

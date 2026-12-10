@@ -3,15 +3,100 @@
 # a browser against a running server. Parts are added here as the product
 # grows.
 #
-# A pull request runs them, and a nightly run on main runs them again. A
-# failed nightly run opens an issue (or comments on the open one). Nothing
-# runs again on the push to main: the pull request was tested.
+# A pull request runs the jobs its changes can affect, and a nightly run on
+# main runs them all again. A merge to main runs the few jobs that find
+# what breaks when two pull requests meet; a newer merge cancels that run.
+# A failed nightly run opens an issue "Nightly CI failed", a failed run of
+# a merge one "CI on main failed" with the commits since main was last
+# green (or comments on the open one); the next green run of a merge
+# closes the latter.
+#
+# Which jobs a pull request runs: the job "changes" asks .github/ci/jobs.py,
+# which holds the rules; its tests run in the repo checks, and a test there
+# keeps this table equal to the rules:
+#
+# path-table-start
+#   job                     runs for changes under
+#   checks                  every change
+#   go                      neopbx-server, web-ui, docs, install
+#   go-foundation           neopbx-server, web-ui, docs
+#   asterisk                shared files only
+#   web                     web-ui
+#   calls                   neopbx-server
+#   browser-calls           neopbx-server, web-ui
+#   e2e                     neopbx-server, web-ui
+#   install                 neopbx-server, web-ui, install
+#   contract                neopbx-server
+#   native-install          neopbx-server, web-ui, install
+#   vm-image                appliance, install, @vm-image,
+#                           .github/workflows/vm-image.yml,
+#                           (not for shared files)
+#   helm                    neopbx-server, web-ui, deploy
+#   meetings                neopbx-server, web-ui
+#   apps                    neopbx-server, web-ui, apps/desktop,
+#                           apps/browser-extension
+#   sbc                     neopbx-server, install
+#   mobile-call-engine      apps/mobile/packages/call_engine, @calls
+#   mobile-car-android      apps/mobile/packages/car
+#   mobile-car-ios          apps/mobile/packages/car
+#   desktop-calls           neopbx-server, web-ui, apps/desktop
+#   mobile-telecom-android  apps/mobile/packages/telecom
+#   mobile-telecom-ios      apps/mobile/packages/telecom
+#   mobile                  apps/mobile,
+#                           neopbx-server/console/contract/testdata/golden/cases,
+#                           @sign-in
+#   mobile-calling-android  apps/mobile, @calls
+#   mobile-car-e2e-android  apps/mobile, @calls
+#   mobile-push-android     apps/mobile, relay, neopbx-server/mobilepush,
+#                           neopbx-server/notifications,
+#                           neopbx-server/console/routes/mobilepush, @calls
+#
+#   @sign-in                neopbx-server/auth, neopbx-server/console/authn,
+#                           neopbx-server/console/appsession,
+#                           neopbx-server/console/session,
+#                           neopbx-server/console/identity,
+#                           neopbx-server/console/passkeys,
+#                           neopbx-server/console/passwordlinks,
+#                           neopbx-server/console/allowfrom,
+#                           neopbx-server/console/routes/appsignin,
+#                           neopbx-server/console/routes/signin,
+#                           neopbx-server/console/routes/identity
+#   @vm-image               neopbx-server/updater,
+#                           neopbx-server/cmd/releasesign,
+#                           neopbx-server/subcommands_appliance.go,
+#                           neopbx-server/subcommands_update.go,
+#                           neopbx-server/console/routes/sysadmin/updates.go
+#   @calls                  neopbx-server/calling, neopbx-server/engine,
+#                           neopbx-server/console/sipws,
+#                           neopbx-server/console/handlers,
+#                           neopbx-server/asterisk/astconf,
+#                           neopbx-server/phonefarm
+#
+#   These run every job but the ones marked, and so does any path no
+#   rule names:
+#                           .github, docker, design,
+#                           neopbx-server/openapi/openapi.json,
+#                           neopbx-server/pbxcli/commands.json,
+#                           neopbx-server/console/static/files/lang,
+#                           neopbx-server/go.mod, neopbx-server/go.sum,
+#                           VERSION, .node-version, .gitattributes, .gitignore
+#   These run the repo checks alone:
+#                           README.md, CHANGELOG.md, CONTRIBUTING.md,
+#                           TRADEMARKS.md, NOTICE.md, LICENSE,
+#                           THIRD_PARTY_NOTICES.md
+#   A merge to main runs:
+#                           checks, go, web, contract
+# path-table-end
 #
 # "CI passed" is the one check that sums the run up. A merge waits for it.
+# It fails when a job failed or was cancelled, and when a job the changes
+# job named did not succeed (.github/ci/passed.py).
 name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   schedule:
     - cron: '23 2 * * *'
   # By hand on any branch: gh workflow run ci.yml --ref <branch>
@@ -20,16 +105,47 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces a run that is still going
+# A newer push to the same pull request, or to main, replaces a run that is
+# still going
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # The jobs this run needs: every job for a run that is not a pull
+  # request, else the ones .github/ci/jobs.py names for the changed files
+  changes:
+    name: jobs for these changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent, the base it is tested on
+          fetch-depth: 2
+
+      - name: The changed files and the jobs they need
+        id: jobs
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD >"$RUNNER_TEMP/changed.txt"
+          else
+            : >"$RUNNER_TEMP/changed.txt"
+          fi
+          echo "Changed files: $(wc -l <"$RUNNER_TEMP/changed.txt")"
+          python3 -I .github/ci/jobs.py --event "$GITHUB_EVENT_NAME" <"$RUNNER_TEMP/changed.txt" >"$RUNNER_TEMP/jobs.txt"
+          echo "Jobs:"
+          cat "$RUNNER_TEMP/jobs.txt"
+          echo "jobs=$(python3 -I -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))' <"$RUNNER_TEMP/jobs.txt")" >>"$GITHUB_OUTPUT"
+
   checks:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'checks')
     name: repo checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # Change both together: the SHA-256 of the linux_x64 tarball is in
       # gitleaks_<version>_checksums.txt of the release.
@@ -58,6 +174,17 @@ jobs:
           python3 -I .github/merge/check.py
           python3 -I -m unittest discover -s .github/merge -t .github/merge
 
+      # The rules of which jobs a pull request runs, the table above and
+      # the verdict of "CI passed" (.github/ci)
+      - name: The path rules and the verdict of CI passed
+        run: python3 -I -m unittest discover -s .github/ci -t .github/ci
+
+      # Every job that runs Gradle sets it up with .github/actions/gradle
+      - name: Gradle's set-up in every job that runs it
+        run: |
+          python3 -I .github/actions/gradle/check.py
+          python3 -I -m unittest discover -s .github/actions/gradle -t .github/actions/gradle
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
@@ -71,7 +198,73 @@ jobs:
         working-directory: neopbx-server
         run: go run ./cmd/repotool parity --check
 
+      # The phone farm (neopbx-server/phonefarm). The calls through a real
+      # Asterisk build only with the tag "calls". They skip here, but they
+      # must keep compiling.
+      - name: The phone farm's go vet with the calls tag
+        working-directory: neopbx-server
+        run: go vet -tags calls ./phonefarm/...
+
+      # The self-tests use real sockets and timing. Running them several
+      # times in a row shows a flaky test before it reaches main.
+      - name: The phone farm's self-tests, five times in a row
+        working-directory: neopbx-server
+        run: go test -race -count=5 ./phonefarm/...
+
+      # The Docker install's scripts and files: ShellCheck, the scripts' own
+      # tests, and the pins the image and the compose file must agree on
+      - name: ShellCheck of the install scripts
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh \
+            appliance/*.sh appliance/test/*.sh appliance/rootfs/usr/lib/neopbx-appliance/*
+
+      - name: The install scripts' tests
+        run: |
+          install/test/unit.sh
+          install/test/native-unit.sh
+          install/test/remote-update.sh
+          install/test/release.sh
+          appliance/test/unit.sh
+
+      - name: The image builds the web app with the Node.js of .node-version
+        run: |
+          want=$(tr -d '[:space:]' < .node-version)
+          got=$(sed -n 's/^ARG NODE_VERSION=//p' docker/Dockerfile)
+          if [ "$got" != "$want" ]; then
+            echo "docker/Dockerfile has ARG NODE_VERSION=$got, .node-version says $want."
+            echo "Change both, and the node image's digest in the Dockerfile with them."
+            exit 1
+          fi
+
+      - name: compose.yml runs the Asterisk image of this checkout
+        run: |
+          want=$(docker/asterisk/ref.sh)
+          got=$(sed -n 's/.*ASTERISK_TAG:-\([^}]*\)}.*/\1/p' install/compose.yml)
+          if [ "$got" != "$want" ]; then
+            echo "install/compose.yml runs Asterisk $got, docker/asterisk/ref.sh says $want."
+            echo "Set the default of ASTERISK_TAG in install/compose.yml to $want."
+            exit 1
+          fi
+
+      - name: compose.yml reads
+        run: docker compose -f install/compose.yml config --quiet
+
+      # The mobile push relay (relay, its own Go module)
+      - name: Build, vet and test the relay
+        working-directory: relay
+        run: |
+          go build ./cmd/neopbx-relay
+          go vet ./...
+          go test -race ./...
+
+      - name: Build the relay image
+        run: docker build -t neopbx-relay:ci relay
+
   go:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'go')
     name: go vet and test (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -135,33 +328,9 @@ jobs:
           # shellcheck disable=SC2086
           go test -race -count=1 $pkgs
 
-  phonefarm:
-    name: phone farm
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: neopbx-server/go.mod
-          cache-dependency-path: neopbx-server/go.mod
-
-      # The calls through a real Asterisk build only with the tag "calls".
-      # They skip here, but they must keep compiling.
-      - name: go vet with the calls tag
-        working-directory: neopbx-server
-        run: go vet -tags calls ./phonefarm/...
-
-      # The self-tests use real sockets and timing. Running them several
-      # times in a row shows a flaky test before it reaches main.
-      - name: self-tests, five times in a row
-        working-directory: neopbx-server
-        run: go test -race -count=5 ./phonefarm/...
-
   go-foundation:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'go-foundation')
     name: go store on PostgreSQL and checks (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -260,6 +429,8 @@ jobs:
           fi
 
   asterisk:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'asterisk')
     name: asterisk build and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -341,6 +512,8 @@ jobs:
   # the build in one leg, the unit tests (which read the server's language
   # files too) in the other
   web:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'web')
     name: web ${{ matrix.check.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -376,6 +549,8 @@ jobs:
         run: eval "$CHECK"
 
   calls:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'calls')
     name: calls through Asterisk
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -455,6 +630,8 @@ jobs:
   # sandbox's internal network, with the engine, the console and the phone
   # farm in the test process (docs/web-caller.md)
   browser-calls:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'browser-calls')
     name: browser calls through Asterisk
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -551,6 +728,8 @@ jobs:
   # split by Playwright's --shard, the fixture server's runs in part 1, the
   # Firefox runs in parts 2 and 3. As one job it took 17 to 20 minutes.
   e2e:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'e2e')
     name: browser tests against a seeded server (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -638,6 +817,11 @@ jobs:
         working-directory: web-ui
         run: npx playwright test e2e/shell/caller-shell.spec.ts e2e/webcaller/app.spec.ts e2e/shell/rate-limited.spec.ts e2e/people/people-stack.spec.ts e2e/people/invitation-stack.spec.ts e2e/incoming e2e/officehours e2e/home/home.spec.ts e2e/settings/unified.spec.ts --project firefox
 
+      - name: A website visitor and the web caller's chat in Firefox
+        if: matrix.part == 1
+        working-directory: web-ui
+        run: npx playwright test e2e/livechat/caller-chat.spec.ts --project firefox --workers=1
+
       - name: The supervisor pages in Firefox
         if: matrix.part == 3
         working-directory: web-ui
@@ -671,59 +855,12 @@ jobs:
         run: |
           for n in main fresh idle live; do .github/test-stack/up.sh stop "$n"; done
 
-  # The Docker install's scripts and files: ShellCheck, the scripts' own
-  # tests, and the pins the image and the compose file must agree on
-  install-checks:
-    name: install scripts and files
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-
-      - name: ShellCheck
-        run: |
-          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
-            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
-            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh \
-            appliance/*.sh appliance/test/*.sh appliance/rootfs/usr/lib/neopbx-appliance/*
-
-      - name: The scripts' tests
-        run: |
-          install/test/unit.sh
-          install/test/native-unit.sh
-          install/test/remote-update.sh
-          install/test/release.sh
-          appliance/test/unit.sh
-
-      - name: The image builds the web app with the Node.js of .node-version
-        run: |
-          want=$(tr -d '[:space:]' < .node-version)
-          got=$(sed -n 's/^ARG NODE_VERSION=//p' docker/Dockerfile)
-          if [ "$got" != "$want" ]; then
-            echo "docker/Dockerfile has ARG NODE_VERSION=$got, .node-version says $want."
-            echo "Change both, and the node image's digest in the Dockerfile with them."
-            exit 1
-          fi
-
-      - name: compose.yml runs the Asterisk image of this checkout
-        run: |
-          want=$(docker/asterisk/ref.sh)
-          got=$(sed -n 's/.*ASTERISK_TAG:-\([^}]*\)}.*/\1/p' install/compose.yml)
-          if [ "$got" != "$want" ]; then
-            echo "install/compose.yml runs Asterisk $got, docker/asterisk/ref.sh says $want."
-            echo "Set the default of ASTERISK_TAG in install/compose.yml to $want."
-            exit 1
-          fi
-
-      - name: compose.yml reads
-        run: docker compose -f install/compose.yml config --quiet
-
   # The Docker install from start to end on the runner, which has the
   # host's ports to itself: install with --images-from, sign in, update,
   # stop the server alone, start, uninstall (install/test/e2e.sh)
   install:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'install')
     name: docker install from start to end
     # A system the installer supports (ubuntu-latest moved past them)
     runs-on: ubuntu-24.04
@@ -775,6 +912,8 @@ jobs:
   # servers of the test stack, every answer held against its golden and
   # against openapi.json, on SQLite and on PostgreSQL
   contract:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'contract')
     name: contract on ${{ matrix.db }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -812,6 +951,8 @@ jobs:
   # server binary and the Asterisk tarball are built here as the publish
   # workflows build them, plus a second server build for the update
   native-install:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'native-install')
     name: native install on ${{ matrix.system }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -905,39 +1046,10 @@ jobs:
       - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
 
-  # Whether a pull request changes what the VM image is made of or how it
-  # updates. The nightly run and a run by hand always build the image.
-  vm-image-changes:
-    name: VM image needed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      build: ${{ steps.changed.outputs.build }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # The merge commit and its first parent, the base it is tested on
-          fetch-depth: 2
-
-      - name: Did the image's parts change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ] ||
-            ! git diff --quiet HEAD^1 HEAD -- appliance install \
-              neopbx-server/updater neopbx-server/cmd/releasesign \
-              neopbx-server/subcommands_appliance.go neopbx-server/subcommands_update.go \
-              neopbx-server/console/routes/sysadmin/updates.go \
-              .github/workflows/vm-image.yml; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the VM image is made of changed; the nightly run builds it."
-          fi
-
   # The VM image, built, booted and updated (.github/workflows/vm-image.yml)
   vm-image:
-    needs: vm-image-changes
-    if: needs.vm-image-changes.outputs.build == 'true'
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'vm-image')
     permissions:
       contents: read
       packages: read
@@ -946,6 +1058,8 @@ jobs:
       keep-qcow2: ${{ github.event_name == 'workflow_dispatch' }}
 
   helm:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'helm')
     name: kubernetes chart and kind install
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -997,6 +1111,8 @@ jobs:
         run: deploy/helm/test/kind.sh "$SERVER" "$ASTERISK"
 
   meetings:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'meetings')
     name: meetings through the SFU
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1082,6 +1198,8 @@ jobs:
   # test stack, the extension's zip per browser; on every system the app's
   # unsigned installers (AppImage and deb, NSIS, dmg) as artifacts
   apps:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'apps')
     name: desktop app and browser extension on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -1204,7 +1322,9 @@ jobs:
       # Unsigned: signing and notarising need the owner's keys (docs/apps.md)
       - name: Install rpmbuild for the Linux rpm target
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+        uses: ./.github/actions/apt
+        with:
+          packages: rpm
 
       - name: Build the app's installers
         working-directory: apps/desktop
@@ -1229,6 +1349,8 @@ jobs:
   # armv7 as artifacts, its install script checked with ShellCheck and run
   # on systems that boot systemd (install/sbc/test.sh), on x86 and on ARM
   sbc:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'sbc')
     name: gateway on ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
@@ -1281,30 +1403,13 @@ jobs:
             install/sbc/test.sh "$system" dist
           done
 
-  push-relay:
-    name: mobile push relay
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: relay/go.mod
-          cache-dependency-path: relay/go.mod
-      - name: Build, vet and test the relay
-        working-directory: relay
-        run: |
-          go build ./cmd/neopbx-relay
-          go vet ./...
-          go test -race ./...
-      - name: Build the relay image
-        run: docker build -t neopbx-relay:ci relay
-
   # Mobile call engine (apps/mobile/packages/call_engine): strict Dart/Flutter
   # analysis, offline unit tests and a real-Asterisk integration test using the
   # seeded test stack and phonefarm. Runs on pull requests only when the package
   # or the server/stack parts it reads change.
   mobile-call-engine:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-call-engine')
     name: mobile call engine
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1316,40 +1421,18 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did the mobile call engine or what it reads change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- \
-              apps/mobile/packages/call_engine \
-              .github/workflows/ci.yml \
-              .github/test-stack \
-              docker/asterisk \
-              neopbx-server/console/sipws \
-              neopbx-server/calling \
-              neopbx-server/asterisk/astconf \
-              neopbx-server/phonefarm; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "The mobile call engine and the parts it reads are unchanged; skipping."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: '3.50.2'
           channel: 'stable'
           cache: true
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
       - name: Analyze and run offline unit tests
-        if: steps.changed.outputs.run == 'true'
         run: |
           cd apps/mobile/packages/call_engine
           flutter pub get
@@ -1360,28 +1443,24 @@ jobs:
           flutter analyze --fatal-infos --fatal-warnings
 
       - name: Vet and test the integration harness
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/call_engine/tool/asterisk_test
         run: |
           go vet ./...
           go test -v ./...
 
       - name: ShellCheck integration script
-        if: steps.changed.outputs.run == 'true'
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -x apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         id: pull
         run: |
           . docker/asterisk/versions.env
@@ -1396,11 +1475,11 @@ jobs:
             echo "The registry has no $image yet; building it."
           fi
 
-      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+      - if: steps.pull.outputs.pulled != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build the Asterisk image
-        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        if: steps.pull.outputs.pulled != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: docker/asterisk
@@ -1414,11 +1493,9 @@ jobs:
           cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
 
       - name: Tag the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         run: docker/asterisk/get.sh
 
       - name: Build neopbx-server and devseed
-        if: steps.changed.outputs.run == 'true'
         working-directory: neopbx-server
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -1426,7 +1503,6 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
       - name: Install Linux desktop and PulseAudio tools
-        if: steps.changed.outputs.run == 'true'
         uses: ./.github/actions/apt
         with:
           packages: >-
@@ -1435,14 +1511,12 @@ jobs:
             pulseaudio pulseaudio-utils xvfb
 
       - name: Build the example app for Linux
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/call_engine/example
         run: |
           flutter config --enable-linux-desktop
           flutter build linux --release
 
       - name: Run real-Asterisk integration test
-        if: steps.changed.outputs.run == 'true'
         run: |
           NEOPBX_BIN_DIR="$RUNNER_TEMP/bin" \
             apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
@@ -1451,6 +1525,8 @@ jobs:
   # and tests, Android Auto Kotlin unit tests (Car App Library app-testing +
   # Robolectric) and unsigned Android debug APK build.
   mobile-car-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-car-android')
     name: mobile car (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1459,43 +1535,30 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did the car package change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/car; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "apps/mobile/packages/car is unchanged; nothing to run."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('apps/mobile/packages/car/pubspec.yaml', 'apps/mobile/packages/car/example/pubspec.yaml') }}
           restore-keys: |
             pub-${{ runner.os }}-
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
+        with:
+          project: apps/mobile/packages/car/example
 
       - name: Dart analyze and unit tests
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car
         run: |
           flutter pub get
@@ -1503,7 +1566,6 @@ jobs:
           flutter test
 
       - name: Example app analyze, widget tests and unsigned Android debug APK
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example
         run: |
           flutter pub get
@@ -1512,14 +1574,12 @@ jobs:
           flutter build apk --debug
 
       - name: Android Auto Kotlin unit tests
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example/android
         run: ./gradlew :neopbx_car:testDebugUnitTest --no-daemon
 
       # The test host that drives the car in the end-to-end test is in debug
       # builds only (docs/mobile-car.md): a release build has no class of it.
       - name: Release build of the car plugin has no test host
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example/android
         run: |
           ./gradlew :neopbx_car:compileReleaseKotlin --no-daemon
@@ -1537,6 +1597,8 @@ jobs:
   # CarPlay scene, runs Swift unit tests on an iOS Simulator, and builds the
   # unsigned example app with NEOPBX_ENABLE_CARPLAY=0 and =1.
   mobile-car-ios:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-car-ios')
     name: mobile car (iOS)
     runs-on: macos-latest
     timeout-minutes: 35
@@ -1545,26 +1607,13 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did the car package change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/car; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "apps/mobile/packages/car is unchanged; nothing to run."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.pub-cache
@@ -1574,7 +1623,6 @@ jobs:
             ios-car-${{ runner.os }}-
 
       - name: Unsigned iOS Simulator build with CarPlay off by default
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example
         run: |
           flutter pub get
@@ -1614,7 +1662,6 @@ jobs:
           fi
 
       - name: Swift unit tests on iOS Simulator (CarPlay off and on)
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example/ios
         run: |
           sim_id=$(xcrun simctl list devices available -j | python3 -c "
@@ -1688,7 +1735,6 @@ jobs:
           fi
 
       - name: Unsigned iOS Simulator build with NEOPBX_ENABLE_CARPLAY=1
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/car/example/ios
         run: |
           xcodebuild \
@@ -1723,6 +1769,8 @@ jobs:
   # Real two-way call inside two Electron desktop app instances through a real
   # Asterisk and seeded NeoPBX server (issue #527, docs/test-stack.md)
   desktop-calls:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'desktop-calls')
     name: desktop calls through Asterisk
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -1887,6 +1935,8 @@ jobs:
   # instrumented tests on an Android emulator. Runs on pull requests only when
   # the package changed, and on nightly/manual runs.
   mobile-telecom-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-telecom-android')
     name: mobile telecom on Android
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1895,37 +1945,23 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did apps/mobile/packages/telecom change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom .github/emulator; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "apps/mobile/packages/telecom is unchanged; skipping."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
-          cache-dependency-path: |
-            apps/mobile/packages/telecom/android/build.gradle.kts
-            apps/mobile/packages/telecom/example/android/**/*.gradle.kts
-            apps/mobile/packages/telecom/example/android/gradle/wrapper/gradle-wrapper.properties
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
 
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
+        with:
+          project: apps/mobile/packages/telecom/example
+
       - name: Dart analyze and unit tests
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/telecom
         run: |
           flutter pub get
@@ -1933,7 +1969,6 @@ jobs:
           flutter test
 
       - name: Example app analyze, widget tests and unsigned Android debug build
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/telecom/example
         run: |
           flutter pub get
@@ -1942,21 +1977,18 @@ jobs:
           flutter build apk --debug
 
       - name: Kotlin unit tests and optional FCM source set check
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/telecom/example/android
         run: |
           ./gradlew :telecom:testDebugUnitTest --no-daemon
           ./gradlew :telecom:compileDebugKotlin -PneopbxEnableFcm=true --no-daemon
 
       - name: Enable KVM group perms for the Android emulator
-        if: steps.changed.outputs.run == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: Cache Android AVD snapshot
-        if: steps.changed.outputs.run == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: avd-cache
         with:
@@ -1966,11 +1998,9 @@ jobs:
           key: mobile-telecom-avd-api34-default-x86_64-v1
 
       - name: The emulator and its system image, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
         run: .github/emulator/sdk.sh 34 default x86_64
 
       - name: Android instrumented tests on an emulator
-        if: steps.changed.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -1986,6 +2016,8 @@ jobs:
   # Mobile telecom plugin on iOS (docs/mobile-telecom.md): unsigned simulator
   # build of the example app and Swift unit tests on the iOS simulator.
   mobile-telecom-ios:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-telecom-ios')
     name: mobile telecom on iOS
     runs-on: macos-latest
     timeout-minutes: 30
@@ -1994,26 +2026,13 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did apps/mobile/packages/telecom change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "apps/mobile/packages/telecom is unchanged; skipping."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
 
       - name: Cache CocoaPods and SwiftPM packages
-        if: steps.changed.outputs.run == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -2025,14 +2044,12 @@ jobs:
             mobile-telecom-ios-pods-
 
       - name: Build the example app for the iOS simulator without signing
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/telecom/example
         run: |
           flutter pub get
           flutter build ios --simulator --no-codesign
 
       - name: Swift unit tests on the iOS simulator
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/telecom/example/ios
         run: |
           sim_id=$(xcrun simctl list devices available -j | python3 -c "
@@ -2062,14 +2079,11 @@ jobs:
   # emulator against a seeded server, with the screenshots. ios: a simulator
   # build without signing.
   mobile:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile')
     name: phone app (${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    env:
-      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
-      # between (Maven Central's 429s), also in the builds the test scripts
-      # start
-      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     strategy:
       fail-fast: false
       matrix:
@@ -2089,55 +2103,43 @@ jobs:
           # The merge commit and its first parent, the base it is tested on
           fetch-depth: 2
 
-      - name: Did the app or what it reads change?
+      # A pull request that changes the app must bring its generated files
+      # up to date; one that changes only what they are made from (the
+      # server's openapi.json, the language files) is tested against files
+      # made from it now.
+      - name: Did the app change?
         id: changed
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile design/quiet neopbx-server/openapi/openapi.json \
-              neopbx-server/console/static/files/lang neopbx-server/console/contract/testdata/golden/cases \
-              .github/workflows/ci.yml .github/test-stack .github/emulator; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the phone app reads changed."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-          # A pull request that changes the app must bring its generated files
-          # up to date; one that changes only what they are made from (the
-          # server's openapi.json, the language files) is tested against
-          # files made from it now.
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --quiet HEAD^1 HEAD -- apps/mobile; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+      - if: matrix.part == 'android'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
           pub-cache: true
 
       - name: Packages
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
       - name: Formatted, and the analyzer finds nothing
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
+        if: matrix.part == 'checks'
         working-directory: apps/mobile
         run: |
           sh tool/format.sh --check
           flutter analyze --fatal-infos
 
       - name: The generated files are current (tokens, API client, languages)
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile
         env:
           APP_CHANGED: ${{ steps.changed.outputs.app }}
@@ -2156,7 +2158,7 @@ jobs:
           fi
 
       - name: Unit, widget and golden tests
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
+        if: matrix.part == 'checks'
         working-directory: apps/mobile
         run: flutter test
 
@@ -2169,53 +2171,33 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Gradle with retried downloads
+        if: matrix.part == 'android'
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The plugins the build needs, fetched before the build so a refused or
-      # broken download is tried again instead of failing the job (Maven
-      # Central answers runners with 429 Too Many Requests at times: a minute
-      # between tries). The wrapper and local.properties come from Flutter's
-      # configuration of the project
-      - name: Gradle's plugins, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --config-only
-          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+          project: apps/mobile
 
       - name: Android debug build
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: matrix.part == 'android'
         working-directory: apps/mobile
         run: flutter build apk --debug
 
       - name: Keep Gradle's caches for the next runs
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.part == 'android'
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          project: apps/mobile
+          save: 'true'
 
       - name: Keep the debug APK
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: matrix.part == 'android'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mobile-debug-apk
           path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
 
-      - if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+      - if: matrix.part == 'android'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
@@ -2223,7 +2205,7 @@ jobs:
 
       # The app needs the API only, so the server is built without the web app
       - name: Build the server and devseed, and start a seeded server
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: matrix.part == 'android'
         run: |
           (cd neopbx-server \
             && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" . \
@@ -2242,18 +2224,18 @@ jobs:
           echo "::add-mask::$(cat "$secrets/second_factor_totp_secret")"
 
       - name: Let the emulator use KVM
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: matrix.part == 'android'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: The emulator and its system image, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: matrix.part == 'android'
         run: .github/emulator/sdk.sh 34 google_apis x86_64
 
       - name: Sign-in on an Android emulator against the seeded server
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: matrix.part == 'android'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -2274,7 +2256,7 @@ jobs:
             --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET
 
       - name: Keep the emulator's screenshots
-        if: always() && steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        if: always() && matrix.part == 'android'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mobile-screenshots
@@ -2287,14 +2269,14 @@ jobs:
         run: .github/test-stack/up.sh logs mobile || true
 
       - name: iOS simulator build without signing
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'ios'
+        if: matrix.part == 'ios'
         working-directory: apps/mobile
         run: flutter build ios --simulator --debug --no-codesign
 
       # CarPlay is off in the normal build (no scene, no Siri keys, no CarPlay or
       # Intents framework) and builds with NEOPBX_ENABLE_CARPLAY=1 (docs/mobile-car.md).
       - name: iOS simulator build with CarPlay on, none of it in the normal build
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'ios'
+        if: matrix.part == 'ios'
         working-directory: apps/mobile
         run: |
           app=build/ios/iphonesimulator/Runner.app
@@ -2319,14 +2301,11 @@ jobs:
   # NeoPBX server, Asterisk 24 and phonefarm: checks two-way audio by frequency,
   # hold, resume, DTMF, hang up and an incoming call from a farm phone.
   mobile-calling-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-calling-android')
     name: mobile calling (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
-      # between (Maven Central's 429s), also in the builds the test scripts
-      # start
-      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2335,84 +2314,38 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did the phone app or calling stack change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- \
-              apps/mobile \
-              .github/workflows/ci.yml \
-              .github/test-stack \
-              .github/emulator \
-              docker/asterisk \
-              neopbx-server/calling \
-              neopbx-server/console/sipws \
-              neopbx-server/console/handlers \
-              neopbx-server/asterisk/astconf \
-              neopbx-server/phonefarm; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "The phone app and calling stack are unchanged; skipping."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: ShellCheck calling integration script
-        if: steps.changed.outputs.run == 'true'
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -x apps/mobile/tool/ci_android_calling.sh
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
           pub-cache: true
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
       - name: Packages
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
-        if: steps.changed.outputs.run == 'true'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The plugins the build needs, fetched before the build so a refused or
-      # broken download is tried again instead of failing the job (Maven
-      # Central answers runners with 429 Too Many Requests at times: a minute
-      # between tries). The wrapper and local.properties come from Flutter's
-      # configuration of the project
-      - name: Gradle's plugins, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --config-only
-          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+          project: apps/mobile
 
       - name: Install PulseAudio and Xvfb tools
-        if: steps.changed.outputs.run == 'true'
         uses: ./.github/actions/apt
         with:
           packages: >-
@@ -2422,15 +2355,13 @@ jobs:
             libxcb-randr0 libxcb-render-util0 libxcb-shape0
             libxcb-xinerama0 libxcb-xkb1
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         id: pull
         run: |
           . docker/asterisk/versions.env
@@ -2445,11 +2376,11 @@ jobs:
             echo "The registry has no $image yet; building it."
           fi
 
-      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+      - if: steps.pull.outputs.pulled != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build the Asterisk image
-        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        if: steps.pull.outputs.pulled != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: docker/asterisk
@@ -2463,11 +2394,9 @@ jobs:
           cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
 
       - name: Tag the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         run: docker/asterisk/get.sh
 
       - name: Build neopbx-server and devseed
-        if: steps.changed.outputs.run == 'true'
         working-directory: neopbx-server
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -2475,7 +2404,6 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
       - name: Start isolated PulseAudio and Xvfb for the emulator
-        if: steps.changed.outputs.run == 'true'
         run: |
           pulse_dir="$RUNNER_TEMP/pulse-mobile-calling"
           mkdir -p "$pulse_dir"
@@ -2516,7 +2444,6 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Start seeded NeoPBX server and Asterisk 24
-        if: steps.changed.outputs.run == 'true'
         run: |
           stack_name="mobile-calling"
           ast_dir="/tmp/neopbx-asterisk-${stack_name}"
@@ -2581,18 +2508,15 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Let the emulator use KVM
-        if: steps.changed.outputs.run == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: The emulator and its system image, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
         run: .github/emulator/sdk.sh 34 google_apis x86_64
 
       - name: Calling integration test on an Android emulator
-        if: steps.changed.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -2607,16 +2531,14 @@ jobs:
           script: .github/emulator/bounded.sh 1920 bash apps/mobile/tool/ci_android_calling.sh
 
       - name: Keep Gradle's caches for the next runs
-        if: always() && steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          project: apps/mobile
+          save: 'true'
 
       - name: Keep calling screenshots
-        if: always() && steps.changed.outputs.run == 'true'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mobile-calling-screenshots
@@ -2625,7 +2547,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Logs and cleanup
-        if: always() && steps.changed.outputs.run == 'true'
+        if: always()
         run: |
           if [ "${{ job.status }}" = "failure" ]; then
             echo "=== NeoPBX server log (tail 80) ==="
@@ -2642,6 +2564,8 @@ jobs:
   # room and a voicemail, each from the car's screen on an emulator, against
   # the test stack and the phone farm (apps/mobile/integration_test/car_test.dart).
   mobile-car-e2e-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-car-e2e-android')
     name: mobile car end to end (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -2653,73 +2577,38 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did the phone app or calling stack change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- \
-              apps/mobile \
-              apps/mobile/packages/call_engine/tool/asterisk_test \
-              .github/workflows/ci.yml \
-              .github/test-stack \
-              .github/emulator \
-              docker/asterisk \
-              neopbx-server/calling \
-              neopbx-server/console/sipws \
-              neopbx-server/console/handlers \
-              neopbx-server/asterisk/astconf \
-              neopbx-server/phonefarm; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "The phone app and calling stack are unchanged; skipping."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: ShellCheck calling integration script
-        if: steps.changed.outputs.run == 'true'
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -x apps/mobile/tool/ci_android_car.sh
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
           pub-cache: true
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
       - name: Packages
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
-        if: steps.changed.outputs.run == 'true'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
+          project: apps/mobile
 
       - name: Install PulseAudio and Xvfb tools
-        if: steps.changed.outputs.run == 'true'
         uses: ./.github/actions/apt
         with:
           packages: >-
@@ -2729,15 +2618,13 @@ jobs:
             libxcb-randr0 libxcb-render-util0 libxcb-shape0
             libxcb-xinerama0 libxcb-xkb1
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         id: pull
         run: |
           . docker/asterisk/versions.env
@@ -2752,11 +2639,11 @@ jobs:
             echo "The registry has no $image yet; building it."
           fi
 
-      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+      - if: steps.pull.outputs.pulled != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build the Asterisk image
-        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        if: steps.pull.outputs.pulled != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: docker/asterisk
@@ -2770,11 +2657,9 @@ jobs:
           cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
 
       - name: Tag the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         run: docker/asterisk/get.sh
 
       - name: Build neopbx-server and devseed
-        if: steps.changed.outputs.run == 'true'
         working-directory: neopbx-server
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -2782,7 +2667,6 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
       - name: Start isolated PulseAudio and Xvfb for the emulator
-        if: steps.changed.outputs.run == 'true'
         run: |
           pulse_dir="$RUNNER_TEMP/pulse-mobile-car"
           mkdir -p "$pulse_dir"
@@ -2823,7 +2707,6 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Start seeded NeoPBX server and Asterisk 24
-        if: steps.changed.outputs.run == 'true'
         run: |
           stack_name="mobile-car"
           ast_dir="/tmp/neopbx-asterisk-${stack_name}"
@@ -2888,18 +2771,15 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Let the emulator use KVM
-        if: steps.changed.outputs.run == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: The emulator and its system image, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
         run: .github/emulator/sdk.sh 34 google_apis x86_64
 
       - name: Car end-to-end test on an Android emulator
-        if: steps.changed.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -2914,7 +2794,7 @@ jobs:
           script: .github/emulator/bounded.sh 1920 bash apps/mobile/tool/ci_android_car.sh
 
       - name: Keep car screenshots
-        if: always() && steps.changed.outputs.run == 'true'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mobile-car-screenshots
@@ -2923,7 +2803,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Logs and cleanup
-        if: always() && steps.changed.outputs.run == 'true'
+        if: always()
         run: |
           if [ "${{ job.status }}" = "failure" ]; then
             echo "=== NeoPBX server log (tail 80) ==="
@@ -2937,14 +2817,11 @@ jobs:
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   mobile-push-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-push-android')
     name: mobile push (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    env:
-      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
-      # between (Maven Central's 429s), also in the builds the test scripts
-      # start
-      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2953,88 +2830,38 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Did the phone app, the push relay or the calling stack change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- \
-              apps/mobile \
-              relay \
-              neopbx-server/mobilepush \
-              neopbx-server/notifications \
-              neopbx-server/console/routes/mobilepush \
-              .github/workflows/ci.yml \
-              .github/test-stack \
-              .github/emulator \
-              docker/asterisk \
-              neopbx-server/calling \
-              neopbx-server/console/sipws \
-              neopbx-server/console/handlers \
-              neopbx-server/asterisk/astconf \
-              neopbx-server/phonefarm; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "The phone app, the push relay and the calling stack are unchanged; skipping."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: ShellCheck push integration script
-        if: steps.changed.outputs.run == 'true'
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -x apps/mobile/tool/ci_android_push.sh
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
           pub-cache: true
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
       - name: Packages
-        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
-        if: steps.changed.outputs.run == 'true'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The plugins the build needs, fetched before the build so a refused or
-      # broken download is tried again instead of failing the job (Maven
-      # Central answers runners with 429 Too Many Requests at times: a minute
-      # between tries). The wrapper and local.properties come from Flutter's
-      # configuration of the project
-      - name: Gradle's plugins, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --config-only
-          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+          project: apps/mobile
 
       - name: Install PulseAudio and Xvfb tools
-        if: steps.changed.outputs.run == 'true'
         uses: ./.github/actions/apt
         with:
           packages: >-
@@ -3044,15 +2871,13 @@ jobs:
             libxcb-randr0 libxcb-render-util0 libxcb-shape0
             libxcb-xinerama0 libxcb-xkb1
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         id: pull
         run: |
           . docker/asterisk/versions.env
@@ -3067,11 +2892,11 @@ jobs:
             echo "The registry has no $image yet; building it."
           fi
 
-      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+      - if: steps.pull.outputs.pulled != 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build the Asterisk image
-        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        if: steps.pull.outputs.pulled != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: docker/asterisk
@@ -3085,11 +2910,9 @@ jobs:
           cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
 
       - name: Tag the Asterisk image
-        if: steps.changed.outputs.run == 'true'
         run: docker/asterisk/get.sh
 
       - name: Build neopbx-server and devseed
-        if: steps.changed.outputs.run == 'true'
         working-directory: neopbx-server
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
@@ -3097,7 +2920,6 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
       - name: Start isolated PulseAudio and Xvfb for the emulator
-        if: steps.changed.outputs.run == 'true'
         run: |
           pulse_dir="$RUNNER_TEMP/pulse-mobile-push"
           mkdir -p "$pulse_dir"
@@ -3138,7 +2960,6 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Certificate of the push relay
-        if: steps.changed.outputs.run == 'true'
         run: |
           relay_dir="$RUNNER_TEMP/push-relay"
           mkdir -p "$relay_dir"
@@ -3153,7 +2974,6 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Start seeded NeoPBX server and Asterisk 24
-        if: steps.changed.outputs.run == 'true'
         run: |
           stack_name="mobile-push"
           ast_dir="/tmp/neopbx-asterisk-${stack_name}"
@@ -3220,18 +3040,15 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Let the emulator use KVM
-        if: steps.changed.outputs.run == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: The emulator and its system image, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
         run: .github/emulator/sdk.sh 34 google_apis x86_64
 
       - name: Push integration test on an Android emulator with the app closed
-        if: steps.changed.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -3247,16 +3064,14 @@ jobs:
           script: BOUNDED_GRACE=2400 .github/emulator/bounded.sh 2400 bash apps/mobile/tool/ci_android_push.sh
 
       - name: Keep Gradle's caches for the next runs
-        if: always() && steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          project: apps/mobile
+          save: 'true'
 
       - name: Logs and cleanup
-        if: always() && steps.changed.outputs.run == 'true'
+        if: always()
         run: |
           if [ "${{ job.status }}" = "failure" ]; then
             echo "=== NeoPBX server log (tail 80) ==="
@@ -3270,12 +3085,14 @@ jobs:
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image-changes, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android]
+    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
+      contents: read
       issues: write
     steps:
       - name: Open or update the issue of a failed nightly run
@@ -3293,11 +3110,45 @@ jobs:
             gh issue create --title "$title" --body "The nightly run of CI on main failed: $RUN"
           fi
 
+      # The run of a merge: an issue names the commits since main's last
+      # green run of a merge, and the next green run closes it
+      - name: Open, update or close the issue of a failed run on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          SHA: ${{ github.sha }}
+        run: |
+          title="CI on main failed"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ "$FAILED" != true ]; then
+            if [ -n "$n" ]; then
+              gh issue close "$n" --comment "Green again at $SHA: $RUN"
+            fi
+            exit 0
+          fi
+          green=$(gh run list --workflow ci.yml --branch main --event push --status success -L 1 --json headSha -q '.[0].headSha')
+          if [ -n "$green" ]; then
+            range="https://github.com/$GH_REPO/compare/$green...$SHA"
+          else
+            range="every commit up to $SHA (no green run of a merge yet)"
+          fi
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Failed again at $SHA: $RUN"
+          else
+            gh issue create --title "$title" --body "The run of CI after a merge to main failed at $SHA: $RUN
+          The first failing commit is in $range."
+          fi
+
+      # The script comes from the run's own commit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github/ci
+
       - name: Sum up the parts
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "Results: $RESULTS"
-          case " $RESULTS " in
-            *" failure "*|*" cancelled "*) exit 1 ;;
-          esac
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 -I .github/ci/passed.py

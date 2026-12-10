@@ -1236,6 +1236,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => '客服人员已结束访客的聊天。';
+
+  @override
+  String get chatSystemVisitorLeft => '访客已离开聊天。';
+
+  @override
+  String get chatSystemVisitorMissed => '无人及时回复。已请访客留言。';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '访客在无人值守时留下了消息。';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -4539,6 +4551,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String chatSystemTransferredToPerson(String name, String to) {
     return '$name 將對話轉交給 $to。';
   }
+
+  @override
+  String get chatSystemVisitorEnded => '客服人員已結束訪客的聊天。';
+
+  @override
+  String get chatSystemVisitorLeft => '訪客已離開聊天。';
+
+  @override
+  String get chatSystemVisitorMissed => '無人及時回覆。已請訪客留言。';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '訪客在無人值守時留下了訊息。';
 
   @override
   String chatTabUnread(String count, String label) {

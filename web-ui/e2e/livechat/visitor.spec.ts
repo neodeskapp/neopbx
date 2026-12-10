@@ -140,20 +140,17 @@ test('nobody to chat with: the visitor leaves a message, and the agent finds it 
 	await expectNoAxeViolations(page);
 });
 
-test('with a destination but without the chat the widget still offers only the offline form', async ({
-	browser
-}) => {
-	const queue = await owner.ctx.get('/api/queues?limit=10');
-	const support = (
-		(await queue.json()) as { data: { items: { id: string; number: string }[] } }
-	).data.items.find((q) => q.number === '700');
+test('a destination nobody answers offers only the offline form', async ({ browser }) => {
+	// 212 "Warehouse" is an extension without a person: nobody takes its chats.
+	const exts = await owner.ctx.get('/api/extensions?q=212');
+	const warehouse = (
+		(await exts.json()) as { data: { items: { id: string; number: string }[] } }
+	).data.items.find((x) => x.number === '212');
 	await write(owner, 'PATCH', `/api/live-chat/widgets/${widgetId}`, {
-		destination: { kind: 'queue', id: support!.id }
+		destination: { kind: 'extension', id: warehouse!.id }
 	});
 	const visitor = await visitorPage(browser, site.origin);
 	await visitor.getByRole('button', { name: 'Chat with us' }).click();
-	// The test stack runs without the team chat, which carries the
-	// conversation (docs/live-chat.md, "Chats in the agents' chat").
 	await expect(visitor.getByText('We are not available right now.', { exact: false })).toBeVisible();
 	await expect(visitor.getByRole('button', { name: 'Send message' })).toBeVisible();
 	await expect(visitor.getByRole('button', { name: 'Start the chat' })).toHaveCount(0);

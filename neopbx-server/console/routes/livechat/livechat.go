@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -24,21 +25,26 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 type handlers struct {
 	d *kit.Deps
 	s *widget.Service
+	// chat carries the visitors' conversations; nil without it.
+	chat *chat.Service
 }
 
-// Register adds the console's routes, the housekeeping rule for expired
-// department blocks and the public routes.
-func Register(d *kit.Deps, a *authn.Service, s *widget.Service) {
+// Register adds the console's routes, the housekeeping rules for expired
+// department blocks and old visitor sessions, and the public routes, and
+// connects the widgets to the chat (c, nil without it).
+func Register(d *kit.Deps, a *authn.Service, s *widget.Service, c *chat.Service) {
 	if s == nil || d.Store == nil {
 		return
 	}
-	h := &handlers{d: d, s: s}
+	h := &handlers{d: d, s: s, chat: c}
+	connect(c, s)
 	// Widgets and department visitor blocks are the chat's settings
 	// (chat.edit). Agents read visitors with chat.view, which every
 	// built-in role has, so those routes need a sign-in and check the
@@ -51,6 +57,7 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service) {
 	d.Router.Delete("/api/live-chat/widgets/{id}", h.remove, edit)
 	d.Router.Post("/api/live-chat/widgets/{id}/key", h.newKey, edit)
 	d.Router.Get("/api/live-chat/widgets/{id}/embed", h.embed, edit)
+	d.Router.Get("/api/live-chat/busy", h.busy, signedIn)
 	d.Router.Get("/api/live-chat/visitors", h.visitors, signedIn)
 	d.Router.Get("/api/live-chat/visitors/{id}", h.visitor, signedIn)
 	d.Router.Get("/api/live-chat/conversations/{id}/visitor", h.conversationVisitor, signedIn)
@@ -62,6 +69,22 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service) {
 		d.Housekeeping.Add(housekeeping.Rule{
 			Name: "live chat blocks", Table: "chat_widget_blocks", Column: "expires_at",
 			Keep: func(context.Context) time.Duration { return time.Millisecond },
+		})
+	}
+	if d.Jobs != nil {
+		d.Jobs.Every("live chat unanswered", time.Minute, func(ctx context.Context) {
+			if _, err := s.EndUnanswered(ctx); err != nil && ctx.Err() == nil {
+				logging.Logf("live-chat", "ERROR: end unanswered chats: %v", err)
+			}
+		})
+		d.Jobs.Every("live chat visitors", housekeeping.Interval, func(ctx context.Context) {
+			if _, err := PurgeVisitors(ctx, d.Store, c, s.Now()); err != nil && ctx.Err() == nil {
+				logging.Logf("live-chat", "ERROR: delete old visitors: %v", err)
+			}
+			// Sessions kept before #1032 lose the full browser string.
+			if _, err := widget.ShortenBrowsers(ctx, d.Store); err != nil && ctx.Err() == nil {
+				logging.Logf("live-chat", "ERROR: shorten what visitors' sessions keep of the browser: %v", err)
+			}
 		})
 	}
 	registerPublic(d, s)
@@ -113,8 +136,11 @@ func (h *handlers) widgetOf(w http.ResponseWriter, r *http.Request, need string)
 		fail(w, r, "read widget", err)
 		return x, false
 	}
+	// Only need (chat.edit) lists widgets, so a widget it does not reach
+	// is missing, whatever else the caller holds there (#742).
 	dept, _ := widget.ParseID(x.DepartmentID)
-	if !reach(w, r, need, dept, widget.ErrNotFound) {
+	if !authn.Grants(r).HasIn(need, dept) {
+		fail(w, r, "", widget.ErrNotFound)
 		return x, false
 	}
 	return x, true
@@ -480,6 +506,11 @@ func (h *handlers) visitorOf(r *http.Request, x widget.Session) (Visitor, int64,
 	}
 	dept, _ := widget.ParseID(wg.DepartmentID)
 	v := Visitor{Session: x, WidgetName: wg.Name, Active: x.EndedAt == nil && time.Since(x.LastSeenAt.Time) < time.Minute}
+	// The address is for blocking it, which takes chat.edit in the
+	// widget's department; agents answer without it (#1032).
+	if !authn.Grants(r).HasIn("chat.edit", dept) {
+		v.Address = ""
+	}
 	if x.PageURL != "" {
 		if u, err := urlOrigin(x.PageURL); err == nil {
 			v.PageOnSite = wg.AllowsOrigin(u)
@@ -534,10 +565,30 @@ func (h *handlers) conversationVisitor(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "read visitor", err)
 		return
 	}
-	if !reach(w, r, "chat.view", dept, widget.ErrVisitorNotFound) {
+	// Whoever reads the conversation in the chat (the agent it is offered
+	// to or who took it, a supervisor of its department) sees who they
+	// chat with; so does chat.view in the widget's department, which
+	// lists the widget's visitors. Everyone else gets 404.
+	if !authn.Grants(r).HasIn("chat.view", dept) && !h.readsConversation(r, id) {
+		fail(w, r, "", widget.ErrVisitorNotFound)
 		return
 	}
 	kit.OK(w, r, v)
+}
+
+// readsConversation reports whether the caller may read the chat's
+// conversation.
+func (h *handlers) readsConversation(r *http.Request, id int64) bool {
+	p := authn.From(r)
+	if h.chat == nil || p == nil {
+		return false
+	}
+	v, err := chat.ViewerOf(r.Context(), h.d.Store, p.Account.ID, authn.Grants(r))
+	if err != nil {
+		return false
+	}
+	c, err := h.chat.Get(r.Context(), v, id)
+	return err == nil && c.Channel == chat.ChannelWeb
 }
 
 func (h *handlers) visitors(w http.ResponseWriter, r *http.Request) {
@@ -724,4 +775,125 @@ func (h *handlers) deleteBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, nil)
+}
+
+// PurgeVisitors deletes the website visitors last seen longer ago than
+// the chat's visitor retention (chat.visitor_retention_days): each
+// session with its messages, and the chat's conversation with them (c,
+// nil without the chat). The chat's visitors whose session went with its
+// widget go once their conversations were quiet that long. One audit
+// entry counts what went, without who or what was written. It answers
+// how many sessions went.
+func PurgeVisitors(ctx context.Context, db *store.DB, c *chat.Service, now time.Time) (int, error) {
+	st, err := chat.ReadSettings(ctx, db)
+	if err != nil {
+		return 0, err
+	}
+	before := now.Add(-time.Duration(st.VisitorRetentionDays) * 24 * time.Hour)
+	sessions, contacts := 0, 0
+	err = func() error {
+		for {
+			ids, err := widget.OldSessions(ctx, db, before, 200)
+			if err != nil || len(ids) == 0 {
+				return err
+			}
+			if c != nil {
+				k, err := c.ForgetWeb(ctx, ids)
+				contacts += k
+				if err != nil {
+					return err
+				}
+			}
+			n, err := widget.PurgeSessions(ctx, db, ids)
+			sessions += n
+			if err != nil {
+				return err
+			}
+		}
+	}()
+	if err == nil {
+		var k int
+		k, err = forgetOrphanVisitors(ctx, db, before)
+		contacts += k
+	}
+	if sessions+contacts > 0 {
+		if aerr := auditlog.Write(ctx, db, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: "live_chat.visitors_deleted",
+			TargetType: "chat_widget_session", Details: map[string]any{"sessions": sessions, "chat_contacts": contacts,
+				"retention_days": st.VisitorRetentionDays}}); aerr != nil && err == nil {
+			err = aerr
+		}
+	}
+	return sessions, err
+}
+
+// forgetOrphanVisitors deletes the chat's website visitors whose session
+// is gone (its widget or department was deleted), with their
+// conversations, once none of those changed since before.
+func forgetOrphanVisitors(ctx context.Context, db *store.DB, before time.Time) (int, error) {
+	res, err := db.Exec(ctx, `DELETE FROM chat_contacts WHERE channel = 'web'
+		AND NOT EXISTS (SELECT 1 FROM chat_widget_sessions s WHERE 'session-' || CAST(s.id AS TEXT) = chat_contacts.address)
+		AND NOT EXISTS (SELECT 1 FROM chat_conversations c WHERE c.contact_id = chat_contacts.id AND c.updated_at >= ?)`,
+		store.TimeValue(before))
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
+}
+
+// Busy is a widget that holds as many chats nobody answered as it may,
+// for the agents' list: new visitors are asked to try later.
+type Busy struct {
+	WidgetID   string `json:"widget_id"`
+	WidgetName string `json:"widget_name"`
+	Waiting    int    `json:"waiting"`
+	// WaitingChats is the widget's limit.
+	WaitingChats int `json:"waiting_chats"`
+}
+
+// busy lists the full widgets whose chats the caller may see: chat.view in
+// the widget's department or in its destination's.
+func (h *handlers) busy(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	g := authn.Grants(r)
+	all, _, err := widget.List(r.Context(), h.d.Store, access.Scope{All: true}, widget.Filter{}, 1000, 0)
+	if err != nil {
+		routeutil.Internal(w, r, "list widgets", err)
+		return
+	}
+	waiting, err := h.s.WaitingByWidget(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "count waiting chats", err)
+		return
+	}
+	items := []Busy{}
+	for _, x := range all {
+		dept, _ := widget.ParseID(x.DepartmentID)
+		sees := g.HasIn("chat.view", dept)
+		if !sees && x.Destination != nil {
+			if dd, err := calling.DestinationDepartment(r.Context(), h.d.Store, *x.Destination); err == nil {
+				sees = g.HasIn("chat.view", dd)
+			}
+		}
+		if !sees {
+			continue
+		}
+		id, _ := widget.ParseID(x.ID)
+		if n := waiting[id]; n >= x.Limits.WaitingChats {
+			items = append(items, Busy{WidgetID: x.ID, WidgetName: x.Name, Waiting: n, WaitingChats: x.Limits.WaitingChats})
+		}
+	}
+	total := len(items)
+	if offset >= len(items) {
+		items = []Busy{}
+	} else {
+		items = items[offset:]
+		if len(items) > limit {
+			items = items[:limit]
+		}
+	}
+	kit.OK(w, r, kit.Page[Busy]{Items: items, Total: total, Limit: limit, Offset: offset})
 }

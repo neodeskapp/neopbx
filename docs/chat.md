@@ -20,7 +20,7 @@ neopbx.org.
 | `direct` | two accounts, one conversation per pair | its two members |
 | `group` | accounts with a role: `owner`, `admin`, `member` | its members |
 | `department` | everyone with a membership in the department; made the first time a member lists conversations | the department's members |
-| `external` | a contact (an SMS sender) through a channel | its assignee, the agents it waits for, and supervisors |
+| `external` | a contact through a channel: an SMS sender, or a website visitor of the live chat (channel `web`, [live-chat.md](live-chat.md)) | its assignee, the agents it waits for, and supervisors |
 
 Team conversations are private: no permission lets anyone else read them, not even the owner of
 the server. People chat with the accounts of the departments in their reach: their own
@@ -251,6 +251,7 @@ listed in openapi.json). The command line has the group `chat` (`neopbx chat lis
 | `chat.max_file_bytes` | 26214400 | the largest file |
 | `chat.digest_minutes` | 0 | mail unread messages after this long; 0 sends no digests |
 | `chat.clamd_address` | empty | check uploads with clamd |
+| `chat.visitor_retention_days` | 30 | delete a website visitor of the live chat (1 to 3650 days after they were last seen), with the chat with them ([live-chat.md](live-chat.md)) |
 | `sms.provider`, `sms.seven.api_key`, `sms.seven.signing_key`, `sms.webhook_token` | | the SMS provider |
 
 ## Tests
@@ -273,7 +274,6 @@ server, take an SMS that comes in through the webhook, and save the chat setting
 
 ## Not built here
 
-The website live chat widget (next part), WhatsApp, Facebook Messenger and RCS (deferred by the
-owner), offering a call when no agent takes a chat (CHAT-15), following department hours, a remote
+WhatsApp, Facebook Messenger and RCS (deferred by the owner), offering a call when no agent takes a chat (CHAT-15), following department hours, a remote
 archive for retention, adding an unknown contact to the phonebook from the chat (CHAT-08; a
 supervisor names contacts under Contacts), MMS, and chat reports. Each has an issue.
