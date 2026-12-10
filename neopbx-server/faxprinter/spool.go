@@ -105,6 +105,9 @@ func (s *Spool) take(pdf string) {
 		s.Jobs.emit(Event{Type: "refused", Reason: "unreadable"})
 		return
 	}
+	// The files go before the app hears of the printout
+	_ = os.RemoveAll(out)
+	_ = os.Remove(pdf)
 	s.Jobs.put(p)
 }
 
