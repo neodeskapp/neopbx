@@ -1087,6 +1087,87 @@ void main() {
     });
   });
 
+  test('an emergency call placed with the microphone optional goes on without one and takes it later', () {
+    fakeAsync((async) {
+      final h = _TestHarness(
+        clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+      );
+      unawaited(h.engine.start());
+      async.flushMicrotasks();
+      h.server.outgoingInviteStatus = 200;
+      h.server.outgoingInviteReason = 'OK';
+      h.media.failMicrophone = true;
+
+      late String id;
+      unawaited(h.engine.dial('112', microphoneOptional: true).then((v) => id = v));
+      async.flushMicrotasks();
+      var snap = h.engine.state.callById(id)!;
+      expect(snap.isLive, isTrue, reason: 'the call is not refused');
+      expect(snap.endReason, isNull);
+      expect(snap.microphoneMissing, isTrue);
+      final pc = h.media.createdPeers.last;
+      expect(pc.attachedTrack, isNull);
+
+      // Still off: the call goes on and still says so.
+      late bool first;
+      unawaited(h.engine.retryMicrophone(id).then((v) => first = v));
+      async.flushMicrotasks();
+      expect(first, isFalse);
+      expect(h.engine.state.callById(id)!.microphoneMissing, isTrue);
+
+      // The person turned it on.
+      h.media.failMicrophone = false;
+      late bool second;
+      unawaited(h.engine.retryMicrophone(id).then((v) => second = v));
+      async.flushMicrotasks();
+      expect(second, isTrue);
+      snap = h.engine.state.callById(id)!;
+      expect(snap.microphoneMissing, isFalse);
+      expect(pc.attachedTrack, isNotNull);
+
+      unawaited(h.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
+  test('a microphone that opens only after the emergency call ended is closed again', () {
+    fakeAsync((async) {
+      final h = _TestHarness(
+        clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+      );
+      unawaited(h.engine.start());
+      async.flushMicrotasks();
+      h.server.outgoingInviteStatus = 200;
+      h.server.outgoingInviteReason = 'OK';
+      h.media.failMicrophone = true;
+
+      late String id;
+      unawaited(h.engine.dial('112', microphoneOptional: true).then((v) => id = v));
+      async.flushMicrotasks();
+      expect(h.engine.state.callById(id)!.microphoneMissing, isTrue);
+
+      // The person turns it on; the system takes its time, and the call
+      // ends meanwhile.
+      h.media.failMicrophone = false;
+      final gate = Completer<void>();
+      h.media.microphoneGate = gate;
+      late bool took;
+      unawaited(h.engine.retryMicrophone(id).then((v) => took = v));
+      async.flushMicrotasks();
+      unawaited(h.engine.hangup(id));
+      async.flushMicrotasks();
+      gate.complete();
+      async.flushMicrotasks();
+
+      expect(took, isFalse);
+      expect(h.media.openedTracks.single.disposed, isTrue,
+          reason: 'no microphone stays open after the call');
+
+      unawaited(h.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
   group('Network switches, ICE restart and clean give-up', () {
     test('Wi-Fi to mobile switch reconnects SIP and sends ICE restart re-INVITE',
         () {
