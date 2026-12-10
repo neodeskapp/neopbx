@@ -15,10 +15,12 @@ type PromptPlayer struct {
 	Language string
 }
 
-// Play plays the prompts as one playback. A number value becomes a number
+// Play plays the prompts as one playback, in the language the caller
+// chose (a menu's language key, a call flow's language step), else the
+// queue's (language), else the server's. A number value becomes a number
 // the language says; Key becomes the prompt's "key".
 func (p PromptPlayer) Play(c *engine.Call, leg *engine.Leg, language string, list ...Prompt) (asterisk.PlaybackID, error) {
-	player := prompts.Player{Library: p.Library, Languages: prompts.Languages(language, "", "", p.Language)}
+	player := prompts.Player{Library: p.Library, Languages: prompts.Languages(c.StringValue(engine.ValueLanguage), language, "", p.Language)}
 	return player.Play(c, leg, Items(list...)...)
 }
 

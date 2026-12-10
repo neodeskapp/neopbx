@@ -597,8 +597,9 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         icon: state.muted ? NeoIcons.micOff : NeoIcons.mic,
         label: l10n.mute,
         on: state.muted,
-        enabled: talking,
-        whyOff: whyTalking,
+        // Without a microphone there is nothing to mute.
+        enabled: talking && !state.microphoneMissing,
+        whyOff: state.microphoneMissing ? l10n.callMicMissing : whyTalking,
         onPressed: (_) => actions.setMuted(!state.muted),
       ),
       _Key(
@@ -717,6 +718,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
       timeText = formatClock(state.elapsed);
     }
     final notes = [
+      if (state.microphoneMissing && !moved) (l10n.callMicMissing, c.amber),
       if (state.remoteHeld && !reconnecting && !held && !outgoing) (l10n.callStateRemoteHeld, c.ink2),
       if (weak) (weakQualityText(l10n, state), c.amber),
       if (state.notice != null && state.notice!.isNotEmpty) (state.notice!, c.ink2),
@@ -747,6 +749,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
             lines(timeText, NeoText.timer) +
             notes.fold<double>(0, (sum, n) => sum + NeoSpace.s1 + lines(n.$1, NeoText.body)) +
             (held && !moved ? NeoSpace.s4 + 48 : 0) +
+            (state.microphoneMissing && !moved ? NeoSpace.s3 + 48 : 0) +
             (moved ? 120 : 0) +
             pictureHeight;
         final wide = probe.landscape;
@@ -795,10 +798,27 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
             Semantics(liveRegion: reconnecting, child: timeLine),
             for (final (text, color) in notes) ...[
               const SizedBox(height: NeoSpace.s1),
-              Text(
-                text,
-                textAlign: TextAlign.center,
-                style: NeoText.body.copyWith(color: color),
+              Semantics(
+                // A screen reader says it as soon as the call is without
+                // its microphone.
+                liveRegion: text == l10n.callMicMissing,
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: NeoText.body.copyWith(color: color),
+                ),
+              ),
+            ],
+            if (state.microphoneMissing && !moved) ...[
+              // The one action that turns it on (P84).
+              const SizedBox(height: NeoSpace.s3),
+              NeoButton(
+                key: const ValueKey('call-mic-turn-on'),
+                label: l10n.callMicTurnOn,
+                icon: NeoIcons.mic,
+                kind: NeoButtonKind.primary,
+                height: 48,
+                onPressed: actions.openMicrophoneSettings,
               ),
             ],
             if (held && !moved) ...[

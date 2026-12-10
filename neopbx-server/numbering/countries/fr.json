@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "country": "FR",
+  "name": "France",
+  "country_code": "33",
+  "international_prefix": "00",
+  "national_prefix": "0",
+  "national_number_min_digits": 9,
+  "national_number_max_digits": 13,
+  "mobile_prefixes": ["6", "73", "74", "75", "76", "77", "78", "700"],
+  "emergency": {
+    "numbers": ["112", "15", "17", "18", "114", "115", "119", "191", "196", "197", "116000", "116117"],
+    "dialled_prefixes": ["0"],
+    "basis": {
+      "112": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 02-1179): European emergency number",
+      "15": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 02-1179): medical emergencies (Samu)",
+      "17": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 02-1179): police",
+      "18": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 02-1179): fire brigade",
+      "114": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 2010-1233): emergency number for people with hearing impairments",
+      "115": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 02-1179): social emergencies (Samu social)",
+      "119": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 02-1179): children in danger",
+      "191": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 2013-1405): aviation emergencies",
+      "196": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 2013-1405): maritime emergencies",
+      "197": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 2015-0238): terror and abduction alerts",
+      "116000": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 2007-0180): missing children",
+      "116117": "Arcep decision 02-1179, annex as replaced by decision 2022-2372 (added by 2016-0172): out-of-hours medical care"
+    }
+  },
+  "anonymous_prefixes": ["3651", "#31#"],
+  "refused_by_default": [
+    {"prefix": "+3381", "note": "Premium rate special numbers (081)"},
+    {"prefix": "+3382", "note": "Premium rate special numbers (082)"},
+    {"prefix": "+3389", "note": "Premium rate special numbers (089)"},
+    {"prefix": "+881", "note": "Global mobile satellite systems"},
+    {"prefix": "+882", "note": "International networks"}
+  ],
+  "classes": [
+    {"prefix": "+33800", "class": "freephone", "note": "Freephone special numbers (0800)"},
+    {"prefix": "+33801", "class": "freephone", "note": "Freephone special numbers (0801)"},
+    {"prefix": "+33802", "class": "freephone", "note": "Freephone special numbers (0802)"},
+    {"prefix": "+33803", "class": "freephone", "note": "Freephone special numbers (0803)"},
+    {"prefix": "+33804", "class": "freephone", "note": "Freephone special numbers (0804)"},
+    {"prefix": "+33805", "class": "freephone", "note": "Freephone special numbers (0805)"},
+    {"prefix": "+33806", "class": "national", "note": "Special numbers at the normal rate (0806)"},
+    {"prefix": "+33807", "class": "national", "note": "Special numbers at the normal rate (0807)"},
+    {"prefix": "+33808", "class": "national", "note": "Special numbers at the normal rate (0808)"},
+    {"prefix": "+33809", "class": "national", "note": "Special numbers at the normal rate (0809)"}
+  ],
+  "sources": [
+    {"url": "https://www.arcep.fr/uploads/tx_gsavis/22-2372.pdf", "read_date": "2026-12-10"},
+    {"url": "https://www.arcep.fr/uploads/tx_gsavis/18-0881.pdf", "read_date": "2026-12-10"},
+    {"url": "https://assistancepro.orange.fr/telephone_fixe/afficher_ou_masquer_un_numero_d_appel/fixe_classique/masquer_votre_numero_avec_le_secret_appel_par_appel-395420", "read_date": "2026-12-10"}
+  ]
+}
