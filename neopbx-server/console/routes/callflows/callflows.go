@@ -75,6 +75,7 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)
+	d.Router.Post("/api/call-flows/from-menu", h.fromMenu, edit)
 	d.Router.Get("/api/call-flows/components", h.components, view)
 	d.Router.Get("/api/call-flows/schema", h.schema, view)
 	d.Router.Get("/api/call-flows/templates", h.templates, view)

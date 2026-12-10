@@ -305,3 +305,48 @@ func TestEveryCallFlowRefusalAndFindingHasAText(t *testing.T) {
 		}
 	}
 }
+
+// A voice menu becomes a call flow on a number of its own (#956): it is
+// published when it checks clean, says what it leaves out, and takes over
+// the numbers that sent calls to the menu when asked. Someone who cannot
+// see the menu gets 404.
+func TestACallFlowIsMadeFromAVoiceMenu(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.173")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Reception"}).want(t, 201, "extension").data()["id"].(string)
+		menu := owner.do("POST", "/api/ivr-menus", map[string]any{"number": "500", "name": "Main menu", "direct_dial": true,
+			"options": []any{map[string]any{"key": "1", "action": "destination", "destination": map[string]any{"kind": "extension", "id": ext}}}}).
+			want(t, 201, "menu").data()["id"].(string)
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "trunk").data()["id"].(string)
+		did := owner.do("POST", "/api/dids", map[string]any{"number": "+493023125300", "trunk_id": trunk,
+			"destination": map[string]any{"kind": "ivr_menu", "id": menu}}).want(t, 201, "number").data()["id"].(string)
+		if a := gina.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "number": "310", "department_id": sales}); a.status != 404 {
+			t.Errorf("a menu of another department: %d %s", a.status, a.raw)
+		}
+		kept := owner.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "number": "701"}).want(t, 201, "without moving").data()
+		if kept["moved"] != float64(0) || kept["published"] != true {
+			t.Errorf("without moving %v", kept)
+		}
+		made := owner.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "number": "702", "move_numbers": true}).
+			want(t, 201, "from menu").data()
+		id := made["id"].(string)
+		if made["published"] != true || made["moved"] != float64(1) || len(made["left"].([]any)) != 1 || made["left"].([]any)[0] != "direct_dial" {
+			t.Fatalf("made %v", made)
+		}
+		flow := owner.do("GET", "/api/call-flows/"+id, nil).want(t, 200, "flow").data()
+		if flow["name"] != "Main menu" || flow["published_version"] != float64(1) {
+			t.Errorf("the flow %v", flow)
+		}
+		dest := owner.do("GET", "/api/dids/"+did, nil).want(t, 200, "number").data()["destination"].(map[string]any)
+		if dest["kind"] != "call_flow" || dest["id"] != id {
+			t.Errorf("the number now sends calls to %v", dest)
+		}
+		// The menu stays
+		owner.do("GET", "/api/ivr-menus/"+menu, nil).want(t, 200, "menu stays")
+	})
+}

@@ -27,6 +27,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeneodesk"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
@@ -942,5 +943,45 @@ func TestCallFlowTagsTheCallAndShowsTheCallerAs(t *testing.T) {
 	}
 	if len(tags) != 1 || tags[0] != "order line" {
 		t.Errorf("tags %q", tags)
+	}
+}
+
+// A voice menu turned into a call flow (#956) answers on the real Asterisk
+// as the menu did: the caller hears the greeting, presses 1 and is put
+// through to Bob, with the audio checked both ways.
+func TestAMenuTurnedIntoACallFlowAnswersLikeTheMenu(t *testing.T) {
+	m := ivr.Menu{ID: 3, Number: "800", Name: "Front desk", TimeoutSeconds: 8, Repeats: 1, MaxInvalid: 2,
+		Greetings: []ivr.Greeting{{Prompt: "ivr.welcome"}},
+		Options: []ivr.Option{{Key: "1", Action: ivr.ActionDestination,
+			Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}}, {Key: "9", Action: ivr.ActionEndCall}}}
+	doc, left := callflows.FromMenu(m)
+	if len(left) != 0 {
+		t.Fatalf("left %v", left)
+	}
+	prog, fs := callflows.Check(doc, callflows.Env{})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}, Program: prog}}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone, "general.goodbye": flowByeTone}}
+	pbx := startFlowWith(t, flows, speaker)
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.Hears(ctx, flowMenuTone))
+	must(t, out.SendDTMF(ctx, "1"))
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(ctx, outside.Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	if seg := flowSegment(t, rec); seg.Detail != "start,menu,to_key_1" {
+		t.Errorf("path %q", seg.Detail)
 	}
 }
