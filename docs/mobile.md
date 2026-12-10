@@ -979,14 +979,25 @@ Who else can use the install key and the session on the same computer:
   (`LinuxSystemTray`), which KDE Plasma, Xfce, Cinnamon, MATE, LXQt, the wlroots bars and GNOME
   with the AppIndicator extension show. On Linux the mark is the dark one on a light panel and the
   light one on a dark panel: GNOME's top bar is dark, elsewhere the desktop's colour scheme (the
-  settings portal) or a GTK theme named dark decides, light when nothing says (`linuxTrayTone`). Where docking can be done right, the menu also has "Dock
-  to the screen edge", checked while docked. While the tray is there, the runner hands a close of
+  settings portal) or a GTK theme named dark decides, light when nothing says (`linuxTrayTone`).
+  Where docking can be done right, the menu also has "Dock to the screen edge", checked while
+  docked. While the tray is there, the runner hands a close of
   the window to the app (`onClose` on `org.neopbx.app/desktop_window`; without an answer it hides
   the window): the first close asks once, with one sentence (calls still ring while the window is
   closed), Keep running and Quit, and the answer becomes the setting "Keep running in the tray
   when you close the window" (Settings, on by default, P87); after that the setting decides
   without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
   without the extension) the window closes and starts as usual, and the setting is not shown.
+- **Shortcuts outside the window** (`shortcutsProvider`, `lib/features/desktop/shortcuts/`): Show
+  NeoPBX (Ctrl+Shift+Space, the column opens with the field ready), call the selected number
+  (Ctrl+Shift+D: the selection on Linux, else the clipboard; without a number the field opens),
+  Answer (Ctrl+Shift+A) and Hang up (Ctrl+Shift+E, declines a ringing call). Settings, Keyboard,
+  changes them: a click on a row waits for the keys, Backspace takes the shortcut away, Esc keeps
+  it; keys another action had move to the new one. Keys another program holds show as such.
+  Windows: `RegisterHotKey` (`windows/runner/desktop_shortcuts.cpp`); macOS: Carbon's
+  `RegisterEventHotKey` (`ShortcutsPlugin`), which needs no accessibility rights; X11: key grabs on
+  the root window (`linux/runner/desktop_shortcuts.cc`). Wayland gives no app keys while another
+  program is in front, so Settings says so there instead of the rows.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
@@ -1059,7 +1070,8 @@ The CI job `desktop app` proves it on each system:
   `tel:` link and checks that the running app shows it; then opens the microphone and carries its
   audio between two peer connections over ICE and DTLS-SRTP. A runner without an audio input
   device says so in the log. It also checks that the folded window is the strip's 76 px where the
-  system docks, and on X11 that `_NET_WM_STRUT_PARTIAL` keeps the right edge. Windows and macOS
+  system docks, and on X11 that `_NET_WM_STRUT_PARTIAL` keeps the right edge, that the tray takes its icon (Windows and macOS), and that pressing Ctrl+Shift+Space
+  for real (xdotool on X11, SendInput on Windows) opens the folded column. Windows and macOS
   runners have no Docker for Asterisk, so this is their test.
 
 ## Push

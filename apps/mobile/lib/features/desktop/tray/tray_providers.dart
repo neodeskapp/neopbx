@@ -23,6 +23,7 @@ import '../../status/status_repository.dart';
 import '../../voicemail/voicemail_providers.dart';
 import '../desktop_providers.dart';
 import '../desktop_settings_section.dart';
+import '../shortcuts/global_shortcuts.dart';
 import '../strip/strip_state.dart';
 import '../system_do_not_disturb.dart';
 import 'system_tray.dart';
@@ -127,8 +128,12 @@ Future<String?> _gtkTheme() async {
 }
 
 /// The keys of the shortcut that shows NeoPBX, for the tray menu; empty
-/// while there is none.
-final showShortcutLabelProvider = Provider<String>((ref) => '');
+/// while there is none, or the desktop gives apps no shortcuts.
+final showShortcutLabelProvider = Provider<String>(
+  (ref) => ref.watch(globalShortcutsSupportedProvider).value ?? false
+      ? showShortcutLabel(ref.watch(hotkeySettingsProvider).value)
+      : '',
+);
 
 /// Whether the system took the tray icon.
 final trayShownProvider = NotifierProvider<TrayShown, bool>(TrayShown.new);
