@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "شهادة الخادم التي لم توقعها جهة عامة يجب الوثوق بها يدويًا على الهاتف.",
     "unconfirmed_sha1_certificates": "لا يمكن فحص الهواتف الأقدم ذات شهادات أجهزة SHA-1.",
     "unconfirmed_title": "ما يزال يحتاج إلى تأكيد على هاتف حقيقي",
+    "unconfirmed_tls_versions": "إصدارات TLS التي يستخدمها الهاتف: لا تذكر مستندات الشركة المصنّعة أيًّا منها.",
     "unconfirmed_user_agent_firmware": "الشكل الدقيق لإصدار البرنامج الثابت في User-Agent.",
     "unconfirmed_user_agent_form": "قيمة User-Agent الدقيقة لكل طراز.",
     "unconfirmed_user_agent_mac": "أين يضع الهاتف عنوان MAC في User-Agent.",

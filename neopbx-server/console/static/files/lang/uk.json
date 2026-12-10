@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Сертифікату сервера, який не підписав публічний центр, треба вручну довірити на телефоні.",
     "unconfirmed_sha1_certificates": "Старіші телефони із сертифікатами SHA-1 не можна перевірити.",
     "unconfirmed_title": "Ще треба підтвердити на справжньому телефоні",
+    "unconfirmed_tls_versions": "Які версії TLS підтримує телефон: документи виробника не називають жодної.",
     "unconfirmed_user_agent_firmware": "Точний вигляд версії прошивки в User-Agent.",
     "unconfirmed_user_agent_form": "Точний User-Agent кожної моделі.",
     "unconfirmed_user_agent_mac": "Куди телефон ставить свою MAC-адресу в User-Agent.",

@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "未經公共機構簽名的伺服器證書需要在話機上手動信任。",
     "unconfirmed_sha1_certificates": "使用 SHA-1 裝置證書的舊話機無法檢查。",
     "unconfirmed_title": "仍需在真實話機上確認",
+    "unconfirmed_tls_versions": "電話使用哪些 TLS 版本：廠商文件未註明。",
     "unconfirmed_user_agent_firmware": "User-Agent 中韌體版本的確切格式。",
     "unconfirmed_user_agent_form": "每個型號的確切 User-Agent。",
     "unconfirmed_user_agent_mac": "話機在 User-Agent 中放置 MAC 地址的位置。",

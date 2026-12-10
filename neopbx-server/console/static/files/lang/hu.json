@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "A nyilvános szolgáltató által nem aláírt szervertanúsítványt kézzel kell megbízhatónak jelölni a telefonon.",
     "unconfirmed_sha1_certificates": "A régebbi, SHA-1 eszköztanúsítványú telefonok nem ellenőrizhetők.",
     "unconfirmed_title": "Valódi telefonon még megerősítendő",
+    "unconfirmed_tls_versions": "Mely TLS-verziókat használja a telefon: a gyártó dokumentumai egyet sem neveznek meg.",
     "unconfirmed_user_agent_firmware": "A firmware-verzió pontos formája a User-Agentben.",
     "unconfirmed_user_agent_form": "Minden modell pontos User-Agentje.",
     "unconfirmed_user_agent_mac": "Hová teszi a telefon a MAC-címét a User-Agentben.",

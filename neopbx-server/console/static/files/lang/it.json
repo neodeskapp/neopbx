@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Un certificato del server non firmato da un'autorità pubblica va accettato a mano sul telefono.",
     "unconfirmed_sha1_certificates": "I telefoni più vecchi con certificati SHA-1 non possono essere verificati.",
     "unconfirmed_title": "Ancora da confermare su un telefono reale",
+    "unconfirmed_tls_versions": "Quali versioni di TLS usa il telefono: i documenti del produttore non ne citano nessuna.",
     "unconfirmed_user_agent_firmware": "La forma esatta della versione del firmware nello User-Agent.",
     "unconfirmed_user_agent_form": "Lo User-Agent esatto di ogni modello.",
     "unconfirmed_user_agent_mac": "Dove il telefono mette il suo indirizzo MAC nello User-Agent.",

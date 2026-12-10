@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Un certificat de server nesemnat de o autoritate publică trebuie acceptat manual pe telefon.",
     "unconfirmed_sha1_certificates": "Telefoanele mai vechi cu certificate SHA-1 nu pot fi verificate.",
     "unconfirmed_title": "De confirmat încă pe un telefon real",
+    "unconfirmed_tls_versions": "Ce versiuni TLS folosește telefonul: documentele producătorului nu numesc niciuna.",
     "unconfirmed_user_agent_firmware": "Forma exactă a versiunii de firmware în User-Agent.",
     "unconfirmed_user_agent_form": "User-Agent-ul exact al fiecărui model.",
     "unconfirmed_user_agent_mac": "Unde pune telefonul adresa MAC în User-Agent.",

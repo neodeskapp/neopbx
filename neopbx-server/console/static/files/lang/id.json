@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Sertifikat server yang tidak ditandatangani otoritas publik harus dipercaya secara manual di telepon.",
     "unconfirmed_sha1_certificates": "Telepon lama dengan sertifikat perangkat SHA-1 tidak dapat diperiksa.",
     "unconfirmed_title": "Masih perlu dikonfirmasi di telepon sungguhan",
+    "unconfirmed_tls_versions": "Versi TLS mana yang dipakai telepon: dokumen produsen tidak menyebut satu pun.",
     "unconfirmed_user_agent_firmware": "Bentuk persis versi firmware di User-Agent.",
     "unconfirmed_user_agent_form": "User-Agent persis setiap model.",
     "unconfirmed_user_agent_mac": "Di mana telepon menaruh alamat MAC-nya di User-Agent.",

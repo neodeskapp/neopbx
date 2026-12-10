@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Ett servercertifikat som ingen publik utfärdare har signerat måste godkännas för hand på telefonen.",
     "unconfirmed_sha1_certificates": "Äldre telefoner med SHA-1-enhetscertifikat kan inte kontrolleras.",
     "unconfirmed_title": "Återstår att bekräfta på en riktig telefon",
+    "unconfirmed_tls_versions": "Vilka TLS-versioner telefonen använder: tillverkarens dokument nämner ingen.",
     "unconfirmed_user_agent_firmware": "Den exakta formen på firmwareversionen i User-Agent.",
     "unconfirmed_user_agent_form": "Den exakta User-Agent för varje modell.",
     "unconfirmed_user_agent_mac": "Var telefonen lägger sin MAC-adress i User-Agent.",

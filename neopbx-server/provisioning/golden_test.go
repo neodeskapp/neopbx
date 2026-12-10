@@ -156,13 +156,9 @@ func TestGoldenFiles(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s: %v", spec.Name, err)
 				}
-				body := r.Body
-				if m.VendorID == "fanvil" {
-					// Git stores text fixtures with LF. Check the on-wire
-					// CRLF structure before comparing the fixture.
-					fanvilParameters(t, body)
-					body = bytes.ReplaceAll(body, []byte("\r\n"), []byte("\n"))
-				}
+				// Git stores text fixtures with LF. The vendors' readers
+				// (readsFirmwareSettings) check an on-wire CRLF structure
+				body := bytes.ReplaceAll(r.Body, []byte("\r\n"), []byte("\n"))
 				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name), body)
 				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name+".warnings"), []byte(strings.Join(r.Warnings, "\n")+"\n"))
 			}

@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Een servercertificaat dat geen openbare autoriteit ondertekende, moet op de telefoon met de hand worden vertrouwd.",
     "unconfirmed_sha1_certificates": "Oudere telefoons met SHA-1-apparaatcertificaten kunnen niet worden gecontroleerd.",
     "unconfirmed_title": "Nog te bevestigen op een echte telefoon",
+    "unconfirmed_tls_versions": "Welke TLS-versies de telefoon spreekt: de documenten van de fabrikant noemen er geen.",
     "unconfirmed_user_agent_firmware": "De precieze vorm van de firmwareversie in de User-Agent.",
     "unconfirmed_user_agent_form": "De precieze User-Agent van elk model.",
     "unconfirmed_user_agent_mac": "Waar de telefoon zijn MAC-adres in de User-Agent zet.",

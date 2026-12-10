@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "Chứng chỉ máy chủ không do tổ chức công khai ký phải được tin cậy thủ công trên điện thoại.",
     "unconfirmed_sha1_certificates": "Không thể kiểm tra các điện thoại cũ có chứng chỉ thiết bị SHA-1.",
     "unconfirmed_title": "Còn phải xác nhận trên điện thoại thật",
+    "unconfirmed_tls_versions": "Điện thoại dùng những phiên bản TLS nào: tài liệu của nhà sản xuất không nêu phiên bản nào.",
     "unconfirmed_user_agent_firmware": "Dạng chính xác của phiên bản firmware trong User-Agent.",
     "unconfirmed_user_agent_form": "User-Agent chính xác của từng mẫu máy.",
     "unconfirmed_user_agent_mac": "Nơi điện thoại đặt địa chỉ MAC trong User-Agent.",

@@ -7290,6 +7290,7 @@
     "unconfirmed_self_signed_trust": "जिस सर्वर प्रमाणपत्र पर किसी सार्वजनिक प्राधिकरण ने हस्ताक्षर नहीं किए, उस पर फ़ोन में हाथ से भरोसा करना पड़ता है।",
     "unconfirmed_sha1_certificates": "SHA-1 डिवाइस प्रमाणपत्र वाले पुराने फ़ोन जाँचे नहीं जा सकते।",
     "unconfirmed_title": "असली फ़ोन पर अभी पक्का करना है",
+    "unconfirmed_tls_versions": "फ़ोन कौन से TLS संस्करण इस्तेमाल करता है: निर्माता के दस्तावेज़ किसी का नाम नहीं लेते।",
     "unconfirmed_user_agent_firmware": "User-Agent में फ़र्मवेयर संस्करण का सटीक रूप।",
     "unconfirmed_user_agent_form": "हर मॉडल का सटीक User-Agent।",
     "unconfirmed_user_agent_mac": "फ़ोन User-Agent में अपना MAC पता कहाँ लिखता है।",
