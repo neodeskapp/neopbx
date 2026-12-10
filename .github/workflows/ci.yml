@@ -2796,6 +2796,11 @@ jobs:
             echo "NEOPBX_SIP_ADDR=127.0.0.1:5060"
           } >> "$GITHUB_ENV"
 
+      - name: Smoke test on Linux
+        if: matrix.part == 'linux'
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_smoke.sh linux required
+
       - name: Calls on Linux
         if: matrix.part == 'linux'
         run: timeout 1800 bash apps/mobile/tool/ci_desktop_calling.sh

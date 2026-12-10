@@ -816,8 +816,27 @@ What differs from a phone:
 - The install signs in with the kind `desktop`; the server gives it a calling device with the
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
-  file below it. A sign-in through an identity provider waits for the app's link handler and is
-  not offered on a computer yet.
+  file below it.
+- **One app per session, and links.** A second start hands its command line to the running app
+  and ends: on Windows over `WM_COPYDATA` to the window, guarded by the mutex
+  `Local\org.neopbx.app` (`windows/runner/single_instance.cpp`); on Linux through GApplication's
+  uniqueness on the session bus (`linux/runner/my_application.cc`); on macOS LaunchServices runs
+  one app (`LSMultipleInstancesProhibited`) and sends links as Apple events. The channel
+  `org.neopbx.app/desktop_links` gives Dart the start's links and each later one
+  (`DesktopLinks`), and `classifyDesktopLink` (`lib/features/desktop/`) tells them apart:
+  - `neopbx://enrol` and `neopbx://invite` go to the sign-in, as on a phone;
+  - `org.neopbx.app:/sign-in#...` finishes an identity provider's sign-in: on a computer the
+    provider's page opens in the default browser (`DesktopBrowserSignIn`, only `https` or this
+    computer's `http`), and the server sends the browser back to that link;
+  - `tel:`, `callto:` and `sip:` open a sheet with the number, Call and Put in dial pad: a link
+    comes from any page, so it never calls without a click.
+- **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
+  (the `Run` key on Windows, a launch agent on macOS, an XDG autostart entry on Linux, each with
+  `--hidden`, which starts the window minimised) and "Open phone links with NeoPBX"
+  (`DesktopIntegration`). A release build takes `neopbx` and `org.neopbx.app` at every start, and
+  `tel`, `callto` and `sip` when the setting is on: `HKCU\Software\Classes` on Windows,
+  `LSSetDefaultHandlerForURLScheme` on macOS, a desktop entry in `~/.local/share/applications`
+  with `xdg-mime` on Linux. Debug builds leave the system's handlers alone.
 - Linux without a keyring: `LinuxSecretStore` throws `SecretStoreException`, and the sign-in
   says so before the password (`SignInProblem.noKeyring`). It talks to the Secret Service itself
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
@@ -848,11 +867,13 @@ The CI job `desktop app` proves it on each system:
   speaker, hold with music on hold, DTMF and hang-up. The harness takes the window's pictures
   (`/step/desktop-shot`); they are the artifact `desktop-screenshots`. The session has a login
   keyring (`gnome-keyring-daemon --login`), as a desktop login makes one.
-- **Windows and macOS**: the runners have no Docker for Asterisk.
-  `integration_test/desktop_smoke_test.dart` (`tool/ci_desktop_smoke.sh`) signs in to the fake
-  server, which checks every DPoP proof, with the install key in the system's key store and the
-  session in its secret store, then opens the microphone and carries its audio between two peer
-  connections over ICE and DTLS-SRTP. A runner without an audio input device says so in the log.
+- **Every system**: `integration_test/desktop_smoke_test.dart` (`tool/ci_desktop_smoke.sh`)
+  signs in to the fake server, which checks every DPoP proof, with the install key in the
+  system's key store and the session in its secret store; starts the app a second time with a
+  `tel:` link and checks that the running app shows it; then opens the microphone and carries its
+  audio between two peer connections over ICE and DTLS-SRTP. A runner without an audio input
+  device says so in the log. Windows and macOS runners have no Docker for Asterisk, so this is
+  their test.
 
 ## Push
 

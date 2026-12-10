@@ -6,12 +6,15 @@
 //     install key is made in the system's key store (CNG on Windows, the
 //     keychain on macOS) and signs proofs the server accepts; the session is
 //     kept in the system's secret store
+//   - A second start of the app with a tel: link hands it to the running
+//     one and ends; the running one asks before it calls
 //   - The app's WebRTC (libwebrtc of flutter_webrtc) opens the microphone and
 //     carries its audio from one peer connection to another over ICE and
 //     DTLS-SRTP, as in a call. A runner without an audio input device says
 //     so; with NEOPBX_TEST_AUDIO=required that fails the test.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:call_engine/flutter_webrtc.dart';
@@ -22,6 +25,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
 
 import '../tool/src/ecdsa_p256.dart';
@@ -54,7 +58,7 @@ void main() {
     return future;
   }
 
-  testWidgets('desktop: signs in with the system key store and carries microphone audio over WebRTC', (tester) async {
+  testWidgets('desktop: signs in with the system key store, takes a second start\'s link, carries audio over WebRTC', (tester) async {
     expect(_serverUrl, isNotEmpty, reason: 'NEOPBX_TEST_URL is required');
     expect(_password, isNotEmpty, reason: 'NEOPBX_TEST_PASSWORD is required');
 
@@ -100,7 +104,25 @@ void main() {
       'desktop smoke: $defaultTargetPlatform install key in the system store, hardware: ${pub.hardwareBacked}',
     );
 
-    // 3. Microphone audio from one peer connection to another.
+    // 3. A second start hands its link to this app, which asks before it
+    // calls: one NeoPBX per session.
+    final exe = Platform.resolvedExecutable;
+    const link = 'tel:+49%2030%2023125%20417';
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      final bundle = exe.substring(0, exe.indexOf('.app/') + 4);
+      await pumpWhileWaiting(tester, Process.run('open', ['-a', bundle, link]));
+    } else {
+      final second = await pumpWhileWaiting(tester, Process.run(exe, [link]).timeout(const Duration(seconds: 30)));
+      expect(second.exitCode, 0, reason: 'the second start hands over and ends: ${second.stderr}');
+    }
+    await waitForFinder(tester, find.byKey(const ValueKey('phone-link-sheet')));
+    expect(find.text('+49 30 23125 417'), findsOneWidget);
+    await tester.tap(find.text('Put in dial pad'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(dialProvider).typed, '+493023125417');
+    debugPrint('desktop smoke: a second start handed its tel: link to the running app');
+
+    // 4. Microphone audio from one peer connection to another.
     const engine = FlutterWebRtcMediaEngine();
     ce.LocalAudioTrack mic;
     try {
