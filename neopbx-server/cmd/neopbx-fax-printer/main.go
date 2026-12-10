@@ -191,6 +191,10 @@ func removeCmd(args []string) int {
 	if *dir == "" {
 		usage()
 	}
+	// The printer never ran for this account: there is nothing to remove
+	if !faxprinter.HasState(*dir) {
+		return 0
+	}
 	st, err := faxprinter.LoadState(*dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -200,7 +204,10 @@ func removeCmd(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	st.Registered = false
-	_ = faxprinter.SaveState(*dir, st)
+	// The printer is out: its secret and spool go too
+	if err := faxprinter.Forget(*dir); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	return 0
 }

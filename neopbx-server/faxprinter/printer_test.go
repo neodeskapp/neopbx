@@ -395,6 +395,43 @@ func TestTheStateIsTheAccountsOnlyAndBrokenPartsAreReplaced(t *testing.T) {
 	}
 }
 
+// Uninstalling forgets the secret and a waiting Windows printout, and
+// leaves the rest of the folder alone.
+func TestForgettingThePrinterTakesItsSecretAndSpool(t *testing.T) {
+	dir := t.TempDir()
+	if HasState(dir) {
+		t.Fatal("a state before the printer ran")
+	}
+	if _, err := LoadState(dir); err != nil {
+		t.Fatal(err)
+	}
+	spool := SpoolFile(dir)
+	if err := os.MkdirAll(filepath.Dir(spool), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(dir, "other.txt")
+	for _, f := range []string{spool, other} {
+		if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !HasState(dir) {
+		t.Fatal("no state after the printer ran")
+	}
+	if err := Forget(dir); err != nil {
+		t.Fatal(err)
+	}
+	if HasState(dir) {
+		t.Error("the secret is still there")
+	}
+	if _, err := os.Stat(filepath.Dir(spool)); !os.IsNotExist(err) {
+		t.Errorf("the spool is still there: %v", err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Errorf("another file went too: %v", err)
+	}
+}
+
 func TestNewSecretsHaveNoCaseToLoseAndNeverShowInTheLog(t *testing.T) {
 	s := NewSecret()
 	if !SecretOK(s) || s != strings.ToLower(s) || len(s) < 50 {

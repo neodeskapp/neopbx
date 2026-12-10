@@ -71,3 +71,24 @@ func SaveState(dir string, s State) error {
 	}
 	return os.Rename(tmp, filepath.Join(dir, "state.json"))
 }
+
+// HasState reports whether a folder holds the printer's state, that is
+// whether the printer ever ran there.
+func HasState(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, "state.json"))
+	return err == nil
+}
+
+// Forget deletes the printer's state and the Windows printer's spool from
+// its folder once the printer is out of the system: the secret goes with it.
+func Forget(dir string) error {
+	for _, name := range []string{"state.json", "state.json.tmp"} {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("faxprinter: %w", err)
+		}
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "spool")); err != nil {
+		return fmt.Errorf("faxprinter: %w", err)
+	}
+	return nil
+}
