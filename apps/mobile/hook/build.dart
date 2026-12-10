@@ -1,12 +1,15 @@
 // Writes the typed API client, lib/core/api/generated/neopbx_api.g.dart,
-// from the server's openapi.json before every `flutter run`, `flutter test`,
-// `flutter build` and `flutter drive`. The client is not in git, so two
-// pull requests that change the API never conflict in it.
+// from the server's openapi.json. The client is not in git, so two pull
+// requests that change the API never conflict in it.
+//
+// `flutter test` runs hooks before it compiles, so tests always get a
+// current client. `flutter run`, `build` and `drive` compile the app while
+// the hooks run, so they need `dart run tool/gen_api.dart` first; a run
+// that found no client still gets one from here, and the next run works.
+// `flutter analyze` and editors run no hook (docs/mobile.md).
 //
 // Flutter runs this hook again when openapi.json, the client file or the
-// generator's Dart code changed since its last run. `flutter analyze` and
-// editors run no hook: `dart run tool/gen_api.dart` writes the client for
-// them (docs/mobile.md).
+// generator's Dart code changed since its last run.
 import 'dart:io';
 
 import 'package:hooks/hooks.dart';

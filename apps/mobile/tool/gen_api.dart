@@ -1,7 +1,7 @@
 // Writes lib/core/api/generated/neopbx_api.g.dart from the server's
-// openapi.json. flutter run, test, build and drive do it on their own
-// (hook/build.dart); run this for `flutter analyze` and the editor after a
-// fresh clone or a change of openapi.json:
+// openapi.json. flutter test does it on its own (hook/build.dart); run this
+// before flutter run, build, drive and analyze after a fresh clone or a
+// change of openapi.json:
 //
 //   dart run tool/gen_api.dart
 import 'dart:io';

@@ -2,8 +2,8 @@
 // one class per schema with fromJson and toJson, and one method per
 // operation on NeoPbxApi.
 //
-// The output is not in git: hook/build.dart writes it before every
-// flutter run, test, build and drive, and tool/gen_api.dart by hand.
+// The output is not in git: tool/gen_api.dart writes it, and
+// hook/build.dart before every flutter test.
 import 'dart:convert';
 
 /// The Dart source for [source], the text of openapi.json.
@@ -135,9 +135,8 @@ class _ApiGenerator {
 
   String run() {
     final out = StringBuffer()
-      ..writeln('// Generated from neopbx-server/openapi/openapi.json by hook/build.dart before')
-      ..writeln('// every flutter run, test and build, or by `dart run tool/gen_api.dart`.')
-      ..writeln('// Not in git; edits are lost.')
+      ..writeln('// Generated from neopbx-server/openapi/openapi.json by `dart run tool/gen_api.dart`')
+      ..writeln('// and, before every flutter test, by hook/build.dart. Not in git; edits are lost.')
       ..writeln('// ignore_for_file: type=lint')
       ..writeln()
       ..writeln("import '../api_caller.dart';")

@@ -2139,8 +2139,9 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Not in git: flutter test and build write it through hook/build.dart,
-      # the analyzer needs it written first
+      # Not in git: flutter test writes it through hook/build.dart, but the
+      # analyzer and flutter build (which compiles while hooks run) need it
+      # written first
       - name: The API client from openapi.json
         working-directory: apps/mobile
         run: dart run tool/gen_api.dart
