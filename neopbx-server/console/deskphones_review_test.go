@@ -145,4 +145,3 @@ func TestTheSIPPasswordShowsOnlyBehindShowPassword(t *testing.T) {
 		}
 	})
 }
-
