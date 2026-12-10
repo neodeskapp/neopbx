@@ -17,6 +17,9 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | T33G | T3 | 86 | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T31G | T3 | 86 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | T31P | T3 | 86 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| CP920 | CP | 86 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| CP925 | CP | 86 | 1 | 30 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| CP935W | CP | 86 | 1 | 30 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T53 | T5 | 86 | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T54S | T5 | 86 | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T52S | T5 | 86 | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
