@@ -9,6 +9,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
@@ -147,3 +148,59 @@ func TestACallsQualityIsStoredOnTheDevicesLeg(t *testing.T) {
 }
 
 func strconvID(id int64) string { return strconv.FormatInt(id, 10) }
+
+// A desktop install (the native app on a computer, #1097) gets a calling
+// device of kind web that belongs to its app session. It reports the
+// quality of its calls for that device; another install, of a person in
+// another department, gets the same answer as a call the journal lacks (#1156).
+func TestADesktopInstallReportsTheQualityOfItsOwnCalls(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		ownerID := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		dept := defaultDepartment(t, owner)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "209", "name": "Olivia", "department_id": dept, "account_id": ownerID}).
+			want(t, 201, "extension")
+		sales := s.department(owner, "Sales")
+		ullaID := s.addUser(owner, "ulla", sales, "user")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Ulla", "department_id": sales, "account_id": ullaID}).
+			want(t, 201, "ulla's extension")
+
+		signIn := func(username, password, name string) (*phoneApp, appsession.Pair, string) {
+			app := newPhoneApp(s)
+			p := passwordTokens(t, app.request("POST", "/api/app/sign-in/password", "", "", map[string]any{
+				"username": username, "password": password,
+				"install": map[string]string{"name": name, "kind": "desktop"},
+			}))
+			cred := app.request("POST", "/api/app/sip-credentials", p.AccessToken, "", nil).want(t, 200, name+" sip credentials").data()
+			if cred["client_kind"] != "desktop" {
+				t.Fatalf("%s: %v", name, cred)
+			}
+			return app, p, cred["device_id"].(string)
+		}
+		laptop, lp, device := signIn("olivia", ownerPassword, "Olivia Laptop")
+		ulla, up, ullaDevice := signIn("ulla", "ulla-password", "Ulla Laptop")
+
+		now := time.Now()
+		writeLeg(t, db, dept, "d1", device, now, 40*time.Second, false)
+		writeLeg(t, db, sales, "d2", ullaDevice, now, 40*time.Second, false)
+
+		got := laptop.request("POST", "/api/webcaller/quality", lp.AccessToken, "", qualityReport(device, 40_000, "good")).
+			want(t, 201, "the laptop's report").data()
+		if got["device_id"] != device || got["level"] != "good" {
+			t.Fatalf("stored %v", got)
+		}
+		leg := owner.do("GET", "/api/calls/d1", nil).want(t, 200, "call").data()["legs"].([]any)[0].(map[string]any)
+		if q, _ := leg["quality"].(map[string]any); q == nil || q["level"] != "good" {
+			t.Fatalf("the desktop's leg: %v", leg)
+		}
+
+		// Ulla's install, in another department, for Olivia's device: no
+		// such call. Her own device: stored.
+		if r := ulla.request("POST", "/api/webcaller/quality", up.AccessToken, "", qualityReport(device, 40_000, "good")); r.status != 404 || r.code() != "call_quality_no_call" {
+			t.Fatalf("another person's desktop device: %d %s", r.status, r.raw)
+		}
+		ulla.request("POST", "/api/webcaller/quality", up.AccessToken, "", qualityReport(ullaDevice, 40_000, "fair")).want(t, 201, "ulla's own report")
+	})
+}
