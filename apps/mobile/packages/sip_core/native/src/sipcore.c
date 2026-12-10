@@ -59,6 +59,7 @@ struct job {
 	void *arg;
 	int ret;
 	bool done;
+	bool abandoned;
 	mtx_t lock;
 	cnd_t cond;
 };
@@ -376,32 +377,60 @@ static void bevent_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 }
 
 
-/* Running a function on the engine thread and waiting for it. */
+/* Running a function on the engine thread and waiting for it, at most
+ * RUN_TIMEOUT_MS: a stuck engine thread gives the caller ETIMEDOUT, not a
+ * hang. The job is shared (refcounted) so a late run can still finish. */
+#define RUN_TIMEOUT_MS 15000
+
+static void job_destructor(void *arg)
+{
+	struct job *j = arg;
+
+	cnd_destroy(&j->cond);
+	mtx_destroy(&j->lock);
+}
+
 
 static int run(int (*fn)(void *), void *arg)
 {
-	struct job j;
+	uint64_t until;
+	struct job *j;
 	int err;
 
 	if (!g.running)
 		return ENODEV;
 	if (thrd_equal(thrd_current(), g.thread))
 		return fn(arg);
-	memset(&j, 0, sizeof(j));
-	j.fn = fn;
-	j.arg = arg;
-	mtx_init(&j.lock, mtx_plain);
-	cnd_init(&j.cond);
-	err = mqueue_push(g.mq, MQ_JOB, &j);
-	if (!err) {
-		mtx_lock(&j.lock);
-		while (!j.done)
-			cnd_wait(&j.cond, &j.lock);
-		mtx_unlock(&j.lock);
-		err = j.ret;
+	j = mem_zalloc(sizeof(*j), job_destructor);
+	if (!j)
+		return ENOMEM;
+	j->fn = fn;
+	j->arg = arg;
+	mtx_init(&j->lock, mtx_plain);
+	cnd_init(&j->cond);
+	/* one reference for the engine thread, one for this caller */
+	err = mqueue_push(g.mq, MQ_JOB, mem_ref(j));
+	if (err) {
+		mem_deref(j);
+		mem_deref(j);
+		return err;
 	}
-	cnd_destroy(&j.cond);
-	mtx_destroy(&j.lock);
+	until = tmr_jiffies() + RUN_TIMEOUT_MS;
+	mtx_lock(&j->lock);
+	while (!j->done && tmr_jiffies() < until) {
+		mtx_unlock(&j->lock);
+		sys_usleep(200);
+		mtx_lock(&j->lock);
+	}
+	if (j->done)
+		err = j->ret;
+	else {
+		/* The engine must not touch the caller's arguments later. */
+		j->abandoned = true;
+		err = ETIMEDOUT;
+	}
+	mtx_unlock(&j->lock);
+	mem_deref(j);
 	return err;
 }
 
@@ -412,11 +441,16 @@ static void mq_handler(int id, void *data, void *arg)
 
 	if (id == MQ_JOB) {
 		struct job *j = data;
-		j->ret = j->fn(j->arg);
+		bool skip;
+		mtx_lock(&j->lock);
+		skip = j->abandoned;
+		mtx_unlock(&j->lock);
+		if (!skip)
+			j->ret = j->fn(j->arg);
 		mtx_lock(&j->lock);
 		j->done = true;
-		cnd_signal(&j->cond);
 		mtx_unlock(&j->lock);
+		mem_deref(j);
 	}
 	else if (id == MQ_STOP) {
 		struct le *le;

@@ -18,7 +18,11 @@ void main() {
   testWidgets('two accounts of the engine call each other', (tester) async {
     final core = SipCore.instance;
     final seen = <SipEvent>[];
-    final sub = core.events.listen(seen.add);
+    final sub = core.events.listen((e) {
+      seen.add(e);
+      // ignore: avoid_print
+      print('event: $e');
+    });
     final port = 20000 + Random().nextInt(20000);
     core.start(SipEngineConfig(listen: '127.0.0.1:$port', loopback: true, verifyServer: false));
     core.audioProcessing(echoCancel: false, noiseSuppress: false);
@@ -107,5 +111,5 @@ void main() {
     await waitFor(m, (e) => e.type == SipEventType.callClosed && e.account == 'b', 'closed');
     core.stop();
     await sub.cancel();
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }

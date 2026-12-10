@@ -60,7 +60,7 @@ struct enc {
 	struct shared *s;       /* NULL: a format it passes through */
 	int16_t *in;
 	int16_t *out;
-	int16_t *far;
+	int16_t *farend;
 };
 
 struct dec {
@@ -150,7 +150,7 @@ static void enc_destructor(void *arg)
 	list_unlink(&st->af.le);
 	mem_deref(st->in);
 	mem_deref(st->out);
-	mem_deref(st->far);
+	mem_deref(st->farend);
 	mem_deref(st->s);
 }
 
@@ -189,8 +189,8 @@ static int encode_update(struct aufilt_enc_st **stp, void **ctx,
 	if (!err) {
 		st->in = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
 		st->out = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
-		st->far = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
-		if (!st->in || !st->out || !st->far)
+		st->farend = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
+		if (!st->in || !st->out || !st->farend)
 			err = ENOMEM;
 	}
 	if (err) {
@@ -235,7 +235,7 @@ static int decode_update(struct aufilt_dec_st **stp, void **ctx,
 /* The reference for the next microphone frame, REF_LAG_FRAMES behind the
  * newest far end sample; silence for what the ring does not hold yet.
  * SIPCORE_AEC_DEBUG set prints the alignment every second. */
-static void take_reference(struct shared *s, int16_t *far)
+static void take_reference(struct shared *s, int16_t *farend)
 {
 	uint64_t lag = (uint64_t)s->frame * REF_LAG_FRAMES;
 	bool short_frame = false;
@@ -250,7 +250,7 @@ static void take_reference(struct shared *s, int16_t *far)
 	    s->ref_written > s->ref_read + s->ref_size / 2 ||
 	    s->ref_read > s->ref_written + s->ref_size / 2) {
 		if (s->ref_written < lag) {
-			memset(far, 0, s->frame * sizeof(int16_t));
+			memset(farend, 0, s->frame * sizeof(int16_t));
 			s->ref_synced = false;
 			return;
 		}
@@ -260,7 +260,7 @@ static void take_reference(struct shared *s, int16_t *far)
 	for (k = 0; k < s->frame; k++) {
 		uint64_t i = s->ref_read + k;
 		bool have = i < s->ref_written && i + s->ref_size > s->ref_written;
-		far[k] = have ? s->ref[i % s->ref_size] : 0;
+		farend[k] = have ? s->ref[i % s->ref_size] : 0;
 		if (!have)
 			short_frame = true;
 	}
@@ -311,8 +311,8 @@ static int encode(struct aufilt_enc_st *aest, struct auframe *af)
 		for (k = 0; k < s->frame; k++)
 			st->in[k] = frame[k * s->ch];
 		if (aec) {
-			take_reference(s, st->far);
-			speex_echo_cancellation(s->echo, st->in, st->far,
+			take_reference(s, st->farend);
+			speex_echo_cancellation(s->echo, st->in, st->farend,
 						st->out);
 		}
 		else

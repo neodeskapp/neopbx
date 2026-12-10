@@ -17,6 +17,9 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <pthread/qos.h>
+#endif
 #include <re.h>
 #include <re_atomic.h>
 #include <rem.h>
@@ -174,11 +177,24 @@ static void add_echo(struct ausrc_st *st, int16_t *sampv, size_t frames)
 }
 
 
+/* Apple's systems slow the timers of ordinary threads down (timer
+ * coalescing), which would make the test audio come in bursts; a device's
+ * own audio thread runs in real time. */
+static void audio_thread_priority(void)
+{
+#ifdef __APPLE__
+	(void)pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
+}
+
+
 static int src_thread(void *arg)
 {
 	struct ausrc_st *st = arg;
 	uint64_t ts = tmr_jiffies();
 	int16_t *sampv;
+
+	audio_thread_priority();
 
 	sampv = mem_zalloc(st->sampc * sizeof(int16_t), NULL);
 	if (!sampv)
@@ -353,6 +369,8 @@ static int play_thread(void *arg)
 	struct auplay_st *st = arg;
 	uint64_t ts = tmr_jiffies();
 	int16_t *sampv;
+
+	audio_thread_priority();
 
 	sampv = mem_zalloc(st->sampc * sizeof(int16_t), NULL);
 	if (!sampv)
