@@ -182,7 +182,9 @@ export const PhoneModel = v.object({
 	codecs: v.array(v.picklist(CODECS)),
 	tls_versions: v.array(v.string()),
 	srtp: v.boolean(),
-	files: v.array(v.string())
+	files: v.array(v.string()),
+	firmware: v.string(),
+	tested_firmware: v.string()
 });
 export type PhoneModel = v.InferOutput<typeof PhoneModel>;
 export const PhoneModelPage = pageOf(PhoneModel);

@@ -67360,7 +67360,9 @@
           "codecs",
           "tls_versions",
           "srtp",
-          "files"
+          "files",
+          "firmware",
+          "tested_firmware"
         ],
         "additionalProperties": false,
         "properties": {
@@ -67408,6 +67410,14 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The files a phone of the model fetches, in its order; `{mac}` stands for its MAC address."
+          },
+          "firmware": {
+            "type": "string",
+            "description": "The firmware line the files are written for (\"10.1\"); empty while the vendor has no firmware lines."
+          },
+          "tested_firmware": {
+            "type": "string",
+            "description": "The firmware a real phone of the model ran when NeoPBX set it up; empty for a model built from the vendor's documents alone."
           }
         }
       },
