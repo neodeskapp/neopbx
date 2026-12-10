@@ -7152,7 +7152,7 @@
     "handset_failed": "Das Mobilteil konnte nicht geändert werden.",
     "handset_free_title": "Mobilteil {slot} freigeben?",
     "handset_line": "Mobilteil {slot}",
-    "handset_next_fetch": "Die Basis ließ sich gerade nicht benachrichtigen. Sie übernimmt die Änderung, wenn sie ihre Einstellungen das nächste Mal abruft.",
+    "handset_next_fetch": "Die Basis ließ sich gerade nicht benachrichtigen und übernimmt die Änderung beim nächsten Abruf ihrer Einstellungen.",
     "handset_other_department": "Nebenstelle einer anderen Abteilung",
     "handset_remove": "Entfernen",
     "handset_remove_message": "Das Mobilteil bleibt an der Basis angemeldet und kann erst wieder telefonieren, wenn es eine Nebenstelle bekommt.",

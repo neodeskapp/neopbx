@@ -2,8 +2,8 @@ package dbstore
 
 import (
 	"errors"
-	"os"
-	"path/filepath"
+	"fmt"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -203,11 +203,15 @@ func TestTheMigrationDropsHandsetsLeftInAnotherDepartment(t *testing.T) {
 			return err
 		})
 		f.tx(func(tx *store.Tx) error {
-			raw, err := os.ReadFile(filepath.Join("..", "..", "console", "store", "migrations", tx.Pick("sqlite", "postgres"), "0056_handsets_in_their_department.sql"))
+			all, err := store.Migrations(tx.Dialect())
 			if err != nil {
 				return err
 			}
-			_, err = tx.Exec(f.ctx, string(raw))
+			i := slices.IndexFunc(all, func(m store.Migration) bool { return m.Version == 56 })
+			if i < 0 || all[i].Name != "handsets_in_their_department" {
+				return fmt.Errorf("migration 0056 is missing")
+			}
+			_, err = tx.Exec(f.ctx, all[i].SQL)
 			return err
 		})
 		got, _ := f.s.Phone(f.ctx, p.ID)
