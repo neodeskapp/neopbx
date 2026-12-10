@@ -850,6 +850,9 @@ Who else can use the install key and the session on the same computer:
   - `tel:`, `callto:` and `sip:` open a sheet with the number, Call and Put in dial pad: a link
     comes from any page, so it never calls without a click. One link is asked at a time: a link
     that arrives while the sheet is open is dropped, so no other number slides in under the click.
+    A link to an emergency number (the phone system's list, `GET /api/emergency`, and the
+    country's numbers) says so on the sheet, and no button has the focus, so Enter alone places
+    no call (#1184).
 - **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
   (the `Run` key on Windows, a launch agent on macOS, an XDG autostart entry on Linux, each with
   `--hidden`, which starts the window minimised) and "Open phone links with NeoPBX"
@@ -874,7 +877,16 @@ Who else can use the install key and the session on the same computer:
   has no phone dialer and no mobile network that knows where it is
   (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
   them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing
-  them to its own dialer.
+  them to its own dialer. An emergency call is never refused because the microphone is off or not
+  allowed (P84): it is placed with the microphone optional (`CallEngine.dial(microphoneOptional:)`),
+  the control centre gets the number and can call back, and the call screen says the microphone is
+  off with Turn on microphone, after which the call tries it again every 2 s for 2 minutes.
+  Which numbers are emergency numbers: the phone system's list (`GET /api/emergency`) and the
+  phone's country. A computer has no country, and a person without route.view gets no list, so
+  then every emergency number of the countries a server can be in counts (Germany, Austria,
+  Switzerland), in every form the server takes (`+43 133`, `00112`, `00049 112`).
+  `emergency_forms_test.dart` builds those forms from the server's number plans and fails when the
+  app misses one.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the
