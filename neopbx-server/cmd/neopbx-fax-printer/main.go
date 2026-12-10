@@ -218,16 +218,17 @@ func runCmd(args []string) int {
 		// Windows' printer writes PDFs into the account's folder, one job at a time (faxprinter.Spool)
 		var name atomic.Value
 		name.Store(cmp.Or(st.Queue, faxprinter.PrinterName))
+		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "taken"), Jobs: jobs,
+			Render: faxprinter.RenderWithWindows, Log: func(line string) { fmt.Fprintln(os.Stderr, line) },
+			Queue: faxprinter.WindowsQueue(func() string { return name.Load().(string) })}
 		told := s.Control.OnRegistered
 		s.Control.OnRegistered = func(in bool, queue string) {
 			told(in, queue)
 			if queue != "" {
 				name.Store(queue)
 			}
+			sp.Tidy()
 		}
-		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "taken"), Jobs: jobs,
-			Render: faxprinter.RenderWithWindows, Log: func(line string) { fmt.Fprintln(os.Stderr, line) },
-			Queue: faxprinter.WindowsQueue(func() string { return name.Load().(string) })}
 		stop, done := make(chan struct{}), make(chan struct{})
 		go func() { sp.Run(stop); close(done) }()
 		// The spool folder goes when the program does, so the spooler keeps what is printed meanwhile

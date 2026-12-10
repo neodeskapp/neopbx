@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -39,7 +40,13 @@ type Spool struct {
 	Queue SpoolQueue
 	// Tick is how often the spool looks; 0 is 100 ms.
 	Tick time.Duration
+
+	tidy atomic.Bool
 }
+
+// Tidy has the spool take the spool folder away again once no job is
+// released: after the printer was set up, which makes it.
+func (s *Spool) Tidy() { s.tidy.Store(true) }
 
 // SpoolQueue is the part of the spooler's queue the spool needs.
 type SpoolQueue interface {
@@ -137,8 +144,8 @@ func (s *Spool) Run(stop <-chan struct{}) {
 		if !gate {
 			continue
 		}
-		if released == 0 {
-			// The folder may have come back with the printer (its set-up makes it)
+		if released == 0 && s.tidy.Swap(false) {
+			// The printer's set-up made the folder (Windows adds a port only where it is)
 			_ = os.Remove(folder)
 		}
 		if err := s.Queue.Hold(released); err != nil {

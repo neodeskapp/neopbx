@@ -508,6 +508,22 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
 		t.Fatalf("the spool folder is there while no job is released: %v", err)
 	}
+	// The printer's set-up makes the folder: it stays while Windows adds the port, and goes once set up
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if _, err := os.Stat(filepath.Dir(file)); err != nil {
+		t.Fatalf("the folder went during the set-up: %v", err)
+	}
+	sp.Tidy()
+	deadline := time.Now().Add(2 * time.Second)
+	for _, err := os.Stat(filepath.Dir(file)); err == nil && time.Now().Before(deadline); _, err = os.Stat(filepath.Dir(file)) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
+		t.Fatalf("the folder stayed after the set-up: %v", err)
+	}
 	close(stop)
 	<-ended
 	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
