@@ -23,15 +23,16 @@ class EmergencyNumbers {
     'DK': {'112'},
     'ES': {'112', '091', '092', '080', '061'},
     'FI': {'112'},
-    'FR': {'112', '15', '17', '18', '114'},
+    'FR': {'112', '15', '17', '18', '114', '115', '119', '191', '196', '197', '116000', '116117'},
     'GB': {'999', '112'},
     'HU': {'112', '104', '105', '107'},
     'ID': {'112', '110', '113', '118', '119'},
     'IE': {'999', '112'},
     'IN': {'112', '100', '101', '102', '108'},
-    'IT': {'112', '113', '115', '118'},
+    'IT': {'112', '113', '114', '115', '118', '1530'},
     'JP': {'110', '118', '119'},
     'KR': {'112', '119'},
+    'LU': {'112', '113'},
     'NL': {'112'},
     'NO': {'110', '112', '113'},
     'NZ': {'111', '112'},
@@ -46,6 +47,16 @@ class EmergencyNumbers {
     'US': {'911', '112'},
     'VN': {'113', '114', '115'},
   };
+
+  /// The countries a NeoPBX server can be in: its number plans in
+  /// neopbx-server/numbering/countries, whose emergency numbers [byCountry]
+  /// holds the same (emergency_forms_test.dart fails when they differ).
+  static const Set<String> serverCountries = {'DE', 'AT', 'CH'};
+
+  /// Every emergency number of [serverCountries]. A computer knows no
+  /// country of its own, and a person without route.view does not get the
+  /// server's list, so it takes all of them rather than miss one.
+  static final Set<String> serverCountryNumbers = {for (final c in serverCountries) ...byCountry[c]!};
 
   /// ITU-T E.164 country calling codes mapped to ISO 3166-1 alpha-2 countries
   /// in [byCountry] (empty list for other valid calling codes, which still
@@ -65,7 +76,7 @@ class EmergencyNumbers {
     '33': ['FR'],
     '34': ['ES'],
     '351': ['PT'],
-    '352': [],
+    '352': ['LU'],
     '353': ['IE'],
     '354': [],
     '356': [],
@@ -181,8 +192,8 @@ class EmergencyNumbers {
 
   /// Returns the canonical emergency short code (such as `'112'` or `'911'`)
   /// when [input] represents an emergency number under any formatting, URI
-  /// wrapper, international prefix (`+49 112`, `0049 112`), outside-line `0`
-  /// prefix (`0112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
+  /// wrapper, international prefix (`+49 112`, `0049 112`, `+112`), outside-line
+  /// `0` prefix (`0112`, `00049 112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
   /// `null` when [input] is not an emergency number.
   static String? match(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) {
     final cleaned = normalize(input);
@@ -194,10 +205,25 @@ class EmergencyNumbers {
         if (normalize(raw).isNotEmpty) normalize(raw),
     };
     final localAllowed = _allowedForCountry(iso, extras);
+    // An outside-line '0' may come before any form, also an international
+    // one ("00049112", "000430122"), as the server takes it.
+    return _matchCleaned(cleaned, iso, extras, localAllowed) ??
+        (cleaned.startsWith('0') && cleaned.length > 1
+            ? _matchCleaned(cleaned.substring(1), iso, extras, localAllowed)
+            : null);
+  }
 
+  static String? _matchCleaned(String cleaned, String? iso, Set<String> extras, Set<String> localAllowed) {
     // 1. Direct short-code match (e.g. "112", "911", "000" in AU, "091" in ES).
     if (localAllowed.contains(cleaned)) {
       return cleaned;
+    }
+
+    // France's 3651 hides the caller's number for one call; the server's
+    // number plan reads an emergency number after it as one ("365115").
+    if (iso == 'FR' && cleaned.length > 4 && cleaned.startsWith('3651')) {
+      final rest = match(cleaned.substring(4), countryIso: iso, extraNumbers: extras);
+      if (rest != null) return rest;
     }
 
     // 2. Outside-line leading '0' prefix (e.g. "0112" -> "112", "0110" -> "110").
@@ -219,7 +245,19 @@ class EmergencyNumbers {
       intlDigits = cleaned.substring(3);
     }
 
+    // "+112" and "00112": no number of any country is that short, so it is
+    // the emergency number itself.
+    if (intlDigits != null && localAllowed.contains(intlDigits)) {
+      return intlDigits;
+    }
+
     if (intlDigits != null && intlDigits.isNotEmpty) {
+      // A lone plus or 00 before the number ("+112", "0015"): no number of
+      // any country is that short, so the server's plan reads it as the
+      // emergency number.
+      if (localAllowed.contains(intlDigits)) {
+        return intlDigits;
+      }
       for (final ccLen in const [3, 2, 1]) {
         if (intlDigits.length <= ccLen) continue;
         final cc = intlDigits.substring(0, ccLen);

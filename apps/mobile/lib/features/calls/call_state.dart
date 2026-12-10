@@ -182,6 +182,7 @@ class CallViewState {
     this.audioRoute,
     this.audioRouteItems = const [],
     this.notice,
+    this.microphoneMissing = false,
     this.others = const [],
   });
 
@@ -270,6 +271,10 @@ class CallViewState {
   /// Transient status text shown inside the call screen (for example move state
   /// or recording refusal).
   final String? notice;
+
+  /// An emergency call runs without the microphone (off or not allowed):
+  /// the other side hears nothing until it is turned on.
+  final bool microphoneMissing;
 
   /// Everyone else in a call of three or more, after Join: the call screen
   /// names them all instead of [party]. Empty for a call of two.
