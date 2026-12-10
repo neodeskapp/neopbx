@@ -23,7 +23,8 @@ import { testPdf } from './fax-docs.ts';
 const exe = process.env.FAX_INSTALLED_APP ?? '';
 const win = process.platform === 'win32';
 test.skip(!exe || (process.platform !== 'win32' && process.platform !== 'darwin'), 'needs FAX_INSTALLED_APP on Windows or macOS');
-test.describe.configure({ mode: 'serial' });
+// One app instance for the whole run: a retry could not attach to it again
+test.describe.configure({ mode: 'serial', retries: 0 });
 
 const DEBUG_PORT = 9339;
 const user = os.userInfo().username;
@@ -190,9 +191,13 @@ test("another account of the computer cannot print through this account's printe
 	} else {
 		const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a`;
 		execFileSync('sudo', ['sysadminctl', '-addUser', 'faxbob', '-password', pw], { stdio: 'ignore' });
+		// A document the other account may read: the refusal must come from the printer, not from the file
+		const shared = '/Users/Shared/neopbx-fax-offer.pdf';
+		fs.copyFileSync(path.join(work, 'offer.pdf'), shared);
+		fs.chmodSync(shared, 0o644);
 		let said = '';
 		try {
-			said = execFileSync('sudo', ['-u', 'faxbob', 'lp', '-d', queue, path.join(work, 'offer.pdf')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+			said = execFileSync('sudo', ['-u', 'faxbob', 'lp', '-d', queue, '/Users/Shared/neopbx-fax-offer.pdf'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 		} catch (e) {
 			said = `refused: ${String((e as { stderr?: string }).stderr ?? e)}`;
 		}

@@ -224,7 +224,7 @@ export class FaxService {
 			this.toldNeedsAdmin = true;
 			this.notify(this.d.tr()('desktop.fax_settings_title'), this.d.tr()('desktop.fax_state_needs_admin'), () => this.d.openSettings());
 		}
-		this.d.info('fax.printer', `state=${st.state}`);
+		this.d.info('fax.printer', `state=${st.state}${st.message ? ` message=${st.message.slice(0, 300)}` : ''}`);
 	}
 
 	/** The settings' one action: the system's admin prompt. */
