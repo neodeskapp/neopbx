@@ -100,7 +100,8 @@ every parameter that is not obvious:
 See each vendor's `vendor.json` for the document links and revisions. Use the vendor's exact hardware
 revision when comparing published capabilities. The count of Grandstream SIP accounts is separate
 from the number of fixed keys, virtual keys and module keys. DP750 and DP752 take 10 SIP accounts
-and five DECT handsets. Pair handsets and assign accounts to them on the base.
+and five DECT handsets, the DP755 20 accounts and ten handsets. Pair the handsets on the base;
+NeoPBX gives each paired handset its account.
 
 #### Fanvil configuration
 
@@ -183,7 +184,11 @@ no LLDP, Ethernet VLAN or programmable keys (`grandstreamLacks`); the preview na
 out. The WP810/822/825 write SRTP off as `No`, take seven vocoder choices and their own language
 codes (Czech is `cs`, no Swedish). The GHP6xx and WP8x6 speak TLS up to 1.2.
 
-The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
+The numbered mappings use DP75x 1.0.21.33, DP755 1.0.3.27, HT80x V2 and HT81x V2 1.0.15.3 and
+GDS372x 1.0.3.9. The DP755 gives every account its own SIP settings block, like the GXP desk phones;
+its twenty account tables are read off the template by setting name, because the numbers follow no
+pattern past account 2. Its VLAN is `P22174`, `P51` and `P87`, and `P194` = 1 checks every `P193`
+minutes.
 The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
 `P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
 authentication ID, password, transport, registration period and SRTP fields where applicable.
@@ -441,7 +446,10 @@ model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the ba
 handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
 handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
 without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
-on the base.
+on the base. The DP755 (1.0.3.27) binds the other way round: each account's Account Assignment names
+the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its handset's number, and of
+its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
+on. An account without a line is off and rings on no handset.
 
 | Rule | Where |
 |---|---|
