@@ -4,6 +4,9 @@
   "country": "DE",
   "provider": "Placetel",
   "product": "SIP-Trunking",
+  "aliases": [
+    "finocom"
+  ],
   "sources": [
     {
       "url": "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip",
