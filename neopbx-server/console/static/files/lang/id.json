@@ -7142,6 +7142,7 @@
     "filter_any": "Semua telepon",
     "filters_clear": "Hapus filter",
     "firmware": "Firmware",
+    "firmware_needed": "Firmware ini terlalu lama untuk mengambil pengaturan dengan aman: perbarui telepon ke {version} atau yang lebih baru.",
     "first_contact": "Kontak pertama",
     "first_contact_hint": "Jendela memberikan file telepon selama jendelanya terbuka, lalu hanya ke alamat yang pernah dipakainya.",
     "first_contact_open": "Siapa pun yang punya URL",
