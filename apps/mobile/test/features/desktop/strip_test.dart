@@ -20,6 +20,8 @@ import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/desktop/window/window_place.dart';
 import 'package:neopbx/features/settings/first_run_screen.dart';
 import 'package:neopbx/features/settings/settings_screen.dart';
+import 'package:neopbx/features/team/team_providers.dart';
+import 'package:neopbx/features/team/team_repository.dart';
 import 'package:neopbx/l10n/gen/app_localizations.dart';
 
 import '../../support/harness.dart';
@@ -419,6 +421,36 @@ void main() {
       expect(tester.widget<Tooltip>(add).message, 'Works with one call: join or end the other first');
       // A key that works has no reason.
       expect(find.ancestor(of: find.text('Mute'), matching: find.byType(Tooltip)), findsNothing);
+    }, variant: _desktop);
+  });
+
+  group('one search field per screen', () {
+    testWidgets('on Team the field at the top filters the team, and a number is offered to call', (tester) async {
+      final (container, _) = await _pump(
+        tester,
+        docked: false,
+        overrides: [teamRepositoryProvider.overrideWithValue(FakeTeamRepository.sample())],
+      );
+      container.read(stripProvider.notifier).show(StripSection.team);
+      await _settle(tester);
+      expect(find.byType(NeoTextField), findsOneWidget, reason: 'two search fields on Team');
+      expect(find.text('Jonas Weber'), findsWidgets);
+      expect(find.text('Lea Brandt'), findsWidgets);
+
+      await tester.enterText(find.byKey(const ValueKey('strip-field')), 'lea');
+      await _settle(tester);
+      expect(find.text('Lea Brandt'), findsWidgets, reason: 'the team list filtered in place');
+      expect(find.text('Jonas Weber'), findsNothing);
+      expect(find.byKey(const ValueKey('strip-call-number')), findsNothing);
+
+      await tester.enterText(find.byKey(const ValueKey('strip-field')), '030 23125 777');
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('strip-call-number')), findsOneWidget, reason: 'a typed number offers the call');
+
+      // Leaving Team, its list is whole again.
+      container.read(stripProvider.notifier).show(StripSection.recent);
+      await _settle(tester);
+      expect(container.read(teamProvider).value!.query, '');
     }, variant: _desktop);
   });
 

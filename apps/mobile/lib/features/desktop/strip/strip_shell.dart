@@ -129,6 +129,10 @@ class _StripShellState extends ConsumerState<StripShell> {
     final strip = ref.watch(stripProvider);
     ref.listen(stripProvider, (prev, next) {
       _syncBranch(next);
+      // The field filters Team's own list; leaving it, the list is whole.
+      final filtered = _filtersInPlace(next.section) ? next.query : '';
+      final was = prev != null && _filtersInPlace(prev.section) ? prev.query : '';
+      if (filtered != was) ref.read(teamProvider.notifier).setQuery(filtered);
       // The field follows what the state says is typed (a link's number).
       if (next.query != _field.text) {
         _field.value = TextEditingValue(
@@ -623,6 +627,22 @@ class _Column extends ConsumerWidget {
   final bool docks;
   final bool left;
 
+  /// Under the field: the section, or what is typed. Team is filtered in
+  /// its own list, with a typed number offered to call above it; elsewhere
+  /// the people and numbers that match.
+  Widget _content(StripState strip) {
+    if (strip.query.isEmpty) return shell;
+    if (!_filtersInPlace(strip.section)) return _Results(query: strip.query);
+    final number = extractPastedPhoneNumber(strip.query);
+    if (number == null || number.isEmpty) return shell;
+    return Column(
+      children: [
+        _CallNumber(number: number),
+        Expanded(child: shell),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strip = ref.watch(stripProvider);
@@ -651,8 +671,8 @@ class _Column extends ConsumerWidget {
           } else {
             body = Column(
               children: [
-                _Head(field: field, docks: docks, left: left),
-                Expanded(child: strip.query.isEmpty ? shell : _Results(query: strip.query)),
+                _Head(field: field, docks: docks, left: left, section: strip.section),
+                Expanded(child: _content(strip)),
               ],
             );
           }
@@ -664,8 +684,8 @@ class _Column extends ConsumerWidget {
                 width: StripSize.column.toDouble(),
                 child: Column(
                   children: [
-                    _Head(field: field, docks: docks, left: left),
-                    Expanded(child: strip.query.isEmpty ? shell : _Results(query: strip.query)),
+                    _Head(field: field, docks: docks, left: left, section: strip.section),
+                    Expanded(child: _content(strip)),
                   ],
                 ),
               ),
@@ -731,11 +751,12 @@ class _WidthHandleState extends ConsumerState<_WidthHandle> {
 /// The field at the top of the column: type a name or number, Enter calls
 /// the first match or the number; Esc folds.
 class _Head extends ConsumerWidget {
-  const _Head({required this.field, required this.docks, required this.left});
+  const _Head({required this.field, required this.docks, required this.left, required this.section});
 
   final TextEditingController field;
   final bool docks;
   final bool left;
+  final StripSection section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -761,14 +782,14 @@ class _Head extends ConsumerWidget {
             Expanded(
               child: NeoTextField(
                 fieldKey: const ValueKey('strip-field'),
-                label: l10n.desktopStripSearch,
-                hint: l10n.desktopStripSearch,
+                label: _filtersInPlace(section) ? l10n.teamSearch : l10n.desktopStripSearch,
+                hint: _filtersInPlace(section) ? l10n.teamSearch : l10n.desktopStripSearch,
                 icon: NeoIcons.search,
                 controller: field,
                 autofocus: true,
                 textInputAction: TextInputAction.go,
                 onChanged: controller.type,
-                onSubmitted: (text) => unawaited(_callFirst(ref, text)),
+                onSubmitted: (text) => unawaited(_callFirst(ref, text, section)),
               ),
             ),
             if (!left && fold != null) fold,
@@ -779,13 +800,43 @@ class _Head extends ConsumerWidget {
   }
 }
 
+/// Sections that the field filters in their own list instead of showing
+/// matches: one search field per screen.
+bool _filtersInPlace(StripSection section) => section == StripSection.team;
+
+/// A typed number above a filtered list: one click calls it.
+class _CallNumber extends ConsumerWidget {
+  const _CallNumber({required this.number});
+
+  final String number;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return NeoRow(
+      key: const ValueKey('strip-call-number'),
+      leading: const Icon(NeoIcons.call),
+      title: formatNumber(number),
+      subtitle: l10n.call,
+      onPressed: () => unawaited(ref.read(callStarterProvider).call(number)),
+    );
+  }
+}
+
 /// Enter in the field: the first match, or what was typed when it is a
 /// number.
-Future<void> _callFirst(WidgetRef ref, String text) async {
+Future<void> _callFirst(WidgetRef ref, String text, StripSection section) async {
   final query = text.trim();
   if (query.isEmpty) return;
-  final matches = await ref.read(stripMatchesProvider(query).future);
-  final number = matches.isNotEmpty ? matches.first.number : extractPastedPhoneNumber(query);
+  final String? number;
+  if (_filtersInPlace(section)) {
+    // The first colleague the list shows, or the typed number.
+    final first = ref.read(teamProvider).value?.filteredColleagues.firstOrNull;
+    number = first?.number ?? extractPastedPhoneNumber(query);
+  } else {
+    final matches = await ref.read(stripMatchesProvider(query).future);
+    number = matches.isNotEmpty ? matches.first.number : extractPastedPhoneNumber(query);
+  }
   if (number == null || number.isEmpty) return;
   ref.read(stripProvider.notifier).type('');
   ref.read(dialProvider.notifier).clear();
