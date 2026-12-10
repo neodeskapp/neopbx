@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../team/pictures.dart';
 import 'call_quality.dart';
 import 'call_sheets.dart';
 import 'call_state.dart';
@@ -244,12 +245,16 @@ class _Frame extends StatelessWidget {
 
 /// The name, large, and under it one quiet line.
 class _Who extends StatelessWidget {
-  const _Who({required this.name, required this.meta, required this.nameSize, this.dim = false});
+  const _Who({required this.name, required this.meta, required this.nameSize, this.dim = false, this.number = ''});
 
   final String name;
   final String meta;
   final double nameSize;
   final bool dim;
+
+  /// The other side's number: a colleague's profile picture shows above the
+  /// name; nothing shows without one.
+  final String number;
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +262,8 @@ class _Who extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (number.isNotEmpty)
+          PersonAvatar(name: name, number: number, size: AvatarSize.call, pictureOnly: true, gapBelow: NeoSpace.s3),
         Semantics(
           header: true,
           child: Text(
@@ -310,7 +317,7 @@ class IncomingCallScreen extends StatelessWidget {
         final who = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Who(name: party.name, meta: _partyMeta(party), nameSize: layout.nameSize),
+            _Who(name: party.name, meta: _partyMeta(party), nameSize: layout.nameSize, number: party.number),
             if (state.line != null) ...[
               const SizedBox(height: NeoSpace.s1),
               Text(
@@ -646,7 +653,13 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         final header = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Who(name: name, meta: meta, nameSize: layout.nameSize, dim: held),
+            _Who(
+              name: name,
+              meta: meta,
+              nameSize: layout.nameSize,
+              dim: held,
+              number: state.others.length >= 2 ? '' : party.number,
+            ),
             const SizedBox(height: NeoSpace.s3),
             Semantics(liveRegion: reconnecting, child: timeLine),
             for (final (text, color) in notes) ...[

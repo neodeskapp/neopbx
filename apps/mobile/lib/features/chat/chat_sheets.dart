@@ -10,6 +10,7 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../dialpad/number_format.dart';
+import '../team/pictures.dart';
 import 'chat_logic.dart';
 import 'chat_models.dart';
 import 'chat_providers.dart';
@@ -249,7 +250,7 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                       if (person.extension.isNotEmpty) l10n.dialExtension(person.extension),
                       if (person.departments.isNotEmpty) person.departments,
                     ].join(', '),
-                    leading: Avatar(name: person.name, size: AvatarSize.small),
+                    leading: PersonAvatar(name: person.name, accountId: person.id, size: AvatarSize.small),
                     trailing: PresenceMark(kind: person.online ? PresenceKind.available : PresenceKind.offline),
                     onPressed: _submitting ? null : () => _startDirect(person),
                   )
@@ -257,7 +258,7 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                   OptionRow(
                     title: person.name,
                     subtitle: person.extension.isNotEmpty ? l10n.dialExtension(person.extension) : person.username,
-                    leading: Avatar(name: person.name, size: AvatarSize.small),
+                    leading: PersonAvatar(name: person.name, accountId: person.id, size: AvatarSize.small),
                     selected: _selectedIds.contains(person.id),
                     onPressed: () => setState(() {
                       if (!_selectedIds.remove(person.id)) _selectedIds.add(person.id);
@@ -646,7 +647,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> {
               NeoRow(
                 title: p.name,
                 subtitle: p.extension.isNotEmpty ? l10n.dialExtension(p.extension) : p.username,
-                leading: Avatar(name: p.name, size: AvatarSize.small),
+                leading: PersonAvatar(name: p.name, accountId: p.id, size: AvatarSize.small),
                 trailing: Text(l10n.chatAddMember, style: NeoText.bodyStrong.copyWith(color: c.ink)),
                 onPressed: () async {
                   await ref.read(chatThreadProvider(widget.conversationId).notifier).addMember(p.id);
@@ -670,7 +671,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> {
               NeoRow(
                 title: member.id == myId ? l10n.chatYouNamed(member.name) : member.name,
                 subtitle: roleLabel(member.role),
-                leading: Avatar(name: member.name, size: AvatarSize.small),
+                leading: PersonAvatar(name: member.name, accountId: member.id, size: AvatarSize.small),
                 trailing: PresenceMark(kind: member.online ? PresenceKind.available : PresenceKind.offline),
                 onPressed: (conv != null && conv.kind == 'group' && conv.can.manage && member.id != myId)
                     ? () => _showMemberActions(context, ref, conv.id, member)
@@ -823,7 +824,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
               NeoRow(
                 title: p.name,
                 subtitle: p.extension.isNotEmpty ? l10n.dialExtension(p.extension) : p.username,
-                leading: Avatar(name: p.name, size: AvatarSize.small),
+                leading: PersonAvatar(name: p.name, accountId: p.id, size: AvatarSize.small),
                 onPressed: () async {
                   await ref.read(chatThreadProvider(widget.conversation.id).notifier).transfer(accountId: p.id);
                   if (context.mounted) Navigator.of(context).pop();

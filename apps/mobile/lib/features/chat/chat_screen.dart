@@ -9,6 +9,7 @@ import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../recent/recent_screen.dart';
+import '../team/pictures.dart';
 import 'chat_conversation_view.dart';
 import 'chat_logic.dart';
 import 'chat_models.dart';
@@ -510,7 +511,7 @@ class _ConversationListRow extends StatelessWidget {
         ),
         child: Icon(NeoIcons.team, size: 18, color: c.ink2),
       ),
-      _ => Avatar(name: cleanTitle),
+      _ => PersonAvatar(name: cleanTitle, accountId: conversation.kind == 'direct' ? conversation.peer?.id : null),
     };
 
     return NeoRow(
