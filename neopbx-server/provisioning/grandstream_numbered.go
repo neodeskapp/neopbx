@@ -179,16 +179,17 @@ func (c *grandstreamConfig) sharedAccounts(m *Model, p *Profile, codecs []string
 	}
 }
 
-// dpHandsetLines are the four line settings of each DP75x handset, and
+// dpHandsetLines are the ten line settings of each DP75x handset, and
 // dpHandsetName the first handset's name (DP75x 1.0.21.33, Handset N /
 // Handset Line Settings and General Settings). The numbers do not follow
-// one pattern past handset 3.
-var dpHandsetLines = [][4]int{
-	{4300, 4301, 4302, 4303},
-	{4310, 4311, 4312, 4313},
-	{4320, 4321, 4322, 4323},
-	{4250, 4251, 21320, 21321},
-	{21328, 21329, 21330, 21331},
+// one pattern past handset 3. Every one is written, so a line set by hand
+// on the base gives no handset another account.
+var dpHandsetLines = [][10]int{
+	{4300, 4301, 4302, 4303, 4304, 4305, 4306, 4307, 4308, 4309},
+	{4310, 4311, 4312, 4313, 4314, 4315, 4316, 4317, 4318, 4319},
+	{4320, 4321, 4322, 4323, 4324, 4325, 4326, 4327, 4328, 4329},
+	{4250, 4251, 21320, 21321, 21322, 21323, 21324, 21325, 21326, 21327},
+	{21328, 21329, 21330, 21331, 21332, 21333, 21334, 21335, 21336, 21337},
 }
 
 const dpHandsetName = 27020
