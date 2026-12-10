@@ -76,11 +76,48 @@ The sources, with versions, are in each `vendor.json` and in the comments of the
 every parameter that is not obvious:
 
 - Yealink: Administrator's Guide for SIP-T2, T3, T4, T5, CP92X and CP935W IP Phones, version 86.60
-  (November 2022, the current guide of the V86 firmware line); Auto Provisioning Guide 1.3; API for
-  Yealink Management Cloud Service, guide version 38.10.0.2.
+  (November 2022, the current guide of the V86 firmware line); Administrator Guide V83.10 for the
+  firmware 83 line and the T54S and T52S; Auto Provisioning Guides 1.3 and V83.13 for the common
+  file names; Release Notes of Version 81 for TLS 1.2; API for Yealink Management Cloud Service,
+  guide version 38.10.0.2.
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play.
+
+### Older Yealink phones
+
+The T4G (T48G, T46G, T42G, T41P), T4S, T40, T2 (T29G, T27G, T23P/G, T21P E2, T19P E2) and T5S (T54S,
+T52S) phones take the same files as the current models. What differs comes from the guides and is in
+the model's data, its firmware line (`firmware`: `vendors/yealink/firmware/<line>.json` lists the
+parameter names the guides document for it, every number written as X) and the driver's setting
+set of that line (`yealinkSettingSets`):
+
+| Firmware line | Models | Language parameter | Languages left out | Codecs |
+|---|---|---|---|---|
+| 83 | T48G, T46G, T42G, T41P, T29G | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
+| 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
+| 86 | the T4S, T5S, T27G, T3 and the current models | `lang.gui`, `lang.wui` | none | all |
+
+`TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
+`TestYealinkFilesUseOnlyTheModelsSettings` also holds its own copy of the guides' tables (accounts, line
+keys, module keys, codecs, the language parameter) and fails when a file of any Yealink model
+writes a parameter that model's firmware does not list. The T19P E2, T30P and T30 have no line keys,
+the T42G, T41P, T40P/G, T42S, T41S and the T2 models other than the T29G and T27G take no expansion
+module, and the T29G and T27G use module keys 1 to 20 (the guide skips key 21).
+
+The phones' listener speaks TLS 1.2 and 1.3 with ECDHE cipher suites only (`certs.ServerTLSConfig`).
+TLS 1.2 came with firmware x.81.0.70 (Release Notes of Version 81). The T29G, T46G and T48G before
+x.83.0.136 and the T41P and T42G before x.83.0.145 offer only DHE suites, which Go does not speak
+(3CX's page on these releases): they reach NeoPBX only with that firmware. The model's
+`min_firmware` names it; a phone whose newest request names older firmware (over plain HTTP the
+request still arrives and is refused) gets `firmware_needed` in its answer, and its page says in one
+sentence which version to install. A phone that only tries HTTPS on such firmware fails in the TLS
+handshake and leaves no line in the fetch log. The T27P got no such firmware and is not in the
+catalog: set it up by hand.
+
+`go test -tags calls ./provisioning/` runs a fake T46G on 28.83.0.136 through the listener as the
+server sets it up (TLS 1.2 at most, an ECDSA certificate): it fetches, registers and calls. The same
+phone with only the older suites gets no handshake.
 
 ### Fanvil and Grandstream
 
@@ -273,6 +310,12 @@ owner's acceptance run):
   parameter takes the last value (NeoPBX writes each parameter once, so only the user password is
   left out). The phone's default trust list holds ISRG Root X1, so Let's Encrypt certificates work;
   a self-signed server certificate needs the phone to trust it first, which NeoPBX does not do yet.
+- Older Yealink phones (nobody here has one; the list a person with a T46G checks is in the pull
+  request that added them): that firmware 83 takes `static.lang.gui` (V83.10) and the 84 line
+  `lang.gui`; that 28.83.0.136 completes TLS 1.2 with an ECDSA certificate and AES-GCM (the guide
+  lists only older suites and "ECDHE"); that the T46G's trust list holds ISRG Root X1 or the
+  company CA uploaded to it; that `reboot_force` and `user_agent_mac` behave on these firmware lines
+  as on 86.
 - Yealink device certificates: the guide says each phone has a unique certificate from the Yealink
   CA, but no document names or links the CA file, so `client_ca` is empty and Yealink phones are
   never checked by certificate.
@@ -460,6 +503,36 @@ for (each line's `vendors/<vendor>/firmware/<line>.json` lists the settings the 
 documents for it, and a test fails when a file uses another), lines, keys, expansion modules,
 codecs, TLS versions, SRTP and the firmware a real phone of the model was tested on (`tested_firmware`
 in `vendor.json` and in the API; a model without it is built from the vendor's documents alone).
+
+## DECT bases
+
+A DECT base is one phone with several handsets, and each handset rings for its own extension. A
+model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the base's own device
+(the phone's `device_id`). Every further handset gets a device of its own, kept in the table
+`phone_handsets` (phone, slot from 2, device), and so gets a line in the base's file:
+`Service.Profile` adds one line per handset in slot order and marks each line with its handset
+(`Line.Handset`). The driver binds the account to the handset. For the Grandstream DP75x that is
+handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
+handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
+without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
+on the base.
+
+| Rule | Where |
+|---|---|
+| A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
+| Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
+| Another device in place of a handset's old one gives the base a new URL | the route |
+| The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
+| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+
+`PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
+(`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
+takes a handset off its extension. The audit log has `phone.handset_set` and
+`phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
+On the base's page in the console, the Handsets section lists every handset the model pairs: handset
+1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
+offers the extensions of the base's department, then one of their desk phone devices or a new one.
 
 ## How a phone finds its URL
 

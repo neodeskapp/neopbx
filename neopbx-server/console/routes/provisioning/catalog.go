@@ -41,18 +41,28 @@ type modelView struct {
 	TLSVersions []string        `json:"tls_versions"`
 	SRTP        bool            `json:"srtp"`
 	Files       []string        `json:"files"`
+	// MinFirmware is the oldest firmware that fetches from NeoPBX, null
+	// when every firmware of the model does.
+	MinFirmware *string `json:"min_firmware"`
 	// Firmware is the firmware line the files are written for, "" when
 	// the vendor has none yet.
 	Firmware string `json:"firmware"`
 	// TestedFirmware is the firmware a real phone of the model ran when
 	// NeoPBX set it up, "" for a model built from documents alone.
 	TestedFirmware string `json:"tested_firmware"`
+	// DECTHandsets is how many handsets a DECT base pairs, 0 for any
+	// other phone.
+	DECTHandsets int `json:"dect_handsets"`
 }
 
 func modelViewOf(m *prov.Model, d prov.Driver) modelView {
 	v := modelView{ID: m.ID, Vendor: m.VendorID, Name: m.Name, Family: m.Family, Lines: m.Lines, LineKeys: m.LineKeys,
 		Expansion: m.Expansion, KeyCapacity: m.KeyCapacity(), Codecs: m.Codecs, TLSVersions: m.TLSVersions, SRTP: m.SRTP,
-		Files: []string{}, TestedFirmware: m.TestedFirmware}
+		Files: []string{}, TestedFirmware: m.TestedFirmware, DECTHandsets: m.DECTHandsets}
+	if m.MinFirmware != "" {
+		fw := m.MinFirmware
+		v.MinFirmware = &fw
+	}
 	if f := d.Vendor().FirmwareLine(m.Firmware); f != nil {
 		v.Firmware = f.Name
 	}
@@ -75,8 +85,13 @@ func (h *handlers) vendors(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, kit.Page[vendorView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
 }
 
+// modelsPerPage is the largest page of models: the whole catalogue (some
+// 200 models of every vendor) in one request, which the console's pages
+// load at their start.
+const modelsPerPage = 1000
+
 func (h *handlers) models(w http.ResponseWriter, r *http.Request) {
-	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	limit, offset, ok := kit.PageParams(w, r, 50, modelsPerPage)
 	if !ok {
 		return
 	}

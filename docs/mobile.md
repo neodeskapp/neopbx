@@ -813,6 +813,15 @@ What differs from a phone:
 | Microphone permission | Settings, Privacy, Microphone, read from the registry (`DesktopAppPermissions`) | Asked by the system (`AppPermissionsPlugin`) | None |
 | Setup file | The system's file dialog (`DesktopEnrolmentPlatform`) | Same | Same |
 
+Who else can use the install key and the session on the same computer:
+
+| System | Other programs of the same account | Other accounts |
+|---|---|---|
+| Windows with a TPM | Can ask the TPM to sign with the key while the account is signed in; nobody can copy it out | No |
+| Windows without a TPM | Can sign with the key: it is in the software key storage under DPAPI, and "not exportable" is a policy there, not a wall. They can read the session too | No (DPAPI per account); an administrator can |
+| macOS, unsigned build (P60) | Get the system's prompt: the keychain items name this build in their access list. After an update the new build is another program to the keychain, so the app asks for the login password once per item (session and install key) | No; an administrator can |
+| Linux | Can read every item while the keyring is open: GNOME Keyring and KWallet have no access list per program | No (each account has its own session bus); root can |
+
 - The install signs in with the kind `desktop`; the server gives it a calling device with the
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
@@ -842,6 +851,18 @@ What differs from a phone:
   says so before the password (`SignInProblem.noKeyring`). A keyring that is locked or missing
   when the app starts shows the same sentence with Try again, and the sign-in is kept. It talks to the Secret Service itself
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
+- A keyring that locks while a token refresh is on its way: the server has already spent the old
+  refresh token, so the new pair stays in memory and the session goes on with it
+  (`AppSessionManager`), and the sign-out and a new connection read it from memory as well
+  (`PhoneSystemsRepository`); it is stored again before the next refresh, and on a timer from 30
+  seconds up to ten minutes. A refresh waits at most five seconds for the store in all, and an unlock
+  prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
+  opens, the next start has only the spent token, and the person signs in again.
+- **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
+  has no phone dialer and no mobile network that knows where it is
+  (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
+  them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing
+  them to its own dialer.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the
@@ -866,7 +887,9 @@ The CI job `desktop app` proves it on each system:
 - **Linux**: `integration_test/desktop_calling_test.dart` (`tool/ci_desktop_calling.sh`) signs in
   to a seeded server with Asterisk and the phone farm, registers, calls phone B and takes a call
   from it, with two-way audio checked by frequency through PulseAudio's virtual microphone and
-  speaker, hold with music on hold, DTMF and hang-up. The harness takes the window's pictures
+  speaker, hold with music on hold, DTMF and hang-up; then 112, which the phone system journals
+  as an emergency call from the desktop device (the test stack's trunks are off, so it goes no
+  further). The harness takes the window's pictures
   (`/step/desktop-shot`); they are the artifact `desktop-screenshots`. The session has a login
   keyring (`gnome-keyring-daemon --login`), as a desktop login makes one.
 - **Every system**: `integration_test/desktop_smoke_test.dart` (`tool/ci_desktop_smoke.sh`)

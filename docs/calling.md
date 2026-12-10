@@ -275,6 +275,20 @@ At call time the engine tries the trunks in order (`engine.OutboundDial`):
   chan_pjsip writes From and P-Asserted-Identity from the outgoing channel's connected line. A
   provider that reads P-Preferred-Identity gets it through `PJSIP_HEADER(add,...)`.
 
+### Numbers in SIP URIs
+
+A phone names what it calls or transfers to with a SIP URI, such as `sip:203@pbx.example`.
+NeoPBX routes by the number, the URI's user part, with the rules above; it does not look at the
+URI's host. Asterisk passes on only the user part, for a call (the dialled extension) as for a
+transfer (Refer-To). So `sip:203@another-system.example` rings this server's 203, and
+`sip:+493023125099@provider.example` goes out by the outbound rules like the number itself, with
+the extension's rights.
+
+This is a choice and not a gap: phones put this server's name, one of its addresses, a name it has
+on the LAN or the To URI of an earlier call into these URIs, and the host does not tell this
+server apart from another one. Another phone system is reached through a bridge and its prefix
+([bridges.md](bridges.md)), an outside number through a trunk.
+
 ### Emergency calls
 
 A number of the emergency list, dialled from any device in any state:

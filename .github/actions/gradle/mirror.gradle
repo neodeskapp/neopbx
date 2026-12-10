@@ -1,0 +1,35 @@
+// Maven Central through Google's mirror of it, asked before every other
+// repository of the build and of the builds it includes (Flutter's Gradle
+// plugin): repo.maven.apache.org answers the runners' shared addresses with
+// 429 Too Many Requests for half an hour at a time, and Gradle's own retries
+// end long before that. What the mirror lacks (Google's and the plugin
+// portal's own artifacts) is asked of the next repository as before.
+//
+// A build whose settings own the repositories (repositoriesMode
+// PREFER_SETTINGS or FAIL_ON_PROJECT_REPOS) gets it there only: a project
+// repository would fail or be ignored in it.
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def name = 'MavenCentralMirror'
+
+beforeSettings { settings ->
+    // The plugin portal right after it: a build that names no plugin
+    // repositories of its own (Flutter's Gradle plugin) has the portal alone
+    // by default, and an empty list would lose it
+    settings.pluginManagement.repositories.maven { url = mirror; it.name = name }
+    settings.pluginManagement.repositories.gradlePluginPortal()
+    settings.dependencyResolutionManagement.repositories.maven { url = mirror; it.name = name }
+}
+
+settingsEvaluated { settings ->
+    def mode = settings.dependencyResolutionManagement.repositoriesMode.get()
+    settings.gradle.ext.mavenCentralMirrorInProjects = mode == RepositoriesMode.PREFER_PROJECT
+}
+
+allprojects { project ->
+    if (project.gradle.ext.has('mavenCentralMirrorInProjects') && project.gradle.ext.mavenCentralMirrorInProjects) {
+        project.buildscript.repositories.maven { url = mirror; it.name = name }
+        project.repositories.maven { url = mirror; it.name = name }
+    }
+}

@@ -23,9 +23,10 @@ type Store interface {
 	PhoneByMAC(ctx context.Context, mac string) (Phone, error)
 	// Phones lists phones in the filter's order, and their total.
 	Phones(ctx context.Context, f PhoneFilter, limit, offset int) ([]Phone, int, error)
-	// CreatePhone stores a new phone and returns it with its id.
-	// ErrMACTaken when another phone has the MAC address; ErrDeviceTaken
-	// when another phone has the device.
+	// CreatePhone stores a new phone with its handsets and returns it
+	// with its id. ErrMACTaken when another phone has the MAC address;
+	// ErrDeviceTaken when another phone or handset, or two of its own,
+	// have a device.
 	CreatePhone(ctx context.Context, p Phone) (Phone, error)
 	// UpdatePhone replaces a phone, with the same errors as CreatePhone
 	// and ErrNotFound.
@@ -55,7 +56,7 @@ type Store interface {
 var (
 	ErrNotFound    = errors.New("provisioning: not found")
 	ErrMACTaken    = errors.New("provisioning: another phone has this MAC address")
-	ErrDeviceTaken = errors.New("provisioning: another phone has this device")
+	ErrDeviceTaken = errors.New("provisioning: another phone or handset has this device")
 )
 
 // Phone is a desk phone NeoPBX provisions.
@@ -74,6 +75,11 @@ type Phone struct {
 	// DeviceName, ExtensionNumber and ExtensionName describe the device
 	// for lists; the store fills them in like DepartmentID.
 	DeviceName, ExtensionNumber, ExtensionName string
+	// Handsets are the DECT handsets past the first, by slot from 2, each
+	// with its own device; the base's DeviceID is handset 1. Empty on a
+	// phone that is no DECT base. The store fills in the names like it
+	// does for the phone's device.
+	Handsets []Handset
 	// Keys are the phone's programmable keys.
 	Keys []Key
 	// Settings change the server's defaults for this phone.
@@ -102,6 +108,30 @@ type Phone struct {
 	LastFetch *LastFetch
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+// Handset is a DECT handset of a base and the device whose SIP identity
+// it uses.
+type Handset struct {
+	// Slot is the handset's number on the base, from 2.
+	Slot     int
+	DeviceID string
+	// DepartmentID, DeviceName, ExtensionNumber and ExtensionName describe
+	// the device; the store fills them in.
+	DepartmentID                               int64
+	DeviceName, ExtensionNumber, ExtensionName string
+}
+
+// Devices are the phone's device and its handsets' devices.
+func (p Phone) Devices() []string {
+	var out []string
+	if p.DeviceID != "" {
+		out = append(out, p.DeviceID)
+	}
+	for _, h := range p.Handsets {
+		out = append(out, h.DeviceID)
+	}
+	return out
 }
 
 // LastFetch is what the phone said when it last got a file.
@@ -256,6 +286,7 @@ func (s *MemoryStore) AddDevice(d Device) {
 
 func clonePhone(p Phone) Phone {
 	p.Keys = slices.Clone(p.Keys)
+	p.Handsets = slices.Clone(p.Handsets)
 	p.KnownAddresses = slices.Clone(p.KnownAddresses)
 	p.Settings.Codecs = slices.Clone(p.Settings.Codecs)
 	p.Settings.NTPServers = slices.Clone(p.Settings.NTPServers)
@@ -294,6 +325,13 @@ func (s *MemoryStore) withDepartment(p Phone) Phone {
 	p.DepartmentID, p.DeviceName, p.ExtensionNumber, p.ExtensionName = 0, "", "", ""
 	if d, ok := s.devices[p.DeviceID]; ok {
 		p.DepartmentID, p.ExtensionNumber, p.ExtensionName = d.DepartmentID, d.Extension, d.Name
+	}
+	for i, h := range p.Handsets {
+		h.DepartmentID, h.DeviceName, h.ExtensionNumber, h.ExtensionName = 0, "", "", ""
+		if d, ok := s.devices[h.DeviceID]; ok {
+			h.DepartmentID, h.ExtensionNumber, h.ExtensionName = d.DepartmentID, d.Extension, d.Name
+		}
+		p.Handsets[i] = h
 	}
 	return p
 }
@@ -334,6 +372,15 @@ func page[T any](all []T, limit, offset int) []T {
 }
 
 func (s *MemoryStore) taken(p Phone) error {
+	mine := p.Devices()
+	for i, d := range mine {
+		if _, ok := s.devices[d]; !ok {
+			return ErrNotFound
+		}
+		if slices.Contains(mine[:i], d) {
+			return ErrDeviceTaken
+		}
+	}
 	for _, o := range s.phones {
 		if o.ID == p.ID {
 			continue
@@ -341,8 +388,10 @@ func (s *MemoryStore) taken(p Phone) error {
 		if o.MAC == p.MAC {
 			return ErrMACTaken
 		}
-		if p.DeviceID != "" && o.DeviceID == p.DeviceID {
-			return ErrDeviceTaken
+		for _, d := range o.Devices() {
+			if slices.Contains(mine, d) {
+				return ErrDeviceTaken
+			}
 		}
 	}
 	return nil
@@ -351,11 +400,6 @@ func (s *MemoryStore) taken(p Phone) error {
 func (s *MemoryStore) CreatePhone(_ context.Context, p Phone) (Phone, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if p.DeviceID != "" {
-		if _, ok := s.devices[p.DeviceID]; !ok {
-			return Phone{}, ErrNotFound
-		}
-	}
 	s.next++
 	p.ID = strconv.Itoa(s.next)
 	if err := s.taken(p); err != nil {
@@ -371,11 +415,6 @@ func (s *MemoryStore) UpdatePhone(_ context.Context, p Phone) error {
 	defer s.mu.Unlock()
 	if _, ok := s.phones[p.ID]; !ok {
 		return ErrNotFound
-	}
-	if p.DeviceID != "" {
-		if _, ok := s.devices[p.DeviceID]; !ok {
-			return ErrNotFound
-		}
 	}
 	if err := s.taken(p); err != nil {
 		return err

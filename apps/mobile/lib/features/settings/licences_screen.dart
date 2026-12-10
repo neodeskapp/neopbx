@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/http_api_caller.dart';
 import '../../core/licences.g.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 
@@ -112,10 +113,11 @@ class _LicencesScreenState extends State<LicencesScreen> {
     // In a compiled APK/iOS bundle, Flutter's NOTICES.Z populates `flutter` and
     // `engine` alongside the exact tree-shaken packages in use.
     final hasCompiledNotices = registry != null && (registry.containsKey('flutter') || registry.containsKey('engine'));
+    bool shipsHere(String name) => packageShipsHere(byName[name], desktop: isDesktopPlatform);
     final names = <String>{
       if (hasCompiledNotices) ...registry.keys else ...byName.keys,
       if (!hasCompiledNotices && registry != null) ...registry.keys,
-    }.toList()..sort();
+    }.where(shipsHere).toList()..sort();
 
     return [
       for (final name in names)
@@ -202,3 +204,12 @@ class _LicencesScreenState extends State<LicencesScreen> {
     );
   }
 }
+
+/// Whether [package] ships in this app: a plugin's Windows, macOS and Linux
+/// parts only in the desktop app, its Android and iOS parts only on phones.
+/// A name the list does not know (from Flutter's own notices) ships.
+bool packageShipsHere(PackageLicence? package, {required bool desktop}) => switch (package?.ships) {
+  PackageShips.desktop => desktop,
+  PackageShips.phone => !desktop,
+  _ => true,
+};
