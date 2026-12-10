@@ -73,3 +73,47 @@ func TestHandsetsAreStoredAndADeviceIsOnOnePhoneOrHandset(t *testing.T) {
 		}
 	})
 }
+
+// TestAWriteOnAnOlderCopyOfAPhoneIsRefused (#1119): UpdatePhone refuses a
+// copy whose Version is not the stored updated_at, so a change made on a
+// copy read before a handset's removal cannot write the handset back, and
+// every write moves updated_at, also within one clock tick.
+func TestAWriteOnAnOlderCopyOfAPhoneIsRefused(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		base, _ := f.device("201", f.main, "")
+		h2, _ := f.device("202", f.main, "")
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		p, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "00005e005302", Model: "grandstream-dp752", DeviceID: base,
+			Handsets: []prov.Handset{{Slot: 2, DeviceID: h2}}, CreatedAt: now, UpdatedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		first, _ := f.s.Phone(f.ctx, p.ID)
+		second, _ := f.s.Phone(f.ctx, p.ID)
+		// The first copy removes the handset, with the same updated_at as
+		// before: the write still moves it
+		first.Handsets = nil
+		if err := f.s.UpdatePhone(f.ctx, first); err != nil {
+			t.Fatal(err)
+		}
+		second.TokenGeneration++
+		second.UpdatedAt = now.Add(time.Second)
+		if err := f.s.UpdatePhone(f.ctx, second); !errors.Is(err, prov.ErrPhoneChanged) {
+			t.Fatalf("a write on the copy read before the removal: %v", err)
+		}
+		got, _ := f.s.Phone(f.ctx, p.ID)
+		if len(got.Handsets) != 0 || got.TokenGeneration != p.TokenGeneration || !got.UpdatedAt.After(now) {
+			t.Fatalf("after the refused write: %+v", got)
+		}
+		// The current copy goes through, and a copy without a Version too
+		got.TokenGeneration++
+		if err := f.s.UpdatePhone(f.ctx, got); err != nil {
+			t.Fatalf("the current copy: %v", err)
+		}
+		got.Version = time.Time{}
+		if err := f.s.UpdatePhone(f.ctx, got); err != nil {
+			t.Fatalf("a copy without a Version: %v", err)
+		}
+	})
+}

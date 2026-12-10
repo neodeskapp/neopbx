@@ -103,6 +103,7 @@ func (s *Store) scanPhone(row interface{ Scan(...any) error }) (prov.Phone, erro
 		p.LastFetch = &prov.LastFetch{At: lastAt.Time, Address: lastAddr, UserAgent: lastUA, Firmware: lastFW}
 	}
 	p.CreatedAt, p.UpdatedAt = created.Time, updated.Time
+	p.Version = p.UpdatedAt
 	return p, nil
 }
 
@@ -401,17 +402,28 @@ func (s *Store) UpdatePhone(ctx context.Context, p prov.Phone) error {
 		return err
 	}
 	return s.db.InTx(ctx, func(tx *store.Tx) error {
-		var exists int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM phones WHERE id = ?`, id).Scan(&exists); err != nil {
+		// FOR UPDATE holds the row on PostgreSQL until the write, so two
+		// writes on the same copy cannot both pass; SQLite has one writer
+		var current httpx.Time
+		err := tx.QueryRow(ctx, `SELECT updated_at FROM phones WHERE id = ?`+tx.Pick("", " FOR UPDATE"), id).Scan(&current)
+		if isNoRows(err) {
+			return prov.ErrNotFound
+		}
+		if err != nil {
 			return err
 		}
-		if exists == 0 {
-			return prov.ErrNotFound
+		if !p.Version.IsZero() && !current.Time.Equal(p.Version) {
+			return prov.ErrPhoneChanged
+		}
+		if !p.UpdatedAt.After(current.Time) {
+			// Every write moves updated_at, so a copy read before it is
+			// told apart from the new row even within one clock tick
+			v.updated = store.TimeValue(current.Time.Add(time.Millisecond))
 		}
 		if err := taken(ctx, tx, id, v); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE phones SET mac = ?, model = ?, device_id = ?, keys = ?, settings = ?, token_generation = ?,
+		_, err = tx.Exec(ctx, `UPDATE phones SET mac = ?, model = ?, device_id = ?, keys = ?, settings = ?, token_generation = ?,
 			window_until = ?, window_address = ?, known_addresses = ?, admin_password = ?, redirect = ?, updated_at = ? WHERE id = ?`,
 			v.mac, v.model, v.device, v.keys, v.settings, v.tokenGeneration, v.window, v.windowAddress, v.known, v.sealed,
 			v.redirect, v.updated, id)

@@ -446,8 +446,14 @@ func (h *handlers) syncRedirect(r *http.Request, before, after prov.Phone) *stri
 		}
 		h.audit(r, "phone.redirect_removed", after, map[string]any{"mac": prov.FormatMAC(before.MAC), "service": before.Redirect, "why": "changed"})
 		if !sameService {
-			after.Redirect = ""
-			if err := h.svc.Store.UpdatePhone(ctx, after); err != nil {
+			// A fresh copy: the change before this one moved updated_at
+			cur, err := h.svc.Store.Phone(ctx, after.ID)
+			if err != nil {
+				return failed(err)
+			}
+			cur.Redirect = ""
+			cur.UpdatedAt = h.now().UTC()
+			if err := h.svc.Store.UpdatePhone(ctx, cur); err != nil {
 				return failed(err)
 			}
 			return nil

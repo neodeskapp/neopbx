@@ -357,6 +357,10 @@ func engineError(w http.ResponseWriter, r *http.Request, where string, err error
 		fail(w, r, http.StatusConflict, "api_errors.phone_mac_taken", "mac_taken", nil)
 	case errors.Is(err, prov.ErrDeviceTaken):
 		fail(w, r, http.StatusConflict, "api_errors.phone_device_taken", "device_taken", nil)
+	case errors.Is(err, prov.ErrPhoneChanged):
+		// Another change of the phone landed between this request's read
+		// and its write (#1119)
+		fail(w, r, http.StatusPreconditionFailed, "api_errors.changed_meanwhile", "changed_meanwhile", nil)
 	case errors.Is(err, prov.ErrNoServerAddress):
 		fail(w, r, http.StatusConflict, "api_errors.provisioning_no_address", "no_server_address", nil)
 	case errors.Is(err, prov.ErrNoDevice), errors.Is(err, prov.ErrDeviceDisabled):

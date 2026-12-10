@@ -57,6 +57,9 @@ var (
 	ErrNotFound    = errors.New("provisioning: not found")
 	ErrMACTaken    = errors.New("provisioning: another phone has this MAC address")
 	ErrDeviceTaken = errors.New("provisioning: another phone or handset has this device")
+	// ErrPhoneChanged: the phone changed after the copy the write was made
+	// on was read (Phone.Version)
+	ErrPhoneChanged = errors.New("provisioning: the phone changed since it was read")
 )
 
 // Phone is a desk phone NeoPBX provisions.
@@ -108,6 +111,12 @@ type Phone struct {
 	LastFetch *LastFetch
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	// Version is the UpdatedAt the phone had when the store read it.
+	// UpdatePhone refuses the write with ErrPhoneChanged when the stored
+	// phone has another one by then, so a change made on an older copy
+	// cannot write back a removed handset or an old token generation
+	// (#1119). Zero skips the check.
+	Version time.Time
 }
 
 // Handset is a DECT handset of a base and the device whose SIP identity
@@ -322,6 +331,7 @@ func (s *MemoryStore) PhoneByMAC(_ context.Context, mac string) (Phone, error) {
 // withDepartment fills the department from the device, as a store does
 // with a join.
 func (s *MemoryStore) withDepartment(p Phone) Phone {
+	p.Version = p.UpdatedAt
 	p.DepartmentID, p.DeviceName, p.ExtensionNumber, p.ExtensionName = 0, "", "", ""
 	if d, ok := s.devices[p.DeviceID]; ok {
 		p.DepartmentID, p.ExtensionNumber, p.ExtensionName = d.DepartmentID, d.Extension, d.Name
@@ -413,11 +423,18 @@ func (s *MemoryStore) CreatePhone(_ context.Context, p Phone) (Phone, error) {
 func (s *MemoryStore) UpdatePhone(_ context.Context, p Phone) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.phones[p.ID]; !ok {
+	cur, ok := s.phones[p.ID]
+	if !ok {
 		return ErrNotFound
+	}
+	if !p.Version.IsZero() && !cur.UpdatedAt.Equal(p.Version) {
+		return ErrPhoneChanged
 	}
 	if err := s.taken(p); err != nil {
 		return err
+	}
+	if !p.UpdatedAt.After(cur.UpdatedAt) {
+		p.UpdatedAt = cur.UpdatedAt.Add(time.Millisecond)
 	}
 	s.phones[p.ID] = clonePhone(p)
 	return nil
