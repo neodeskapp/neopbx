@@ -1,0 +1,126 @@
+package pictures
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
+)
+
+// FetchTimeout is how long a fetch may take, the body included.
+const FetchTimeout = 10 * time.Second
+
+// FetchRedirects is how many redirects a fetch follows, each to https.
+const FetchRedirects = 2
+
+// ErrFetch is a picture the server could not fetch: a refused address, a
+// host that did not answer, an answer that is no picture.
+var ErrFetch = errors.New("pictures: the picture could not be fetched")
+
+// Fetcher fetches the picture a provider names.
+type Fetcher struct {
+	// Policy is where the fetch may connect: the provider's allowed
+	// networks.
+	Policy ssrfguard.Policy
+	// Timeout is FetchTimeout when zero.
+	Timeout time.Duration
+	// TLS is the TLS configuration, nil for TestTLS.
+	TLS *tls.Config
+}
+
+// TestTLS is the TLS configuration of fetches without their own, nil for
+// the system's. Tests set it to trust their picture server.
+var TestTLS *tls.Config
+
+// dataPrefixes are the data: addresses decoded in place. SVG is not
+// among them: it can carry script.
+var dataPrefixes = []string{"data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,", "data:image/gif;base64,"}
+
+// Fetch reads the picture of a claim: a data: address is decoded in place,
+// an https address is fetched through ssrfguard with at most
+// FetchRedirects redirects, each to https, within the timeout and
+// MaxFetchBytes. Anything else is ErrType (a data: address of another
+// type) or ErrFetch.
+func (f Fetcher) Fetch(ctx context.Context, raw string) ([]byte, error) {
+	raw = strings.TrimSpace(raw)
+	if lower := strings.ToLower(raw); strings.HasPrefix(lower, "data:") {
+		for _, p := range dataPrefixes {
+			if strings.HasPrefix(lower, p) {
+				return decodeData(raw[len(p):])
+			}
+		}
+		return nil, ErrType
+	}
+	u, err := ssrfguard.CheckURL(raw, false)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrFetch, err)
+	}
+	timeout := f.Timeout
+	if timeout <= 0 {
+		timeout = FetchTimeout
+	}
+	client := f.Policy.HTTPClient(timeout)
+	if tc := f.TLS; tc != nil || TestTLS != nil {
+		if tc == nil {
+			tc = TestTLS
+		}
+		client.Transport.(*http.Transport).TLSClientConfig = tc
+	}
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) > FetchRedirects {
+			return fmt.Errorf("%w: too many redirects", ErrFetch)
+		}
+		if req.URL.Scheme != "https" {
+			return fmt.Errorf("%w: a redirect to %s", ErrFetch, req.URL.Scheme)
+		}
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrFetch, err)
+	}
+	req.Header.Set("Accept", "image/jpeg, image/png, image/webp, image/gif")
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrFetch, err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: HTTP %d", ErrFetch, res.StatusCode)
+	}
+	if res.ContentLength > MaxFetchBytes {
+		return nil, ErrTooLarge
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, MaxFetchBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrFetch, err)
+	}
+	if len(data) > MaxFetchBytes {
+		return nil, ErrTooLarge
+	}
+	return data, nil
+}
+
+func decodeData(payload string) ([]byte, error) {
+	if base64.StdEncoding.DecodedLen(len(payload)) > MaxFetchBytes+3 {
+		return nil, ErrTooLarge
+	}
+	for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+		if b, err := enc.DecodeString(payload); err == nil {
+			if len(b) > MaxFetchBytes {
+				return nil, ErrTooLarge
+			}
+			return b, nil
+		}
+	}
+	return nil, ErrBroken
+}

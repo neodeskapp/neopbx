@@ -112,7 +112,14 @@ type Person struct {
 	// name attribute of the groups a group search found.
 	Groups     []string
 	GroupNames []string
+	// Photo is the entry's thumbnailPhoto, else its jpegPhoto; nil when
+	// it has neither.
+	Photo []byte
 }
+
+// photoAttributes are the attributes of a person's photo, the first one
+// set wins: Active Directory's small thumbnailPhoto, then jpegPhoto.
+var photoAttributes = []string{"thumbnailPhoto", "jpegPhoto"}
 
 // The refusals.
 var (
@@ -234,7 +241,7 @@ func directBind(conn *ldapv3.Conn, c Config, username, password string) (Person,
 	}
 	p := Person{Username: accountName("", username), DN: dn}
 	sr, err := conn.Search(ldapv3.NewSearchRequest(dn, ldapv3.ScopeBaseObject, ldapv3.NeverDerefAliases, 1, 5, false,
-		"(objectClass=*)", []string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, nil))
+		"(objectClass=*)", personAttributes(c), nil))
 	if err == nil && len(sr.Entries) > 0 {
 		fill(&p, sr.Entries[0], c, username)
 	}
@@ -269,7 +276,7 @@ func find(conn *ldapv3.Conn, c Config, username string) (*ldapv3.Entry, error) {
 	}
 	filter := strings.ReplaceAll(c.UserFilter, "{username}", ldapv3.EscapeFilter(username))
 	sr, err := conn.Search(ldapv3.NewSearchRequest(c.BaseDN, ldapv3.ScopeWholeSubtree, ldapv3.NeverDerefAliases, 2, 10, false,
-		filter, []string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, nil))
+		filter, personAttributes(c), nil))
 	if err != nil {
 		if ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultSizeLimitExceeded) {
 			return nil, ErrCredentials
@@ -282,7 +289,18 @@ func find(conn *ldapv3.Conn, c Config, username string) (*ldapv3.Entry, error) {
 	return sr.Entries[0], nil
 }
 
+// personAttributes are the attributes read of a person's entry.
+func personAttributes(c Config) []string {
+	return append([]string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, photoAttributes...)
+}
+
 func fill(p *Person, e *ldapv3.Entry, c Config, typed string) {
+	for _, a := range photoAttributes {
+		if v := e.GetEqualFoldRawAttributeValue(a); len(v) > 0 {
+			p.Photo = v
+			break
+		}
+	}
 	p.Username = accountName(e.GetEqualFoldAttributeValue(c.AttrUsername), typed)
 	p.Email = strings.TrimSpace(e.GetEqualFoldAttributeValue(c.AttrEmail))
 	p.DisplayName = strings.TrimSpace(e.GetEqualFoldAttributeValue(c.AttrName))

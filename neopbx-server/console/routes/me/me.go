@@ -21,6 +21,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
@@ -43,6 +44,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Patch("/api/me", h.update, own...)
 	d.Router.Post("/api/me/email-confirmation", h.sendConfirmation, own...)
 	d.Router.Delete("/api/me/email-confirmation", h.cancelConfirmation, own...)
+	d.Router.Put("/api/me/avatar", h.setPicture, d.RequireAuth, a.SessionOnly, kit.TakesUpload("image/jpeg", "image/png", "image/webp", "image/gif"))
+	d.Router.Delete("/api/me/avatar", h.removePicture, d.RequireAuth, a.SessionOnly)
 	d.Router.Put("/api/me/password", h.password, d.RequireAuth, a.SessionOnly, d.Limits.PasswordChange.Middleware)
 	d.Router.Get("/api/me/sessions", h.sessions, d.RequireAuth, a.OwnSignIns)
 	d.Router.Delete("/api/me/sessions/{id}", h.endSession, d.RequireAuth, a.OwnSignIns, a.AppStepUp)
@@ -74,6 +77,11 @@ type meView struct {
 	// EmailPendingUntil is when that link ends.
 	EmailPending      string      `json:"email_pending"`
 	EmailPendingUntil *httpx.Time `json:"email_pending_until"`
+	// AvatarVersion names the profile picture, nil without one;
+	// AvatarSource is where it came from (upload, admin, provider,
+	// directory), "" without one.
+	AvatarVersion *string `json:"avatar_version"`
+	AvatarSource  string  `json:"avatar_source"`
 }
 
 func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
@@ -107,6 +115,14 @@ func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
 	}
 	if ok {
 		out.EmailPending, out.EmailPendingUntil = pending.Email, routeutil.Pointer(httpx.TimeOf(pending.ExpiresAt))
+	}
+	pic, _, err := pictures.Get(ctx, h.d.Store, a.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "picture", err)
+		return
+	}
+	if pic.Version != "" {
+		out.AvatarVersion, out.AvatarSource = &pic.Version, pic.Source
 	}
 	kit.OK(w, r, out)
 }
@@ -650,6 +666,9 @@ type accountSettings struct {
 	YourAddress         string   `json:"your_address"`
 	// PasskeySignIn lets a passkey sign in without a password.
 	PasskeySignIn bool `json:"passkey_sign_in"`
+	// PicturesFromSignIn takes people's pictures from the sign-in
+	// provider and the directory (on by default).
+	PicturesFromSignIn bool `json:"pictures_from_sign_in"`
 	// PublicURL is the console's address as people reach it, for links in
 	// mails and passkeys; "" uses each request's address.
 	PublicURL string `json:"public_url"`
@@ -669,8 +688,12 @@ func (h *handlers) current(r *http.Request) (accountSettings, error) {
 	if s := allowfrom.Format(set.AllowFrom); s != "" {
 		allow = strings.Split(s, ",")
 	}
+	pics, err := pictures.FromSignIn(ctx, h.d.Store)
+	if err != nil {
+		return accountSettings{}, err
+	}
 	return accountSettings{
-		RequireSecondFactor: set.RequireSecondFactor, MultiCompany: multi,
+		PicturesFromSignIn: pics, RequireSecondFactor: set.RequireSecondFactor, MultiCompany: multi,
 		SessionIdleSeconds: int64(set.Session.Idle.Seconds()), SessionMaxSeconds: int64(set.Session.MaxAge.Seconds()),
 		RememberMeSeconds: int64(set.Session.RememberMaxAge.Seconds()), SessionsPerAccount: set.Session.MaxPerAccount,
 		LoginMaxFailures: set.MaxFailures, LoginLockoutSeconds: int64(set.Lockout.Seconds()), AddressMaxFailures: set.AddressMaxFailures,
@@ -704,6 +727,7 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		AddressMaxFailures  *int64    `json:"address_max_failures"`
 		ConsoleAllowFrom    *[]string `json:"console_allow_from"`
 		PasskeySignIn       *bool     `json:"passkey_sign_in"`
+		PicturesFromSignIn  *bool     `json:"pictures_from_sign_in"`
 		PublicURL           *string   `json:"public_url"`
 	}
 	if !kit.Bind(w, r, &in) {
@@ -745,6 +769,10 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.PasskeySignIn != nil {
 		changed = append(changed, "passkey_sign_in")
+	}
+	if in.PicturesFromSignIn != nil {
+		values[pictures.KeyFromSignIn] = map[bool]string{true: "1", false: "0"}[*in.PicturesFromSignIn]
+		changed = append(changed, "pictures_from_sign_in")
 	}
 	if in.PublicURL != nil {
 		changed = append(changed, "public_url")
@@ -788,6 +816,12 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		for k, v := range values {
 			if _, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
 				ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, v, store.TimeValue(h.a.Now())); err != nil {
+				return err
+			}
+		}
+		if in.PicturesFromSignIn != nil && !*in.PicturesFromSignIn {
+			// The pictures taken from sign-ins go with the switch
+			if _, err := pictures.RemoveTaken(ctx, tx, h.a.Now()); err != nil {
 				return err
 			}
 		}

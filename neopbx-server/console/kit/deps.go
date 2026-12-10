@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -85,6 +86,9 @@ type Deps struct {
 	Supervisor *supervisor.Service
 	// Fax is the fax server (package fax). Nil without a store.
 	Fax *fax.Service
+	// Pictures takes people's pictures from sign-ins (package
+	// pictures). Set with the routes; nil without a store.
+	Pictures *pictures.Service
 
 	// Voicemail is the voicemail service (package voicemail). Nil without
 	// a store.

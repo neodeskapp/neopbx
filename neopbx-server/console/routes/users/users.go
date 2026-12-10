@@ -48,6 +48,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Put("/api/users/{id}/system-role", h.systemRole, d.RequirePermission("role.assign"))
 	d.Router.Post("/api/users/{id}/password-link", h.passwordLink, d.RequirePermission("account.edit"), a.StepUpForSessions)
 	d.Router.Delete("/api/users/{id}/second-factor", h.removeFactor, d.RequirePermission("account.edit"), a.RequireStepUp)
+	d.Router.Put("/api/users/{id}/avatar", h.setPicture, d.RequirePermission("account.edit"),
+		kit.TakesUpload("image/jpeg", "image/png", "image/webp", "image/gif"))
+	d.Router.Delete("/api/users/{id}/avatar", h.removePicture, d.RequirePermission("account.edit"))
 	d.Router.Get("/api/sessions", h.allSessions, d.RequirePermission("account.sessions"))
 	d.Router.Get("/api/users/{id}/sessions", h.sessions, d.RequirePermission("account.sessions"))
 	d.Router.Delete("/api/users/{id}/sessions", h.endSessions, d.RequirePermission("account.sessions"))
