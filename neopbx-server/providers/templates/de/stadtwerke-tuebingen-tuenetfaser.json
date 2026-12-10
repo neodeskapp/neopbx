@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "id": "stadtwerke-tuebingen-tuenetfaser",
+  "country": "DE",
+  "provider": "Stadtwerke Tübingen",
+  "product": "TüNetFaser Telefon",
+  "aliases": [
+    "swt",
+    "TüNetFaser"
+  ],
+  "sources": [
+    {
+      "url": "https://www.swtue.de/privatkunden/glasfaser-internet-tv/wlan-router.html",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.tuenetfaser.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "international_00"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "inband"
+      },
+      "quirks": [
+        "The number registers as 0049 followed by the area code without its 0 and the subscriber number; the user name and password for authentication are on the access data.",
+        "Stadtwerke Tübingen names no transport; sip.tuenetfaser.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf"
+        ],
+        "/media": [
+          "https://www.swtue.de/privatkunden/glasfaser-internet-tv/wlan-router.html",
+          "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf"
+        ],
+        "/mode": [
+          "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf"
+        ],
+        "/quirks": [
+          "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf"
+        ],
+        "/registrar": [
+          "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf"
+        ],
+        "/transports": [
+          "https://www.swtue.de/fileadmin/user_upload/1Privatkunden/Glasfaser/Dokumente/Konfigurationsanleitung_Telefon.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

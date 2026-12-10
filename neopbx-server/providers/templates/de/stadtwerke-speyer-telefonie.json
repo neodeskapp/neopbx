@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "id": "stadtwerke-speyer-telefonie",
+  "country": "DE",
+  "provider": "Stadtwerke Speyer",
+  "product": "SWS Glasfaser Telefonie",
+  "aliases": [
+    "SWS Glasfaser"
+  ],
+  "sources": [
+    {
+      "url": "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.swsglasfaser.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "clir": {
+        "privacy": "id"
+      },
+      "media": {},
+      "quirks": [
+        "Stadtwerke Speyer names no transport; sip.swsglasfaser.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263).",
+        "One login carries all numbers of the letter (SIP trunk with different numbers); the caller's number goes in the user part of From."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf"
+        ],
+        "/clir": [
+          "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf"
+        ],
+        "/mode": [
+          "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf"
+        ],
+        "/quirks": [
+          "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf"
+        ],
+        "/registrar": [
+          "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf"
+        ],
+        "/transports": [
+          "https://www.stadtwerke-speyer.de/de/Services/Downloadcenter/SWSGlasfaser-Anleitung-Einrichtung-Fritzbox.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

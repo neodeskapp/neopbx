@@ -6,7 +6,7 @@
   "product": "Phone NGN, Complete and SIP-TRUNK (Class 5)",
   "sources": [
     {
-      "url": "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf",
+      "url": "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf",
       "read_date": "2026-12-10"
     }
   ],
@@ -121,43 +121,43 @@
       ],
       "citations": {
         "/auth": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/caller_id": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/clir": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/dial_formats": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/emergency": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/inbound": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/limits": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/media": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/mode": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/quirks": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/registrar": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/registration": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ],
         "/transports": [
-          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+          "https://vsenet.de/wp-content/uploads/2026/03/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
         ]
       },
       "unknown": [

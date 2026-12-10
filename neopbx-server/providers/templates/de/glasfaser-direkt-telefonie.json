@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "id": "glasfaser-direkt-telefonie",
+  "country": "DE",
+  "provider": "Glasfaser Direkt",
+  "product": "Telefonie (Glasfaser)",
+  "sources": [
+    {
+      "url": "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.glasfaser-direkt.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "realm": "sip.glasfaser-direkt.de"
+      },
+      "media": {
+        "dtmf": "rfc4733",
+        "t38": true
+      },
+      "quirks": [
+        "Telephony on the fibre line runs on VLAN 6 with its own address (IPoE); the telephony login comes in addition to the internet login.",
+        "Glasfaser Direkt names no outbound proxy and offers no encryption."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf"
+        ],
+        "/media": [
+          "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf"
+        ],
+        "/mode": [
+          "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf"
+        ],
+        "/quirks": [
+          "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf"
+        ],
+        "/registrar": [
+          "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf"
+        ],
+        "/transports": [
+          "https://glasfaser-direkt.de/wp-content/uploads/2025/05/2505_Schnittstellen-GFD.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
