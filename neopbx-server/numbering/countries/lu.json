@@ -13,8 +13,8 @@
     "numbers": ["112", "113"],
     "dialled_prefixes": ["0"],
     "basis": {
-      "112": "Règlement 14/174/ILR, definitions: the single European emergency number",
-      "113": "Règlement 14/174/ILR, definitions: the national emergency number of the Grand Ducal Police"
+      "112": "Règlement 14/174/ILR, art. 64 (3): the single European emergency number",
+      "113": "Règlement 14/174/ILR, art. 64 (4): the national emergency number of the Grand Ducal Police"
     }
   },
   "anonymous_prefixes": [],

@@ -106,7 +106,7 @@ shows first.
 | Switzerland | 112, 117, 118, 142, 143, 144, 145, 147, 1414, 1415 | AEFV Art. 28, 28a and 29 (BAKOM) |
 | France | 15, 17, 18, 112, 114, 115, 119, 191, 196, 197, 116000, 116117 | Arcep decision 02-1179, annex as replaced by decision 2022-2372 |
 | Italy | 112, 113, 114, 115, 118, 1530 | AGCOM delibera 8/15/CIR, Allegato A, art. 12 (1530 since delibera 312/20/CIR) |
-| Luxembourg | 112, 113 | ILR regulation 14/174/ILR |
+| Luxembourg | 112, 113 | ILR regulation 14/174/ILR, art. 64 |
 
 Each plan names the article behind each of its numbers (`emergency.basis`); the loader refuses a
 number without one.
