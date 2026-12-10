@@ -124,7 +124,10 @@ func (d *dave) session() *davesession.Session { return d.sess.Load() }
 // one is closed; its callbacks send nothing any more.
 func (d *dave) fresh() *davesession.Session {
 	gen := d.gen.Add(1)
-	s := davesession.New(godave.UserID(d.v.p.UserID), daveCallbacks{d: d, gen: gen}, davesession.WithLogger(slog.New(noDebug{d.log.Handler()})))
+	s := davesession.New(godave.UserID(d.v.p.UserID), daveCallbacks{d: d, gen: gen}, davesession.WithLogger(slog.New(noDebug{d.log.Handler()})),
+		// Switch the send key at execute_transition: a member the
+		// transition removed must not decrypt the callers' voice after it.
+		davesession.WithSendRetention(0))
 	if id, err := parseSnowflake(d.v.p.ChannelID); err == nil {
 		s.SetChannelID(godave.ChannelID(id))
 	}

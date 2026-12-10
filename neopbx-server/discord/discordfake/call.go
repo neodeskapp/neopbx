@@ -43,7 +43,10 @@ type call struct {
 	mu       sync.Mutex
 	members  map[string]member
 	speakers map[string]*Speaker
-	botc     *botConn
+	// listeners left the call but still get the bot's frames
+	// (Speaker.LeaveButListen).
+	listeners []*Speaker
+	botc      *botConn
 
 	// The group, owned by the loop.
 	groupID []byte
@@ -59,8 +62,8 @@ type call struct {
 	pending  *transition
 	// ahead holds proposals for the next epoch sent while pending, an
 	// announced transition, waits for its execution (Fake.ProposeEarly).
-	ahead *transition
-	nextTID  uint16
+	ahead   *transition
+	nextTID uint16
 	// Transitions counts the executed transitions, for tests.
 	transitions int
 }
@@ -689,7 +692,10 @@ func (c *call) leaveSession(b *botConn) {
 
 // botAudio hands a frame the bot sent to every speaker.
 func (c *call) botAudio(frame []byte) {
-	for _, s := range c.speakerList() {
+	c.mu.Lock()
+	listeners := append([]*Speaker(nil), c.listeners...)
+	c.mu.Unlock()
+	for _, s := range append(c.speakerList(), listeners...) {
 		s.receive(frame)
 	}
 }

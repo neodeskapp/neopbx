@@ -204,8 +204,8 @@ type discordRoom struct {
 	// rejoin runs while the bot repairs its connection, until callers
 	// are told.
 	rejoin *timer
-	open      bool
-	closed    bool
+	open   bool
+	closed bool
 	// abandoned is set when the room closed; a bot that has not started
 	// to join yet does not.
 	abandoned atomic.Bool

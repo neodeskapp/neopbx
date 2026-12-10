@@ -295,3 +295,35 @@ func TestAMemberWhoseFramesNeverDecryptDoesNotMakeTheBotResyncForever(t *testing
 	default:
 	}
 }
+
+// Someone who leaves the channel is removed from the group, and the bot
+// switches to the new key at once: what the callers say is no longer
+// readable with the keys that person had, also if their frames still
+// reached them (Discord's DAVE protocol, "Member Remove": about two
+// seconds at most) (#1125).
+func TestSomeoneWhoLeftCannotDecryptTheCallers(t *testing.T) {
+	t.Parallel()
+	audioSlot(t)
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	bob := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000002", 1500)
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	p := newPhone(t, l, 1100)
+	if _, err := bothWays(p, []*discordfake.Speaker{alice, bob}, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("before bob leaves: %v", err)
+	}
+	bob.LeaveButListen()
+	// The removal is executed within the gateway's two seconds; a
+	// moment more for frames in flight.
+	time.Sleep(3 * time.Second)
+	before := bob.Frames()
+	time.Sleep(3 * time.Second)
+	if n := bob.Frames() - before; n > 0 {
+		t.Fatalf("bob decrypted %d of the callers' frames three seconds after leaving", n)
+	}
+	if _, err := bothWays(p, []*discordfake.Speaker{alice}, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("alice after bob left: %v", err)
+	}
+}

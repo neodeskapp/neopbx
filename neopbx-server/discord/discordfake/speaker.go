@@ -84,7 +84,9 @@ func (s *Speaker) rejoin(c *call) {
 	s.c = c
 	s.cur.Store(c)
 	s.ssrc = c.v.nextSSRC()
-	d := davesession.New(godave.UserID(s.UserID), speakerCallbacks{s}, davesession.WithLogger(s.f.o.Log.With("speaker", s.UserID)))
+	d := davesession.New(godave.UserID(s.UserID), speakerCallbacks{s}, davesession.WithLogger(s.f.o.Log.With("speaker", s.UserID)),
+		// Like Discord's clients, switch the send key at execute.
+		davesession.WithSendRetention(0))
 	s.dave = d
 	s.mu.Unlock()
 	id := mustUint(c.channel)
@@ -131,6 +133,22 @@ func (s *Speaker) Leave() {
 	}
 	s.f.mu.Unlock()
 	s.once.Do(func() { close(s.quit) })
+}
+
+// LeaveButListen takes the speaker out of the channel as Leave does, but
+// the speaker keeps getting the bot's frames and tries to decrypt them
+// with the keys it had, as if the voice server went on forwarding them to
+// someone who left. Frames counts what it could still decode.
+func (s *Speaker) LeaveButListen() {
+	s.mu.Lock()
+	c := s.c
+	s.mu.Unlock()
+	if c != nil {
+		c.mu.Lock()
+		c.listeners = append(c.listeners, s)
+		c.mu.Unlock()
+	}
+	s.Leave()
 }
 
 // SendUndecryptable makes the speaker's frames fail end-to-end decryption
