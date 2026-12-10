@@ -76,6 +76,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -87,6 +88,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -118,6 +120,7 @@
         "key_capacity": 209,
         "line_keys": 29,
         "lines": 16,
+        "min_firmware": null,
         "name": "T57W",
         "srtp": true,
         "tls_versions": [
@@ -149,6 +152,7 @@
         "key_capacity": 207,
         "line_keys": 27,
         "lines": 16,
+        "min_firmware": null,
         "name": "T54W",
         "srtp": true,
         "tls_versions": [
@@ -180,6 +184,7 @@
         "key_capacity": 201,
         "line_keys": 21,
         "lines": 12,
+        "min_firmware": null,
         "name": "T53W",
         "srtp": true,
         "tls_versions": [
@@ -191,7 +196,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 10
+      "total": 33
      },
      "success": true
     }

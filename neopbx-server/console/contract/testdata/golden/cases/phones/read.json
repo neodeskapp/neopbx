@@ -129,6 +129,7 @@
       "device_name": "",
       "extension_name": "",
       "extension_number": "",
+      "firmware_needed": null,
       "id": "{phone}",
       "keys": [],
       "last_fetch": null,

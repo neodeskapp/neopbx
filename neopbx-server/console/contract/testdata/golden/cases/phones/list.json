@@ -137,6 +137,7 @@
         "device_name": "",
         "extension_name": "",
         "extension_number": "",
+        "firmware_needed": null,
         "id": "{phone}",
         "keys": [],
         "last_fetch": null,
@@ -173,6 +174,7 @@
         "device_name": "Desk phone",
         "extension_name": "Lea Brandt",
         "extension_number": "202",
+        "firmware_needed": null,
         "id": "<id>",
         "keys": [],
         "last_fetch": {

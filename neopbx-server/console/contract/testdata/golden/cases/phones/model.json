@@ -116,6 +116,7 @@
       "key_capacity": 207,
       "line_keys": 27,
       "lines": 16,
+      "min_firmware": null,
       "name": "T54W",
       "srtp": true,
       "tls_versions": [

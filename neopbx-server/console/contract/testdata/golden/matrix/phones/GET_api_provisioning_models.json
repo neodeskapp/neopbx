@@ -114,6 +114,7 @@
         "key_capacity": 3,
         "line_keys": 3,
         "lines": 4,
+        "min_firmware": null,
         "name": "X303",
         "srtp": true,
         "tls_versions": [
@@ -139,6 +140,7 @@
         "key_capacity": 3,
         "line_keys": 3,
         "lines": 4,
+        "min_firmware": null,
         "name": "X303P",
         "srtp": true,
         "tls_versions": [
@@ -164,6 +166,7 @@
         "key_capacity": 33,
         "line_keys": 33,
         "lines": 12,
+        "min_firmware": null,
         "name": "X4U-V2",
         "srtp": true,
         "tls_versions": [
@@ -188,6 +191,7 @@
         "key_capacity": 65,
         "line_keys": 65,
         "lines": 20,
+        "min_firmware": null,
         "name": "X6U-V2",
         "srtp": true,
         "tls_versions": [
@@ -212,6 +216,7 @@
         "key_capacity": 21,
         "line_keys": 21,
         "lines": 12,
+        "min_firmware": null,
         "name": "V62G",
         "srtp": true,
         "tls_versions": [
@@ -236,6 +241,7 @@
         "key_capacity": 21,
         "line_keys": 21,
         "lines": 12,
+        "min_firmware": null,
         "name": "V64",
         "srtp": true,
         "tls_versions": [
@@ -260,6 +266,7 @@
         "key_capacity": 45,
         "line_keys": 45,
         "lines": 20,
+        "min_firmware": null,
         "name": "V65",
         "srtp": true,
         "tls_versions": [
@@ -285,6 +292,7 @@
         "key_capacity": 1,
         "line_keys": 1,
         "lines": 2,
+        "min_firmware": null,
         "name": "i16S",
         "srtp": true,
         "tls_versions": [
@@ -309,6 +317,7 @@
         "key_capacity": 1,
         "line_keys": 1,
         "lines": 2,
+        "min_firmware": null,
         "name": "i16SV",
         "srtp": true,
         "tls_versions": [
@@ -333,6 +342,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 2,
+        "min_firmware": null,
         "name": "i63",
         "srtp": false,
         "tls_versions": [
@@ -358,6 +368,7 @@
         "key_capacity": 6,
         "line_keys": 6,
         "lines": 2,
+        "min_firmware": null,
         "name": "H5W",
         "srtp": true,
         "tls_versions": [
@@ -382,6 +393,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 2,
+        "min_firmware": null,
         "name": "GRP2601",
         "srtp": true,
         "tls_versions": [
@@ -406,6 +418,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 2,
+        "min_firmware": null,
         "name": "GRP2601P",
         "srtp": true,
         "tls_versions": [
@@ -430,6 +443,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 2,
+        "min_firmware": null,
         "name": "GRP2601W",
         "srtp": true,
         "tls_versions": [
@@ -454,6 +468,7 @@
         "key_capacity": 8,
         "line_keys": 8,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2602",
         "srtp": true,
         "tls_versions": [
@@ -478,6 +493,7 @@
         "key_capacity": 8,
         "line_keys": 8,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2602P",
         "srtp": true,
         "tls_versions": [
@@ -502,6 +518,7 @@
         "key_capacity": 8,
         "line_keys": 8,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2602G",
         "srtp": true,
         "tls_versions": [
@@ -526,6 +543,7 @@
         "key_capacity": 8,
         "line_keys": 8,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2602W",
         "srtp": true,
         "tls_versions": [
@@ -550,6 +568,7 @@
         "key_capacity": 12,
         "line_keys": 12,
         "lines": 6,
+        "min_firmware": null,
         "name": "GRP2603",
         "srtp": true,
         "tls_versions": [
@@ -574,6 +593,7 @@
         "key_capacity": 12,
         "line_keys": 12,
         "lines": 6,
+        "min_firmware": null,
         "name": "GRP2603P",
         "srtp": true,
         "tls_versions": [
@@ -598,6 +618,7 @@
         "key_capacity": 22,
         "line_keys": 22,
         "lines": 6,
+        "min_firmware": null,
         "name": "GRP2604",
         "srtp": true,
         "tls_versions": [
@@ -622,6 +643,7 @@
         "key_capacity": 22,
         "line_keys": 22,
         "lines": 6,
+        "min_firmware": null,
         "name": "GRP2604P",
         "srtp": true,
         "tls_versions": [
@@ -646,6 +668,7 @@
         "key_capacity": 8,
         "line_keys": 8,
         "lines": 2,
+        "min_firmware": null,
         "name": "GRP2610",
         "srtp": true,
         "tls_versions": [
@@ -671,6 +694,7 @@
         "key_capacity": 8,
         "line_keys": 8,
         "lines": 2,
+        "min_firmware": null,
         "name": "GRP2610P",
         "srtp": true,
         "tls_versions": [
@@ -696,6 +720,7 @@
         "key_capacity": 12,
         "line_keys": 12,
         "lines": 3,
+        "min_firmware": null,
         "name": "GRP2611G",
         "srtp": true,
         "tls_versions": [
@@ -721,6 +746,7 @@
         "key_capacity": 16,
         "line_keys": 16,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2612",
         "srtp": true,
         "tls_versions": [
@@ -746,6 +772,7 @@
         "key_capacity": 16,
         "line_keys": 16,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2612P",
         "srtp": true,
         "tls_versions": [
@@ -771,6 +798,7 @@
         "key_capacity": 16,
         "line_keys": 16,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2612W",
         "srtp": true,
         "tls_versions": [
@@ -796,6 +824,7 @@
         "key_capacity": 16,
         "line_keys": 16,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2612G",
         "srtp": true,
         "tls_versions": [
@@ -821,6 +850,7 @@
         "key_capacity": 24,
         "line_keys": 24,
         "lines": 4,
+        "min_firmware": null,
         "name": "GRP2613",
         "srtp": true,
         "tls_versions": [
@@ -846,6 +876,7 @@
         "key_capacity": 24,
         "line_keys": 24,
         "lines": 6,
+        "min_firmware": null,
         "name": "GRP2613W",
         "srtp": true,
         "tls_versions": [
@@ -871,6 +902,7 @@
         "key_capacity": 40,
         "line_keys": 40,
         "lines": 12,
+        "min_firmware": null,
         "name": "GRP2614",
         "srtp": true,
         "tls_versions": [
@@ -901,6 +933,7 @@
         "key_capacity": 200,
         "line_keys": 40,
         "lines": 16,
+        "min_firmware": null,
         "name": "GRP2615",
         "srtp": true,
         "tls_versions": [
@@ -926,6 +959,7 @@
         "key_capacity": 48,
         "line_keys": 48,
         "lines": 16,
+        "min_firmware": null,
         "name": "GRP2616",
         "srtp": true,
         "tls_versions": [
@@ -956,6 +990,7 @@
         "key_capacity": 192,
         "line_keys": 32,
         "lines": 12,
+        "min_firmware": null,
         "name": "GRP2624",
         "srtp": true,
         "tls_versions": [
@@ -981,6 +1016,7 @@
         "key_capacity": 42,
         "line_keys": 42,
         "lines": 12,
+        "min_firmware": null,
         "name": "GRP2634",
         "srtp": true,
         "tls_versions": [
@@ -1006,6 +1042,7 @@
         "key_capacity": 72,
         "line_keys": 72,
         "lines": 16,
+        "min_firmware": null,
         "name": "GRP2636",
         "srtp": true,
         "tls_versions": [
@@ -1036,6 +1073,7 @@
         "key_capacity": 216,
         "line_keys": 56,
         "lines": 16,
+        "min_firmware": null,
         "name": "GRP2650",
         "srtp": true,
         "tls_versions": [
@@ -1066,6 +1104,7 @@
         "key_capacity": 208,
         "line_keys": 48,
         "lines": 16,
+        "min_firmware": null,
         "name": "GRP2670",
         "srtp": true,
         "tls_versions": [
@@ -1091,6 +1130,7 @@
         "key_capacity": 40,
         "line_keys": 40,
         "lines": 12,
+        "min_firmware": null,
         "name": "GRP2624 Pro",
         "srtp": true,
         "tls_versions": [
@@ -1116,6 +1156,7 @@
         "key_capacity": 40,
         "line_keys": 40,
         "lines": 16,
+        "min_firmware": null,
         "name": "GRP2615 Pro",
         "srtp": true,
         "tls_versions": [
@@ -1141,6 +1182,7 @@
         "key_capacity": 20,
         "line_keys": 20,
         "lines": 3,
+        "min_firmware": null,
         "name": "GXP2130",
         "srtp": true,
         "tls_versions": [
@@ -1165,6 +1207,7 @@
         "key_capacity": 32,
         "line_keys": 32,
         "lines": 4,
+        "min_firmware": null,
         "name": "GXP2135",
         "srtp": true,
         "tls_versions": [
@@ -1194,6 +1237,7 @@
         "key_capacity": 176,
         "line_keys": 16,
         "lines": 4,
+        "min_firmware": null,
         "name": "GXP2140",
         "srtp": true,
         "tls_versions": [
@@ -1218,6 +1262,7 @@
         "key_capacity": 48,
         "line_keys": 48,
         "lines": 6,
+        "min_firmware": null,
         "name": "GXP2160",
         "srtp": true,
         "tls_versions": [
@@ -1247,6 +1292,7 @@
         "key_capacity": 208,
         "line_keys": 48,
         "lines": 6,
+        "min_firmware": null,
         "name": "GXP2170",
         "srtp": true,
         "tls_versions": [
@@ -1271,6 +1317,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 10,
+        "min_firmware": null,
         "name": "DP750",
         "srtp": true,
         "tls_versions": [
@@ -1295,6 +1342,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 10,
+        "min_firmware": null,
         "name": "DP752",
         "srtp": true,
         "tls_versions": [
@@ -1319,6 +1367,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 1,
+        "min_firmware": null,
         "name": "HT801 V2",
         "srtp": true,
         "tls_versions": [
@@ -1344,6 +1393,7 @@
         "key_capacity": 0,
         "line_keys": 0,
         "lines": 2,
+        "min_firmware": null,
         "name": "HT802 V2",
         "srtp": true,
         "tls_versions": [
@@ -1355,7 +1405,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 74
+      "total": 97
      },
      "success": true
     }
