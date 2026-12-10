@@ -125,7 +125,7 @@ the providers package's tests fail when it is not what the templates say.
 
 ### Germany
 
-70 products of 50 providers.
+71 products of 51 providers.
 
 | Provider | Product | Template | How it connects | Also found as |
 |---|---|---|---|---|
@@ -199,6 +199,7 @@ the providers package's tests fail when it is not what the templates say.
 | wilhelm.tel | wtSIPfon (SIP trunk) | [`wilhelmtel-wtsipfon`](../neopbx-server/providers/templates/de/wilhelmtel-wtsipfon.json) | `registration` registers over UDP | wtnet, willy.tel |
 | wilhelm.tel | wtSIPfon2 (SIP account) | [`wilhelmtel-wtsipfon2`](../neopbx-server/providers/templates/de/wilhelmtel-wtsipfon2.json) | `registration` registers over UDP | wtnet, willy.tel |
 | wisotel | SIP-Trunk and SIP user | [`wisotel-sip-trunk`](../neopbx-server/providers/templates/de/wisotel-sip-trunk.json) | `registration` registers over UDP, TCP, TLS |  |
+| zollernalb-data | Telefonie | [`zollernalb-data-telefonie`](../neopbx-server/providers/templates/de/zollernalb-data-telefonie.json) | `registration` registers over UDP | Stadtwerke Balingen |
 
 <!-- catalogue: end -->
 
@@ -255,6 +256,12 @@ the providers package's tests fail when it is not what the templates say.
 | KurpfalzTEL, RelAix Networks | Only PBX makers' guides (IPTAM, Swyx) describe these lines. |
 | Stadtwerke Neumünster (SWN) | The router guide circulates only as a copy on a document site. |
 | Stadtwerke Saarlouis, Stadtwerke Schweinfurt (RegioNet), TELTA | Their interface descriptions under § 74 TKG name SIP but no registrar or login. |
+| empera and K-NET | The interface description for SIP and SIP-TRUNK takes the domain from the access data and names port 5060 but no transport; Class 4 trunks are planned with K-NET. [Interface description](https://bad-kreuznach.empera.de/wp-content/uploads/2024/12/Anleitung_SIP-SIPTrunk-1.pdf) |
+| E.ON Highspeed | The guide for an own router on eon-highspeed.com refuses automated reading (HTTP 403 behind a bot check); not reviewed yet. |
+| Buchholz Digital | The starter handbook gives the user name (11 and the customer number) and the SIP domain per number, but no password or whether one is needed. [Starter handbook](https://buchholz-digital.de/files/buchholz-files/digital/pdf/buchholz-digital-starter-handbuch.pdf) |
+| Stadtwerke Hammelburg (HABNET) | The FRITZ!Box sheet takes the registrar from the contract confirmation. |
+| Vereinigte Stadtwerke Media | The guide for an own router returns HTTP 502 (2026-12-10); not reviewed yet. |
+| energis, MK Netzdienste, Omnidat, SternKom, BIN Ottertel, Chiemgau-DSL, SchlossMedia (Stadtwerke Ahrensburg) | No connection guide of their own was found; the settings in circulation come from PBX makers or customers. SternKom's access data form now returns 404. |
 | Small German carriers and city utilities without own material | Wemacom, SOCO.net, gnTel, Pfalzkom, DNS:NET, Helinet, ENTEGA Medianet, Xitylight, blueSIP, epcan, nexxtra, equada, the Stadtwerke Lübeck, Geesthacht, Nortorf and Eutin: no connection guide of their own was found; the settings in circulation come from PBX makers' lists. Stadtwerke Flensburg's SIP trunk guide link now returns a web page. |
 
 ## Accounts with one login per number
