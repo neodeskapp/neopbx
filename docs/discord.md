@@ -87,7 +87,8 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   takes well under a second. When two resyncs do not help, the bot leaves the voice channel and
   joins it again, at most once in two minutes; callers who heard nothing from the channel for
   three seconds meanwhile hear "One moment, please. The connection to the Discord channel is
-  being restored." When joining again fails, the callers hear that the connection to Discord
+  being restored." It stops as soon as the bot is back. When joining again fails, the callers
+  hear that the connection to Discord
   was lost and their calls end. Frames that cannot be decrypted are the
   exception: one member with a broken client looks the same, so after two resyncs the bot waits
   for a frame it can decrypt instead of resyncing again or leaving.
