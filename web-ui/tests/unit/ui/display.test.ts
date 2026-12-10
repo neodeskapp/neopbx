@@ -204,7 +204,7 @@ describe('Avatar', () => {
 		const box = container.querySelector('.avatar')!;
 		expect(box).toHaveAttribute('aria-hidden', 'true');
 		const img = box.querySelector('img')!;
-		expect(img).toHaveAttribute('src', '/api/users/7/avatar?v=3');
+		expect(img).toHaveAttribute('src', '/api/users/7/avatar?v=3&size=small');
 		expect(img).toHaveAttribute('alt', '');
 	});
 	test('a user with only an id takes the picture from the list of who has one', async () => {
@@ -232,7 +232,7 @@ describe('Avatar', () => {
 			const { container } = render(Avatar, { user: { id: 5, username: 'anna' }, size: 'md' });
 			const other = render(Avatar, { user: { id: 6, username: 'bert' } });
 			await vi.waitFor(() =>
-				expect(container.querySelector('img')).toHaveAttribute('src', '/api/users/5/avatar?v=v9')
+				expect(container.querySelector('img')).toHaveAttribute('src', '/api/users/5/avatar?v=v9&size=small')
 			);
 			expect(other.container.querySelector('img')).toBeNull();
 			expect(other.container.querySelector('.avatar')?.textContent).toBe('BE');
@@ -268,7 +268,7 @@ describe('Avatar', () => {
 			const { container } = render(Avatar, { user: { username: 'anna' } });
 			const other = render(Avatar, { user: { username: 'bert' } });
 			await vi.waitFor(() =>
-				expect(container.querySelector('img')).toHaveAttribute('src', '/api/users/5/avatar?v=v9')
+				expect(container.querySelector('img')).toHaveAttribute('src', '/api/users/5/avatar?v=v9&size=small')
 			);
 			expect(other.container.querySelector('img')).toBeNull();
 			expect(other.container.querySelector('.avatar')?.textContent).toBe('BE');

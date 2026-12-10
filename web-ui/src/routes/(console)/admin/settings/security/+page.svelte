@@ -109,6 +109,7 @@
 			acct_address_max_failures: { label: t('settings.address_failures') },
 			acct_require_second_factor: { label: t('settings.require_factor') },
 			acct_passkey_sign_in: { label: t('settings.passkey_sign_in') },
+			acct_pictures_from_sign_in: { label: t('settings.pictures_from_sign_in') },
 			acct_console_allow_from: { label: t('settings.allow_from') },
 			ldap_enabled: { label: t('identity.ldap_enabled') },
 			ldap_host: { label: t('identity.host') },
@@ -530,6 +531,25 @@
 								onLabel={tf('settings.security.allowed', 'Allowed')}
 								offLabel={t('settings_ui.off')}
 								onchange={(on) => draft.set('acct_passkey_sign_in', on)}
+							/>
+						{/snippet}
+					</SettingRow>
+					<SettingRow
+						id="pictures-from-sign-in"
+						label={t('settings.pictures_from_sign_in')}
+						help={t('settings.pictures_from_sign_in_help')}
+						keyName="auth.pictures_from_sign_in"
+						changed={draft.isChanged('acct_pictures_from_sign_in')}
+					>
+						{#snippet control(f)}
+							<RailToggle
+								id={f.id}
+								describedby={f.describedby}
+								checked={draft.values.acct_pictures_from_sign_in}
+								disabled={!canWriteConfig}
+								onLabel={t('settings_ui.on')}
+								offLabel={t('settings_ui.off')}
+								onchange={(on) => draft.set('acct_pictures_from_sign_in', on)}
 							/>
 						{/snippet}
 					</SettingRow>

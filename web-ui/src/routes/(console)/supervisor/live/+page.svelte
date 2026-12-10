@@ -95,6 +95,7 @@
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { initials } from '#lib/util/display.ts';
+	import AvatarPicture from '#lib/ui/AvatarPicture.svelte';
 	import SupervisorsDialog from './queues/SupervisorsDialog.svelte';
 
 	const baseAllowed = $derived(
@@ -1392,7 +1393,7 @@
 											{#each visiblePeople as p (p.extension_id)}
 												<div class="rail-row agent-row" data-extension={p.number}>
 													<span class="rail-avatar" aria-hidden="true">
-														{initials(p.name, i18n.lang)}
+														{initials(p.name, i18n.lang)}<AvatarPicture number={p.number} />
 														<span class={`pm pm-${personPresenceKind(p)}`}></span>
 													</span>
 													<div class="row-main">
@@ -1433,7 +1434,7 @@
 											{@const supCallId = agentSupervisedCallId(a)}
 											<div class="rail-row agent-row" data-extension={a.number}>
 												<span class="rail-avatar" aria-hidden="true">
-													{initials(a.name, i18n.lang)}
+													{initials(a.name, i18n.lang)}<AvatarPicture number={a.number} />
 													<span class={`pm pm-${kind}`}></span>
 												</span>
 												<div class="row-main">
