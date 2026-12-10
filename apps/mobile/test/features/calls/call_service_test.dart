@@ -273,6 +273,9 @@ class _FakeSipUa implements ce.SipUserAgent {
   void updateCredentials({required String password, Map<String, String>? socketHeaders}) {}
 
   @override
+  void reconnectIfStuck() {}
+
+  @override
   void reconnectNow() {
     reconnectCalls++;
     if (!stopped) {

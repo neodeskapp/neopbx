@@ -67,6 +67,9 @@ class SipClient implements SipUserAgent {
   // A reconnect asked for while a socket was still opening: that socket is
   // closed as soon as it opens, and then the next one opens (#1061).
   bool _reconnectWhenOpen = false;
+  // reconnectIfStuck asked for a new socket if the open handshake takes
+  // longer than _handshakeWait; one that opens in time stays (#1294).
+  bool _abandonIfSlow = false;
   bool _registered = false;
   int _reconnectAttempt = 0;
   int _registerRetryAttempt = 0;
@@ -131,6 +134,7 @@ class SipClient implements SipUserAgent {
     _stopped = true;
     _started = false;
     _reconnectWhenOpen = false;
+    _abandonIfSlow = false;
     _connectGeneration++;
     _cancelTimers();
 
@@ -206,12 +210,22 @@ class SipClient implements SipUserAgent {
     unawaited(_reconnectSequence(_connectGeneration));
   }
 
+  @override
+  void reconnectIfStuck() {
+    if (_stopped || !_started || !_connecting) {
+      return;
+    }
+    _abandonIfSlow = true;
+    _handshakeWaitTimer ??= Timer(_handshakeWait, _abandonHandshake);
+  }
+
   void _abandonHandshake() {
     _handshakeWaitTimer = null;
-    if (_stopped || !_connecting || !_reconnectWhenOpen) {
+    if (_stopped || !_connecting || !(_reconnectWhenOpen || _abandonIfSlow)) {
       return;
     }
     _reconnectWhenOpen = false;
+    _abandonIfSlow = false;
     _connecting = false;
     // _openSocket moves the generation on: the stuck socket is closed as
     // superseded if it ever opens.
@@ -290,6 +304,9 @@ class SipClient implements SipUserAgent {
         await _openSocket();
         return;
       }
+      // A handshake that opened in time is kept
+      _abandonIfSlow = false;
+      _cancelHandshakeWait();
       _socket = socket;
       _connecting = false;
       _reconnectAttempt = 0;
@@ -309,6 +326,7 @@ class SipClient implements SipUserAgent {
       if (generation == _connectGeneration) {
         _connecting = false;
         _reconnectWhenOpen = false;
+        _abandonIfSlow = false;
         _cancelHandshakeWait();
       }
       if (_stopped || generation != _connectGeneration) {
@@ -322,6 +340,7 @@ class SipClient implements SipUserAgent {
       if (generation == _connectGeneration) {
         _connecting = false;
         _reconnectWhenOpen = false;
+        _abandonIfSlow = false;
         _cancelHandshakeWait();
       }
       if (_stopped || generation != _connectGeneration) {

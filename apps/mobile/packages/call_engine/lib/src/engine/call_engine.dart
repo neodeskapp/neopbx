@@ -1054,7 +1054,9 @@ class CallEngine {
     }
     if (_registration == RegistrationState.connecting) {
       // The first socket of this start is still opening: it is new already,
-      // and a second one would only delay the registration (#1061).
+      // and closing it would only delay the registration (#1061). A handshake
+      // that hangs is left after a short wait (#1294).
+      ua.reconnectIfStuck();
       return;
     }
     if (_liveCalls().isNotEmpty) {

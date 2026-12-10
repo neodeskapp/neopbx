@@ -680,6 +680,59 @@ void main() {
         async.flushMicrotasks();
       });
     });
+
+    test(
+        'a wake or the app coming to the front during a hung first handshake '
+        'opens a new socket after 3 seconds (#1294)', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.connecting);
+
+        // No network change is reported: the access point's uplink is gone
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(milliseconds: 2900));
+        expect(h.server.connectCount, 1);
+        async.elapse(const Duration(milliseconds: 100));
+        expect(h.server.connectCount, 2);
+
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a first handshake that opens in time is kept after a wake', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 1));
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        async.elapse(const Duration(seconds: 5));
+        expect(h.server.connectCount, 1);
+        expect(h.server.sockets.single.isOpen, isTrue);
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
   });
 
   group('Hold, resume, remote hold and multiple calls', () {
