@@ -193,6 +193,98 @@ test.describe('Providers', () => {
 		await expect(page.getByRole('button', { name: 'Add provider' })).toBeFocused();
 	});
 
+	test('finds a provider by the names people know it by, and keeps the way to set one up by hand', async ({
+		page
+	}) => {
+		await open(page, '/admin/lines', LIST);
+		await page.getByRole('button', { name: 'Add provider' }).click();
+		const sheet = dialog(page, 'Add provider');
+		const search = sheet.getByRole('searchbox', { name: 'Search providers' });
+		const providers = sheet.getByRole('list', { name: 'Providers', exact: true });
+		// The server's country first, with every template of it
+		await expect(sheet.getByLabel('Country')).toHaveValue('DE');
+		await search.fill('magentazuhause');
+		await expect(providers.getByRole('button')).toHaveCount(1);
+		await expect(providers.getByRole('button', { name: /Deutsche Telekom.*MagentaZuhause/ })).toBeVisible();
+		await expect(sheet.getByRole('status').filter({ hasText: 'found' })).toHaveText('1 provider found.');
+		await search.fill('qsc');
+		await expect(providers.getByRole('button', { name: /^Plusnet/ })).toHaveCount(3);
+		await search.fill('1und1');
+		await expect(providers.getByRole('button', { name: /^1&1 DSL and Glasfaser/ })).toBeVisible();
+		await search.fill('no such provider');
+		await expect(sheet.getByText('No provider fits the search.')).toBeVisible();
+		await expect(sheet.getByRole('button', { name: /My provider is not listed/ })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await sheet.getByRole('button', { name: /My provider is not listed/ }).click();
+		await expect(sheet.getByLabel('Server', { exact: true })).toBeVisible();
+	});
+
+	test('sets up an account with one login per number as one line per number', async ({ page, baseURL }) => {
+		const base = 'One per number e2e';
+		const names = [`${base} +493023125620`, `${base} +493023125621`];
+		const api = await ownerApi(baseURL!);
+		for (const n of names) await removeTrunk(api, n);
+		try {
+			await open(page, '/admin/lines', LIST);
+			await page.getByRole('button', { name: 'Add provider' }).click();
+			const sheet = dialog(page, 'Add provider');
+			await pickProvider(page, '1und1', /DSL and Glasfaser/);
+			// How it connects, in plain words, encrypted first
+			await expect(sheet.getByRole('radio', { name: /Encrypted, calls too/ })).toBeChecked();
+			await expect(sheet.getByRole('radio', { name: /Not encrypted, over UDP/ })).toBeVisible();
+			await expect(sheet.getByText('so each becomes a line of its own')).toBeVisible();
+			await sheet.getByLabel('Name', { exact: true }).fill(base);
+			const first = sheet.getByRole('group', { name: 'Number 1' });
+			await first.getByLabel('Phone number').fill('+49 30 23125 620');
+			await first.getByLabel('Telephony password').fill('e2e-not-a-login-1');
+			await sheet.getByRole('button', { name: 'Add another number' }).click();
+			const second = sheet.getByRole('group', { name: 'Number 2' });
+			await expect(second.getByLabel('Phone number')).toBeFocused();
+			// The same number twice and a missing password are named before anything is sent
+			await second.getByLabel('Phone number').fill('+49 30 23125 620');
+			await sheet.getByRole('button', { name: 'Add provider' }).click();
+			await expect(second.getByText('This number is in the list twice.')).toBeVisible();
+			await expect(second.getByText('This field is needed.')).toBeVisible();
+			await expectNoAxeViolations(page);
+
+			await second.getByLabel('Phone number').fill('+49 30 23125 621');
+			await second.getByLabel('Telephony password').fill('e2e-not-a-login-2');
+			const sent: Record<string, unknown>[] = [];
+			page.on('request', (r) => {
+				if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/trunks') sent.push(bodyOf(r));
+			});
+			await sheet.getByRole('button', { name: 'Add provider' }).click();
+			await expect(toast(page, '2 lines added.')).toBeVisible();
+			expect(sent).toEqual([
+				{
+					name: names[0],
+					template_id: '1und1-dsl',
+					variant: 'registration',
+					transport: 'tls',
+					inputs: {},
+					password: 'e2e-not-a-login-1',
+					numbers: ['+493023125620'],
+					main_number: '+493023125620'
+				},
+				{
+					name: names[1],
+					template_id: '1und1-dsl',
+					variant: 'registration',
+					transport: 'tls',
+					inputs: {},
+					password: 'e2e-not-a-login-2',
+					numbers: ['+493023125621'],
+					main_number: '+493023125621'
+				}
+			]);
+			// Several lines stay in the list
+			await expect(page.getByRole('heading', { level: 1, name: LIST })).toBeVisible();
+			for (const n of names) await expect(row(page, n.replace('+', '\\+'))).toBeVisible();
+		} finally {
+			for (const n of names) await removeTrunk(api, n);
+		}
+	});
+
 	test('adds a line by hand and refuses a port that is none', async ({ page, baseURL }) => {
 		const name = 'Generic e2e';
 		const api = await ownerApi(baseURL!);
@@ -201,7 +293,7 @@ test.describe('Providers', () => {
 			await open(page, '/admin/lines', LIST);
 			await page.getByRole('button', { name: 'Add provider' }).click();
 			const sheet = dialog(page, 'Add provider');
-			await sheet.getByRole('button', { name: /Generic SIP trunk/ }).click();
+			await sheet.getByRole('button', { name: /My provider is not listed/ }).click();
 			await sheet.getByLabel('Name', { exact: true }).fill(name);
 			await sheet.getByRole('radio', { name: /By address/ }).check();
 			await sheet.getByLabel('Server', { exact: true }).fill('192.0.2.40');
