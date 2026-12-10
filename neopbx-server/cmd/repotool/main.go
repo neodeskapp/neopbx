@@ -50,6 +50,14 @@ func init() {
 			about: "audit the console's language files against en.json [--verbose]",
 			run:   i18nCheck,
 		},
+		"provider-docs": {
+			about: "check or write the generated product table of docs/provider-templates.md [--check | --write]",
+			run:   providerDocs,
+		},
+		"provider-sources": {
+			about: "fetch every source a provider template cites and fail on a page that is gone or moved [--summary FILE]",
+			run:   providerSources,
+		},
 	}
 }
 
