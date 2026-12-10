@@ -242,7 +242,9 @@ void main() {
     if (caps.docks) {
       await pumpWhileWaiting(tester, container.read(desktopSettingsProvider.notifier).setDock(false));
       final end = DateTime.now().add(const Duration(seconds: 10));
-      while (width() < windowWidth - 1 && DateTime.now().isBefore(end)) {
+      // Open, the docked column is 416 px too: wait for the window's own
+      // width, not for any as wide.
+      while ((width() - windowWidth).abs() > 1 && DateTime.now().isBefore(end)) {
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(width(), closeTo(windowWidth, 2), reason: 'undocked, the window is as wide as before');
