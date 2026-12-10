@@ -63,6 +63,7 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | WP816 | WP8x6 | 1.0.3.44 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | WP826 | WP8x6 | 1.0.3.44 | 3 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | WP836 | WP8x6 | 1.0.3.44 | 3 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GAC2570 | GAC2570 | 1.0.3.38 (GAC2570) | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | WP810 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | WP822 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | WP825 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
