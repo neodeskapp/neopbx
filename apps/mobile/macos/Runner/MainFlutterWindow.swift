@@ -2,6 +2,11 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+  // Borderless at the screen edge it still takes the keyboard (typing a
+  // name or number).
+  override var canBecomeKey: Bool { true }
+  override var canBecomeMain: Bool { true }
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
@@ -11,6 +16,7 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     DesktopPlugins.register(with: flutterViewController)
+    DesktopWindowPlugin.window = self
 
     super.awakeFromNib()
 

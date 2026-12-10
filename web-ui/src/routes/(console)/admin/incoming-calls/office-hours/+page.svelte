@@ -211,7 +211,7 @@
 	}
 	.row-title {
 		font-size: 14px;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.row-sub,
 	.row-meta {

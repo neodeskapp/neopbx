@@ -178,7 +178,7 @@ neopbx discord change CHANNEL --outside-anyone --pin-stdin < pin.txt   # anyone 
 neopbx discord calls CHANNEL
 ```
 
-All commands: [cli-reference/discord.md](cli-reference/discord.md).
+All commands: [neopbx discord](https://docs.neopbx.org/command-line/reference/discord).
 
 ## For the caller
 

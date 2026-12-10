@@ -195,6 +195,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callJoin => 'Połącz';
 
   @override
+  String get callKeyOffOnHold => 'Działa po wznowieniu połączenia';
+
+  @override
+  String get callKeyOffReconnecting => 'Zadziała ponownie po przywróceniu połączenia';
+
+  @override
+  String get callKeyOffTwoCalls => 'Działa przy jednym połączeniu: najpierw połącz lub zakończ drugie';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Działa po odebraniu połączenia';
+
+  @override
   String get callMicOpen => 'Otwórz ustawienia telefonu';
 
   @override
@@ -1501,10 +1513,50 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopOpenLinks => 'Otwieraj linki telefoniczne (tel:, callto: i sip:) w NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Usuń z tego komputera';
+
+  @override
+  String get desktopSameAsComputer => 'Jak w komputerze';
+
+  @override
   String get desktopStartAtSignIn => 'Uruchamiaj NeoPBX po zalogowaniu na tym komputerze';
 
   @override
   String get desktopStartTitle => 'Uruchamianie i linki telefoniczne';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Pytaj przed połączeniem z paska';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Zadzwonić do: $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Krawędź ekranu';
+
+  @override
+  String get desktopStripEdgeLeft => 'Lewa';
+
+  @override
+  String get desktopStripEdgeRight => 'Prawa';
+
+  @override
+  String get desktopStripFold => 'Zwiń';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS nie zostawia aplikacjom wolnej krawędzi ekranu, więc inne okna mogą znaleźć się pod NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Ten pulpit nie pozwala aplikacjom zajmować miejsca przy krawędzi ekranu, więc NeoPBX otwiera się jako zwykłe okno.';
+
+  @override
+  String get desktopStripOpen => 'Otwórz';
+
+  @override
+  String get desktopStripSearch => 'Nazwa lub numer';
 
   @override
   String dialCallAgain(String name, String number) {

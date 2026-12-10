@@ -1,0 +1,110 @@
+{
+  "format": 1,
+  "id": "fonira-sip-trunk",
+  "country": "AT",
+  "provider": "fonira",
+  "product": "SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://fonira.at/cms/wp-content/uploads/LB-SIP-Trunk.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "b.iptrunk.at"
+      },
+      "outbound_proxy": {
+        "host": "b.iptrunk.at"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "nat": {
+        "notes": [
+          "fonira needs outbound UDP for RTP above port 10000, answers to be let in for up to 70 seconds (UDP timeout 70 s), and the router's SIP NAT support (ALG) switched off."
+        ]
+      },
+      "quirks": [
+        "The user name and authentication ID have the form f28xxxxx; the password is case-sensitive. fonira's example sets the caller ID in the form 0043720820XXX.",
+        "fonira signals the number the system hands over, extension included, but only numbers the customer holds. Four channels come with the product; the trunk also takes IAX2.",
+        "fonira names no transport; iptrunk.at lists a.iptrunk.at, b.iptrunk.at and c.iptrunk.at in SRV records for SIP over UDP (DNS, 2026-12-10)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf"
+        ],
+        "/mode": [
+          "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf"
+        ],
+        "/nat": [
+          "https://fonira.at/cms/wp-content/uploads/LB-SIP-Trunk.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf"
+        ],
+        "/quirks": [
+          "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf",
+          "https://fonira.at/cms/wp-content/uploads/LB-SIP-Trunk.pdf"
+        ],
+        "/registrar": [
+          "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf"
+        ],
+        "/transports": [
+          "https://fonira.at/cms/wp-content/uploads/Anleitung-3CX-v14q12.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
