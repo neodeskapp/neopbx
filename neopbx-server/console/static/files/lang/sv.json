@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Låser öppnandet av appen med Windows Hello, Touch ID eller datorns lösenord. Inkommande samtal och notiser visas ändå.",
       "app_lock_unavailable": "Konfigurera Windows Hello eller Touch ID på den här datorn först.",
+      "call_page_answered": "När jag svarar",
+      "call_page_ringing": "När det ringer",
       "dock": "Docka",
       "dock_main_screen": "Huvudskärm",
       "dock_screen": "Skärm {number}",

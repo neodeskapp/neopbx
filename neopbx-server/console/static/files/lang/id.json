@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Mengunci pembukaan aplikasi dengan Windows Hello, Touch ID, atau kata sandi komputer. Panggilan masuk dan notifikasi tetap muncul.",
       "app_lock_unavailable": "Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.",
+      "call_page_answered": "Saat saya menjawab",
+      "call_page_ringing": "Saat berdering",
       "dock": "Tambatkan",
       "dock_main_screen": "Layar utama",
       "dock_screen": "Layar {number}",

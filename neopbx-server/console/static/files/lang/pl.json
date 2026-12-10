@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Blokuje otwieranie aplikacji za pomocą Windows Hello, Touch ID lub hasła komputera. Połączenia przychodzące i powiadomienia nadal się pojawiają.",
       "app_lock_unavailable": "Najpierw skonfiguruj Windows Hello lub Touch ID na tym komputerze.",
+      "call_page_answered": "Gdy odbiorę",
+      "call_page_ringing": "Gdy dzwoni",
       "dock": "Przypnij",
       "dock_main_screen": "Ekran główny",
       "dock_screen": "Ekran {number}",
