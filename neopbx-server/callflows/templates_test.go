@@ -25,6 +25,7 @@ var leftToChoose = map[string][]string{
 	"queue_callback":    {"call_back extension_id", "queue destination"},
 	"customer_lookup":   {"known destination", "front_desk destination"},
 	"survey_after_call": {"team destination"},
+	"recording_consent": {"team destination"},
 }
 
 func TestReadyMadeFlowsCheckCleanButForWhatThePersonChooses(t *testing.T) {

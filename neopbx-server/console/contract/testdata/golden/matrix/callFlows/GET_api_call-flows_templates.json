@@ -918,6 +918,122 @@
           },
           {
            "from": "ask",
+           "port": "2",
+           "to": "refused"
+          },
+          {
+           "from": "ask",
+           "port": "timeout",
+           "to": "agreed"
+          },
+          {
+           "from": "ask",
+           "port": "invalid",
+           "to": "agreed"
+          },
+          {
+           "from": "refused",
+           "port": "next",
+           "to": "team"
+          },
+          {
+           "from": "agreed",
+           "port": "next",
+           "to": "team"
+          }
+         ],
+         "fallback": null,
+         "format": "neopbx.call_flow",
+         "language": "",
+         "limits": {
+          "max_calls": 2,
+          "max_mails": 3,
+          "max_requests": 10,
+          "max_seconds": 3600,
+          "max_steps": 200
+         },
+         "nodes": [
+          {
+           "config": {},
+           "id": "<id>",
+           "label": "",
+           "type": "start",
+           "x": 40,
+           "y": 40
+          },
+          {
+           "config": {
+            "max_invalid": 1,
+            "options": [
+             "2"
+            ],
+            "prompts": [
+             {
+              "prompt": "recording.notice_key",
+              "vars": {
+               "key": "'2'"
+              }
+             }
+            ],
+            "repeats": 0,
+            "timeout_seconds": 4,
+            "variable": ""
+           },
+           "id": "<id>",
+           "label": "",
+           "type": "menu",
+           "x": 40,
+           "y": 180
+          },
+          {
+           "config": {
+            "record": "no"
+           },
+           "id": "<id>",
+           "label": "",
+           "type": "record_call",
+           "x": 40,
+           "y": 340
+          },
+          {
+           "config": {
+            "record": "yes"
+           },
+           "id": "<id>",
+           "label": "",
+           "type": "record_call",
+           "x": 320,
+           "y": 340
+          },
+          {
+           "config": {
+            "destination": null,
+            "number": "",
+            "target": "destination"
+           },
+           "id": "<id>",
+           "label": "",
+           "type": "transfer",
+           "x": 40,
+           "y": 500
+          }
+         ],
+         "time_zone": "",
+         "variables": [],
+         "version": 1
+        },
+        "id": "<id>"
+       },
+       {
+        "document": {
+         "edges": [
+          {
+           "from": "start",
+           "port": "next",
+           "to": "ask"
+          },
+          {
+           "from": "ask",
            "port": "valid",
            "to": "wait"
           },
@@ -1282,9 +1398,9 @@
         "id": "<id>"
        }
       ],
-      "limit": 8,
+      "limit": 9,
       "offset": 0,
-      "total": 8
+      "total": 9
      },
      "success": true
     }

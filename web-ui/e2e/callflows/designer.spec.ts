@@ -361,6 +361,25 @@ test.describe('call flows as the owner', () => {
 		await more(page, 'Delete call flow…');
 		await confirm(page, 'Delete E2E survey?', 'Delete');
 	});
+
+	test('asking before recording reads as a choice with a key and the recording steps', async ({ page }) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E consent');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('875');
+		await sheet.getByRole('radio', { name: /^Ask before recording/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E consent' })).toBeVisible();
+		await expect(step(page, 'If they press 2')).toBeVisible();
+		await expect(step(page, 'Record nothing on this call')).toBeVisible();
+		await expect(step(page, 'Record the call once someone answers')).toBeVisible();
+		await step(page, 'Record nothing on this call').click();
+		await page.getByRole('combobox', { name: 'Recording' }).selectOption('yes');
+		await expect(step(page, 'Record nothing on this call')).toHaveCount(0);
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E consent?', 'Delete');
+	});
 });
 
 test.describe('call flows as a user', () => {

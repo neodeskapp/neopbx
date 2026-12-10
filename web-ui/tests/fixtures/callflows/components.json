@@ -932,6 +932,30 @@
 			"dynamic_ports": "",
 			"fields": [
 				{
+					"default": "yes",
+					"kind": "choice",
+					"max": null,
+					"min": null,
+					"name": "record",
+					"options": ["yes", "no"],
+					"required": true
+				}
+			],
+			"ports": [
+				{
+					"name": "next",
+					"optional": false
+				}
+			],
+			"terminal": false,
+			"type": "record_call",
+			"waits": false
+		},
+		{
+			"category": "phone_system",
+			"dynamic_ports": "",
+			"fields": [
+				{
 					"default": null,
 					"kind": "queue",
 					"max": null,

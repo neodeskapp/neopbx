@@ -416,6 +416,10 @@ func (c *checker) configs() {
 			}
 			c.variable("waiting_variable", x.WaitingVariable, false, expr.Number)
 			c.variable("longest_variable", x.LongestVariable, false, expr.Number)
+		case *RecordCallConfig:
+			if x.Record != "yes" && x.Record != "no" {
+				c.err(FindChoice, "record", nil)
+			}
 		case *SetLanguageConfig:
 			if c.required("language", x.Language) && !reLanguage.MatchString(x.Language) {
 				c.err(FindLanguage, "language", map[string]string{"value": clip(x.Language)})

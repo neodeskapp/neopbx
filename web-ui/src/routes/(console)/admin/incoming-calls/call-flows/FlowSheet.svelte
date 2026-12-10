@@ -53,6 +53,10 @@
 			about: 'callflows.template.customer_lookup_about'
 		},
 		holiday: { title: 'callflows.template.holiday', about: 'callflows.template.holiday_about' },
+		recording_consent: {
+			title: 'callflows.template.recording_consent',
+			about: 'callflows.template.recording_consent_about'
+		},
 		survey_after_call: {
 			title: 'callflows.template.survey_after_call',
 			about: 'callflows.template.survey_after_call_about'

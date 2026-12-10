@@ -336,3 +336,47 @@ func TestEncryptedRecordingOpensWithTheKey(t *testing.T) {
 	}
 	h.assertClean()
 }
+
+// What a caller said in a call flow (engine.ValueRecording) wins over the
+// rules: "no" records nothing although a rule records always, "yes"
+// records although no rule does, with the reason call_flow.
+func TestACallFlowsAnswerWinsOverTheRules(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		rules  []Rule
+		answer string
+		want   int
+	}{
+		{"no under an always rule", []Rule{serverRule(ModeAlways)}, "no", 0},
+		{"yes without a rule", nil, "yes", 1},
+		{"nothing said under an always rule", []Rule{serverRule(ModeAlways)}, "", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, tc.rules)
+			a := h.ext("1", "201", "10")
+			b := h.ext("2", "202", "10")
+			a1 := h.phone(a, "a1", fake.Behaviour{})
+			h.phone(b, "b1", fake.Behaviour{AnswerAfter: 2 * time.Second, HangUpAfter: 6 * time.Second})
+			a1.Dial("202")
+			h.settle()
+			if tc.answer != "" {
+				err := h.eng.WithCall(context.Background(), "c1", func(c *engine.Call) error {
+					c.SetValue(engine.ValueRecording, tc.answer)
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			h.advance(10 * time.Second)
+			rows := h.recordings()
+			if len(rows) != tc.want {
+				t.Fatalf("%d recordings, want %d: %+v", len(rows), tc.want, rows)
+			}
+			if tc.answer == "yes" && rows[0].Reason != ReasonFlow {
+				t.Errorf("reason %q, want %q", rows[0].Reason, ReasonFlow)
+			}
+			h.assertClean()
+		})
+	}
+}

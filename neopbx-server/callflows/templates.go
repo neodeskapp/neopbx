@@ -174,8 +174,25 @@ func Templates() []Template {
 			{From: "survey", Port: "timeout", To: "thanks"}, {From: "survey", Port: "invalid", To: "thanks"},
 			{From: "note", Port: "next", To: "thanks"}},
 	}
+	// The caller hears that the call is recorded and how to object; a key
+	// records nothing, silence records the call once someone answers.
+	consent := Document{Format: Format, Version: FormatVersion, Limits: DefaultLimits, Variables: []Variable{},
+		Nodes: []Node{
+			{ID: "start", Type: TypeStart, X: 40, Y: 40, Config: cfg(StartConfig{})},
+			{ID: "ask", Type: TypeMenu, X: 40, Y: 180, Config: cfg(MenuConfig{
+				Prompts: []Item{{Prompt: "recording.notice_key", Vars: map[string]string{"key": "'2'"}}},
+				Options: []string{"2"}, TimeoutSeconds: 4, Repeats: 0, MaxInvalid: 1})},
+			{ID: "refused", Type: TypeRecordCall, X: 40, Y: 340, Config: cfg(RecordCallConfig{Record: "no"})},
+			{ID: "agreed", Type: TypeRecordCall, X: 320, Y: 340, Config: cfg(RecordCallConfig{Record: "yes"})},
+			{ID: "team", Type: TypeTransfer, X: 40, Y: 500, Config: cfg(TransferConfig{Target: "destination"})},
+		},
+		Edges: []Edge{{From: "start", Port: "next", To: "ask"}, {From: "ask", Port: "2", To: "refused"},
+			{From: "ask", Port: "timeout", To: "agreed"}, {From: "ask", Port: "invalid", To: "agreed"},
+			{From: "refused", Port: "next", To: "team"}, {From: "agreed", Port: "next", To: "team"}},
+	}
 	out := []Template{{ID: "closed_hours", Document: closed}, {ID: "menu", Document: menu}, {ID: "queue_callback", Document: callback},
-		{ID: "customer_lookup", Document: known}, {ID: "holiday", Document: holiday}, {ID: "survey_after_call", Document: survey}, {ID: "order_status", Document: orders},
+		{ID: "customer_lookup", Document: known}, {ID: "holiday", Document: holiday}, {ID: "survey_after_call", Document: survey},
+		{ID: "recording_consent", Document: consent}, {ID: "order_status", Document: orders},
 		{ID: "after_hours", Document: night}}
 	for i := range out {
 		out[i].Document = canonical(out[i].Document)

@@ -81,6 +81,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `lookup` | tools | `found`, `not_found` | Finds the caller's name and company in the company phonebook |
 | `email` | tools | `sent`, `failed` | Sends a mail through the mail queue ([mail.md](mail.md)) |
 | `make_call` | phone system | `next` | Rings an extension and calls a number from it, now or after the caller hung up |
+| `record_call` | phone system | `next` | Says what the caller agreed to about recording (`engine.ValueRecording`): `yes` records the call once someone answers, reason `call_flow`; `no` records nothing on it, whatever the recording rules say |
 | `queue_status` | phone system | `available`, `busy`, `nobody`, `error` | Goes on by a queue's agents: one free, all logged-in ones busy, or nobody logged in; keeps the callers waiting and the longest wait in seconds |
 | `extension_status` | phone system | `next` | Keeps what an extension is doing in a variable |
 
@@ -233,7 +234,8 @@ The command line has the same as `neopbx call-flows` ([neopbx call-flows](https:
 ## Ready-made flows
 
 `closed_hours` (the office hours, then the team or a message by mail), `menu` (1 for sales, 2 for
-support), `survey_after_call` (the call goes to the team; when the other side hangs up first, the
+support), `recording_consent` (callers hear that the call is recorded and may press 2 to refuse),
+`survey_after_call` (the call goes to the team; when the other side hangs up first, the
 caller rates the call with a key, which goes into the log; it speaks by text to speech), `queue_callback` (press 1 for a callback after the call, or wait in the queue),
 `customer_lookup` (callers the phonebook knows go to their contact, the rest to the front desk),
 `holiday` (holidays and closed days say so and hang up), `order_status` (asks the shop's API and
@@ -304,7 +306,8 @@ lead to the same step head one branch together.
   `language:prompt` tones) and goes on by `call.seconds`; and the queue check against the real queue
   Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out; and a survey
   after the call: the caller talks with Bob, Bob hangs up, the caller hears the survey, presses 3 and
-  hears goodbye, with two flow segments in the journal.
+  hears goodbye, with two flow segments in the journal; and recording by the caller's answer: with
+  "yes" and no rule the call is recorded, with "no" under a rule that records always nothing is.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

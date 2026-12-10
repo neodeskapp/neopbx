@@ -31,6 +31,7 @@ const (
 	TypeExtensionGet = "extension_status"
 	TypeSetLanguage  = "set_language"
 	TypeQueueStatus  = "queue_status"
+	TypeRecordCall   = "record_call"
 )
 
 // Item is one thing a component says: a prompt of the catalogue with its
@@ -227,6 +228,12 @@ type (
 		Language string `json:"language"`
 	}
 
+	RecordCallConfig struct {
+		// Record is "yes" (record the call once someone answers) or "no"
+		// (record nothing on this call, whatever the rules say).
+		Record string `json:"record"`
+	}
+
 	QueueStatusConfig struct {
 		// QueueID is the queue to check.
 		QueueID string `json:"queue_id"`
@@ -413,6 +420,8 @@ var Components = []Component{
 	{Type: TypeMakeCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &MakeCallConfig{} },
 		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "number", Kind: FieldTemplate, Required: true},
 			{Name: "when", Kind: FieldChoice, Required: true, Options: []string{"now", "after_call"}, Default: "after_call"}}},
+	{Type: TypeRecordCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &RecordCallConfig{} },
+		Fields: []Field{{Name: "record", Kind: FieldChoice, Required: true, Options: []string{"yes", "no"}, Default: "yes"}}},
 	{Type: TypeQueueStatus, Category: "phone_system", Ports: ports("available", "busy", "nobody", "error"), Waits: true,
 		config: func() any { return &QueueStatusConfig{} },
 		Fields: []Field{{Name: "queue_id", Kind: FieldQueue, Required: true},
