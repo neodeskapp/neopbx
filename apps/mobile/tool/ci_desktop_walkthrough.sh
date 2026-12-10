@@ -48,5 +48,5 @@ flutter test integration_test/desktop_walkthrough_test.dart -d windows \
   --dart-define="NEOPBX_TEST_PASSWORD=$password" \
   --dart-define="NEOPBX_SHOT_DIR=$(cygpath -w "$out")" \
   --dart-define="NEOPBX_SHOT_SCRIPT=$script" \
-  --dart-define="NEOPBX_SHOT_PREFIX=windows-$scale${SCREENS:+-$SCREENS-screens}" \
+  --dart-define="NEOPBX_SHOT_PREFIX=windows-$scale$( [ "${SCREENS:-1}" -gt 1 ] && echo "-$SCREENS-screens")" \
   --dart-define="NEOPBX_WALK_SCREENS=${SCREENS:-1}"
