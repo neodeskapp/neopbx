@@ -42,10 +42,11 @@ local_time.ntp_server2 = {{v .NTP2}}
 local_time.interval = {{.NTPIntervalSeconds}}
 {{- end}}
 
-## Language and tones ("Language", "Tones").
+## Language and tones ("Language", "Tones"). Firmware 83 names the language parameters
+## static.lang.gui and static.lang.wui (Administrator Guide V83.10).
 {{- if .LanguageName}}
-lang.gui = {{v .LanguageName}}
-lang.wui = {{v .LanguageName}}
+{{.LangPrefix}}lang.gui = {{v .LanguageName}}
+{{.LangPrefix}}lang.wui = {{v .LanguageName}}
 {{- end}}
 {{- if .Tones}}
 voice.tone.country = {{v .Tones}}

@@ -1173,6 +1173,11 @@
    "about": "The connection to Discord broke; the call ends."
   },
   {
+   "id": "discord.reconnecting",
+   "group": "discord",
+   "about": "To callers in the room when the bot has been joining the channel again for a few seconds to repair the connection."
+  },
+  {
    "id": "discord.ended",
    "group": "discord",
    "about": "An administrator ended the calls in the channel."

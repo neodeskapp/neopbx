@@ -1,17 +1,16 @@
 <!--
-  The call flow designer (/call-flows/<id>, callflow.view; changes need
-  callflow.edit):
+  The call flow designer (/admin/incoming-calls/call-flows/<id>,
+  callflow.view; changes need callflow.edit), docs/flow-designer.md:
 
-  - The canvas: nodes placed and connected with the mouse, and with the
-    keyboard (Canvas.svelte says how); the outline view shows the same flow
-    as an ordered list. The properties panel edits the selected node, its
-    outputs included.
-  - The server checks the draft as it changes; problems show on the
-    nodes, in the panel and in the list of problems.
+  - The story: the flow from top to bottom, one sentence per step, ways on
+    as branches that fold, settings opened in place (StoryView). The map is
+    the same flow as boxes and wires (Canvas with the properties panel).
+  - The server checks the draft as it changes; problems show at the step.
   - Save draft (the one primary action), Publish (the draft becomes the
-    version calls run), Test run (the debugger, its path drawn on the
-    canvas), and under More: the flow's settings, details, versions with
-    rollback, secrets, import and export of the JSON, and Delete, apart.
+    version calls run), Try it (the debugger, its path marked in the story),
+    and under More: the flow's settings, details, versions with rollback,
+    secrets, import and export of the JSON, and Delete, apart.
+  - What the draft changes against the published version, in words.
   - Undo and redo; leaving with unsaved changes asks first.
 -->
 <script lang="ts">
@@ -24,6 +23,7 @@
 		deleteFlow,
 		getCatalogue,
 		getFlow,
+		getVersion,
 		publishFlow,
 		saveDraft,
 		type CallFlowDetail,
@@ -40,7 +40,12 @@
 	import DocumentSheet from '#lib/callflows/DocumentSheet.svelte';
 	import { FlowEditor } from '#lib/callflows/editor.svelte.ts';
 	import NodePanel from '#lib/callflows/NodePanel.svelte';
-	import Outline from '#lib/callflows/Outline.svelte';
+	import { loadPrompts, makeNames, promptText, type Prompt } from '#lib/callflows/names.ts';
+	import { sentence } from '#lib/callflows/sentence.ts';
+	import { changes } from '#lib/callflows/story.ts';
+	import StoryView from '#lib/callflows/story/StoryView.svelte';
+	import { listDestinations, type DestinationOption } from '#lib/api/trunks.ts';
+	import { i18n } from '#lib/i18n/i18n.svelte.ts';
 	import SecretsSheet from '#lib/callflows/SecretsSheet.svelte';
 	import TestSheet from '#lib/callflows/TestSheet.svelte';
 	import VersionsSheet from '#lib/callflows/VersionsSheet.svelte';
@@ -70,7 +75,6 @@
 	import MenuGroup from '#lib/ui/MenuGroup.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import States from '#lib/ui/States.svelte';
-	import Status from '#lib/ui/Status.svelte';
 	import Tabs from '#lib/ui/Tabs.svelte';
 	import { announce } from '#lib/ui/announce.svelte.ts';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
@@ -90,7 +94,17 @@
 	let departments = $state.raw<Department[]>([]);
 	let extensions = $state.raw<{ value: string; label: string }[]>([]);
 	let schedules = $state.raw<{ value: string; label: string }[]>([]);
-	let view = $state<'canvas' | 'outline'>('canvas');
+	let scheduleList = $state.raw<{ id: string; department_id: string; department_hours: boolean }[]>([]);
+	/** The office hours a new step checks: the department's main hours, else its only ones (#1014) */
+	const defaultSchedule = $derived.by(() => {
+		const own = scheduleList.filter((s) => s.department_id === flow?.department_id);
+		return (own.find((s) => s.department_hours) ?? (own.length === 1 ? own[0] : undefined))?.id ?? '';
+	});
+	let view = $state<'story' | 'map'>('story');
+	let prompts = $state.raw<Prompt[]>([]);
+	let destinations = $state.raw<DestinationOption[]>([]);
+	let publishedDoc = $state.raw<FlowDocument | null>(null);
+	let stepAt = $state('');
 	let status = $state('');
 	let tone = $state<'ok' | 'error'>('ok');
 	let saving = $state(false);
@@ -116,10 +130,23 @@
 			editor.load(f.draft);
 			findings = f.findings;
 			loadError = null;
+			void loadPublished(f);
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 404) notFound = true;
 			else
 				loadError = err instanceof ApiError && err.status === 403 ? err.message : t('callflows.load_failed');
+		}
+	}
+
+	async function loadPublished(f: CallFlowDetail) {
+		if (!f.published_version) {
+			publishedDoc = null;
+			return;
+		}
+		try {
+			publishedDoc = (await getVersion(f.id, f.published_version)).document;
+		} catch {
+			publishedDoc = null;
 		}
 	}
 
@@ -146,9 +173,21 @@
 					}))),
 				() => (extensions = [])
 			);
+		if (can('prompt.view'))
+			loadPrompts(i18n.lang || 'en', ctrl.signal).then(
+				(list) => (prompts = list),
+				() => (prompts = [])
+			);
+		listDestinations({}, ctrl.signal).then(
+			(list) => (destinations = list),
+			() => (destinations = [])
+		);
 		if (can('officehours.view'))
 			allSchedules(ctrl.signal).then(
-				(list) => (schedules = list.map((s) => ({ value: s.id, label: s.name }))),
+				(list) => {
+					scheduleList = list;
+					schedules = list.map((s) => ({ value: s.id, label: s.name }));
+				},
 				() => (schedules = [])
 			);
 		return () => ctrl.abort();
@@ -176,10 +215,37 @@
 	onDestroy(() => clearTimeout(checkTimer));
 
 	const errors = $derived(findings.filter((f) => f.severity === 'error'));
+	const names = $derived(makeNames({ prompts, destinations, schedules, extensions }));
+	const promptOptions = $derived(prompts.map((p) => ({ value: p.key, label: promptText(p) })));
+	const wholeFindings = $derived(findings.filter((f) => !f.node_id));
+	const unpublished = $derived(publishedDoc ? changes(publishedDoc, editor.doc) : []);
+	/** The saved draft is the published version: there is nothing to publish (#1018) */
+	const nothingToPublish = $derived(
+		!editor.dirty && !!flow && flow.published_version > 0 && !!publishedDoc && unpublished.length === 0
+	);
+	const fallbackText = $derived.by(() => {
+		const fb = editor.doc.fallback;
+		if (!fb) return t('callflows.fallback_none');
+		return t('callflows.story.transfer', {
+			name: names.destination(fb.kind, fb.id) ?? `${fb.kind} ${fb.id}`
+		});
+	});
+	const CHANGE_KEY = {
+		added: 'callflows.story.change.added',
+		removed: 'callflows.story.change.removed',
+		changed: 'callflows.story.change.changed',
+		moved: 'callflows.story.change.moved',
+		settings: 'callflows.story.change.settings'
+	} as const;
+
+	async function tryIt() {
+		if (editor.dirty && !(await save())) return;
+		sheet = 'test';
+	}
 	const errorCount = (fs: readonly Finding[]) => fs.filter((f) => f.severity === 'error').length;
 	const nodeName = (nodeId: string) => {
 		const n = editor.doc.nodes.find((x) => x.id === nodeId);
-		return n ? n.label || typeName(n.type) : nodeId;
+		return n ? n.label || sentence(n, names, t) : nodeId;
 	};
 
 	function say(message: string, ok = true) {
@@ -190,11 +256,13 @@
 	async function save(): Promise<boolean> {
 		if (!flow) return false;
 		saving = true;
+		// A change made while the save is under way stays unsaved
+		const sent = editor.doc;
 		try {
-			const detail = await saveDraft(flow.id, editor.doc);
+			const detail = await saveDraft(flow.id, sent);
 			flow = detail;
 			findings = detail.findings;
-			editor.markSaved(editor.doc);
+			editor.markSaved(sent);
 			say(
 				detail.findings.some((f) => f.severity === 'error')
 					? tn(
@@ -225,6 +293,7 @@
 			note = '';
 			flow = await getFlow(flow.id);
 			findings = flow.findings;
+			void loadPublished(flow);
 			say(t('callflows.published_done', { version: formatNumber(version) }));
 			toast.success(t('callflows.published_done', { version: formatNumber(version) }));
 		} catch (err) {
@@ -240,7 +309,7 @@
 		editor.apply(doc);
 		editor.selected = newId;
 		announce(t('callflows.added_node', { name: typeName(type) }));
-		if (view === 'canvas') canvas?.show(newId);
+		canvas?.show(newId);
 	}
 
 	async function removeNodeAsk(nodeId: string) {
@@ -262,7 +331,7 @@
 
 	function select(nodeId: string) {
 		editor.selected = nodeId;
-		if (view === 'canvas') canvas?.show(nodeId);
+		if (view === 'map') canvas?.show(nodeId);
 	}
 
 	function openPanel(nodeId: string) {
@@ -368,18 +437,14 @@
 					flow.published_version
 						? t('callflows.runs_version', { version: formatNumber(flow.published_version) })
 						: t('callflows.runs_nothing'),
-					editor.dirty
-						? t('callflows.unsaved')
-						: flow.draft_changed && flow.published_version
-							? t('callflows.draft_not_published')
-							: ''
+					editor.dirty ? t('callflows.unsaved') : ''
 				].filter(Boolean)
 			: []
 	);
 
 	const tabs = $derived([
-		{ id: 'canvas', label: t('callflows.view_canvas') },
-		{ id: 'outline', label: t('callflows.view_outline') }
+		{ id: 'story', label: t('callflows.story.view_story') },
+		{ id: 'map', label: t('callflows.story.view_map') }
 	]);
 </script>
 
@@ -402,18 +467,23 @@
 			<div class="page-actions">
 				{#if canEdit}
 					<Button
-						variant="primary"
+						variant={editor.dirty ? 'primary' : 'secondary'}
 						class="save-draft"
 						icon={ICONS.save}
 						busy={saving}
 						disabled={!editor.dirty}
 						onclick={() => void save()}>{t('callflows.save_draft')}</Button
 					>
-					<Button class="publish" icon="publish" onclick={() => (publishing = true)}
-						>{t('callflows.publish')}</Button
+					<!-- One filled action: saving while there are changes, else publishing; none with nothing to publish -->
+					<Button
+						class="publish"
+						icon="publish"
+						variant={editor.dirty || nothingToPublish ? 'secondary' : 'primary'}
+						disabled={nothingToPublish}
+						onclick={() => (publishing = true)}>{t('callflows.publish')}</Button
 					>
-					<Button class="test-run" icon={ICONS.start} onclick={() => (sheet = 'test')}
-						>{t('callflows.test')}</Button
+					<Button class="test-run" icon={ICONS.start} onclick={() => void tryIt()}
+						>{t('callflows.story.try')}</Button
 					>
 				{/if}
 				<MenuButton label={t('callflows.more')} class="more-menu">
@@ -465,7 +535,21 @@
 				}}
 			/>
 
-			{#if canEdit && catalogue}
+			<Tabs
+				{tabs}
+				value={view}
+				label={t('callflows.view_label')}
+				onchange={(v) => (view = v as 'story' | 'map')}
+			/>
+			{#if canEdit}
+				<Button size="sm" variant="ghost" icon="undo" disabled={!editor.canUndo} onclick={() => editor.undo()}
+					>{t('callflows.undo')}</Button
+				>
+				<Button size="sm" variant="ghost" disabled={!editor.canRedo} onclick={() => editor.redo()}
+					>{t('callflows.redo')}</Button
+				>
+			{/if}
+			{#if view === 'map' && canEdit && catalogue}
 				<MenuButton label={t('callflows.add_component')} icon={ICONS.add} class="add-component">
 					{#each CATEGORIES as cat (cat)}
 						{@const comps = catalogue.components.filter((c) => c.category === cat && c.type !== 'start')}
@@ -478,25 +562,80 @@
 						{/if}
 					{/each}
 				</MenuButton>
-				<Button size="sm" icon="undo" disabled={!editor.canUndo} onclick={() => editor.undo()}
-					>{t('callflows.undo')}</Button
-				>
-				<Button size="sm" disabled={!editor.canRedo} onclick={() => editor.redo()}
-					>{t('callflows.redo')}</Button
-				>
 			{/if}
-			<Tabs
-				{tabs}
-				value={view}
-				label={t('callflows.view_label')}
-				onchange={(v) => (view = v as 'canvas' | 'outline')}
-			/>
 			<div class="designer-status" aria-live="polite"><FormStatus message={status} {tone} /></div>
 		</div>
 
-		<div class="page-cols">
-			<div class="designer-main">
-				{#if view === 'canvas'}
+		{#if unpublished.length}
+			<Disclosure
+				title={t('callflows.story.unpublished', { count: formatNumber(unpublished.length) })}
+				level={2}
+			>
+				<ul class="changes">
+					{#each unpublished as c, i (i)}
+						<li>
+							{c.node
+								? t(CHANGE_KEY[c.kind], { step: c.node.label || sentence(c.node, names, t) })
+								: t(CHANGE_KEY.settings)}
+						</li>
+					{/each}
+				</ul>
+			</Disclosure>
+		{/if}
+
+		{#if wholeFindings.length}
+			<ul class="whole-problems">
+				{#each wholeFindings as f, i (i)}
+					<li class={f.severity}>
+						<span class={['mark', f.severity]} aria-hidden="true">{f.severity === 'error' ? '!' : '?'}</span>
+						{f.message}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
+		{#if lastRun}
+			<p class="run-line">
+				<span>{t('callflows.run_shown', { count: formatNumber(lastRun.path.length) })}</span>
+				<Button
+					size="sm"
+					variant="link"
+					onclick={() => {
+						lastRun = null;
+						stepAt = '';
+					}}>{t('callflows.run_clear')}</Button
+				>
+			</p>
+		{/if}
+
+		{#if view === 'story'}
+			<StoryView
+				{editor}
+				{catalogue}
+				{findings}
+				{names}
+				{extensions}
+				{schedules}
+				{promptOptions}
+				departmentId={flow.department_id}
+				{defaultSchedule}
+				flowId={flow.id}
+				readonly={!canEdit}
+				path={lastRun?.path ?? []}
+				current={stepAt}
+			/>
+			<section class="fallback" aria-labelledby="fallback-title">
+				<h2 id="fallback-title">{t('callflows.story.fallback')}</h2>
+				<p>
+					{fallbackText}
+					<Button size="sm" variant="link" aria-haspopup="dialog" onclick={() => (sheet = 'document')}
+						>{t('callflows.story.change_fallback')}</Button
+					>
+				</p>
+			</section>
+		{:else}
+			<div class="page-cols">
+				<div class="designer-main">
 					<Canvas
 						bind:this={canvas}
 						{editor}
@@ -509,74 +648,49 @@
 						describedby="canvas-keys"
 					/>
 					<p id="canvas-keys" class="canvas-keys">{t('callflows.canvas_keys')}</p>
-				{:else}
-					<Outline {editor} {catalogue} {findings} onselect={select} />
-				{/if}
-				{#if lastRun}
-					<p class="run-line">
-						<Status
-							tone="neutral"
-							label={t('callflows.run_shown', { count: formatNumber(lastRun.path.length) })}
-						/>
-						<Button size="sm" variant="ghost" onclick={() => (lastRun = null)}
-							>{t('callflows.run_clear')}</Button
-						>
-					</p>
-				{/if}
-				<section class="section problems" aria-labelledby="problems-title">
-					<h2 id="problems-title">
-						{findings.length
-							? tn('callflows.problems_one', 'callflows.problems_other', findings.length, {
-									count: formatNumber(findings.length)
-								})
-							: t('callflows.problems_none_title')}
-					</h2>
-					{#if !findings.length}
-						<p class="muted">{t('callflows.problems_none')}</p>
-					{:else}
+					{#if findings.some((f) => f.node_id)}
 						<ul class="problem-list">
-							{#each findings as f, i (i)}
-								<li class={f.severity === 'error' ? 'is-error' : 'is-warning'}>
-									{#if f.node_id}
-										<Button size="sm" variant="link" onclick={() => select(f.node_id)}
-											>{nodeName(f.node_id)}</Button
-										>
-									{:else}
-										<span class="whole">{t('callflows.whole_flow')}</span>
-									{/if}
+							{#each findings.filter((f) => f.node_id) as f, i (i)}
+								<li class={f.severity}>
+									<span class={['mark', f.severity]} aria-hidden="true"
+										>{f.severity === 'error' ? '!' : '?'}</span
+									>
+									<Button size="sm" variant="link" onclick={() => select(f.node_id)}
+										>{nodeName(f.node_id)}</Button
+									>
 									<span>{f.message}</span>
 								</li>
 							{/each}
 						</ul>
 					{/if}
-				</section>
-				<Disclosure title={t('callflows.keys_title')} level={2}>
-					<ul class="key-help">
-						<li>{t('callflows.keys_tab')}</li>
-						<li>{t('callflows.keys_arrows')}</li>
-						<li>{t('callflows.keys_move')}</li>
-						<li>{t('callflows.keys_enter')}</li>
-						<li>{t('callflows.keys_delete')}</li>
-						<li>{t('callflows.keys_undo')}</li>
-						<li>{t('callflows.keys_connect')}</li>
-						<li>{t('callflows.keys_mouse')}</li>
-					</ul>
-				</Disclosure>
+					<Disclosure title={t('callflows.keys_title')} level={2}>
+						<ul class="key-help">
+							<li>{t('callflows.keys_tab')}</li>
+							<li>{t('callflows.keys_arrows')}</li>
+							<li>{t('callflows.keys_move')}</li>
+							<li>{t('callflows.keys_enter')}</li>
+							<li>{t('callflows.keys_delete')}</li>
+							<li>{t('callflows.keys_undo')}</li>
+							<li>{t('callflows.keys_connect')}</li>
+							<li>{t('callflows.keys_mouse')}</li>
+						</ul>
+					</Disclosure>
+				</div>
+				<aside class="page-side">
+					<NodePanel
+						{editor}
+						{catalogue}
+						{findings}
+						{extensions}
+						{schedules}
+						departmentId={flow.department_id}
+						readonly={!canEdit}
+						ondelete={(nodeId) => void removeNodeAsk(nodeId)}
+						headingId="panel-title"
+					/>
+				</aside>
 			</div>
-			<aside class="page-side">
-				<NodePanel
-					{editor}
-					{catalogue}
-					{findings}
-					{extensions}
-					{schedules}
-					departmentId={flow.department_id}
-					readonly={!canEdit}
-					ondelete={(nodeId) => void removeNodeAsk(nodeId)}
-					headingId="panel-title"
-				/>
-			</aside>
-		</div>
+		{/if}
 	</div>
 
 	{#if publishing}
@@ -607,6 +721,11 @@
 			doc={editor.saved}
 			published={flow.published_version > 0}
 			dirty={editor.dirty}
+			{names}
+			onstep={(nodeId) => {
+				stepAt = nodeId;
+				if (view === 'map' && nodeId) canvas?.show(nodeId);
+			}}
 			onclose={() => (sheet = '')}
 			onrun={(r) => {
 				lastRun = r;
@@ -671,55 +790,77 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		align-items: center;
-		margin-block-end: var(--space-3);
+		margin-block-end: var(--space-4);
 	}
 	.designer-main {
 		min-inline-size: 0;
 	}
 	.canvas-keys {
-		color: var(--text-muted);
+		color: var(--np-ink-2);
 		font-size: var(--text-sm);
 		margin: var(--space-2) 0 0;
 	}
 	.run-line {
 		display: flex;
+		flex-wrap: wrap;
 		gap: var(--space-2);
-		align-items: center;
-		margin: var(--space-2) 0 0;
+		align-items: baseline;
+		margin: 0 0 var(--space-3);
+		color: var(--np-ink-2);
 	}
-	.problems {
-		margin-block-start: var(--space-5);
-	}
-	.problems h2 {
-		font-size: var(--text-md);
-	}
-	.problem-list {
+	.changes {
 		margin: 0;
-		padding: 0;
+		padding-inline-start: var(--space-5);
+	}
+	.whole-problems,
+	.problem-list {
 		list-style: none;
+		margin: var(--space-3) 0;
+		padding: 0;
 		display: grid;
 		gap: var(--space-1);
 	}
+	.whole-problems li,
 	.problem-list li {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		align-items: baseline;
-		padding-inline-start: var(--space-3);
-		border-inline-start: 3px solid var(--warning);
 	}
-	.problem-list li.is-error {
-		border-inline-start-color: var(--danger);
+	.mark {
+		flex: none;
+		display: inline-grid;
+		place-items: center;
+		inline-size: 1.125rem;
+		block-size: 1.125rem;
+		border-radius: var(--np-radius-round);
+		color: var(--np-inverse);
+		font-size: 0.75rem;
+		font-weight: 700;
 	}
-	.whole {
-		font-weight: 600;
+	.mark.error {
+		background: var(--np-red);
 	}
-	.muted {
-		color: var(--text-muted);
+	.mark.warning {
+		background: var(--np-amber);
+	}
+	.fallback {
+		margin-block-start: var(--space-6);
+	}
+	.fallback h2 {
+		font-size: var(--text-md);
+		margin: 0 0 var(--space-1);
+	}
+	.fallback p {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: baseline;
 	}
 	.key-help {
 		margin: 0;
 		padding-inline-start: var(--space-5);
-		max-inline-size: var(--measure);
+		max-inline-size: var(--np-reading-w);
 	}
 </style>

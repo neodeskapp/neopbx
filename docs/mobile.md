@@ -33,7 +33,7 @@ apps/mobile/
     app/                   the app, the router (router.dart) and the DI root (providers.dart)
     core/                  everything that talks to the server or the platform, no widgets
       api/                 the HTTP client, DPoP proofs and app sessions, envelope, address rules
-        generated/         the typed client from openapi.json (tool/gen_api.dart), never edited
+        generated/         the typed client from openapi.json (hook/build.dart), not in git
       events/              the live event socket with its reconnect
       net/                 websocket handshakes with the session (/ws/console-events, /ws/sip)
       phone_systems/       the phone systems on this phone, their sessions, ServerConnection
@@ -45,6 +45,7 @@ apps/mobile/
   packages/                call_engine, telecom and car: packages of their own (their workstreams)
   test/                    unit, widget and golden tests; test/support has the harness
   integration_test/        flows on an emulator or simulator against a real server
+  hook/build.dart          writes the API client before every flutter test
   tool/                    generators (tokens, API, languages) and the fake server
   l10n/keys.json           the product's text keys the app uses, with their names in the app
 ```
@@ -177,15 +178,23 @@ The app's own channels are named `org.neopbx.app/<name>`. The browser sign-in is
 phone system. `connectionProvider(id)` makes it for a signed-in phone system and
 `activeConnectionProvider` for the one the app shows; it is null while the system is signed out.
 
-- **The API client** is generated: `dart run tool/gen_api.dart` writes
-  `lib/core/api/generated/neopbx_api.g.dart` from `neopbx-server/openapi/openapi.json`, one class
-  per schema and one method per operation on `NeoPbxApi`, which answers the `data` of the
-  envelope. Its first line is the SHA-256 of the file it was made from;
-  `test/core/api/generated_api_test.dart` fails when `openapi.json` changed and the client was
-  not made again. Never edit it; a route the description lacks is a gap in the description.
-  In CI a pull request that changes the app must bring the client (and the ARB files) up to
-  date; a server pull request that changes only `openapi.json` or the language files is tested
-  against freshly made ones and is not held up.
+- **The API client** is generated and not in git: `lib/core/api/generated/neopbx_api.g.dart`,
+  made from `neopbx-server/openapi/openapi.json`, one class per schema and one method per
+  operation on `NeoPbxApi`, which answers the `data` of the envelope. Two pull requests that
+  change the API never conflict in it. Never edit it; a route the description lacks is a gap in
+  the description.
+  - `flutter test` writes it itself: Flutter runs the build hook `hook/build.dart` before it
+    compiles the tests, and the hook writes the client when `openapi.json`, the file or the
+    generator changed (Flutter then says "File modified during build" once; that is harmless).
+  - `flutter run`, `build` and `drive` compile the app while the hooks run, so after a fresh
+    clone or a change of `openapi.json` run `dart run tool/gen_api.dart` first. Without it a
+    first run can stop with "Error when reading 'lib/core/api/generated/neopbx_api.g.dart'";
+    the hook has written the file by then, so the next run works. `flutter analyze` and editors
+    run no hook and need the same line.
+  - In CI the `mobile` and `mobile-ios` jobs and every script under `tool/ci_*.sh` run the
+    generator before they analyze or build. A merge to main that touches the app or
+    `openapi.json` builds the app for iOS and macOS, so an app that uses what another pull
+    request took out of the API fails there.
 - **HTTP and app sessions** (`AppApiCaller`, `AppSessionManager`) authenticate with the install's
   non-exportable P-256 key (`InstallKeyStore`, channel `org.neopbx.app/install_key`) and rotating
   DPoP tokens (`Authorization: DPoP <access>` plus a fresh `DPoP` proof per request), without
@@ -786,6 +795,7 @@ profile or team id goes into the repository.
 ```sh
 cd apps/mobile
 flutter pub get
+dart run tool/gen_api.dart            # the API client; flutter test writes it itself, run and build need it
 flutter analyze --fatal-infos
 flutter test                          # unit and widget tests; goldens compare on Linux only
 flutter test --update-goldens         # on Linux, after a deliberate change of a look
@@ -812,6 +822,15 @@ What differs from a phone:
 | Secrets (`SecretStore`) | `flutter_secure_storage` (DPAPI) | `flutter_secure_storage`, the login keychain (the data protection keychain needs a signed app) | `LinuxSecretStore`: the Secret Service over D-Bus |
 | Microphone permission | Settings, Privacy, Microphone, read from the registry (`DesktopAppPermissions`) | Asked by the system (`AppPermissionsPlugin`) | None |
 | Setup file | The system's file dialog (`DesktopEnrolmentPlatform`) | Same | Same |
+
+Who else can use the install key and the session on the same computer:
+
+| System | Other programs of the same account | Other accounts |
+|---|---|---|
+| Windows with a TPM | Can ask the TPM to sign with the key while the account is signed in; nobody can copy it out | No |
+| Windows without a TPM | Can sign with the key: it is in the software key storage under DPAPI, and "not exportable" is a policy there, not a wall. They can read the session too | No (DPAPI per account); an administrator can |
+| macOS, unsigned build (P60) | Get the system's prompt: the keychain items name this build in their access list. After an update the new build is another program to the keychain, so the app asks for the login password once per item (session and install key) | No; an administrator can |
+| Linux | Can read every item while the keyring is open: GNOME Keyring and KWallet have no access list per program | No (each account has its own session bus); root can |
 
 - The install signs in with the kind `desktop`; the server gives it a calling device with the
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
@@ -842,13 +861,48 @@ What differs from a phone:
   says so before the password (`SignInProblem.noKeyring`). A keyring that is locked or missing
   when the app starts shows the same sentence with Try again, and the sign-in is kept. It talks to the Secret Service itself
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
+- A keyring that locks while a token refresh is on its way: the server has already spent the old
+  refresh token, so the new pair stays in memory and the session goes on with it
+  (`AppSessionManager`), and the sign-out and a new connection read it from memory as well
+  (`PhoneSystemsRepository`); it is stored again before the next refresh, and on a timer from 30
+  seconds up to ten minutes. The timer writes only while the keyring is unlocked (its `Locked`
+  property, `SecretStoreLock`), so a dismissed unlock prompt comes up again only with the next
+  refresh, not on the timer (#1190). A refresh waits at most five seconds for the store in all, and an unlock
+  prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
+  opens, the next start has only the spent token, and the person signs in again.
+- **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
+  has no phone dialer and no mobile network that knows where it is
+  (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
+  them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing
+  them to its own dialer.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the
   telecom framework or `just_audio` are silent on Windows and Linux for now
   (`SilentCallTonePlayer`); macOS plays them with `just_audio`.
-- The window opens 400 by 760 pixels (the runners: `linux/runner/my_application.cc`,
-  `windows/runner/main.cpp`, `macos/Runner/MainFlutterWindow.swift`).
+- **The window is the strip** (the owner's concept C): on a computer the router's tabs live in
+  `StripShell` (`lib/features/desktop/strip/`) instead of `HomeShell`. A 76 px strip on a screen
+  edge holds the mark, Call, the favourites with their busy lamps (a click calls, or asks first
+  with "Ask before calling from the strip"), Team, Recent, Voicemail and Chat with their counts,
+  one mark per phone system and Settings. The column beside it (340 px, wider by dragging its
+  outer edge, a list and a detail side by side from 640 px) opens on a call, when the person
+  types or picks a section, and folds 2.5 s after the last call and on Esc; a running call keeps
+  it open, the mark folds it anyway and the strip then shows the call with Hang up. Typing a name
+  or number and Enter calls the first match (`StripController`, `stripMatchesProvider`). Before
+  sign-in the window is a normal 400 by 760 window.
+- **The edge, per system** (`DesktopWindow`, channel `org.neopbx.app/desktop_window`):
+
+  | System | What the window does | The edge kept free |
+  |---|---|---|
+  | Windows | No frame, on top, an app bar (`SHAppBarMessage`, `windows/runner/desktop_window.cpp`); a full-screen app goes over it | Yes, the strip's width |
+  | macOS | A borderless window at the `.floating` level on every Space (`DesktopWindowPlugin`) | No: macOS has no way; Settings says other windows can go under it |
+  | Linux, X11 | Folded a dock window with `_NET_WM_STRUT_PARTIAL`, open a normal window without frame on top (some window managers give a dock no keyboard) (`linux/runner/desktop_window.cc`) | Yes, while folded |
+  | Linux, Wayland with layer-shell (KDE Plasma, wlroots) | A layer surface on the edge; `libgtk-layer-shell.so.0` is used when it is installed | Yes, its exclusive zone |
+  | Linux, Wayland on GNOME | A normal narrow window with the strip and the column, always open; Settings says why | No |
+
+  `NEOPBX_DOCK=off` in the environment makes it a normal window on any Linux desktop. The edge
+  (left or right) is in Settings, "Screen edge".
+- Settings, "Start and phone links" and "Screen edge", show on a computer only.
 - macOS runs without the App Sandbox and with the microphone entitlement, as the Electron app;
   the builds are unsigned (decision P60).
 
@@ -866,7 +920,9 @@ The CI job `desktop app` proves it on each system:
 - **Linux**: `integration_test/desktop_calling_test.dart` (`tool/ci_desktop_calling.sh`) signs in
   to a seeded server with Asterisk and the phone farm, registers, calls phone B and takes a call
   from it, with two-way audio checked by frequency through PulseAudio's virtual microphone and
-  speaker, hold with music on hold, DTMF and hang-up. The harness takes the window's pictures
+  speaker, hold with music on hold, DTMF and hang-up; then 112, which the phone system journals
+  as an emergency call from the desktop device (the test stack's trunks are off, so it goes no
+  further). The harness takes the window's pictures
   (`/step/desktop-shot`); they are the artifact `desktop-screenshots`. The session has a login
   keyring (`gnome-keyring-daemon --login`), as a desktop login makes one.
 - **Every system**: `integration_test/desktop_smoke_test.dart` (`tool/ci_desktop_smoke.sh`)
@@ -874,8 +930,9 @@ The CI job `desktop app` proves it on each system:
   system's key store and the session in its secret store; starts the app a second time with a
   `tel:` link and checks that the running app shows it; then opens the microphone and carries its
   audio between two peer connections over ICE and DTLS-SRTP. A runner without an audio input
-  device says so in the log. Windows and macOS runners have no Docker for Asterisk, so this is
-  their test.
+  device says so in the log. It also checks that the folded window is the strip's 76 px where the
+  system docks, and on X11 that `_NET_WM_STRUT_PARTIAL` keeps the right edge. Windows and macOS
+  runners have no Docker for Asterisk, so this is their test.
 
 ## Push
 

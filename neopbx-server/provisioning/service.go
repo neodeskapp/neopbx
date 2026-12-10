@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -195,7 +196,17 @@ func (s *Service) PhoneURL(set Settings, ph Phone) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if f, ok := d.(phoneFileURL); ok {
+		return f.PhoneFileURL(folder, ph.MAC), nil
+	}
 	return d.PhoneURL(folder), nil
+}
+
+// phoneFileURL is a driver whose phones take the full URL of their own
+// file and have no MAC macro NeoPBX can write in a URL: the URL names the
+// phone's file itself.
+type phoneFileURL interface {
+	PhoneFileURL(folder, mac string) string
 }
 
 // MACURL is the URL for DHCP option 66 and SIP PnP: phones append their
@@ -226,6 +237,58 @@ func (set Settings) Base() string {
 		return set.BaseURL
 	}
 	return set.DefaultBaseURL
+}
+
+// checkHandsets holds a phone's handsets to its model: a DECT base,
+// handsets from 2 up to the number it pairs, each slot once, and no more
+// lines than the base has accounts.
+func checkHandsets(m *Model, ph Phone) error {
+	if len(ph.Handsets) == 0 {
+		return nil
+	}
+	if m.DECTHandsets == 0 {
+		return invalid("handsets", "the %s is no DECT base", m.Name)
+	}
+	if 1+len(ph.Handsets) > m.Lines {
+		return invalid("handsets", "the %s holds %d accounts", m.Name, m.Lines)
+	}
+	seen := map[int]bool{}
+	for _, h := range ph.Handsets {
+		if h.Slot < 2 || h.Slot > m.DECTHandsets || seen[h.Slot] {
+			return invalid("handsets", "the %s has no handset %d, or it is listed twice", m.Name, h.Slot)
+		}
+		seen[h.Slot] = true
+	}
+	return nil
+}
+
+// handsetLines adds a line per DECT handset past the first, in slot
+// order, with the SIP identity of the handset's device. A handset whose
+// device is gone, turned off or now in another department than the
+// base's (its extension moved) gets no line, so it rings for nobody and
+// its password stays out of a file another department's admin manages.
+func (s *Service) handsetLines(ctx context.Context, m *Model, ph Phone, department int64, lines []Line) ([]Line, error) {
+	hs := slices.Clone(ph.Handsets)
+	slices.SortFunc(hs, func(a, b Handset) int { return a.Slot - b.Slot })
+	for _, h := range hs {
+		if h.Slot < 2 || h.Slot > m.DECTHandsets {
+			return nil, invalid("handsets", "the %s has no handset %d", m.Name, h.Slot)
+		}
+		dev, err := s.Store.Device(ctx, h.DeviceID)
+		if errors.Is(err, ErrNotFound) || err == nil && (!dev.Enabled || dev.DepartmentID != department) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if len(lines) == m.Lines {
+			return nil, invalid("handsets", "the %s holds %d accounts", m.Name, m.Lines)
+		}
+		name := firstString(dev.Name, dev.Extension)
+		lines = append(lines, Line{Label: dev.Extension, DisplayName: name, User: dev.Username, Password: dev.Password,
+			Extension: dev.Extension, VoicemailNumber: ph.Settings.VoicemailNumber, Handset: h.Slot})
+	}
+	return lines, nil
 }
 
 // sipHost is the host phones register to.
@@ -288,6 +351,12 @@ func (s *Service) Profile(ctx context.Context, set Settings, ph Phone) (Profile,
 	}
 	if p.Lines[0].DisplayName == "" {
 		p.Lines[0].DisplayName = dev.Extension
+	}
+	if m.DECTHandsets > 0 {
+		p.Lines[0].Handset = 1
+		if p.Lines, err = s.handsetLines(ctx, m, ph, dev.DepartmentID, p.Lines); err != nil {
+			return Profile{}, err
+		}
 	}
 	// The device's keys (presence's device_keys, which the device's own
 	// person may change) win over the phone's own when it has any (#293)
@@ -412,6 +481,9 @@ func (s *Service) CheckPhone(ph Phone) error {
 	if _, ok := NormalizeMAC(ph.MAC); !ok {
 		return invalid("mac", "is not a MAC address")
 	}
+	if err := checkHandsets(m, ph); err != nil {
+		return err
+	}
 	set := DefaultSettings()
 	ps := ph.Settings
 	p := Profile{
@@ -526,4 +598,35 @@ func (s *Service) now() time.Time {
 // String helps logs.
 func (p Phone) String() string {
 	return fmt.Sprintf("phone %s (%s, %s)", p.ID, FormatMAC(p.MAC), p.Model)
+}
+
+// FirmwareNeeded is the oldest firmware the phone needs when its newest
+// request named an older one, "" otherwise. A phone whose firmware cannot
+// speak TLS 1.2 with the listener's cipher suites never gets a file over
+// HTTPS, so the newest line of the fetch log counts, refused or not (a
+// request over plain HTTP still names the firmware).
+func (s *Service) FirmwareNeeded(ctx context.Context, ph Phone) (string, error) {
+	m := s.Catalog.Model(ph.Model)
+	if m == nil || m.MinFirmware == "" {
+		return "", nil
+	}
+	fw := ""
+	if ph.LastFetch != nil {
+		fw = ph.LastFetch.Firmware
+	}
+	lines, _, err := s.Store.Fetches(ctx, FetchFilter{PhoneID: ph.ID, AllDepartments: true}, 1, 0)
+	if err != nil {
+		return "", err
+	}
+	if len(lines) > 0 {
+		if d := s.Drivers[m.VendorID]; d != nil {
+			if ua, ok := d.ParseUserAgent(lines[0].UserAgent); ok && strings.EqualFold(ua.Model, m.UserAgentModel) {
+				fw = ua.Firmware
+			}
+		}
+	}
+	if m.FirmwareTooOld(fw) {
+		return m.MinFirmware, nil
+	}
+	return "", nil
 }

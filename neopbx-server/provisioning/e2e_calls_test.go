@@ -4,11 +4,16 @@ package provisioning
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/xml"
 	"fmt"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -20,6 +25,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
@@ -61,6 +67,7 @@ func startE2E(t *testing.T) *e2e {
 	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
 		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Offline: true}}},
 		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+		{ID: "carol", Number: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1", Offline: true}}},
 	}})
 	env := newTestEnv(t)
 	env.svc.Now, env.svc.Guard.Now = time.Now, time.Now
@@ -72,6 +79,8 @@ func startE2E(t *testing.T) *e2e {
 	env.svc.Catalog.Vendor("snom").pool = ca.pool
 	env.store.AddDevice(Device{ID: "a1", DepartmentID: 1, Username: "dev-a1", Password: pbx.DevicePassword("a1"),
 		Name: "Alice Example", Extension: "201", Enabled: true})
+	env.store.AddDevice(Device{ID: "c1", DepartmentID: 1, Username: "dev-c1", Password: pbx.DevicePassword("c1"),
+		Name: "Carol Example", Extension: "203", Enabled: true})
 
 	mux := http.NewServeMux()
 	serve := func(w http.ResponseWriter, r *http.Request) {
@@ -284,6 +293,37 @@ func TestASnomD8PhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
+// TestADECTBaseGivesEachHandsetItsOwnLogin walks a Grandstream DP752 with
+// handset 2 on Carol's device: the base's file holds both logins and binds
+// each to its handset, and each login registers and calls on its own.
+func TestADECTBaseGivesEachHandsetItsOwnLogin(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ph := e.env.phone("00005e005306", "grandstream-dp752", "a1")
+	ph.Handsets = []Handset{{Slot: 2, DeviceID: "c1"}}
+	must(t, e.env.store.UpdatePhone(context.Background(), ph))
+	folder, err := e.env.svc.PhoneURL(e.env.set, ph)
+	must(t, err)
+	base := e.phone("Grandstream DP752 1.0.21.33 00:00:5E:00:53:06", nil)
+	status, body := base.fetch(folder + "cfg00005e005306.xml")
+	if status != http.StatusOK {
+		t.Fatalf("the base's file: HTTP %d", status)
+	}
+	_, p := grandstreamParameters(t, []byte(body))
+	if one(t, p, "P4300") != "1" || one(t, p, "P4310") != "2" || one(t, p, "P4320") != "0" {
+		t.Fatalf("handset accounts: %s %s %s", one(t, p, "P4300"), one(t, p, "P4310"), one(t, p, "P4320"))
+	}
+	registrar := one(t, p, "P47")
+	alice := e.register(one(t, p, "P4060"), one(t, p, "P4120"), registrar)
+	carol := e.register(one(t, p, "P4061"), one(t, p, "P4121"), registrar)
+	if one(t, p, "P4061") != "dev-c1" {
+		t.Fatalf("handset 2's login is %s", one(t, p, "P4061"))
+	}
+	e.callBob(carol)
+	must(t, carol.Unregister(e.pbx.Context()))
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
 // TestAnAuerswaldPhoneProvisionsAndRegisters walks a COMfortel D-210 on
 // the MAC path (DHCP option 67): the reference file, then its own file,
 // registration and a call with what identity 1 holds.
@@ -412,6 +452,83 @@ func TestAYealinkPhoneProvisionsAndRegisters(t *testing.T) {
 		phonefarm.Configure(func(c *phonefarm.Config) { c.Registrar = registrar })); bad.Register(e.pbx.Context()) == nil {
 		t.Error("a wrong password registered")
 	}
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
+// TestAYealinkT46GProvisionsOverThePhonesTLS walks a Yealink T46G on its
+// last firmware through the phones' own listener as the server sets it up
+// (certs.ServerTLSConfig with an ECDSA certificate, as ACME issues it, and
+// TLSConfig on top): TLS 1.2 at most, ECDHE suites (the DHE-free firmware
+// 28.83.0.136), the User-Agent form the guide shows with its MAC address.
+// It fetches the common and the MAC file, registers with what they hold
+// and calls. The same phone on firmware 28.83.0.120 offers no ECDHE suite,
+// as 3CX documented, and gets no handshake.
+func TestAYealinkT46GProvisionsOverThePhonesTLS(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ca := newTestCA(t, "Server stand-in CA")
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	must(t, err)
+	tmpl := &x509.Certificate{SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: "pbx.example.com"},
+		DNSNames: []string{"pbx.example.com"}, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
+		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, KeyUsage: x509.KeyUsageDigitalSignature}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, ca.cert, &key.PublicKey, ca.key)
+	must(t, err)
+	// The phones connect by address, without a server name: the
+	// certificate goes into Certificates, where httptest would put its own
+	base := certs.ServerTLSConfig(nil)
+	base.GetCertificate = nil
+	base.Certificates = []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}
+	srv := httptest.NewUnstartedServer(e.srv.Config.Handler)
+	srv.TLS = TLSConfig(base)
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	e.env.set.BaseURL = srv.URL
+
+	ph := e.env.phone("001565aabb01", "yealink-t46g", "a1")
+	url, err := e.env.svc.PhoneURL(e.env.set, ph)
+	must(t, err)
+	t46g := func(firmware string, suites []uint16) *fakePhone {
+		p := e.phone("Yealink SIP-T46G "+firmware+" 00:15:65:aa:bb:01", nil)
+		cfg := p.client.Transport.(*http.Transport).TLSClientConfig
+		cfg.RootCAs, cfg.MaxVersion, cfg.CipherSuites = ca.pool, tls.VersionTLS12, suites
+		return p
+	}
+	// Before 28.83.0.136: DHE and plain RSA key exchange only (Go has no
+	// DHE; the RSA suites stand for the whole list)
+	old := t46g("28.83.0.120", []uint16{tls.TLS_RSA_WITH_AES_128_CBC_SHA, tls.TLS_RSA_WITH_AES_256_CBC_SHA})
+	req, _ := http.NewRequest(http.MethodGet, url+"y000000000028.cfg", nil)
+	req.Header.Set("User-Agent", old.ua)
+	if resp, err := old.client.Do(req); err == nil {
+		resp.Body.Close()
+		t.Fatalf("a T46G without ECDHE got an answer: %d", resp.StatusCode)
+	}
+
+	yl := t46g("28.83.0.136", []uint16{
+		tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+		tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+		tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
+		tls.TLS_RSA_WITH_AES_128_CBC_SHA, tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+	})
+	if code, _ := yl.fetch(url + "001565aabb01.boot"); code != 404 {
+		t.Errorf("a boot file: %d", code)
+	}
+	code, common := yl.fetch(url + "y000000000028.cfg")
+	if code != 200 || !strings.Contains(common, "static.auto_provision.server.url = "+url) {
+		t.Fatalf("the common file: %d\n%s", code, common)
+	}
+	code, mac := yl.fetch(url + "001565aabb01.cfg")
+	if code != 200 {
+		t.Fatalf("the MAC file: %d", code)
+	}
+	lines := yealinkLines(t, []byte(mac))
+	if _, ok := lines["account.1.codec.opus.enable"]; ok {
+		t.Error("the T46G's file names Opus, which its firmware lacks")
+	}
+	registrar := one(t, lines, "account.1.sip_server.1.address") + ":" + one(t, lines, "account.1.sip_server.1.port")
+	alice := e.register(one(t, lines, "account.1.user_name"), one(t, lines, "account.1.password"), registrar)
+	e.callBob(alice)
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 

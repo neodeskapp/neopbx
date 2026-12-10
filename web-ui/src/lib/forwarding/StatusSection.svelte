@@ -166,7 +166,7 @@
 	.choices legend {
 		padding: 0;
 		margin-block-end: var(--space-2);
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.actions {
 		display: flex;

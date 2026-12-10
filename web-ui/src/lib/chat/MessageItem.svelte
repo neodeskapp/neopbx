@@ -180,7 +180,7 @@
 		color: var(--text-muted);
 	}
 	.author {
-		font-weight: 600;
+		font-weight: var(--strong);
 		color: var(--text);
 	}
 	.msg-body {
@@ -215,7 +215,7 @@
 		color: var(--text-muted);
 	}
 	.reply-author {
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.reply-text {
 		overflow: hidden;

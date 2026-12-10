@@ -1,0 +1,53 @@
+system/type={{.ModelName}}
+voip/signalling/sip/proxy_address={{v .Host}}
+voip/signalling/sip/proxy_port={{.Port}}
+voip/signalling/sip/use_proxy_ip_port_for_registrar=1
+voip/signalling/sip/transport_protocol={{.Transport}}
+voip/signalling/sip/proxy_timeout={{.Expires}}
+voip/media/srtp/mode={{.SRTP}}
+{{- range $i, $c := .Codecs}}
+voip/codec/codec_info/{{$i}}/enabled=1
+voip/codec/codec_info/{{$i}}/name={{$c}}
+{{- end}}
+{{- range .Lines}}
+voip/line/{{.N}}/enabled={{if .Active}}1{{else}}0{{end}}
+voip/line/{{.N}}/id={{v .User}}
+voip/line/{{.N}}/auth_name={{v .User}}
+voip/line/{{.N}}/auth_password={{v .Password}}
+{{- if .Active}}
+voip/line/{{.N}}/description={{v .DisplayName}}
+voip/line/{{.N}}/line_mode=PRIVATE
+{{- end}}
+{{- end}}
+{{- if .Voicemail}}
+voip/services/msg_waiting_ind/enabled=1
+voip/services/msg_waiting_ind/voice_mail_number={{v .Voicemail}}
+{{- end}}
+{{- range .Keys}}
+personal_settings/functional_key/{{.N}}/type={{.Type}}
+personal_settings/functional_key/{{.N}}/line={{.Line}}
+personal_settings/functional_key/{{.N}}/key_label={{v .Label}}
+personal_settings/functional_key/{{.N}}/speed_dial_number={{v .Number}}
+{{- end}}
+{{- if .NTP}}
+system/ntp/enabled=1
+system/ntp/primary_server_address={{v .NTP}}
+{{- if .NTP2}}
+system/ntp/secondary_server_address={{v .NTP2}}
+{{- end}}
+{{- end}}
+{{- if .GMTOffset}}
+system/ntp/gmt_offset={{.GMTOffset}}
+{{- end}}
+{{- if .Language}}
+personal_settings/language={{.Language}}
+{{- end}}
+{{- if .VLAN}}
+network/lan/vlan/mode=Manual
+network/lan/vlan/id={{.VLAN}}
+network/lan/vlan/priority={{.VLANPriority}}
+{{- end}}
+{{- if .ProvisioningURL}}
+provisioning/method=Static
+provisioning/configuration/url={{v .ProvisioningURL}}
+{{- end}}

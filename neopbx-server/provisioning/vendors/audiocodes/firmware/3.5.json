@@ -1,0 +1,43 @@
+{
+  "name": "3.5.1",
+  "sources": [
+    {
+      "title": "400HD Series IP Phones Administrator's Manual, Generic SIP (425HD, 445HD, C450HD: file syntax, provisioning, lines, codecs, SRTP, keys, NTP, VLAN)",
+      "version": "Ver. 3.5.1",
+      "url": "https://www.audiocodes.com/media/d4bmr3rb/400hd-series-ip-phones-administrators-manual-ver-351-generic-sip.pdf"
+    }
+  ],
+  "settings": [
+    "network/lan/vlan/id",
+    "network/lan/vlan/mode",
+    "network/lan/vlan/priority",
+    "personal_settings/functional_key/n/key_label",
+    "personal_settings/functional_key/n/line",
+    "personal_settings/functional_key/n/speed_dial_number",
+    "personal_settings/functional_key/n/type",
+    "personal_settings/language",
+    "provisioning/configuration/url",
+    "provisioning/method",
+    "system/ntp/enabled",
+    "system/ntp/gmt_offset",
+    "system/ntp/primary_server_address",
+    "system/ntp/secondary_server_address",
+    "system/type",
+    "voip/codec/codec_info/n/enabled",
+    "voip/codec/codec_info/n/name",
+    "voip/line/n/auth_name",
+    "voip/line/n/auth_password",
+    "voip/line/n/description",
+    "voip/line/n/enabled",
+    "voip/line/n/id",
+    "voip/line/n/line_mode",
+    "voip/media/srtp/mode",
+    "voip/services/msg_waiting_ind/enabled",
+    "voip/services/msg_waiting_ind/voice_mail_number",
+    "voip/signalling/sip/proxy_address",
+    "voip/signalling/sip/proxy_port",
+    "voip/signalling/sip/proxy_timeout",
+    "voip/signalling/sip/transport_protocol",
+    "voip/signalling/sip/use_proxy_ip_port_for_registrar"
+  ]
+}

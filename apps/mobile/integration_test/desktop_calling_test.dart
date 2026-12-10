@@ -12,6 +12,7 @@
 //     from the in-call keypad, hang up
 //   - Incoming call from phone B: rings in the app, answered, two-way audio,
 //     hang up
+//   - 112 goes to the phone system, journalled as an emergency call (#1098)
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -23,12 +24,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' as api;
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_screens.dart';
 import 'package:neopbx/features/calls/call_sheets.dart';
 import 'package:neopbx/features/calls/call_state.dart';
-import 'package:neopbx/features/dialpad/dial_screen.dart';
 
 const _serverUrl = String.fromEnvironment('NEOPBX_TEST_URL');
 const _password = String.fromEnvironment('NEOPBX_TEST_PASSWORD');
@@ -141,11 +142,10 @@ void main() {
 
     await waitForFinder(tester, find.text('Skip'));
     await tester.tap(find.text('Skip'));
-    await waitForFinder(tester, find.byType(DialScreen));
-    await waitForFinder(tester, find.text('Extension 200'));
+    await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The desktop calling device registers.
-    final container = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
+    final container = ProviderScope.containerOf(tester.element(find.byKey(const ValueKey('strip'))));
     final callService = container.read(mobileCallServiceProvider);
     final systemId = container.read(activeSystemProvider)!.id;
     await waitUntil(
@@ -167,13 +167,18 @@ void main() {
     await control.post('/verify/registered', <String, Object?>{'device_id': deviceId});
     await shot('desktop-dial');
 
-    // 3. Outgoing call to phone B (201).
-    for (final d in const ['2', '0', '1']) {
-      await tester.tap(find.bySemanticsLabel(d));
-      await tester.pump(const Duration(milliseconds: 100));
+    // 3. Outgoing call to phone B (201), the keyboard way: Call opens the
+    // column with its field, type the number, Enter.
+    Future<void> typeAndCall(String number) async {
+      await tester.tap(find.byKey(const ValueKey('strip-call')));
+      await waitForFinder(tester, find.byKey(const ValueKey('strip-field')));
+      await tester.enterText(find.byKey(const ValueKey('strip-field')), number);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.testTextInput.receiveAction(TextInputAction.go);
     }
+
     final answered = control.post('/step/answer-b');
-    await tester.tap(find.text('Call'));
+    await typeAndCall('201');
     await pumpWhileWaiting(tester, answered);
     await waitUntil(tester, () => callService.current?.phase == CallPhase.active, label: 'outgoing call active');
     await waitForFinder(tester, find.byType(ActiveCallScreen));
@@ -208,7 +213,7 @@ void main() {
     await tester.tap(find.text('Hang up'));
     await waitUntil(tester, () => callService.current == null, label: 'outgoing call ended');
     await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
-    await waitForFinder(tester, find.byType(DialScreen));
+    await waitForFinder(tester, find.byKey(const ValueKey('strip-call')), timeout: const Duration(seconds: 10));
 
     // 8. Incoming call from phone B: answer, two-way audio, hang up.
     await control.post('/step/call-from-b', const <String, Object?>{'target': '200'});
@@ -222,5 +227,38 @@ void main() {
     await tester.tap(find.text('Hang up'));
     await waitUntil(tester, () => callService.current == null, label: 'incoming call ended');
     await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
+
+    // 9. On a computer an emergency number goes through the phone system, as
+    // in the web caller (#1098), and no phone dialer is offered. The test
+    // stack's trunks are off, so the call ends at the phone system, which
+    // journals it as an emergency call: nothing leaves the test stack.
+    await waitForFinder(tester, find.byKey(const ValueKey('strip-call')), timeout: const Duration(seconds: 10));
+    final before = DateTime.now().toUtc();
+    await typeAndCall('112');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open phone dialer'), findsNothing);
+    await waitUntil(
+      tester,
+      () => callService.current == null,
+      label: 'the emergency call ended at the phone system',
+      timeout: const Duration(seconds: 60),
+    );
+    // The phone system writes the journal when the call has ended.
+    Iterable<api.Call> emergency = const [];
+    var seen = '';
+    for (var i = 0; i < 20 && emergency.isEmpty; i++) {
+      final journal = await pumpWhileWaiting(tester, conn.api.listCalls(number: '112', limit: 10));
+      seen = journal.items.map((c) => '${c.direction} ${c.toNumber} ${c.emergency} ${c.outcome}').join('; ');
+      emergency = journal.items.where(
+        (c) => c.emergency && DateTime.parse(c.startedAt).isAfter(before.subtract(const Duration(minutes: 1))),
+      );
+      if (emergency.isEmpty) await tester.pump(const Duration(seconds: 1));
+    }
+    expect(
+      emergency,
+      isNotEmpty,
+      reason: 'the phone system journals the desktop app\'s 112 as an emergency call; seen: $seen',
+    );
+    expect(emergency.first.fromDeviceId, deviceId);
   });
 }

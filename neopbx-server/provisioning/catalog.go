@@ -2,6 +2,7 @@ package provisioning
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/x509"
 	"embed"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"path"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -104,6 +106,10 @@ type Model struct {
 	TLSVersions []string `json:"tls_versions"`
 	// SRTP says whether the model encrypts audio with SDES-SRTP.
 	SRTP bool `json:"srtp"`
+	// MinFirmware is the oldest firmware that fetches its files from
+	// NeoPBX: TLS 1.2 with the ECDHE cipher suites the phones' listener
+	// offers. Empty when every firmware of the model does.
+	MinFirmware string `json:"min_firmware,omitempty"`
 	// Vars are values the vendor's templates and driver need, such as the
 	// common file's name.
 	Vars map[string]string `json:"vars"`
@@ -140,6 +146,35 @@ func (m *Model) KeyCapacity() int {
 	return n
 }
 
+// FirmwareTooOld reports whether a phone of the model that names the
+// firmware fw in its User-Agent cannot fetch from NeoPBX: the version is
+// older than MinFirmware. An unknown version is not too old.
+func (m *Model) FirmwareTooOld(fw string) bool {
+	if m.MinFirmware == "" || fw == "" {
+		return false
+	}
+	return compareVersions(fw, m.MinFirmware) < 0
+}
+
+// compareVersions compares dotted version numbers part by part, as
+// numbers; a missing part counts as 0.
+func compareVersions(a, b string) int {
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < max(len(pa), len(pb)); i++ {
+		var x, y int
+		if i < len(pa) {
+			x, _ = strconv.Atoi(pa[i])
+		}
+		if i < len(pb) {
+			y, _ = strconv.Atoi(pb[i])
+		}
+		if x != y {
+			return cmp.Compare(x, y)
+		}
+	}
+	return 0
+}
+
 // Supports reports whether the model has the codec.
 func (m *Model) Supports(codec string) bool { return contains(m.Codecs, codec) }
 
@@ -150,7 +185,10 @@ type Catalog struct {
 	models  map[string]*Model
 }
 
-var modelIDPattern = regexp.MustCompile(`^[a-z0-9]+-[a-z0-9]+$`)
+var (
+	modelIDPattern  = regexp.MustCompile(`^[a-z0-9]+-[a-z0-9]+$`)
+	firmwarePattern = regexp.MustCompile(`^[0-9]+(\.[0-9]+)+$`)
+)
 
 // UnconfirmedCodes are the codes a vendor's "unconfirmed" may list. The
 // console has a sentence for each (web-ui/src/lib/phones/phones.ts), so a
@@ -224,6 +262,9 @@ func loadCatalog(fsys fs.FS) (*Catalog, error) {
 			}
 			if m.Lines < 1 || m.LineKeys < 0 || m.UserAgentModel == "" || len(m.Codecs) == 0 || len(m.TLSVersions) == 0 {
 				return nil, fmt.Errorf("model %s: lines, user_agent_model, codecs and tls_versions are required", m.ID)
+			}
+			if m.MinFirmware != "" && !firmwarePattern.MatchString(m.MinFirmware) {
+				return nil, fmt.Errorf("model %s: min_firmware %q is not a dotted version", m.ID, m.MinFirmware)
 			}
 			for _, codec := range m.Codecs {
 				if !contains(KnownCodecs, codec) {

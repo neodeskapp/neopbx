@@ -193,6 +193,7 @@
  "discord.removed": "The phone connection was removed from the Discord channel. Goodbye.",
  "discord.lost": "The connection to the Discord channel was lost. Please call again.",
  "discord.ended": "This call was ended by an administrator. Goodbye.",
+ "discord.reconnecting": "One moment, please. The connection to the Discord channel is being restored.",
  "conference.not_open": "This conference is not open at this time.",
  "recording.notice": "This call will be recorded for quality and training purposes. If you do not agree, please tell the person you are speaking to, and the recording will be stopped.",
  "recording.notice_key": "This call will be recorded for quality and training purposes. If you do not agree, press {key} now, and the call will not be recorded.",

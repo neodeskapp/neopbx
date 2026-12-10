@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "id": "solnet-digital-voice-business",
+  "country": "CH",
+  "provider": "SolNet",
+  "product": "DIGITAL VOICE business",
+  "sources": [
+    {
+      "url": "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip05.solnet.ch"
+      },
+      "match": [
+        "212.101.4.7"
+      ],
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "realm": "sip.solnet.ch"
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true
+      },
+      "registration": {
+        "expiry_seconds": 1800
+      },
+      "quirks": [
+        "The user name for the trunk is usually a number in the form 020XXXXXXX; it is also the Contact user. The digest realm is sip.solnet.ch.",
+        "SolNet's example registers at sip05.solnet.ch on UDP port 5060 for 1800 seconds, sends RTP back to where it came from (force_rport), keeps media through the system and takes calls from 212.101.4.7."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/match": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/media": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/mode": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/quirks": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/registrar": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/registration": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ],
+        "/transports": [
+          "https://solnet.ch/pages/faq/wie-konfiguriere-ich-meine-asterisk-pbx-mit-pjsip-fur-solnet-digital-voice-business"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/session_timers"
+      ]
+    }
+  ]
+}

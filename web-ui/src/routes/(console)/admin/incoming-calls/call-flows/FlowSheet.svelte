@@ -16,6 +16,8 @@
 	} from '#lib/api/callflows.ts';
 	import type { Department } from '#lib/api/departments.ts';
 	import { freeNumbers } from '#lib/api/ivr.ts';
+	import { allSchedules, type Schedule } from '#lib/api/schedules.ts';
+	import { can } from '#lib/state/session.svelte.ts';
 	import { parseImport } from '#lib/callflows/model.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -38,6 +40,19 @@
 	let { departments, onclose, onsaved }: Props = $props();
 
 	const TEMPLATE_KEY: Readonly<Record<string, { title: string; about: string }>> = {
+		closed_hours: {
+			title: 'callflows.template.closed_hours',
+			about: 'callflows.template.closed_hours_about'
+		},
+		queue_callback: {
+			title: 'callflows.template.queue_callback',
+			about: 'callflows.template.queue_callback_about'
+		},
+		customer_lookup: {
+			title: 'callflows.template.customer_lookup',
+			about: 'callflows.template.customer_lookup_about'
+		},
+		holiday: { title: 'callflows.template.holiday', about: 'callflows.template.holiday_about' },
 		menu: { title: 'callflows.template.menu', about: 'callflows.template.menu_about' },
 		order_status: {
 			title: 'callflows.template.order_status',
@@ -57,11 +72,11 @@
 	});
 
 	const choices = $derived([
-		{ value: 'blank', title: t('callflows.start_blank'), description: t('callflows.start_blank_about') },
 		...templates.flatMap((x) => {
 			const keys = TEMPLATE_KEY[x.id];
 			return keys ? [{ value: x.id, title: t(keys.title), description: t(keys.about) }] : [];
 		}),
+		{ value: 'blank', title: t('callflows.start_blank'), description: t('callflows.start_blank_about') },
 		{ value: 'import', title: t('callflows.start_import'), description: t('callflows.start_import_about') }
 	]);
 
@@ -81,8 +96,34 @@
 		return doc;
 	}
 
+	/**
+	 * A ready flow with the department's office hours where it checks
+	 * office hours and names none: the department's main hours, else its
+	 * only ones. Without one the step says to choose them.
+	 */
+	async function withOfficeHours(doc: FlowDocument, departmentId: string): Promise<FlowDocument> {
+		const open = doc.nodes.filter((n) => n.type === 'office_hours' && !n.config.schedule_id);
+		if (!open.length || !can('officehours.view')) return doc;
+		let list: Schedule[];
+		try {
+			list = await allSchedules();
+		} catch {
+			return doc;
+		}
+		const dept = departmentId || departments.find((d) => d.is_default)?.id || '';
+		const own = list.filter((x) => !dept || x.department_id === dept);
+		const pick = own.find((x) => x.department_hours) ?? (own.length === 1 ? own[0] : undefined);
+		if (!pick) return doc;
+		return {
+			...doc,
+			nodes: doc.nodes.map((n) =>
+				open.includes(n) ? { ...n, config: { ...n.config, schedule_id: pick.id } } : n
+			)
+		};
+	}
+
 	const form = createForm({
-		initial: { number: '', name: '', department_id: '', description: '', start: 'blank' },
+		initial: { number: '', name: '', department_id: '', description: '', start: 'closed_hours' },
 		validate: (v) => ({
 			number: /^[1-9][0-9]{1,7}$/.test(v.number.trim()) ? undefined : t('callflows.number_invalid'),
 			name: v.name.trim() ? undefined : t('callflows.name_required')
@@ -95,12 +136,14 @@
 				// is refused before the flow exists.
 				await checkDocument(document, { departmentId: v.department_id });
 			}
+			const template = templates.find((x) => x.id === v.start);
+			if (template && !document) document = await withOfficeHours(template.document, v.department_id);
 			const saved = await createFlow({
 				number: v.number.trim(),
 				name: v.name.trim(),
 				description: v.description.trim(),
 				department_id: v.department_id || undefined,
-				template: v.start !== 'blank' && v.start !== 'import' ? v.start : undefined,
+				template: v.start !== 'blank' && v.start !== 'import' && !document ? v.start : undefined,
 				document
 			});
 			toast.success(t('callflows.added_done', { name: saved.name, number: saved.number }));

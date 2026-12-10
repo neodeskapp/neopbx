@@ -32,9 +32,9 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
 1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
    user, password, display name, voicemail number, auto answer), the server (host, port, transport,
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
-   language, the country for the tones, the phone's admin password, the programmable keys, the
-   remote phone book, firmware, syslog, VLAN and LLDP, multicast paging, the phone's own URL and the
-   resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
+   language, the country for the tones (the server's country unless an admin picks another), the
+   phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
+   LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
 2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
    settings: the phone's own settings first, then the user's language, then the server's. The
@@ -76,11 +76,48 @@ The sources, with versions, are in each `vendor.json` and in the comments of the
 every parameter that is not obvious:
 
 - Yealink: Administrator's Guide for SIP-T2, T3, T4, T5, CP92X and CP935W IP Phones, version 86.60
-  (November 2022, the current guide of the V86 firmware line); Auto Provisioning Guide 1.3; API for
-  Yealink Management Cloud Service, guide version 38.10.0.2.
+  (November 2022, the current guide of the V86 firmware line); Administrator Guide V83.10 for the
+  firmware 83 line and the T54S and T52S; Auto Provisioning Guides 1.3 and V83.13 for the common
+  file names; Release Notes of Version 81 for TLS 1.2; API for Yealink Management Cloud Service,
+  guide version 38.10.0.2.
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play.
+
+### Older Yealink phones
+
+The T4G (T48G, T46G, T42G, T41P), T4S, T40, T2 (T29G, T27G, T23P/G, T21P E2, T19P E2) and T5S (T54S,
+T52S) phones take the same files as the current models. What differs comes from the guides and is in
+the model's data, its firmware line (`firmware`: `vendors/yealink/firmware/<line>.json` lists the
+parameter names the guides document for it, every number written as X) and the driver's setting
+set of that line (`yealinkSettingSets`):
+
+| Firmware line | Models | Language parameter | Languages left out | Codecs |
+|---|---|---|---|---|
+| 83 | T48G, T46G, T42G, T41P, T29G | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
+| 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
+| 86 | the T4S, T5S, T27G, T3 and the current models | `lang.gui`, `lang.wui` | none | all |
+
+`TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
+`TestYealinkFilesUseOnlyTheModelsSettings` also holds its own copy of the guides' tables (accounts, line
+keys, module keys, codecs, the language parameter) and fails when a file of any Yealink model
+writes a parameter that model's firmware does not list. The T19P E2, T30P and T30 have no line keys,
+the T42G, T41P, T40P/G, T42S, T41S and the T2 models other than the T29G and T27G take no expansion
+module, and the T29G and T27G use module keys 1 to 20 (the guide skips key 21).
+
+The phones' listener speaks TLS 1.2 and 1.3 with ECDHE cipher suites only (`certs.ServerTLSConfig`).
+TLS 1.2 came with firmware x.81.0.70 (Release Notes of Version 81). The T29G, T46G and T48G before
+x.83.0.136 and the T41P and T42G before x.83.0.145 offer only DHE suites, which Go does not speak
+(3CX's page on these releases): they reach NeoPBX only with that firmware. The model's
+`min_firmware` names it; a phone whose newest request names older firmware (over plain HTTP the
+request still arrives and is refused) gets `firmware_needed` in its answer, and its page says in one
+sentence which version to install. A phone that only tries HTTPS on such firmware fails in the TLS
+handshake and leaves no line in the fetch log. The T27P got no such firmware and is not in the
+catalog: set it up by hand.
+
+`go test -tags calls ./provisioning/` runs a fake T46G on 28.83.0.136 through the listener as the
+server sets it up (TLS 1.2 at most, an ECDSA certificate): it fetches, registers and calls. The same
+phone with only the older suites gets no handshake.
 
 ### Fanvil and Grandstream
 
@@ -100,7 +137,8 @@ every parameter that is not obvious:
 See each vendor's `vendor.json` for the document links and revisions. Use the vendor's exact hardware
 revision when comparing published capabilities. The count of Grandstream SIP accounts is separate
 from the number of fixed keys, virtual keys and module keys. DP750 and DP752 take 10 SIP accounts
-and five DECT handsets. Pair handsets and assign accounts to them on the base.
+and five DECT handsets, the DP755 20 accounts and ten handsets. Pair the handsets on the base;
+NeoPBX gives each paired handset its account.
 
 #### Fanvil configuration
 
@@ -183,7 +221,11 @@ no LLDP, Ethernet VLAN or programmable keys (`grandstreamLacks`); the preview na
 out. The WP810/822/825 write SRTP off as `No`, take seven vocoder choices and their own language
 codes (Czech is `cs`, no Swedish). The GHP6xx and WP8x6 speak TLS up to 1.2.
 
-The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
+The numbered mappings use DP75x 1.0.21.33, DP755 1.0.3.27, HT80x V2 and HT81x V2 1.0.15.3 and
+GDS372x 1.0.3.9. The DP755 gives every account its own SIP settings block, like the GXP desk phones;
+its twenty account tables are read off the template by setting name, because the numbers follow no
+pattern past account 2. Its VLAN is `P22174`, `P51` and `P87`, and `P194` = 1 checks every `P193`
+minutes.
 The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
 `P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
 authentication ID, password, transport, registration period and SRTP fields where applicable.
@@ -273,6 +315,12 @@ owner's acceptance run):
   parameter takes the last value (NeoPBX writes each parameter once, so only the user password is
   left out). The phone's default trust list holds ISRG Root X1, so Let's Encrypt certificates work;
   a self-signed server certificate needs the phone to trust it first, which NeoPBX does not do yet.
+- Older Yealink phones (nobody here has one; the list a person with a T46G checks is in the pull
+  request that added them): that firmware 83 takes `static.lang.gui` (V83.10) and the 84 line
+  `lang.gui`; that 28.83.0.136 completes TLS 1.2 with an ECDSA certificate and AES-GCM (the guide
+  lists only older suites and "ECDHE"); that the T46G's trust list holds ISRG Root X1 or the
+  company CA uploaded to it; that `reboot_force` and `user_agent_mac` behave on these firmware lines
+  as on 86.
 - Yealink device certificates: the guide says each phone has a unique certificate from the Yealink
   CA, but no document names or links the CA file, so `client_ca` is empty and Yealink phones are
   never checked by certificate.
@@ -332,6 +380,37 @@ works on both, because both trust ISRG Root X1. With a self-signed certificate o
 company CA, upload that CA into the phone's trusted certificates in its own web interface before
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
+
+### AudioCodes
+
+The 425HD, 445HD and C450HD take one file per phone, `<mac>.cfg`, of `name=value` lines without
+spaces around `=` ("File Syntax", 400HD Series IP Phones Administrator's Manual Ver. 3.5.1, Generic
+SIP). NeoPBX writes `system/type`; the SIP server for every line (`voip/signalling/sip/proxy_address`,
+`proxy_port`, `use_proxy_ip_port_for_registrar` 1, `transport_protocol` UDP, TCP or TLS,
+`proxy_timeout` the registration expiry); `voip/media/srtp/mode` (DoNotSupportEncryption,
+SupportEncryption, RequireEncryption); up to five codecs in `voip/codec/codec_info/n/enabled` and
+`name` (G722, PCMA, PCMU, G729); per line (`voip/line/n/`, from 0; 30 lines on the 445HD and C450HD,
+8 on the 425HD) `enabled`, `id` and `auth_name` (the device's SIP login), `auth_password`,
+`description` and `line_mode` PRIVATE; the voicemail number (one for all lines); the function keys
+`personal_settings/functional_key/n/type`, `line`, `key_label` and `speed_dial_number` with
+`SIP_ACCOUNT` and `SPEED_DIAL` (the 445HD numbers its keys 1-12 as 0-11 and 13-33 as 18-38, the
+C450HD's module keys follow its own from 8); `system/ntp/*` with the zone's offset as `gmt_offset`;
+`personal_settings/language`; the VLAN; and `provisioning/method` Static with
+`provisioning/configuration/url`, the URL of the phone's own file.
+
+| | AudioCodes |
+|---|---|
+| Models | [audiocodes.md](provisioning/audiocodes.md) |
+| Files | `<mac>.cfg`; the phone's URL names that file |
+| MAC path | `<mac>.cfg`, which Yealink spells alike: the phone's own vendor answers. The file sets `provisioning/method` Static and the phone's own URL, over HTTPS only |
+| By hand | the phone's own URL as the static provisioning URL, with the provisioning method Static |
+| Resync | no NOTIFY event is documented |
+| Device certificate | none documented |
+| Left on the phone | the admin password (the phone takes it only encrypted by AudioCodes' tool), daylight saving dates, tones, BLF, DTMF, intercom, voicemail and park keys (no key type), polling, phone book, paging, syslog, firmware, Opus (the manual does not say which models have it) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names
+AudioCodes and a 400HD model); the TLS versions; the exact value `Static` of `provisioning/method`
+(the manual writes "Static URL"); that the phone moves to the static URL at first contact.
 
 ### Alcatel-Lucent Enterprise
 
@@ -420,6 +499,32 @@ next start; the NOTIFY events. The guide asks for a DNS name as SIP controller i
 preview warns when the server is an address. The button modules (JBM24, JEM24) are not in the
 catalog: the guide numbers `PHONEKEY` keys 1 to 96 and does not say where module keys start.
 
+### Cisco
+
+The ATA 191 and ATA 192 analogue adapters (two phone ports each) on multiplatform firmware read an
+XML `<flat-profile>`, as the "Cisco ATA 191 and ATA 192 Analog Telephone Adapter Provisioning Guide
+for Multiplatform Firmware" (first published 2018-02-05) describes. Port N's parameters end in
+`_N_`, as in the guide's sample profile; time, VLAN, syslog and the admin login sit in
+`<router-configuration>`. cisco.com refuses automated downloads, so the guide was read from the copy
+attached to Cisco's community forum; a newer revision may exist.
+
+| | Cisco |
+|---|---|
+| Models | [cisco.md](provisioning/cisco.md) |
+| File | `cisco-<mac>.xml` in the adapter's own folder |
+| MAC path | none: the factory `Profile_Rule` is `ata$PSN.cfg` without a scheme, which the adapter fetches over TFTP and which names no MAC address |
+| By hand | Voice, Provisioning, Profile Rule: the adapter's own URL, ending in `cisco-$MA.xml` (`$MA` is the adapter's MAC address in lower case) |
+| Profile | `Profile_Rule` (the own file), `Resync_On_Reset`, `Resync_From_SIP`, `Resync_Periodic`, `Upgrade_Rule`; per port `Line_Enable`, `Proxy` (`host:port`), `SIP_Transport`, `Register_Expires`, `Display_Name`, `User_ID`, `Password`, three codecs (G.722, G.711 a-law and µ-law, G.729a), `Secure_Call_Setting` (SRTP on every outbound call when SRTP is required), `DTMF_Tx_Method` AVT; `Time_Zone` from the guide's table (`+01 2 2` for central Europe), `Time_Server`, `WAN_VLAN_Enable` and `WAN_VLAN_ID`, `Syslog_Server_IP` (an IPv4 address only), `Web_Login_Admin_Password` |
+| Resync | NOTIFY `Event: resync` (`reboot_now` to restart); the adapter challenges it with 401 and acts on an authenticated one only |
+| Device certificate | none NeoPBX can check |
+| Left on the adapter | optional SRTP (the adapter encrypts every call or only those dialled with `*18`), voicemail (Mailbox_ID is the mailbox, not the number to dial), tones and region, CDP and LLDP, a syslog server given by name |
+
+Not confirmed: that `Proxy` takes `host:port`; that Asterisk answers the adapter's 401 to the
+resync NOTIFY; the TLS versions; which of the two documented settings `Time_Server_Mode` and
+`Time_Mode` the adapter reads (NeoPBX writes both); the guide's Pacific value `-08 1 1`, which
+differs in its second field from the other US zones. The guide's own VLAN example writes
+`WAN_VALN_ID`; NeoPBX writes `WAN_VLAN_ID` as the parameter table names it.
+
 ## Supported models
 
 Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
@@ -429,6 +534,41 @@ for (each line's `vendors/<vendor>/firmware/<line>.json` lists the settings the 
 documents for it, and a test fails when a file uses another), lines, keys, expansion modules,
 codecs, TLS versions, SRTP and the firmware a real phone of the model was tested on (`tested_firmware`
 in `vendor.json` and in the API; a model without it is built from the vendor's documents alone).
+
+## DECT bases
+
+A DECT base is one phone with several handsets, and each handset rings for its own extension. A
+model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the base's own device
+(the phone's `device_id`). Every further handset gets a device of its own, kept in the table
+`phone_handsets` (phone, slot from 2, device), and so gets a line in the base's file:
+`Service.Profile` adds one line per handset in slot order and marks each line with its handset
+(`Line.Handset`). The driver binds the account to the handset. For the Grandstream DP75x that is
+handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
+handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
+without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
+on the base. The DP755 (1.0.3.27) binds the other way round: each account's Account Assignment names
+the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its handset's number, and of
+its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
+on. An account without a line is off and rings on no handset. Every handset gets its name
+(`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
+the template's own `HS N`, so it shows nobody's name from before.
+
+| Rule | Where |
+|---|---|
+| A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
+| Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
+| Another device in place of a handset's old one gives the base a new URL | the route |
+| The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
+| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+
+`PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
+(`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
+takes a handset off its extension. The audit log has `phone.handset_set` and
+`phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
+On the base's page in the console, the Handsets section lists every handset the model pairs: handset
+1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
+offers the extensions of the base's department, then one of their desk phone devices or a new one.
 
 ## How a phone finds its URL
 

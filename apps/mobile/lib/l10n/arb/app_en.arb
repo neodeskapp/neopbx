@@ -257,6 +257,22 @@
   "@callJoin": {
     "description": "Product key mobile.call.join"
   },
+  "callKeyOffOnHold": "Works once you resume the call",
+  "@callKeyOffOnHold": {
+    "description": "Product key mobile.call.key_off_on_hold"
+  },
+  "callKeyOffReconnecting": "Works again once the call is back",
+  "@callKeyOffReconnecting": {
+    "description": "Product key mobile.call.key_off_reconnecting"
+  },
+  "callKeyOffTwoCalls": "Works with one call: join or end the other first",
+  "@callKeyOffTwoCalls": {
+    "description": "Product key mobile.call.key_off_two_calls"
+  },
+  "callKeyOffUntilAnswered": "Works once the call is answered",
+  "@callKeyOffUntilAnswered": {
+    "description": "Product key mobile.call.key_off_until_answered"
+  },
   "callMicOpen": "Open phone settings",
   "@callMicOpen": {
     "description": "Product key mobile.call.mic_open"
@@ -2192,6 +2208,14 @@
   "@desktopOpenLinks": {
     "description": "Product key mobile.desktop.open_links"
   },
+  "desktopRemoveFromComputer": "Remove from this computer",
+  "@desktopRemoveFromComputer": {
+    "description": "Product key mobile.desktop.remove_from_computer"
+  },
+  "desktopSameAsComputer": "Same as the computer",
+  "@desktopSameAsComputer": {
+    "description": "Product key mobile.desktop.same_as_computer"
+  },
   "desktopStartAtSignIn": "Start NeoPBX when you sign in to this computer",
   "@desktopStartAtSignIn": {
     "description": "Product key desktop.settings_launch"
@@ -2199,6 +2223,51 @@
   "desktopStartTitle": "Start and phone links",
   "@desktopStartTitle": {
     "description": "Product key desktop.settings_start_title"
+  },
+  "desktopStripAskBeforeCall": "Ask before calling from the strip",
+  "@desktopStripAskBeforeCall": {
+    "description": "Product key mobile.desktop.strip_ask_before_call"
+  },
+  "desktopStripCallPerson": "Call {name}?",
+  "@desktopStripCallPerson": {
+    "description": "Product key mobile.desktop.strip_call_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopStripEdge": "Screen edge",
+  "@desktopStripEdge": {
+    "description": "Product key mobile.desktop.strip_edge"
+  },
+  "desktopStripEdgeLeft": "Left",
+  "@desktopStripEdgeLeft": {
+    "description": "Product key mobile.desktop.strip_edge_left"
+  },
+  "desktopStripEdgeRight": "Right",
+  "@desktopStripEdgeRight": {
+    "description": "Product key mobile.desktop.strip_edge_right"
+  },
+  "desktopStripFold": "Fold in",
+  "@desktopStripFold": {
+    "description": "Product key mobile.desktop.strip_fold"
+  },
+  "desktopStripMacCovers": "macOS keeps no screen edge free for apps, so other windows can go under NeoPBX.",
+  "@desktopStripMacCovers": {
+    "description": "Product key mobile.desktop.strip_mac_covers"
+  },
+  "desktopStripNoDock": "This desktop does not let apps keep a place at the screen edge, so NeoPBX opens as a normal window.",
+  "@desktopStripNoDock": {
+    "description": "Product key mobile.desktop.strip_no_dock"
+  },
+  "desktopStripOpen": "Open",
+  "@desktopStripOpen": {
+    "description": "Product key mobile.desktop.strip_open"
+  },
+  "desktopStripSearch": "Name or number",
+  "@desktopStripSearch": {
+    "description": "Product key mobile.desktop.strip_search"
   },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {

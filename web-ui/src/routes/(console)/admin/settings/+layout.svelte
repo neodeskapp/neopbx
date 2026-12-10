@@ -200,17 +200,10 @@
 	.settings-mobile-picker {
 		display: none;
 	}
+	/* The field frame and chevron come from the kit's base styles */
 	.settings-select {
 		width: 100%;
 		min-height: 44px;
-		padding: 0 12px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 10px;
-		background: var(--np-bg);
-		color: var(--np-ink);
-		font: inherit;
-		font-size: 14px;
-		font-weight: 500;
 	}
 	.settings-grid {
 		display: grid;
@@ -233,8 +226,8 @@
 		gap: 8px;
 		min-height: 36px;
 		padding: 0 12px;
-		border-radius: 8px;
-		color: var(--np-ink-2);
+		border-radius: var(--nav-radius);
+		color: var(--nav-ink);
 		font-size: 14px;
 		text-decoration: none;
 		transition:
@@ -248,10 +241,17 @@
 		border-radius: 50%;
 		background: var(--np-red);
 	}
+	/* The open section like the open entry of the entry list */
 	.settings-nav-item[aria-current='page'] {
-		background: var(--np-fill);
-		color: var(--np-ink);
-		font-weight: 600;
+		background: var(--nav-current-bg);
+		color: var(--nav-current-ink);
+		font-weight: var(--nav-current-weight);
+	}
+	@media (forced-colors: active) {
+		.settings-nav-item[aria-current='page'] {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
 	}
 	.settings-pane {
 		display: flex;
@@ -300,8 +300,8 @@
 		position: absolute;
 		inset-inline: 12px;
 		bottom: 0;
-		height: 2px;
-		background: var(--np-ink);
+		height: var(--tab-mark-h);
+		background: var(--tab-mark);
 		content: '';
 	}
 	.settings-subtab:first-child[aria-current='page']::after {
@@ -349,13 +349,10 @@
 	}
 
 	@media (hover: hover) {
-		.settings-nav-item:not([aria-current='page']):hover {
-			background: var(--np-hover);
-			color: var(--np-ink);
-		}
+		/* Hover darkens the ink only, so it never looks like the open one */
+		.settings-nav-item:not([aria-current='page']):hover,
 		.settings-subtab:not([aria-current='page']):hover {
-			border-radius: 6px 6px 0 0;
-			background: var(--np-hover);
+			background: var(--nav-hover-bg);
 			color: var(--np-ink);
 		}
 	}

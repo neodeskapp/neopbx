@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "id": "iway-sip-trunk",
+  "country": "CH",
+  "provider": "iWay",
+  "product": "SIP-Trunk (new infrastructure)",
+  "aliases": [
+    "ispvoip",
+    "isp voip"
+  ],
+  "sources": [
+    {
+      "url": "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip01.iway.ch"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "alternate_ports": [
+            56565
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ],
+          "use": "required"
+        }
+      ],
+      "dial_formats": [
+        "e164",
+        "international_00",
+        "national"
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 600
+      },
+      "quirks": [
+        "Login with the SIP user name and password from the customer portal (phone numbers, number overview); iWay does not take calls by IP address.",
+        "Port 5060 takes SIP from Switzerland, Liechtenstein and a list of European countries; port 56565 from every country.",
+        "RTP comes from 178.250.134.101 and 178.250.134.102, ports 40000 to 50000. Calls arrive in the national form (0441234567) unless iWay changes it. Fax goes as G.711 A-law; there is no T.38. CLIP no screening is off unless ordered."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/caller_id": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/dial_formats": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/media": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/mode": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/quirks": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/registrar": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/registration": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ],
+        "/transports": [
+          "https://wiki.iway.ch/kb/wiki/VoIP_Telefonie/Konfigurationen/Telefonanlagen,_PBX_-_Neue_Infrastruktur"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/registrar/dns",
+        "/session_timers"
+      ]
+    }
+  ]
+}

@@ -2,10 +2,14 @@ package callflows
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
 func orderFlow() Document {
@@ -73,15 +77,56 @@ func TestATestRunWithoutAScriptedAnswerTakesTheErrorPort(t *testing.T) {
 	}
 }
 
-func TestATestRunEndsWhenTheCallerHasNothingMoreToPress(t *testing.T) {
+func TestATestRunPressesNothingWhenTheScriptHasNoMoreKeys(t *testing.T) {
+	// No key left at the PIN: the input times out, as on a real call
 	run := testRun(t, orderFlow(), Script{Inputs: []string{"2"}})
-	if run.Result != "left" || run.Path[len(run.Path)-1] != "pin" {
+	if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "pin", "bye"}) {
 		t.Fatalf("result %s, path %v", run.Result, run.Path)
 	}
-	// An empty input lets the timeout happen.
-	run = testRun(t, orderFlow(), Script{Inputs: []string{""}})
-	if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "bye"}) {
-		t.Fatalf("result %s, path %v", run.Result, run.Path)
+	// An empty line, and an empty script, let the timeout happen.
+	for _, in := range [][]string{{""}, nil} {
+		run = testRun(t, orderFlow(), Script{Inputs: in})
+		if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "bye"}) || portsOf(run) != "start.next menu.timeout" {
+			t.Fatalf("%q: result %s, path %v, ports %s", in, run.Result, run.Path, portsOf(run))
+		}
+	}
+}
+
+func portsOf(run Run) string {
+	var out []string
+	for _, ev := range run.Events {
+		if ev.Event == "port" {
+			out = append(out, ev.NodeID+"."+ev.Port)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// A menu that asks again takes the next line each time (#1022): wrong
+// keys line by line or on one line reach "if a wrong key comes", and
+// "no key, then 1" reaches key 1.
+func TestATestRunServesALineEachTimeAMenuAsks(t *testing.T) {
+	d := orderFlow()
+	for i := range d.Nodes {
+		if d.Nodes[i].ID == "menu" {
+			raw, _ := json.Marshal(MenuConfig{Prompts: prompt("ivr.option_sales"), Options: []string{"1", "2"}, TimeoutSeconds: 5,
+				Repeats: 1, MaxInvalid: 3})
+			d.Nodes[i].Config = raw
+		}
+	}
+	for _, tc := range []struct {
+		in    []string
+		ports string
+	}{
+		{[]string{"9", "9", "9"}, "start.next menu.invalid"},
+		{[]string{"999"}, "start.next menu.invalid"},
+		{[]string{"", "1"}, "start.next menu.1"},
+		{[]string{"9", "1"}, "start.next menu.1"},
+	} {
+		run := testRun(t, d, Script{Inputs: tc.in})
+		if got := portsOf(run); got != tc.ports {
+			t.Errorf("%q: ports %s, want %s", tc.in, got, tc.ports)
+		}
 	}
 }
 
@@ -110,6 +155,48 @@ func TestATestRunUsesTheScriptedHoursAndTime(t *testing.T) {
 	run = testRun(t, d.Document, Script{StartAt: "2027-03-06T10:00:00Z"}) // a Saturday
 	if run.Path[len(run.Path)-1] != "a" {
 		t.Fatalf("path %v", run.Path)
+	}
+}
+
+// A try asks the office hours themselves for a schedule the script names
+// no state for, at the run's time; a state in the script wins.
+func TestATestRunAsksTheOfficeHoursAtItsTime(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).
+		node("hours", TypeOfficeHours, OfficeHoursConfig{ScheduleID: "7"}).
+		node("team", TypeTransfer, TransferConfig{Target: "number", Number: "200"}).
+		node("closed", TypeDisconnect, bye()).
+		edge("start", "next", "hours").edge("hours", "open", "team").edge("hours", "closed", "closed").
+		edge("hours", "break", "closed").edge("hours", "holiday", "closed").Document
+	prog, fs := Check(d, Env{})
+	if HasErrors(fs) {
+		t.Fatalf("%s", show(fs))
+	}
+	var asked time.Time
+	dbg := &Debugger{Hours: func(_ context.Context, id string, at time.Time) (engine.HoursState, error) {
+		asked = at
+		if id == "7" && at.Hour() >= 18 {
+			return engine.HoursClosed, nil
+		}
+		return engine.HoursOpen, nil
+	}}
+	run := func(s Script) Run {
+		r, err := dbg.Test(context.Background(), Flow{ID: 4, Number: "704", DepartmentID: 1}, prog, SecretSet{}, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	if r := run(Script{StartAt: "2026-12-09T22:00:00Z"}); r.Path[len(r.Path)-1] != "closed" {
+		t.Errorf("at 22:00 the path is %v", r.Path)
+	}
+	if asked.Hour() != 22 {
+		t.Errorf("the office hours were asked at %v", asked)
+	}
+	if r := run(Script{StartAt: "2026-12-09T10:00:00Z"}); r.Path[len(r.Path)-1] != "team" {
+		t.Errorf("at 10:00 the path is %v", r.Path)
+	}
+	if r := run(Script{StartAt: "2026-12-09T22:00:00Z", Hours: map[string]string{"7": "open"}}); r.Path[len(r.Path)-1] != "team" {
+		t.Errorf("the script's state did not win: %v", r.Path)
 	}
 }
 

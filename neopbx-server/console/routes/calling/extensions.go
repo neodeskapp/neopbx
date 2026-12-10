@@ -500,9 +500,11 @@ func (h *handlers) deviceSIP(w http.ResponseWriter, r *http.Request) {
 	case connected:
 		out.Registration = "offline"
 	}
-	// The phones table of desk phone provisioning (provisioning/dbstore)
+	// The phones table of desk phone provisioning (provisioning/dbstore),
+	// also for a device on a DECT base's handset
 	var phone int64
-	err = h.d.Store.QueryRow(r.Context(), `SELECT id FROM phones WHERE device_id = ?`, dev.ID).Scan(&phone)
+	err = h.d.Store.QueryRow(r.Context(), `SELECT id FROM phones WHERE device_id = ?
+		UNION SELECT phone_id FROM phone_handsets WHERE device_id = ?`, dev.ID, dev.ID).Scan(&phone)
 	switch {
 	case err == nil:
 		id := idText(phone)
