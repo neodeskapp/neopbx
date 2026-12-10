@@ -394,3 +394,13 @@ func TestTheStateIsTheAccountsOnlyAndBrokenPartsAreReplaced(t *testing.T) {
 		t.Fatalf("%+v", fixed)
 	}
 }
+
+func TestNewSecretsHaveNoCaseToLoseAndNeverShowInTheLog(t *testing.T) {
+	s := NewSecret()
+	if !SecretOK(s) || s != strings.ToLower(s) || len(s) < 50 {
+		t.Fatalf("%q", s)
+	}
+	if got := redact("printer-uri=ipp://127.0.0.1:1/ipp/print/"+strings.ToUpper(s), s); strings.Contains(strings.ToLower(got), s) {
+		t.Fatalf("the secret shows: %s", got)
+	}
+}

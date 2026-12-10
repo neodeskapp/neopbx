@@ -72,7 +72,7 @@ export class PrinterLink {
 		fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
 		const child = spawn(this.program, ['run', '--dir', this.dir, ...this.args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 		this.child = child;
-		child.stderr?.on('data', (d: Buffer) => this.log('fax.program_says', d.toString('utf8').trim().slice(0, 300)));
+		child.stderr?.on('data', (d: Buffer) => this.log('fax.program_says', d.toString('utf8').trim().slice(0, 2000)));
 		child.on('exit', (code) => {
 			this.log('fax.program_ended', `code=${code}`);
 			this.child = null;

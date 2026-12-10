@@ -100,9 +100,7 @@ func (c *Control) Status() Status {
 
 func (c *Control) set(s Status) Status {
 	// A system's message can quote the printer's address: the secret stays out of it
-	if c.Reg.Secret != "" {
-		s.Message = strings.ReplaceAll(s.Message, c.Reg.Secret, "<secret>")
-	}
+	s.Message = redact(s.Message, c.Reg.Secret)
 	c.mu.Lock()
 	c.status = s
 	c.mu.Unlock()

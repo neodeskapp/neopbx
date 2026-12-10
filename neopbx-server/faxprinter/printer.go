@@ -323,6 +323,8 @@ func (p *Printer) printerAttributes(ctx RequestContext) []Attr {
 		aInt("copies-default", 1),
 		aRange("copies-supported", Range{1, 1}),
 		aMime("document-format-default", "application/octet-stream"),
+		// What Windows' IPP class driver renders for the printer
+		aMime("document-format-preferred", "image/pwg-raster"),
 		aMime("document-format-supported", formats...),
 		aEnum("finishings-default", 3),
 		aEnum("finishings-supported", 3),

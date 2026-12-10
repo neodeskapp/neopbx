@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/base32"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -56,11 +57,21 @@ type Server struct {
 // SecretOK reports whether a secret has the form the printer uses.
 func SecretOK(s string) bool { return regexp.MustCompile(`^[A-Za-z0-9_-]{32,128}$`).MatchString(s) }
 
-// NewSecret makes 32 random bytes, base64url.
+// NewSecret makes 32 random bytes as 52 lowercase letters and digits:
+// Windows lowercases the printer's address in what it sends, so the
+// secret has no case to lose.
 func NewSecret() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
-	return base64.RawURLEncoding.EncodeToString(b)
+	return strings.ToLower(strings.TrimRight(base32.StdEncoding.EncodeToString(b), "="))
+}
+
+// redact takes the secret out of a line, in any case.
+func redact(line, secret string) string {
+	if secret == "" {
+		return line
+	}
+	return regexp.MustCompile(`(?i)`+regexp.QuoteMeta(secret)).ReplaceAllString(line, "<secret>")
 }
 
 func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
@@ -160,7 +171,7 @@ func (s *Server) refused(r *http.Request, why string) {
 	if strings.HasPrefix(path, "/ipp/print/") {
 		path = "/ipp/print/<secret>"
 	}
-	s.Log(fmt.Sprintf("refused %s %s: %s (host %q, client %q)", r.Method, path, why, r.Host, r.UserAgent()))
+	s.Log(redact(fmt.Sprintf("refused %s %s: %s (host %q, client %q)", r.Method, path, why, r.Host, r.UserAgent()), s.Secret))
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -257,7 +268,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					for _, v := range a.Values {
 						vs = append(vs, fmt.Sprint(v))
 					}
-					detail += fmt.Sprintf(" %s=%s", n, strings.ReplaceAll(strings.Join(vs, ","), s.Secret, "<secret>"))
+					detail += fmt.Sprintf(" %s=%s", n, redact(strings.Join(vs, ","), s.Secret))
 				}
 			}
 		}
