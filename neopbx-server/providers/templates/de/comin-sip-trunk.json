@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "id": "comin-sip-trunk",
+  "country": "DE",
+  "provider": "COM-IN",
+  "product": "Glasfaser SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.com-in.net",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "use": "required"
+        }
+      ],
+      "clir": {
+        "privacy": "id"
+      },
+      "media": {},
+      "quirks": [
+        "COM-IN names no transport; sip.com-in.net publishes SRV records for SIP over UDP on port 5060 only (DNS, 2026-12-10).",
+        "One user name and password from the order confirmation carry all numbers (SIP trunk with different numbers); the caller's number goes in P-Preferred-Identity."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ],
+        "/caller_id": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ],
+        "/clir": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ],
+        "/mode": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ],
+        "/quirks": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ],
+        "/registrar": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ],
+        "/transports": [
+          "https://comin-glasfaser.de/wp-content/uploads/2026/08/FRITZBox-einrichtenSIP_Trunking_DIGITAL_Glasboxen_September_2026.pdf"
+        ]
+      },
+      "unknown": [
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
