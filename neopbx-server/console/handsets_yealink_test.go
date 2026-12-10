@@ -54,5 +54,22 @@ func TestAW70BBaseGivesEachHandsetItsOwnAccount(t *testing.T) {
 		if strings.Contains(string(file.raw), ".auto_answer = ") || strings.Contains(string(common.raw), "\nlang.gui = ") {
 			t.Error("the base's files hold settings a W70B does not have")
 		}
+
+		// Handset 2 taken away: the base's next file switches account 2 off
+		// and empties its login, which the base would otherwise keep
+		owner.do("DELETE", "/api/phones/"+base+"/handsets/2", nil).want(t, 200, "remove handset 2")
+		common = ph.send("GET", path+"y000000000146.cfg", nil, "")
+		file = ph.send("GET", path+"001565aabb70.cfg", nil, "")
+		if common.status != 200 || file.status != 200 {
+			t.Fatalf("the base's files after the removal: %d %d", common.status, file.status)
+		}
+		for _, want := range []string{"account.1.user_name = dev-1", "account.2.enable = 0", "account.2.user_name = \n", "account.2.password = \n"} {
+			if !strings.Contains(string(file.raw), want) {
+				t.Errorf("after the removal the MAC file lacks %q:\n%s", want, file.raw)
+			}
+		}
+		if strings.Contains(string(file.raw), "dev-2") || strings.Contains(string(file.raw), "pw-2") || !strings.Contains(string(common.raw), "handset.2.name = \n") {
+			t.Errorf("the removed handset keeps 202's login or name:\n%s\n%s", file.raw, common.raw)
+		}
 	})
 }
