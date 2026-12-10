@@ -95,4 +95,18 @@ describe('what the e2e specs import from src', () => {
 			resolve('/x/c.ts')
 		]);
 	});
+
+	test('#lib paths follow the imports map: the kit for its files, src/lib for the rest', () => {
+		const from = join(LIB, 'index.ts');
+		expect(resolveHash('#lib/ui/Button.svelte', from)).toBe(join(ROOT, 'kit/src/lib/ui/Button.svelte'));
+		expect(resolveHash('#lib/api/client.ts', from)).toBe(join(ROOT, 'src/lib/api/client.ts'));
+		// A spec's #lib import is followed into the kit
+		expect(
+			valueImports(join(ROOT, 'e2e/x.spec.ts'), "import { formatDate } from '#lib/i18n/format.ts';")
+		).toEqual([join(ROOT, 'kit/src/lib/i18n/format.ts')]);
+		// Inside the kit, #lib is the kit's own
+		expect(resolveHash('#lib/util/display.ts', join(ROOT, 'kit/src/lib/ui/Avatar.svelte'))).toBe(
+			join(ROOT, 'kit/src/lib/util/display.ts')
+		);
+	});
 });
