@@ -1,0 +1,5 @@
+Grandstream GXP1630 firmware needs a server folder with the documented image name
+Grandstream GXP16xx display language and tones are left to the device
+Grandstream GXP16xx has fewer time server settings than requested
+Grandstream GXP16xx keeps its own NTP update interval
+Grandstream GXP16xx phonebook and multicast groups are left to the device
