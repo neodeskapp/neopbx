@@ -6,7 +6,7 @@
   "product": "SIP and SIP-Trunk",
   "sources": [
     {
-      "url": "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf",
+      "url": "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf",
       "read_date": "2026-12-10"
     }
   ],
@@ -80,22 +80,22 @@
       ],
       "citations": {
         "/auth": [
-          "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ],
         "/media": [
-          "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ],
         "/mode": [
-          "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ],
         "/quirks": [
-          "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ],
         "/registrar": [
-          "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ],
         "/transports": [
-          "https://www.echtschnell.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ]
       },
       "unknown": [
