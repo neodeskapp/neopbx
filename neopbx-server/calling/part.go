@@ -51,6 +51,10 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 			logging.Logf("calling", "WARN: trunk %s is left out of Asterisk: the server does not offer %s", t.ID, t.Transport)
 			continue
 		}
+		if t.IPv6() && !sys.ReachesIPv6(t.Transport) {
+			logging.Logf("calling", "WARN: trunk %s is left out of Asterisk: it reaches its provider over IPv6, and SIP over IPv6 is off", t.ID)
+			continue
+		}
 		trunks[t.ID] = t
 		m.Asterisk.Trunks = append(m.Asterisk.Trunks, t)
 	}

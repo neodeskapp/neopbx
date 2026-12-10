@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -142,6 +143,14 @@ func (r *schemaRule) check(defs map[string]*schemaRule, value any, field string)
 			u, err := url.Parse(value)
 			if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") {
 				return fail("expected a public HTTP(S) URL")
+			}
+		case "host":
+			// A host name, an IPv4 address, or an IPv6 address without
+			// brackets or zone.
+			if strings.Contains(value, ":") {
+				if ip, err := netip.ParseAddr(value); err != nil || !ip.Is6() || ip.Zone() != "" {
+					return fail("expected a host name or an IP address")
+				}
 			}
 		case "date":
 			if _, err := time.Parse(time.DateOnly, value); err != nil {
