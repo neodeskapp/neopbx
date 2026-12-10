@@ -68,6 +68,8 @@ func WindowsAddScript(name, spool string, r Registration) (string, error) {
 		"$port = " + PSQuote(spool),
 		"try {",
 		"  $old = Get-Printer -Name $name -ErrorAction SilentlyContinue",
+		// Only this account's own printer, the one writing into its folder, is replaced
+		"  if ($old -and $old.PortName -ne $port) { throw ('another printer is named ' + $name) }",
 		"  if ($old) { Remove-Printer -Name $name }",
 		// Windows adds the port and printer only where the file's folder is; the spool takes it away again
 		"  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $port) | Out-Null",
@@ -138,6 +140,16 @@ func (w Windows) Pick(r Registration) string {
 		}
 	}
 	return PrinterName
+}
+
+// Taken reports whether a printer of the account's printer's name writes elsewhere: another account's.
+func (w Windows) Taken(r Registration) bool {
+	for _, p := range w.list() {
+		if p.Name == r.Queue && !strings.EqualFold(p.Port, w.Spool) {
+			return true
+		}
+	}
+	return false
 }
 
 // DisplayName is the account's printer's name, or the one it will get.

@@ -32,6 +32,10 @@ type Setup interface {
 	// Pick chooses the printer's name in the system the first time: the
 	// plain name, or with the account's name when another account has it.
 	Pick(Registration) string
+	// Taken reports whether the name the account had (Registration.Queue)
+	// is now another account's printer: the account then picks again and
+	// never changes or removes that printer.
+	Taken(Registration) bool
 	// DisplayName is the printer's name in the system's dialogs.
 	DisplayName(Registration) string
 	// State says whether this account's printer is there with this address.
@@ -149,6 +153,11 @@ func (c *Control) Apply(want, admin bool) Status {
 			return c.set(Status{State: StateReady, Name: PrinterName})
 		}
 		return c.set(Status{State: StateOff})
+	}
+	// A name from an earlier time that another account's printer has since:
+	// that printer is not this account's to change or remove
+	if c.Reg.Queue != "" && c.Setup.Taken(c.Reg) {
+		c.Reg.Queue = ""
 	}
 	if !want {
 		remove := c.Setup.Remove

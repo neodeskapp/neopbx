@@ -48,12 +48,17 @@ func (f *fakeCUPSD) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if m.Code == cupsGetPrinters {
 		var groups []Group
 		for name, q := range f.queues {
+			// cupsd leaves out the queues the named account may not print to
+			if user != "" && q["requesting-user-name-allowed"] != user {
+				continue
+			}
 			// cupsd shows other accounts the address without its password
 			uri := q["device-uri"]
 			if i, j := strings.Index(uri, "//"), strings.Index(uri, "@"); i >= 0 && j > i {
 				uri = uri[:i+2] + uri[j+1:]
 			}
-			groups = append(groups, Group{Tag: tagPrinter, Attrs: []Attr{aName("printer-name", name), aText("printer-info", q["printer-info"]), aURI("device-uri", uri)}})
+			groups = append(groups, Group{Tag: tagPrinter, Attrs: []Attr{aName("printer-name", name), aText("printer-info", q["printer-info"]), aURI("device-uri", uri),
+				aName("requesting-user-name-allowed", q["requesting-user-name-allowed"])}})
 		}
 		answer(statusOK, groups...)
 		return
@@ -129,7 +134,8 @@ func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnl
 		t.Fatal(err)
 	}
 	reg.Queue = "NeoPBX_Fax"
-	if c.Pick(reg) != "NeoPBX_Fax_clara" {
+	// Her own queue's name is hers to pick again
+	if c.Pick(reg) != "NeoPBX_Fax" {
 		t.Fatalf("a second pick: %q", c.Pick(reg))
 	}
 	if reg.Queue != "NeoPBX_Fax" {
@@ -175,6 +181,54 @@ func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnl
 	}
 }
 
+// An account's queue name from before its sign-out may be another
+// account's queue by its next sign-in: the account picks another name and
+// never changes or removes that queue, so neither gets the other's printouts.
+func TestAQueueNameAnotherAccountTookIsNeverChangedOrRemoved(t *testing.T) {
+	f, sock := startCUPSD(t)
+	f.admins["bob"] = true
+	c := &CUPS{Socket: sock}
+	clara := &Control{Setup: c, Reg: Registration{User: "clara", Port: 23456, Secret: testSecret}, Manage: true}
+	if st := clara.Apply(true, false); st.State != StateReady || clara.Reg.Queue != "NeoPBX_Fax" {
+		t.Fatalf("clara in: %+v %q", st, clara.Reg.Queue)
+	}
+	clara.Apply(false, false)
+	if clara.Reg.Queue != "NeoPBX_Fax" {
+		t.Fatalf("clara keeps the name %q", clara.Reg.Queue)
+	}
+	bob := &Control{Setup: c, Reg: Registration{User: "bob", Port: 23457, Secret: testSecret}, Manage: true}
+	if st := bob.Apply(true, false); st.State != StateReady || bob.Reg.Queue != "NeoPBX_Fax" {
+		t.Fatalf("bob in: %+v %q", st, bob.Reg.Queue)
+	}
+	bobs := func() map[string]string { return f.queues["NeoPBX_Fax"] }
+	// Clara's app at a start while she is signed out, and at her sign-in
+	clara.Apply(false, false)
+	if bobs() == nil {
+		t.Fatal("clara's sign-out removed bob's queue")
+	}
+	if st := clara.Apply(true, false); st.State != StateReady || clara.Reg.Queue != "NeoPBX_Fax_clara" {
+		t.Fatalf("clara in again: %+v %q", st, clara.Reg.Queue)
+	}
+	if bobs()["requesting-user-name-allowed"] != "bob" || !strings.Contains(bobs()["device-uri"], ":23457/") {
+		t.Fatalf("bob's queue is now %v", bobs())
+	}
+	if q := f.queues["NeoPBX_Fax_clara"]; q["requesting-user-name-allowed"] != "clara" {
+		t.Fatalf("clara's queue %v", q)
+	}
+	// Accounts a.b and a_b share NeoPBX_Fax_a_b: the second gets a number
+	f.admins["a.b"], f.admins["a_b"] = true, true
+	for _, user := range []string{"a.b", "a_b"} {
+		r := Registration{User: user, Port: 23458, Secret: testSecret}
+		r.Queue = c.Pick(r)
+		if err := c.Add(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f.queues["NeoPBX_Fax_a_b"]["requesting-user-name-allowed"] != "a.b" || f.queues["NeoPBX_Fax_a_b_2"]["requesting-user-name-allowed"] != "a_b" {
+		t.Fatalf("a.b and a_b: %v %v", f.queues["NeoPBX_Fax_a_b"], f.queues["NeoPBX_Fax_a_b_2"])
+	}
+}
+
 func TestCUPSNamesAndGroups(t *testing.T) {
 	if QueueName("jonas.weber@fernhill") != "NeoPBX_Fax_jonas_weber_fernhill" {
 		t.Error(QueueName("jonas.weber@fernhill"))
@@ -199,7 +253,7 @@ func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 		t.Error("a bad identifier")
 	}
 	script, err := WindowsAddScript("NeoPBX Fax (o'brien)", `C:\Users\clara\AppData\Roaming\NeoPBX\fax-printer\spool\printout.pdf`, Registration{SID: "S-1-5-21-1", Port: 23456, Secret: testSecret})
-	if err != nil || !strings.Contains(script, "'NeoPBX Fax (o''brien)'") || !strings.Contains(script, "-DriverName 'Microsoft Print To PDF' -PortName $port") ||
+	if err != nil || !strings.Contains(script, "'NeoPBX Fax (o''brien)'") || !strings.Contains(script, "$old.PortName -ne $port") || !strings.Contains(script, "-DriverName 'Microsoft Print To PDF' -PortName $port") ||
 		!strings.Contains(script, `'C:\Users\clara\AppData\Roaming\NeoPBX\fax-printer\spool\printout.pdf'`) || !strings.Contains(script, "-PermissionSDDL") {
 		t.Fatal(script)
 	}
@@ -392,6 +446,7 @@ type fakeSetup struct {
 }
 
 func (f *fakeSetup) Pick(Registration) string        { return PrinterName }
+func (f *fakeSetup) Taken(Registration) bool         { return false }
 func (f *fakeSetup) DisplayName(Registration) string { return PrinterName }
 func (f *fakeSetup) State(Registration) (string, error) {
 	if f.in {

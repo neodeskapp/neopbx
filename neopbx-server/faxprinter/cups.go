@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -119,10 +120,15 @@ func (c *CUPS) post(path string, body []byte, auth string) (*http.Response, []by
 }
 
 // request sends one IPP request; when cupsd asks who is there, the answer
-// is the account the socket proves (CUPS's PeerCred).
+// is the account the socket proves (CUPS's PeerCred). CUPS-Get-Printers
+// goes without the account's name: cupsd would leave out every queue the
+// account may not print to, the other accounts' fax queues among them.
 func (c *CUPS) request(path string, op uint16, user string, operation, printer []Attr) (*cupsAnswer, error) {
-	groups := []Group{{Tag: tagOperation, Attrs: append(append([]Attr{aCharset("attributes-charset", "utf-8"),
-		aLang("attributes-natural-language", "en")}, operation...), aName("requesting-user-name", user))}}
+	attrs := append([]Attr{aCharset("attributes-charset", "utf-8"), aLang("attributes-natural-language", "en")}, operation...)
+	if op != cupsGetPrinters {
+		attrs = append(attrs, aName("requesting-user-name", user))
+	}
+	groups := []Group{{Tag: tagOperation, Attrs: attrs}}
 	if len(printer) > 0 {
 		groups = append(groups, Group{Tag: tagPrinter, Attrs: printer})
 	}
@@ -156,12 +162,18 @@ func (c *CUPS) request(path string, op uint16, user string, operation, printer [
 	return a, nil
 }
 
-// Queue is a fax queue as CUPS shows it.
-type Queue struct{ Name, Info, DeviceURI string }
+// Queue is a fax queue as CUPS shows it, with the accounts it takes jobs from.
+type Queue struct {
+	Name, Info, DeviceURI string
+	Allowed               []string
+}
+
+// For reports whether the queue takes jobs from an account.
+func (q Queue) For(user string) bool { return slices.Contains(q.Allowed, user) }
 
 // Queues lists the fax queues of every account.
 func (c *CUPS) Queues(user string) ([]Queue, error) {
-	a, err := c.request("/", cupsGetPrinters, user, []Attr{aKw("requested-attributes", "printer-name", "printer-info", "device-uri")}, nil)
+	a, err := c.request("/", cupsGetPrinters, user, []Attr{aKw("requested-attributes", "printer-name", "printer-info", "device-uri", "requesting-user-name-allowed")}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +187,17 @@ func (c *CUPS) Queues(user string) ([]Queue, error) {
 			}
 			return ""
 		}
-		if q := (Queue{find("printer-name"), find("printer-info"), find("device-uri")}); q.Name == "NeoPBX_Fax" || strings.HasPrefix(q.Name, "NeoPBX_Fax_") {
+		q := Queue{Name: find("printer-name"), Info: find("printer-info"), DeviceURI: find("device-uri")}
+		for _, x := range g {
+			if x.Name == "requesting-user-name-allowed" {
+				for _, v := range x.Values {
+					if s, ok := v.(string); ok {
+						q.Allowed = append(q.Allowed, s)
+					}
+				}
+			}
+		}
+		if q.Name == "NeoPBX_Fax" || strings.HasPrefix(q.Name, "NeoPBX_Fax_") {
 			out = append(out, q)
 		}
 	}
@@ -195,15 +217,44 @@ func (c *CUPS) refusal(a *cupsAnswer) error {
 	return fmt.Errorf("faxprinter: %s", a.message)
 }
 
-// Pick is NeoPBX_Fax, or NeoPBX_Fax_<account> when another account's queue has that name.
+// Pick is NeoPBX_Fax, or NeoPBX_Fax_<account> when another account's
+// queue has that name (with a number when that is another's too, as
+// accounts a.b and a_b share it): never a name another account's queue has.
 func (c *CUPS) Pick(r Registration) string {
 	qs, _ := c.Queues(r.User)
+	free := func(name string) bool {
+		for _, q := range qs {
+			if q.Name == name && !q.For(r.User) {
+				return false
+			}
+		}
+		return true
+	}
+	if free("NeoPBX_Fax") {
+		return "NeoPBX_Fax"
+	}
+	name := QueueName(r.User)
+	for n := 2; !free(name) && n < 100; n++ {
+		name = fmt.Sprintf("%s_%d", QueueName(r.User), n)
+	}
+	return name
+}
+
+// Taken reports whether the account's queue name is another account's queue now.
+func (c *CUPS) Taken(r Registration) bool {
+	if c.Socket == "" {
+		return false
+	}
+	qs, err := c.Queues(r.User)
+	if err != nil {
+		return false
+	}
 	for _, q := range qs {
-		if q.Name == "NeoPBX_Fax" {
-			return QueueName(r.User)
+		if q.Name == r.Queue {
+			return !q.For(r.User)
 		}
 	}
-	return "NeoPBX_Fax"
+	return false
 }
 
 // DisplayName is "NeoPBX Fax", with the account's name when another account has one.
@@ -370,8 +421,11 @@ func (c *CUPS) RemoveAsAdmin(r Registration) error {
 	if r.Queue == "" {
 		return nil
 	}
-	if !safeName.MatchString(r.Queue) {
+	if !safeName.MatchString(r.Queue) || r.Queue != "NeoPBX_Fax" && !strings.HasPrefix(r.Queue, "NeoPBX_Fax_") {
 		return fmt.Errorf("faxprinter: a queue name the app does not pass to the admin prompt")
+	}
+	if c.Taken(r) {
+		return nil
 	}
 	var errOut string
 	var code int
@@ -392,7 +446,7 @@ func (c *CUPS) RemoveAsAdmin(r Registration) error {
 
 // Remove removes the account's queue.
 func (c *CUPS) Remove(r Registration) error {
-	if c.Socket == "" || r.Queue == "" {
+	if c.Socket == "" || r.Queue == "" || c.Taken(r) {
 		return nil
 	}
 	a, err := c.request("/admin/", cupsDeletePrinter, r.User, []Attr{aURI("printer-uri", "ipp://localhost/printers/"+r.Queue)}, nil)
