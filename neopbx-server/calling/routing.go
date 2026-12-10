@@ -631,8 +631,12 @@ func GetEmergency(ctx context.Context, q store.Querier) (EmergencySettings, erro
 // SetServerEmergency saves the server's country, area code, emergency
 // trunk and caller ID.
 func (s *Store) SetServerEmergency(ctx context.Context, tx *store.Tx, country, areaCode, trunkID, callerID string) error {
-	if _, err := numbering.Get(country); err != nil {
+	plan, err := numbering.Get(country)
+	if err != nil {
 		return ErrCountryUnknown
+	}
+	if err := checkCountryChange(ctx, tx, plan); err != nil {
+		return err
 	}
 	if areaCode != "" && !reAreaCode.MatchString(areaCode) {
 		return ErrPhoneNumberInvalid
@@ -657,6 +661,40 @@ func (s *Store) SetServerEmergency(ctx context.Context, tx *store.Tx, country, a
 		if err := setConfig(ctx, tx, k, v, now); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// checkCountryChange refuses a new country while an internal number is
+// one of its emergency numbers: the engine sends an emergency number to
+// the emergency services before it looks for an extension, so a colleague
+// at 144 would turn into a call for an ambulance.
+func checkCountryChange(ctx context.Context, tx *store.Tx, plan *numbering.Plan) error {
+	cur, err := config(ctx, tx, KeyCountry)
+	if err != nil {
+		return err
+	}
+	if cur == "" {
+		cur = DefaultCountry
+	}
+	if cur == plan.Country {
+		return nil
+	}
+	// The numbers and every other form of them the plan gives that could
+	// be an internal number.
+	forms := slices.Clone(plan.EmergencyPlan.Numbers)
+	for f := range plan.EmergencyAliases() {
+		if reInternal.MatchString(f) {
+			forms = append(forms, f)
+		}
+	}
+	in, args := store.In(forms)
+	var taken int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM numbers WHERE number IN `+in, args...).Scan(&taken); err != nil {
+		return err
+	}
+	if taken > 0 {
+		return ErrCountryNumbersTaken
 	}
 	return nil
 }

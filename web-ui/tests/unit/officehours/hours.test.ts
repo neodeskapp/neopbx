@@ -104,4 +104,17 @@ describe('holidays', () => {
 		expect(groups.map((g) => g.country)).toEqual(['DE', 'AT', 'US']);
 		expect(groups[0]!.sets.map((s) => s.id)).toEqual(['de', 'de-by']);
 	});
+
+	test("an Austrian server's sets come first", () => {
+		const groups = groupSets(
+			[
+				{ id: 'de', country: 'DE', region: '', name: 'Germany, nationwide' },
+				{ id: 'us', country: 'US', region: '', name: 'United States' },
+				{ id: 'at', country: 'AT', region: '', name: 'Austria' },
+				{ id: 'ch', country: 'CH', region: '', name: 'Switzerland' }
+			],
+			'AT'
+		);
+		expect(groups.map((g) => g.country)).toEqual(['AT', 'CH', 'DE', 'US']);
+	});
 });

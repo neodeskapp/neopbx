@@ -150,6 +150,9 @@ type Options struct {
 	// zero), so a test can check that NeoPBX tries the next trunk.
 	RefuseEmergency     Trunk
 	RefuseEmergencyCode int
+	// EmergencyNumbers are the numbers the sink takes: Germany's 110 and
+	// 112 when empty.
+	EmergencyNumbers []string
 	// Provider adds a third trunk shaped like a provider without a
 	// template: its registrar is a SIP domain reached only through an
 	// outbound proxy, it takes one caller ID form, and it may put the
@@ -217,6 +220,7 @@ type templateData struct {
 	EmergencyTone        int
 	RefuseEmergency      string
 	RefuseEmergencyCode  int
+	EmergencyNumbers     []string
 	Tones                []int
 	Provider             *providerData
 }
@@ -316,6 +320,7 @@ func Start(t testing.TB, opts Options) *Sim {
 	s.data = templateData{
 		UseSDPForRTP:         opts.UseSDPForRTP,
 		RegistrationUser:     RegistrationUser,
+		EmergencyNumbers:     []string{"110", "112"},
 		RegistrationPassword: secret(),
 		ARIPassword:          secret(),
 		EmergencyTone:        int(EmergencyTone),
@@ -328,6 +333,14 @@ func Start(t testing.TB, opts Options) *Sim {
 		t.Fatal(err)
 	}
 	s.data.Network = subnet
+	if len(opts.EmergencyNumbers) > 0 {
+		for _, n := range opts.EmergencyNumbers {
+			if !reEmergencySim.MatchString(n) {
+				t.Fatalf("carriersim: %q is no emergency number", n)
+			}
+		}
+		s.data.EmergencyNumbers = append([]string(nil), opts.EmergencyNumbers...)
+	}
 	for i, p := range opts.Phones {
 		if p.Password == "" {
 			p.Password = secret()
@@ -753,6 +766,9 @@ type Record struct {
 	// call; nil for a call without one.
 	Fax *FaxResult
 
+	// Sink reports whether the call reached the emergency sink.
+	Sink bool
+
 	At         time.Time
 	AnsweredAt time.Time
 	EndedAt    time.Time
@@ -779,7 +795,10 @@ type FaxResult struct {
 }
 
 // Emergency reports whether the call went to the emergency sink.
-func (r Record) Emergency() bool { return r.Number == "110" || r.Number == "112" }
+func (r Record) Emergency() bool { return r.Sink }
+
+// reEmergencySim is the shape of an emergency number the sink takes.
+var reEmergencySim = regexp.MustCompile(`^[0-9]{2,6}$`)
 
 // Answered reports whether the call was answered.
 func (r Record) Answered() bool { return !r.AnsweredAt.IsZero() }
@@ -878,6 +897,10 @@ func ParseRecords(log string) ([]Record, error) {
 			}
 			pages, _ := strconv.Atoi(f[3])
 			r.Fax = &FaxResult{Status: f[2], Pages: pages, Error: f[4], RemoteStationID: f[5], Mode: f[6], File: f[7]}
+		case "sink":
+			if r != nil {
+				r.Sink = true
+			}
 		case "answer":
 			if r != nil && r.AnsweredAt.IsZero() {
 				r.AnsweredAt = at
