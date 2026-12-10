@@ -8,6 +8,10 @@
     {
       "url": "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf",
       "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.dbn.de/impressum/",
+      "read_date": "2026-12-10"
     }
   ],
   "variants": [
@@ -54,7 +58,8 @@
       },
       "quirks": [
         "The registrar, From domain and realm are the SIP server address on the access data sheet, such as sip.echtschnell.de. No outbound proxy.",
-        "The line registers only from echtschnell's voice network on VLAN 6; registration by number or IP address does not work."
+        "The line registers only from echtschnell's voice network on VLAN 6; registration by number or IP address does not work.",
+        "echtschnell.de now forwards to dbn.de, including its link to this interface description; DBN's legal notice names NGN Telecom GmbH. The same platform's trunk documentation is in template dbn-sip-trunk."
       ],
       "fields": [
         {
@@ -89,7 +94,8 @@
           "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
         ],
         "/quirks": [
-          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf",
+          "https://www.dbn.de/impressum/"
         ],
         "/registrar": [
           "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
