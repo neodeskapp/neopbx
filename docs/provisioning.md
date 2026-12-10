@@ -233,6 +233,35 @@ Grandstream partner redirection require the corresponding contract before a clie
   factory certificate roots and MAC identity, plus how to install an encryption password before
   using encrypted files.
 
+### Panasonic
+
+The KX-HDV130, KX-HDV230, KX-HDV330, KX-HDV340 and KX-HDV430 take one file per phone,
+`Config<mac>.cfg`, in the format of the KX-HDV Administrator Guide (Document Version 2019-02): lines
+end in CR LF, the first is `# Panasonic SIP Phone Standard Format File # DO NOT CHANGE THIS LINE!`,
+every setting is `NAME="value"`, and an empty line ends the file. `_n` is the line, so
+`SIP_PASS_1` is line 1's password. NeoPBX writes:
+
+| Settings | What |
+|---|---|
+| Lines (2 to 16 by model) | `PHONE_NUMBER_n` and `SIP_AUTHID_n` (the device's SIP login), `SIP_PASS_n`, `DISPLAY_NAME_n`, `SIP_RGSTR_ADDR_n` and `PORT`, `SIP_PRXY_ADDR_n` and `PORT`, `SIP_SVCDOMAIN_n`, `REG_EXPIRE_TIME_n`, `SIP_TRANSPORT_n` (0 UDP, 1 TCP, 2 TLS), `SIP_TLS_MODE_n` 1 (SIP-TLS), `SRTP_CONNECT_MODE_n` (0 SRTP only, 3 SRTP with RTP when the answer has no `a=crypto`, 1 RTP outgoing: the guide has no mode without SRTP for incoming calls), `VM_NUMBER_n`, `CODEC_ENABLEx_n` and `CODEC_PRIORITYx_n` (x: 0 G.722, 1 G.711 A-law, 3 G.729A, 4 G.711 µ-law); an unused line has an empty number and password |
+| Keys | `FLEX_BUTTON_FACILITY_ACTx`, `ARGx` and `LABELx` (2 keys on the KX-HDV130, 24 on the others): `X_PANASONIC_IPTEL_LINE` (line), `_BLF` and `_ONETOUCH` (number and line), `_CALLPARK`; `DSS_BUTTON_*` for the KX-HDV20 consoles, 40 keys each, console 1 keys 1 to 40 |
+| Device | `ADMIN_PASS`, `NTP_ADDR` (one server), `LOCAL_TIME_ZONE_POSIX` (a POSIX rule per zone, so summer time follows the zone), `DEFAULT_LANGUAGE`, `VLAN_ENABLE`, `VLAN_ID_IP_PHONE` and `VLAN_PRI_IP_PHONE` or `LLDP_ENABLE`, `SYSLOG_ADDR` and `SYSLOG_PORT`, `CFG_CYCLIC` and `CFG_CYCLIC_INTVL` |
+| Provisioning | `CFG_STANDARD_FILE_PATH` the phone's own URL, `OPTION66_ENABLE`, `OPTION159_PROV_ENABLE`, `OPTION160_PROV_ENABLE`, `DHCPV6_OPTION17_PROV_ENABLE` and `SIPPNP_PROV_ENABLE` off, so no other source takes the phone elsewhere, and `CFG_RESYNC_FROM_SIP` `check-sync` |
+
+| | Panasonic |
+|---|---|
+| Models | [panasonic.md](provisioning/panasonic.md) |
+| Files | `Config<mac>.cfg`; the phone's URL ends in `Config{mac}.cfg`, `{mac}` is a macro the phone replaces with its MAC in lower case |
+| MAC path | DHCP option 66 the MAC path and option 67 `{MODEL}.cfg`: the pre-provisioning file names the phone's own URL as `CFG_STANDARD_FILE_PATH`, over HTTPS only. The name carries the model, the User-Agent the MAC address |
+| By hand | the phone's own URL as Standard File URL (web: Maintenance, Provisioning Maintenance) |
+| User-Agent | `Panasonic_{MODEL}/{fwver} ({mac})`, the default of `HTTP_USER_AGENT` |
+| Resync | NOTIFY `check-sync`, set as `CFG_RESYNC_FROM_SIP`; no reboot event |
+| Device certificate | per model from Panasonic, no CA file published: not checked |
+| Left on the phone | tones, phone book, paging, firmware, auto answer, DTMF, intercom and voicemail keys (no key type) |
+
+Not confirmed: the TLS versions (the guide and the release notes name none; the catalog lists 1.2);
+that the phone moves to the Standard File URL at first contact.
+
 ### What is not confirmed
 
 These follow the vendors' documents as far as they go; a real phone has to confirm them (the
@@ -695,8 +724,9 @@ A vendor is data, templates and a small driver:
    catalog), reviewed line by line against the vendor's parameter reference; `go run ./cmd/phonedocs`
    for its models file `docs/provisioning/<vendor>.md`; a
    model change test; the injection test, which the vendor's test file joins with
-   `checksInjection` (a model, a reader of its files, the fields it leaves out); the fake phone of
-   `e2e_calls_test.go` for the new vendor.
+   `checksInjection` (a model, a reader of its files, the fields it leaves out); a fake phone that
+   provisions, registers and calls through Asterisk in `<vendor>_calls_test.go` with the build tag
+   `calls` (the helpers are in `e2e_calls_test.go`).
 
 ## Tests
 

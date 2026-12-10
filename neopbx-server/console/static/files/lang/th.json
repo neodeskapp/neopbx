@@ -7319,6 +7319,7 @@
     "unconfirmed_self_signed_trust": "ใบรับรองเซิร์ฟเวอร์ที่ไม่ได้ลงนามโดยผู้ออกสาธารณะต้องตั้งให้เชื่อถือบนโทรศัพท์ด้วยตนเอง",
     "unconfirmed_sha1_certificates": "ตรวจสอบโทรศัพท์รุ่นเก่าที่มีใบรับรองอุปกรณ์ SHA-1 ไม่ได้",
     "unconfirmed_title": "ยังต้องยืนยันบนโทรศัพท์จริง",
+    "unconfirmed_tls_versions": "เวอร์ชัน TLS ที่โทรศัพท์ใช้: เอกสารของผู้ผลิตไม่ได้ระบุไว้",
     "unconfirmed_user_agent_firmware": "รูปแบบที่แน่นอนของเวอร์ชันเฟิร์มแวร์ใน User-Agent",
     "unconfirmed_user_agent_form": "User-Agent ที่แน่นอนของแต่ละรุ่น",
     "unconfirmed_user_agent_mac": "ตำแหน่งที่โทรศัพท์ใส่ที่อยู่ MAC ใน User-Agent",

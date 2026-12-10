@@ -7319,6 +7319,7 @@
     "unconfirmed_self_signed_trust": "未经公共机构签名的服务器证书需要在话机上手动信任。",
     "unconfirmed_sha1_certificates": "使用 SHA-1 设备证书的旧话机无法检查。",
     "unconfirmed_title": "仍需在真实话机上确认",
+    "unconfirmed_tls_versions": "电话使用哪些 TLS 版本：厂商文档未注明。",
     "unconfirmed_user_agent_firmware": "User-Agent 中固件版本的确切格式。",
     "unconfirmed_user_agent_form": "每个型号的确切 User-Agent。",
     "unconfirmed_user_agent_mac": "话机在 User-Agent 中放置 MAC 地址的位置。",
