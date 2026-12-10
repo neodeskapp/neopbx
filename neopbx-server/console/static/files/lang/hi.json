@@ -7343,6 +7343,8 @@
       "account_proxy": "आउटबाउंड प्रॉक्सी",
       "account_registrar": "रजिस्ट्रार",
       "account_sip_domain": "SIP डोमेन",
+      "contract_password": "कॉन्ट्रैक्ट पासवर्ड",
+      "customer_number": "ग्राहक संख्या",
       "numbers": "फ़ोन नंबर",
       "pilot_number": "पायलट नंबर",
       "registration_id": "पंजीकरण आईडी",

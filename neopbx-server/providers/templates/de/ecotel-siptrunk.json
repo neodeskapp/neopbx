@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "id": "ecotel-siptrunk",
+  "country": "DE",
+  "provider": "ecotel",
+  "product": "sipTrunk 2.0",
+  "sources": [
+    {
+      "url": "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "input": "proxy",
+        "dns": "naptr_srv"
+      },
+      "match": [
+        "62.144.207.96/27",
+        "195.78.176.96/27"
+      ],
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "e164",
+            "international_00"
+          ],
+          "use": "preferred"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164",
+            "international_00"
+          ],
+          "use": "accepted"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true,
+        "notes": "ecotel takes the Privacy header and an anonymous From, either alone or both."
+      },
+      "dial_formats": [
+        "e164",
+        "international_00"
+      ],
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 900
+      },
+      "limits": {
+        "multiple_registrations": true,
+        "max_registrations": 2,
+        "notes": "A second PBX may register only with the option \"Mehrfachregistrierung\", from two fixed public addresses given to ecotel."
+      },
+      "nat": {
+        "notes": [
+          "ecotel uses no STUN server; answer NAT traversal with no.",
+          "ecotel expects the audio from the address the signalling comes from."
+        ]
+      },
+      "quirks": [
+        "The registrar is your own domain from the access letter, such as 12345678.sip-ecotel.de; it is also the SIP domain and realm.",
+        "The outbound proxy is trunkf.sip-ecotel.de (Frankfurt) or trunkd.sip-ecotel.de (Duesseldorf), as the access letter says. It is found through NAPTR and SRV records and listens on UDP port 5083.",
+        "CLIP no screening is an option that has to be ordered."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/caller_id": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/clir": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/limits": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/match": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/media": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/mode": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/nat": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/quirks": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/registrar": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/registration": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/transports": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ]
+      },
+      "unknown": [
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

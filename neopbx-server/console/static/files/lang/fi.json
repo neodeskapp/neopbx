@@ -7343,6 +7343,8 @@
       "account_proxy": "Lähtevä välityspalvelin",
       "account_registrar": "Rekisteröintipalvelin",
       "account_sip_domain": "SIP-verkkotunnus",
+      "contract_password": "Sopimuksen salasana",
+      "customer_number": "Asiakasnumero",
       "numbers": "Puhelinnumerot",
       "pilot_number": "Pilottinumero",
       "registration_id": "Rekisteröintitunnus",

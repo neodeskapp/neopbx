@@ -7343,6 +7343,8 @@
       "account_proxy": "Proxy gọi ra",
       "account_registrar": "Máy chủ đăng ký",
       "account_sip_domain": "Miền SIP",
+      "contract_password": "Mật khẩu hợp đồng",
+      "customer_number": "Mã khách hàng",
       "numbers": "Số điện thoại",
       "pilot_number": "Số đại diện",
       "registration_id": "ID đăng ký",

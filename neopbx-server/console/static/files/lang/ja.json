@@ -7343,6 +7343,8 @@
       "account_proxy": "送信プロキシ",
       "account_registrar": "レジストラ",
       "account_sip_domain": "SIP ドメイン",
+      "contract_password": "契約パスワード",
+      "customer_number": "お客様番号",
       "numbers": "電話番号",
       "pilot_number": "代表番号",
       "registration_id": "登録 ID",

@@ -1,0 +1,169 @@
+{
+  "format": 1,
+  "id": "wilhelmtel-wtsipfon",
+  "country": "DE",
+  "provider": "wilhelm.tel",
+  "product": "wtSIPfon (SIP trunk)",
+  "aliases": [
+    "wtnet",
+    "willy.tel"
+  ],
+  "sources": [
+    {
+      "url": "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "wtsipfon.wtnet.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "realm": "wtsipfon.wtnet.de"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Emergency numbers go out without +49."
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 1800,
+        "min_seconds": 1500,
+        "max_seconds": 1800
+      },
+      "limits": {
+        "multiple_registrations": true,
+        "max_registrations": 4
+      },
+      "nat": {
+        "notes": [
+          "wilhelm.tel provides no STUN server; keep port 5060 open for incoming INVITEs."
+        ]
+      },
+      "quirks": [
+        "The caller's number must be in From; wilhelm.tel ignores P-Preferred-Identity and P-Asserted-Identity for it.",
+        "Encryption is an option that has to be ordered: SIP over TLS on port 5061 with SRTP (RTP/SAVP). wilhelm.tel does not publish the key exchange, so this template leaves TLS out.",
+        "Fax goes as G.711 A-law; wilhelm.tel has no T.38."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/caller_id": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/clir": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/emergency": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/inbound": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/limits": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/media": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/mode": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/nat": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/quirks": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/registrar": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/registration": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ],
+        "/transports": [
+          "https://www.wilhelm-tel.de/fileadmin/user_upload/Documents/Schnittstellenbeschreibungen/Schnittstellenbeschreibung_SIP_PK.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/registrar/dns",
+        "/session_timers"
+      ]
+    }
+  ]
+}

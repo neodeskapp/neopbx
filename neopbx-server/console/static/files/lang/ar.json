@@ -7343,6 +7343,8 @@
       "account_proxy": "الوكيل الصادر",
       "account_registrar": "خادم التسجيل",
       "account_sip_domain": "نطاق SIP",
+      "contract_password": "كلمة مرور العقد",
+      "customer_number": "رقم العميل",
       "numbers": "أرقام الهاتف",
       "pilot_number": "الرقم الرئيسي",
       "registration_id": "معرّف التسجيل",

@@ -7343,6 +7343,8 @@
       "account_proxy": "발신 프록시",
       "account_registrar": "레지스트라",
       "account_sip_domain": "SIP 도메인",
+      "contract_password": "계약 비밀번호",
+      "customer_number": "고객 번호",
       "numbers": "전화번호",
       "pilot_number": "대표 번호",
       "registration_id": "등록 ID",

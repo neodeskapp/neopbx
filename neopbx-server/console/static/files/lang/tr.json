@@ -7343,6 +7343,8 @@
       "account_proxy": "Giden proxy",
       "account_registrar": "Kayıt sunucusu",
       "account_sip_domain": "SIP alan adı",
+      "contract_password": "Sözleşme parolası",
+      "customer_number": "Müşteri numarası",
       "numbers": "Telefon numaraları",
       "pilot_number": "Pilot numara",
       "registration_id": "Kayıt kimliği",
