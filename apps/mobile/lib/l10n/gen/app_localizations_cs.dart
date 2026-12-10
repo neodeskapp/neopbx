@@ -203,6 +203,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funguje, jakmile je hovor přijat';
 
   @override
+  String get callMicMissing => 'Mikrofon je vypnutý: druhá strana vás neslyší.';
+
+  @override
   String get callMicOpen => 'Otevřít nastavení telefonu';
 
   @override
@@ -211,6 +214,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Povolit mikrofon';
+
+  @override
+  String get callMicTurnOn => 'Zapnout mikrofon';
 
   @override
   String get callMove => 'Přesunout tento hovor';

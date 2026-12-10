@@ -202,6 +202,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callKeyOffUntilAnswered => '通話がつながると使えます';
 
   @override
+  String get callMicMissing => 'マイクがオフです。相手にはあなたの声が聞こえません。';
+
+  @override
   String get callMicOpen => '電話の設定を開く';
 
   @override
@@ -209,6 +212,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get callMicTitle => 'マイクを許可';
+
+  @override
+  String get callMicTurnOn => 'マイクをオンにする';
 
   @override
   String get callMove => 'この通話を移動';

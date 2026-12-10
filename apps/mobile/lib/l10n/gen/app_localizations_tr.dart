@@ -204,6 +204,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Arama yanıtlanınca çalışır';
 
   @override
+  String get callMicMissing => 'Mikrofonun kapalı: karşı taraf seni duyamıyor.';
+
+  @override
   String get callMicOpen => 'Telefonun ayarlarını aç';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Mikrofona izin ver';
+
+  @override
+  String get callMicTurnOn => 'Mikrofonu aç';
 
   @override
   String get callMove => 'Bu aramayı taşı';

@@ -202,6 +202,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callKeyOffUntilAnswered => '통화가 연결되면 사용할 수 있습니다';
 
   @override
+  String get callMicMissing => '마이크가 꺼져 있습니다. 상대방이 내 목소리를 들을 수 없습니다.';
+
+  @override
   String get callMicOpen => '전화 설정 열기';
 
   @override
@@ -209,6 +212,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get callMicTitle => '마이크 허용';
+
+  @override
+  String get callMicTurnOn => '마이크 켜기';
 
   @override
   String get callMove => '이 통화 옮기기';

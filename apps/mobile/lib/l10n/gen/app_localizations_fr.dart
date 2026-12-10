@@ -208,6 +208,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Disponible dès que l\'appel est décroché';
 
   @override
+  String get callMicMissing => 'Votre micro est coupé : votre interlocuteur ne vous entend pas.';
+
+  @override
   String get callMicOpen => 'Ouvrir les réglages du téléphone';
 
   @override
@@ -216,6 +219,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Autoriser le microphone';
+
+  @override
+  String get callMicTurnOn => 'Activer le micro';
 
   @override
   String get callMove => 'Déplacer cet appel';

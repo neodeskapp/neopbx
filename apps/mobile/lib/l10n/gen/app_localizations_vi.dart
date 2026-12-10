@@ -204,6 +204,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Dùng được khi cuộc gọi được trả lời';
 
   @override
+  String get callMicMissing => 'Micrô của bạn đang tắt: bên kia không nghe thấy bạn.';
+
+  @override
   String get callMicOpen => 'Mở cài đặt điện thoại';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Cho phép micrô';
+
+  @override
+  String get callMicTurnOn => 'Bật micrô';
 
   @override
   String get callMove => 'Chuyển cuộc gọi này';

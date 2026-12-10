@@ -204,6 +204,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Fungerar när samtalet har besvarats';
 
   @override
+  String get callMicMissing => 'Din mikrofon är av: den andra parten hör dig inte.';
+
+  @override
   String get callMicOpen => 'Öppna telefonens inställningar';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Tillåt mikrofonen';
+
+  @override
+  String get callMicTurnOn => 'Slå på mikrofonen';
 
   @override
   String get callMove => 'Flytta det här samtalet';

@@ -206,6 +206,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funcționează după ce apelul este preluat';
 
   @override
+  String get callMicMissing => 'Microfonul este oprit: cealaltă parte nu te aude.';
+
+  @override
   String get callMicOpen => 'Deschide setările telefonului';
 
   @override
@@ -214,6 +217,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Permite microfonul';
+
+  @override
+  String get callMicTurnOn => 'Pornește microfonul';
 
   @override
   String get callMove => 'Mută acest apel';

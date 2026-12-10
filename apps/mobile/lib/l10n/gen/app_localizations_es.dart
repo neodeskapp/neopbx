@@ -206,6 +206,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funciona cuando se responde la llamada';
 
   @override
+  String get callMicMissing => 'Tu micrófono está apagado: la otra parte no te oye.';
+
+  @override
   String get callMicOpen => 'Abrir los ajustes del teléfono';
 
   @override
@@ -214,6 +217,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Permitir el micrófono';
+
+  @override
+  String get callMicTurnOn => 'Activar micrófono';
 
   @override
   String get callMove => 'Mover esta llamada';

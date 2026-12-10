@@ -240,9 +240,14 @@ class CallEngine {
 
   /// Places an outgoing call to [input] and returns its call ID.
   ///
+  /// With [microphoneOptional] (an emergency number) the call goes on when
+  /// the microphone cannot be opened: the other side still gets the
+  /// caller's number and hears silence, the snapshot says
+  /// `microphoneMissing`, and [retryMicrophone] tries again.
+  ///
   /// Throws [ArgumentError] if [input] is not a dialable number, or
   /// [CallEngineException] when not registered.
-  Future<String> dial(String input) async {
+  Future<String> dial(String input, {bool microphoneOptional = false}) async {
     _ensureNotDisposed();
     final target = dialTarget(input);
     if (target == null) {
@@ -295,7 +300,7 @@ class CallEngine {
             initialState: CallState.dialing,
             peerConnection: pc,
             fallbackNumber: target,
-          );
+          )..microphoneOptional = microphoneOptional;
           _activeCallId = call!.id;
         },
       );
@@ -316,7 +321,7 @@ class CallEngine {
       initialState: CallState.dialing,
       peerConnection: pc,
       fallbackNumber: target,
-    );
+    )..microphoneOptional = microphoneOptional;
     if (!call!.isEnded) {
       _activeCallId = call!.id;
     }
@@ -500,7 +505,7 @@ class CallEngine {
     if (call.isEnded || !_started || _disposed) {
       return;
     }
-    final mic = await _ensureMicrophone();
+    final mic = await _microphoneFor(call);
     if (call.isEnded || !_started || _disposed) {
       await _releaseAudioIfIdle();
       return;
@@ -547,7 +552,7 @@ class CallEngine {
     _activeCallId = call.id;
     final pc = call.peerConnection;
     if (pc != null) {
-      final mic = await _ensureMicrophone();
+      final mic = await _microphoneFor(call);
       if (call.isEnded || !_started || _disposed) {
         await _releaseAudioIfIdle();
         return;
@@ -1376,9 +1381,13 @@ class CallEngine {
         await pc.attachLocalTrack(mic);
       }
     } on CallEngineException {
-      await _finishCall(call, CallEndReason.microphoneError);
-      unawaited(call.session.hangup());
-      return;
+      if (!call.microphoneOptional) {
+        await _finishCall(call, CallEndReason.microphoneError);
+        unawaited(call.session.hangup());
+        return;
+      }
+      call.microphoneMissing = true;
+      _emit();
     }
 
     if (!call.isEnded && call.state != CallState.answered) {
@@ -1576,6 +1585,50 @@ class CallEngine {
   }
 
   // ---- Audio session & microphone management -------------------------------
+
+  /// The microphone for [call]; null for a call placed with the microphone
+  /// optional when it cannot be opened, which then says so.
+  Future<LocalAudioTrack?> _microphoneFor(_ManagedCall call) async {
+    try {
+      final mic = await _ensureMicrophone();
+      if (call.microphoneMissing) {
+        call.microphoneMissing = false;
+        _emit();
+      }
+      return mic;
+    } on CallEngineException {
+      if (!call.microphoneOptional) {
+        rethrow;
+      }
+      if (!call.microphoneMissing) {
+        call.microphoneMissing = true;
+        _emit();
+      }
+      return null;
+    }
+  }
+
+  /// Tries the microphone again for a call that runs without one (after
+  /// the person turned it on). True when the call has it now.
+  Future<bool> retryMicrophone(String callId) async {
+    _ensureNotDisposed();
+    final call = _calls[callId];
+    if (call == null || call.isEnded) {
+      return false;
+    }
+    if (!call.microphoneMissing) {
+      return true;
+    }
+    final mic = await _microphoneFor(call);
+    final pc = call.peerConnection;
+    if (mic == null || call.isEnded) {
+      return false;
+    }
+    if (pc != null && !call.localHold) {
+      await pc.attachLocalTrack(mic);
+    }
+    return true;
+  }
 
   Future<LocalAudioTrack> _ensureMicrophone() async {
     if (_micTrack != null) {
@@ -1795,6 +1848,10 @@ class _ManagedCall {
   bool localHold = false;
   bool remoteHold = false;
   bool answering = false;
+
+  /// Placed with the microphone optional: it goes on when capture fails.
+  bool microphoneOptional = false;
+  bool microphoneMissing = false;
   bool transferring = false;
   bool transferredOk = false;
   bool merged = false;
@@ -1867,6 +1924,7 @@ class _ManagedCall {
       merged: merged,
       takeCallId: session.takeCallId,
       statistics: statistics,
+      microphoneMissing: microphoneMissing,
     );
   }
 }

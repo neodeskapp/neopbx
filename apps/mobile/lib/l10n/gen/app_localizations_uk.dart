@@ -205,6 +205,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Працює, щойно на виклик відповіли';
 
   @override
+  String get callMicMissing => 'Мікрофон вимкнено: співрозмовник вас не чує.';
+
+  @override
   String get callMicOpen => 'Відкрити налаштування телефона';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Дозволити мікрофон';
+
+  @override
+  String get callMicTurnOn => 'Увімкнути мікрофон';
 
   @override
   String get callMove => 'Перенести цей дзвінок';

@@ -273,6 +273,10 @@
   "@callKeyOffUntilAnswered": {
     "description": "Product key mobile.call.key_off_until_answered"
   },
+  "callMicMissing": "Your microphone is off: the other side can't hear you.",
+  "@callMicMissing": {
+    "description": "Product key mobile.call.mic_missing"
+  },
   "callMicOpen": "Open phone settings",
   "@callMicOpen": {
     "description": "Product key mobile.call.mic_open"
@@ -284,6 +288,10 @@
   "callMicTitle": "Allow the microphone",
   "@callMicTitle": {
     "description": "Product key mobile.call.mic_title"
+  },
+  "callMicTurnOn": "Turn on microphone",
+  "@callMicTurnOn": {
+    "description": "Product key mobile.call.mic_turn_on"
   },
   "callMove": "Move this call",
   "@callMove": {

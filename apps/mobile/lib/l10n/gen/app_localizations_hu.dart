@@ -207,6 +207,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'A hívás fogadása után működik';
 
   @override
+  String get callMicMissing => 'A mikrofonod ki van kapcsolva: a másik fél nem hall téged.';
+
+  @override
   String get callMicOpen => 'Telefon beállításainak megnyitása';
 
   @override
@@ -215,6 +218,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Mikrofon engedélyezése';
+
+  @override
+  String get callMicTurnOn => 'Mikrofon bekapcsolása';
 
   @override
   String get callMove => 'Hívás áthelyezése';
