@@ -1,0 +1,7 @@
+NeoPBX does not set the 8301's multicast zones yet
+NeoPBX does not upgrade the 8301's firmware yet
+NeoPBX gives the 8301 one time server, ntp1.example.com
+a paging adapter takes no keys or phone book
+set the 8301's VLAN on the unit: a wrong network setting in a file cuts it off
+the 8301 checks for its file at start and on check-sync; NeoPBX does not set a daily time
+the 8301 has no codec pcma

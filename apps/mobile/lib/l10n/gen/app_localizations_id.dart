@@ -205,6 +205,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Berfungsi setelah panggilan dijawab';
 
   @override
+  String get callMicMissing => 'Mikrofon Anda mati: pihak lain tidak dapat mendengar Anda.';
+
+  @override
   String get callMicOpen => 'Buka pengaturan telepon';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Izinkan mikrofon';
+
+  @override
+  String get callMicTurnOn => 'Nyalakan mikrofon';
 
   @override
   String get callMove => 'Pindahkan panggilan ini';
@@ -1493,6 +1499,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get deleteLabel => 'Hapus';
 
   @override
+  String get desktopAppLockHint =>
+      'Mengunci pembukaan aplikasi dengan Windows Hello, Touch ID, atau kata sandi komputer. Panggilan masuk dan notifikasi tetap muncul.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.';
+
+  @override
+  String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Dari tautan $scheme';
   }
@@ -1507,13 +1523,40 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopLinkTitle => 'Telepon dari tautan telepon';
 
   @override
+  String get desktopNameOnComputer => 'Nama di komputer ini';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Notifikasi dimatikan di pengaturan komputer.';
+
+  @override
   String get desktopOpenLinks => 'Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Buka pengaturan sistem';
 
   @override
   String get desktopRemoveFromComputer => 'Hapus dari komputer ini';
 
   @override
+  String get desktopRingToneSystem => 'Bawaan';
+
+  @override
   String get desktopSameAsComputer => 'Sama seperti komputer';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Ini mengeluarkan komputer ini dari sistem telepon ini. Anda dapat masuk lagi nanti.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Komputer ini';
+
+  @override
+  String get desktopSignOutComputer => 'Keluar dari komputer ini';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Anda tidak akan menerima panggilan dari $name di komputer ini sampai masuk lagi.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Jalankan NeoPBX saat Anda masuk ke komputer ini';

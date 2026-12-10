@@ -436,10 +436,14 @@ func checkStore(ctx context.Context, q store.Querier, b Bridge) error {
 	if err != nil {
 		return err
 	}
-	// The national and international prefixes start numbers of the outside
-	// world, and emergency numbers must never reach another server.
-	if strings.HasPrefix(b.Prefix, plan.NationalPrefix) || strings.HasPrefix(b.Prefix, plan.InternationalPrefix) {
-		return ErrPrefixOutsideLine
+	// The national and international prefixes and the outside-line 0
+	// start numbers of the outside world, and emergency numbers must never
+	// reach another server. A country without a national prefix (Italy,
+	// Luxembourg) has none to compare.
+	for _, pre := range slices.Concat([]string{plan.NationalPrefix, plan.InternationalPrefix}, plan.EmergencyPlan.DialledPrefixes) {
+		if pre != "" && strings.HasPrefix(b.Prefix, pre) {
+			return ErrPrefixOutsideLine
+		}
 	}
 	for _, e := range plan.EmergencyPlan.Numbers {
 		if strings.HasPrefix(e, b.Prefix) {

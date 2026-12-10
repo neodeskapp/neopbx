@@ -46,3 +46,6 @@ the step that failed.
   the bind. The test stack takes ports below that range (#733).
 - A fake clock read by goroutines the test does not wait for needs a lock (#758).
 - A value made "different" by changing its random tail can come out the same (#735).
+- A push wake and the app coming to the front both reconnected the SIP socket of a running
+  app; the server keeps one socket per device, so the two replaced each other. The app opens
+  one socket at a time (#1061).

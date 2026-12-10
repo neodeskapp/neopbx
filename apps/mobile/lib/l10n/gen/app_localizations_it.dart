@@ -204,6 +204,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funziona quando la chiamata viene risposta';
 
   @override
+  String get callMicMissing => 'Il microfono è spento: l\'altra parte non ti sente.';
+
+  @override
   String get callMicOpen => 'Apri le impostazioni del telefono';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Consenti il microfono';
+
+  @override
+  String get callMicTurnOn => 'Attiva il microfono';
 
   @override
   String get callMove => 'Sposta questa chiamata';
@@ -1495,6 +1501,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteLabel => 'Elimina';
 
   @override
+  String get desktopAppLockHint =>
+      'Blocca l\'apertura dell\'app con Windows Hello, Touch ID o la password del computer. Chiamate in arrivo e notifiche appaiono comunque.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Configura prima Windows Hello o Touch ID su questo computer.';
+
+  @override
+  String get desktopLinkEmergency => 'Questo è un numero di emergenza. Controllalo prima di chiamare.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Da un link $scheme';
   }
@@ -1509,13 +1525,40 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopLinkTitle => 'Chiama da link telefonico';
 
   @override
+  String get desktopNameOnComputer => 'Nome su questo computer';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Le notifiche sono disattivate nelle impostazioni del computer.';
+
+  @override
   String get desktopOpenLinks => 'Apri i link telefonici (tel:, callto: e sip:) con NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Apri impostazioni di sistema';
 
   @override
   String get desktopRemoveFromComputer => 'Rimuovi da questo computer';
 
   @override
+  String get desktopRingToneSystem => 'Predefinito';
+
+  @override
   String get desktopSameAsComputer => 'Come il computer';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Questo disconnette questo computer da questo centralino. Potrai accedere di nuovo più tardi.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Questo computer';
+
+  @override
+  String get desktopSignOutComputer => 'Esci da questo computer';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Non riceverai più chiamate da $name su questo computer finché non accedi di nuovo.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Avvia NeoPBX quando accedi a questo computer';

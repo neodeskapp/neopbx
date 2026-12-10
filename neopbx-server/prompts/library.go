@@ -165,6 +165,29 @@ func (l *Library) File(set int64, lang, sound string) (string, Source) {
 	return "", SourceMissing
 }
 
+// Length is how long a media reference of Media plays, by its pack's
+// manifest; false for one that is no sound of an installed pack (a custom
+// recording, a tone).
+func (l *Library) Length(media string) (time.Duration, bool) {
+	path, ok := strings.CutPrefix(media, "sound:")
+	if !ok {
+		return 0, false
+	}
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	for _, p := range l.packs {
+		if !strings.HasPrefix(path, p.Dir) {
+			continue
+		}
+		for _, s := range p.Manifest.Sounds {
+			if p.Path(s.ID) == path {
+				return time.Duration(s.DurationMS) * time.Millisecond, true
+			}
+		}
+	}
+	return 0, false
+}
+
 // Item is one prompt to play, with the values of its placeholders.
 type Item struct {
 	Key  string

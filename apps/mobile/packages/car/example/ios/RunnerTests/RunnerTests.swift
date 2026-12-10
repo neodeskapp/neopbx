@@ -128,6 +128,10 @@ private func lockedModel() -> CarModelItem {
     )
 }
 
+// On the main actor: the CarPlay scene and its fakes are used on the main queue alone, where
+// the store's refreshes run too. Swift Testing would otherwise run these tests in parallel on
+// other threads, racing those refreshes (#1080).
+@MainActor
 struct RunnerTests {
 
     @Test func storeQueuesTapsAndRefusesVoiceCallsWhileBlocked() {

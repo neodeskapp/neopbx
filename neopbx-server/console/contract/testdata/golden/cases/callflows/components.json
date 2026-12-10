@@ -118,6 +118,10 @@
         "type": "string"
        },
        {
+        "name": "call.seconds",
+        "type": "number"
+       },
+       {
         "name": "flow.id",
         "type": "string"
        },
@@ -491,6 +495,29 @@
         "terminal": true,
         "type": "disconnect",
         "waits": true
+       },
+       {
+        "category": "call",
+        "dynamic_ports": "",
+        "fields": [
+         {
+          "default": "en",
+          "kind": "language",
+          "max": null,
+          "min": null,
+          "name": "language",
+          "options": null,
+          "required": true
+         }
+        ],
+        "ports": [
+         {
+          "name": "next"
+         }
+        ],
+        "terminal": false,
+        "type": "set_language",
+        "waits": false
        },
        {
         "category": "call",

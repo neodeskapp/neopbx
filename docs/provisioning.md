@@ -32,7 +32,9 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
 1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
    user, password, display name, voicemail number, auto answer), the server (host, port, transport,
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
-   language, the country for the tones (the server's country unless an admin picks another), the
+   language, the country for the tones (the server's country unless an admin picks another; a
+   maker whose list lacks the country, as Yealink's, Snom's and Auerswald's lack Luxembourg, leaves
+   the phone's own tones, and the phone's page names it among the warnings of its files), the
    phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
    LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
@@ -63,10 +65,10 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 |---|---|---|
 | Models | [yealink.md](provisioning/yealink.md) | [snom.md](provisioning/snom.md) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
-| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>` |
-| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty) |
+| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>` |
+| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base |
 | Moving a phone to its own URL | `static.auto_provision.server.url` and a one-time `reboot_force` | a `<setting-files>` list naming its own file, which sets `setting_server` |
-| User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)` |
+| User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)`; a base `Mozilla/69.0 (compatible; Snom M900 4.50.0005 <MAC>)` |
 | Resync, reboot | NOTIFY `check-sync;reboot=false`, `check-sync;reboot=true` (with `sip.notify_reboot_enable = 0`) | the same events |
 | Device certificate | per phone, from Yealink's CA, but Yealink publishes no CA file: not checked | per phone with its MAC, from Snom's CA: checked (`vendors/snom/ca/SOURCE.md`) |
 | Redirect service | RPS through the Management Cloud Service API: built | SRAPS: API reference only inside the portal, not built |
@@ -82,7 +84,10 @@ every parameter that is not obvious:
   guide version 38.10.0.2.
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
-  comparison list, TLS Support and SIP Plug & Play.
+  comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
+  M700, M300 v1.06 (firmware 4.50 and higher), the Service Hub page DECT M-Series Provisioning and
+  the datasheets; the M400 datasheet says it shares the M900's architecture, and its manual points to
+  the same guide.
 
 ### Older Yealink phones
 
@@ -97,6 +102,7 @@ set of that line (`yealinkSettingSets`):
 | 83 | T48G, T46G, T42G, T41P, T29G | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
 | 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
 | 86 | the T4S, T5S, T27G, T3, the CP920, CP925 and CP935W conference phones and the current models | `lang.gui`, `lang.wui` | none | all |
+| 86 without Opus (`86-noopus`) | T44U, T44W, T34W | `lang.gui`, `lang.wui` | none | no Opus (their datasheets) |
 
 `TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
 `TestYealinkFilesUseOnlyTheModelsSettings` also holds its own copy of the guides' tables (accounts, line
@@ -213,6 +219,16 @@ A GXP16xx line key or MPK has no "none": an empty line key stays a line key, an 
 dial with nothing to dial. These phones speak TLS up to 1.2 (`P22293` takes 10, 11 or 12), have
 seven vocoder choices on the GXP16xx and eight on the GXP17xx (Opus is 125), and check for their
 files every `P193` minutes with `P194` = 1. The GXP17xx template has no `P22030`.
+
+The GAC2570 conference phone (1.0.3.38, two accounts) takes the same alias file with Android names:
+`account.N.sip.subscriber.userId`, `security.tls.minversion` (up to TLS 1.2), TLS as `TlsOrTcp`,
+optional SRTP as `EnabledButNotForced` (it has no Optional), one time server, no NTP interval, the
+VLAN by tag alone, and `provisioning.validateCertificationChain.enable` in place of the two
+certificate checks. Its time zone list has no Europe/Berlin, Paris, Prague, Rome, Vienna or Warsaw;
+those zones get Europe/Amsterdam, which keeps the same offset and EU summer time, and a zone the
+list lacks entirely (UTC) is left to the phone with a warning. NeoPBX sets no keys on it. The older
+GAC2500 (1.0.3.51) is not in: its template uses the numbered layout but swaps the firmware and
+config transports (`P212`, `P6767`) and gives no P-value for the time zone (#1248).
 
 The GHP61x(W)/GHP62x(W) hotel phones (1.0.1.101), the WP816/WP826/WP836 (1.0.3.44) and the
 WP810/WP822/WP825 (1.0.11.86) Wi-Fi phones use the same XML aliases as the desk phones, less what
@@ -340,6 +356,15 @@ owner's acceptance run):
   checked (Go refuses SHA-1 chains); Snom upgrades them to SHA-2 through SRAPS.
 - Yealink RPS: the signing is tested against the guide's printed examples; the answers of a real
   account (the error codes for a MAC that another account holds) are not.
+- Snom M300, M400, M700, M900: no document names the M400's User-Agent; it is taken to follow the
+  guide's "Snom M900 4.50.0005" form. The guide names no timer to fetch the settings again, no LLDP
+  setting and no way to require SRTP (`user_srtp` and `srv_srtp_auth` go on together for optional
+  and required alike, with a warning). That an empty setting (`<user_pass idx="3"/>`) clears the
+  stored value, as the Service Hub's example for removing an account does. That a slot without
+  `subscr_dect_ipui` in the file keeps the handset paired to it: the file never writes the IPUI, so
+  pairing stays on the base. TLS versions: the documents name none, the catalog says 1.2. Whether
+  the bases carry a device certificate from Snom's CA: with `client_certificates = require` a base
+  without one is refused.
 - SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
@@ -515,6 +540,7 @@ attached to Cisco's community forum; a newer revision may exist.
 | MAC path | none: the factory `Profile_Rule` is `ata$PSN.cfg` without a scheme, which the adapter fetches over TFTP and which names no MAC address |
 | By hand | Voice, Provisioning, Profile Rule: the adapter's own URL, ending in `cisco-$MA.xml` (`$MA` is the adapter's MAC address in lower case) |
 | Profile | `Profile_Rule` (the own file), `Resync_On_Reset`, `Resync_From_SIP`, `Resync_Periodic`, `Upgrade_Rule`; per port `Line_Enable`, `Proxy` (`host:port`), `SIP_Transport`, `Register_Expires`, `Display_Name`, `User_ID`, `Password`, three codecs (G.722, G.711 a-law and µ-law, G.729a), `Secure_Call_Setting` (SRTP on every outbound call when SRTP is required), `DTMF_Tx_Method` AVT; `Time_Zone` from the guide's table (`+01 2 2` for central Europe), `Time_Server`, `WAN_VLAN_Enable` and `WAN_VLAN_ID`, `Syslog_Server_IP` (an IPv4 address only), `Web_Login_Admin_Password` |
+| Fax | per port `FAX_Enable_T38` Yes and `FAX_Passthru_Method` ReINVITE with the profile's first G.711 codec (`FAX_Passthru_Codec`): a fax relays over T.38 when NeoPBX's `adapter_t38` is on (the default) and switches to G.711 audio by re-INVITE when it is off. The guide's sample profile has T.38 off and pass-through by NSE, which is Cisco's own method and not one Asterisk speaks |
 | Resync | NOTIFY `Event: resync` (`reboot_now` to restart); the adapter challenges it with 401 and acts on an authenticated one only |
 | Device certificate | none NeoPBX can check |
 | Left on the adapter | optional SRTP (the adapter encrypts every call or only those dialled with `*18`), voicemail (Mailbox_ID is the mailbox, not the number to dial), tones and region, CDP and LLDP, a syslog server given by name |
@@ -524,6 +550,66 @@ resync NOTIFY; the TLS versions; which of the two documented settings `Time_Serv
 `Time_Mode` the adapter reads (NeoPBX writes both); the guide's Pacific value `-08 1 1`, which
 differs in its second field from the other US zones. The guide's own VLAN example writes
 `WAN_VALN_ID`; NeoPBX writes `WAN_VLAN_ID` as the parameter table names it.
+
+### Mediatrix
+
+The Mediatrix 4102S (two phone ports) and 4108, 4116 and 4124 (8, 16 and 24) analogue adapters on
+DGW firmware read configuration scripts of `Module.Parameter = "value"` lines and commands, as
+Media5's DGW 50.4 Reference Guide (2026-11-19) describes. A port is an endpoint: `Phone-Fax1` and
+`Phone-Fax2` on the 4102S, `Port01` to `Port24` on the 4108, 4116 and 4124 (DGW Software
+Configuration Guide, endpoint examples). The C7 series names its ports `FXS1` and up, but no
+document gives its port counts, so it is not in the catalog.
+
+| | Mediatrix |
+|---|---|
+| Models | [mediatrix.md](provisioning/mediatrix.md) |
+| File | `mediatrix-<mac>.cfg` in the unit's own folder |
+| MAC path | DHCP option 66 set to `https://<server>/provisioning/mac/mediatrix-%mac%.cfg` (the unit downloads the script DHCP names when it starts, and expands `%mac%`). That file sets `Conf.ScriptsTransferProtocol` Https, `Conf.ScriptsTransferSrvHostname` and `Conf.ScriptsLocation` to the unit's own folder, `Conf.ScriptSpecificFileName` to `mediatrix-%mac%.cfg`, a fetch at start and every 10 minutes, and adds `%mac%` to the unit's HTTP User-Agent (`Hoc.HttpUaHeaderFormat`), so the guard can check its MAC address from then on. It holds no login and goes out over HTTPS only |
+| By hand | Management, Configuration Scripts: HTTPS, the server and location of the unit's folder, specific file name `mediatrix-%mac%.cfg` |
+| Script | `SipEp`: one gateway `default` (proxy and registrar NeoPBX, UDP, TCP or TLS), per port `UserAgent[EpId=…]` Username, FriendlyName, Register and an `Authentication` row bound to the endpoint; `CRout`: auto-routing on, each used port routed to and from `default`, `ApplyConfig`; `Mipt`: G.722, G.711 and G.729 by priority, DTMF as RTP events, SRTP off, with fallback or forced (SDES); fax as below; `Hoc.StaticTimeZone` (POSIX), one SNTP server; `Nlm.SyslogRemoteHost` |
+| Fax | T.38 on (`Mipt.DefaultCodecT38DataEnable`), G.711 a-law and µ-law enabled as data codecs, and a re-INVITE to G.711 clear channel when the other side answers 488 or 415 to T.38 (`SipEp.BehaviorOnT38InviteNotAccepted`). That fits NeoPBX's fax side either way: with `adapter_t38` on (the default) the fax relays over T.38, with it off it stays G.711 audio. A call set up with SRTP keeps fax as G.711, because the unit refuses T.38 after SRTP unless told to (and NeoPBX does not, T.38 being unencrypted) |
+| Resync | NOTIFY `check-sync` runs the configured scripts again (`SipEp.GwEventHandling.CheckSync` TransferScript); `reboot` restarts the unit |
+| Left on the unit | the admin password (`Aaa.Users.Password` holds a hash, the reference names no plain form for a script), VLAN and other network settings (a wrong one in a script cuts the unit off), country tones and ringing, firmware, a display name with characters past ASCII or a double quote (left out with a warning; a password with them is refused) |
+
+Not confirmed: the form of `%product%` in the User-Agent (taken as `Mediatrix 4102S`); the case of
+`%mac%` in the DHCP URL (the MAC path takes both); that a unit fresh from the factory has no routes of
+its own that win over the automatic ones; that `SipEp.Authentication.DeleteAllRows` numbers the 20 new
+rows from 1; that the unit applies the SIP settings without a restart; the TLS versions.
+
+What a person with a Mediatrix should check: the unit registers each used port and an analogue
+phone on it calls out and rings; a fax machine on a port sends and receives a page through a fax box
+(with `adapter_t38` on, over T.38, and once with it off); NeoPBX's Resync makes the unit fetch its
+file; the fetch log shows the unit's MAC address in the User-Agent after the first fetch.
+
+### Algo
+
+The Algo 8301, 8305 and 8373 paging adapters read `parameter = value` files, as Algo's "Paging
+Adapter Provisioning Parameters" (firmware 5.5) describes. A unit fetches `algop<model>.conf`, the
+same for every unit of a model, and `algom<MAC>.conf`, its own with the MAC address in upper case,
+from the server DHCP option 66 names; the option may carry the protocol and path ("Central
+Provisioning of Algo IP Endpoints"). Line 1 is the page extension (`sip.u1`), which the unit answers
+and plays; line 2, on the 8301 and 8305, is the ring extension (`sip.alert1`), which rings the
+speaker with a tone.
+
+| | Algo |
+|---|---|
+| Models | [algo.md](provisioning/algo.md) |
+| Files | `algop<model>.conf` (empty) and `algom<MAC>.conf` in the unit's own folder |
+| MAC path | DHCP option 66 `https://<server>/provisioning/mac`; `algop<model>.conf` is empty, `algom<MAC>.conf` sets `prov.server.method` static, `prov.server.static` and `prov.download.cfgpath` to the unit's own folder over HTTPS, and holds no login |
+| By hand | Advanced Settings, Provisioning: Server Method Static, the server and the configuration path of the unit's folder, Download Method HTTPS |
+| File | `sip.proxy` (`host:port`), `sip.transp`, `sip.regexp`, `sip.srtp` (`avp` when SRTP is optional, Algo's non-standard AVP offer; `savp` when required), `audio.codec.g722`, DTMF as RTP events, the page and ring extensions, `admin.timezone`, one NTP server, syslog (`log.server`, the standard port), `admin.pwd`, and `sip.interop.checksync` conditional-reboot: a check-sync NOTIFY reboots the unit only when its file changed |
+| Left on the unit | VLAN (a wrong one cuts the unit off), multicast zones, tones and volumes, firmware, a daily sync time |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header naming Algo and
+the model, and the MAC address when there is one); that `prov.server.static` takes a port with the
+address (the page says "IP address"); that `admin.pwd` is the web login (Algo's partner guide sets it
+in its sample file, the parameter page lists it with the API and SCI settings); the time zone names
+past the page's example `US/Eastern`; that G.711 a-law is offered (the page names only µ-law, so the
+catalog lists G.722 and G.711 µ-law).
+
+What a person with an Algo should check: a call to the page extension is answered and heard on the
+speaker; a call to the ring extension plays the ring tone; NeoPBX's Resync makes the unit fetch its
+file without a reboot when nothing changed.
 
 ## Supported models
 
@@ -553,14 +639,30 @@ on. An account without a line is off and rings on no handset. Every handset gets
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
 
+The Snom M300, M400, M700 and M900 hold one account per handset: account N on handset N
+(`subscr_sip_hs_idx`), all on one SIP server, and the M300 also gets handset N's bit in
+`subscr_sip_ua_subscribed_hs`. Every account without a handset is written off with its login,
+name and password emptied, because a base keeps any setting a file leaves out. Every account's
+forwarding, dial-out PIN, preferred outgoing identity and shared-line flag go back to the guide's
+defaults at each fetch: set by hand on the base, they would carry over to whoever gets the handset
+next. Forwarding is set in NeoPBX instead. The file never sets a handset's IPUI,
+so a slot takes the next handset paired on the base. The M300 and M400 pair 20 handsets. The M700
+and M900 are multicell systems with up to 1000 handsets in the guide's settings (the M900 datasheet
+names 4,000 with a later firmware, #1225): register the primary base, whose file carries every handset's
+login. Secondary bases and repeaters stay set up on the bases (#1224).
+
 | Rule | Where |
 |---|---|
 | A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
 | Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
 | Another device in place of a handset's old one gives the base a new URL | the route |
 | The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
-| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset whose device is turned off, deleted or now in another department gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| An extension that moves to another department takes its handsets off the bases of the department it left, and a base whose extension moves leaves the handsets that stay, in the move's transaction; the device is free in its new department at once (#1118). Rows an older move left behind go with migration 0056, and the base's page offers Remove on a handset whose extension is in another department | `calling.RegisterMoveHook` in the phone store |
 | A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+| A change of a phone made on a copy read before another change landed is refused (412 `changed_meanwhile`), so an edit of the base cannot write back a handset removed in the meantime or an older URL (#1119) | `UpdatePhone` compares the phone's `updated_at` with the copy's (`Phone.Version`) and holds the row (`FOR UPDATE` on PostgreSQL); every write moves `updated_at` |
+| A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and password) for every handset the base's file carries, after the same step-up; the audit line `phone.secrets_viewed` names the slots, and the console's provisioning dialog lists them (#1121) | the provisioning route |
+| The device that leaves a handset (removed, or replaced by another device) gets a new SIP password at the moment of the change, so a base that keeps its old file cannot go on registering or calling with it; the audit line is `device.password_regenerated` with the reason `handset_left`. The base is then told to fetch its file again (the check-sync NOTIFY, as `POST /api/phones/{id}/resync`). When the base cannot be told (no Asterisk, not registered), the change stands, the answer has `resync_error` and the console says the base takes it at its next fetch (#1120) | the handset routes |
 
 `PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
 (`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
@@ -568,7 +670,9 @@ takes a handset off its extension. The audit log has `phone.handset_set` and
 `phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
 On the base's page in the console, the Handsets section lists every handset the model pairs: handset
 1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
-offers the extensions of the base's department, then one of their desk phone devices or a new one.
+offers the extensions of the base's department, then one of their desk phone devices or a new one. A
+base that pairs more than 30 handsets lists only the handsets with an extension and the next free
+one; that one's sheet has a Handset field that takes any free number up to the model's last.
 
 ## How a phone finds its URL
 

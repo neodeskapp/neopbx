@@ -204,6 +204,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Virker når samtalen er besvart';
 
   @override
+  String get callMicMissing => 'Mikrofonen din er av: den andre parten hører deg ikke.';
+
+  @override
   String get callMicOpen => 'Åpne telefonens innstillinger';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Tillat mikrofonen';
+
+  @override
+  String get callMicTurnOn => 'Slå på mikrofonen';
 
   @override
   String get callMove => 'Flytt dette anropet';
@@ -1489,6 +1495,16 @@ class AppLocalizationsNb extends AppLocalizations {
   String get deleteLabel => 'Slett';
 
   @override
+  String get desktopAppLockHint =>
+      'Låser åpning av appen med Windows Hello, Touch ID eller datamaskinens passord. Innkommende anrop og varsler vises fortsatt.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Sett opp Windows Hello eller Touch ID på denne datamaskinen først.';
+
+  @override
+  String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Fra en $scheme-lenke';
   }
@@ -1503,13 +1519,40 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopLinkTitle => 'Ring fra telefonlenke';
 
   @override
+  String get desktopNameOnComputer => 'Navn på denne datamaskinen';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Varsler er slått av i datamaskinens innstillinger.';
+
+  @override
   String get desktopOpenLinks => 'Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Åpne systeminnstillinger';
 
   @override
   String get desktopRemoveFromComputer => 'Fjern fra denne datamaskinen';
 
   @override
+  String get desktopRingToneSystem => 'Standard';
+
+  @override
   String get desktopSameAsComputer => 'Som datamaskinen';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Dette logger denne datamaskinen av telefonsystemet. Du kan logge på igjen senere.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Denne datamaskinen';
+
+  @override
+  String get desktopSignOutComputer => 'Logg av på denne datamaskinen';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Du får ikke anrop fra $name på denne datamaskinen før du logger på igjen.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Start NeoPBX når du logger på denne datamaskinen';
