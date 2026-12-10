@@ -680,7 +680,15 @@ func checkCountryChange(ctx context.Context, tx *store.Tx, plan *numbering.Plan)
 	if cur == plan.Country {
 		return nil
 	}
-	in, args := store.In(plan.EmergencyPlan.Numbers)
+	// The numbers and every other form of them the plan gives that could
+	// be an internal number.
+	forms := slices.Clone(plan.EmergencyPlan.Numbers)
+	for f := range plan.EmergencyAliases() {
+		if reInternal.MatchString(f) {
+			forms = append(forms, f)
+		}
+	}
+	in, args := store.In(forms)
 	var taken int
 	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM numbers WHERE number IN `+in, args...).Scan(&taken); err != nil {
 		return err
