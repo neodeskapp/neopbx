@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "Oznámení jsou v nastavení počítače vypnutá.",
   "desktopOpenLinks": "Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX",
   "desktopOpenSystemSettings": "Otevřít nastavení systému",
+  "desktopPopupOn": "Na {line}",
   "desktopRemoveFromComputer": "Odebrat z tohoto počítače",
   "desktopRingToneSystem": "Výchozí",
   "desktopSameAsComputer": "Podle počítače",

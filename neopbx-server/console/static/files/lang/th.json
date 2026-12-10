@@ -6136,6 +6136,7 @@
       "notify_permission_off": "การแจ้งเตือนปิดอยู่ในการตั้งค่าของคอมพิวเตอร์",
       "open_links": "เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX",
       "open_system_settings": "เปิดการตั้งค่าระบบ",
+      "popup_on": "ที่ {line}",
       "remove_from_computer": "นำออกจากคอมพิวเตอร์เครื่องนี้",
       "ring_tone_system": "ค่าเริ่มต้น",
       "same_as_computer": "เหมือนคอมพิวเตอร์",

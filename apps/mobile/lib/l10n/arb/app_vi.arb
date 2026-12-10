@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "Thông báo đang tắt trong cài đặt của máy tính.",
   "desktopOpenLinks": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
   "desktopOpenSystemSettings": "Mở cài đặt hệ thống",
+  "desktopPopupOn": "Trên {line}",
   "desktopRemoveFromComputer": "Xóa khỏi máy tính này",
   "desktopRingToneSystem": "Mặc định",
   "desktopSameAsComputer": "Giống máy tính",

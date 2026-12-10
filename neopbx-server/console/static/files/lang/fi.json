@@ -6136,6 +6136,7 @@
       "notify_permission_off": "Ilmoitukset ovat pois päältä tietokoneen asetuksissa.",
       "open_links": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä",
       "open_system_settings": "Avaa järjestelmäasetukset",
+      "popup_on": "Linjalla {line}",
       "remove_from_computer": "Poista tältä tietokoneelta",
       "ring_tone_system": "Oletus",
       "same_as_computer": "Kuten tietokone",

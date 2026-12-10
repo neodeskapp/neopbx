@@ -2875,6 +2875,12 @@ abstract class AppLocalizations {
   /// **'Open system settings'**
   String get desktopOpenSystemSettings;
 
+  /// Product key mobile.desktop.popup_on
+  ///
+  /// In en, this message translates to:
+  /// **'On {line}'**
+  String desktopPopupOn(String line);
+
   /// Product key mobile.desktop.remove_from_computer
   ///
   /// In en, this message translates to:

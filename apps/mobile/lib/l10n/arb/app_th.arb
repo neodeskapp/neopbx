@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "การแจ้งเตือนปิดอยู่ในการตั้งค่าของคอมพิวเตอร์",
   "desktopOpenLinks": "เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX",
   "desktopOpenSystemSettings": "เปิดการตั้งค่าระบบ",
+  "desktopPopupOn": "ที่ {line}",
   "desktopRemoveFromComputer": "นำออกจากคอมพิวเตอร์เครื่องนี้",
   "desktopRingToneSystem": "ค่าเริ่มต้น",
   "desktopSameAsComputer": "เหมือนคอมพิวเตอร์",

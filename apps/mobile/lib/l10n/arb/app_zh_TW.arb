@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "電腦設定中的通知已關閉。",
   "desktopOpenLinks": "使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）",
   "desktopOpenSystemSettings": "開啟系統設定",
+  "desktopPopupOn": "{line}",
   "desktopRemoveFromComputer": "從這台電腦移除",
   "desktopRingToneSystem": "預設",
   "desktopSameAsComputer": "跟隨電腦",

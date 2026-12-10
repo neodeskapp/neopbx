@@ -455,6 +455,7 @@
   "desktopNotifyPermissionOff": "mobile.desktop.notify_permission_off",
   "desktopOpenLinks": "mobile.desktop.open_links",
   "desktopOpenSystemSettings": "mobile.desktop.open_system_settings",
+  "desktopPopupOn": "mobile.desktop.popup_on",
   "desktopRemoveFromComputer": "mobile.desktop.remove_from_computer",
   "desktopRingToneSystem": "mobile.desktop.ring_tone_system",
   "desktopSameAsComputer": "mobile.desktop.same_as_computer",

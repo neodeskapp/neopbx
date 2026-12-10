@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "Notifikasi dimatikan di pengaturan komputer.",
   "desktopOpenLinks": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX",
   "desktopOpenSystemSettings": "Buka pengaturan sistem",
+  "desktopPopupOn": "Di {line}",
   "desktopRemoveFromComputer": "Hapus dari komputer ini",
   "desktopRingToneSystem": "Bawaan",
   "desktopSameAsComputer": "Sama seperti komputer",

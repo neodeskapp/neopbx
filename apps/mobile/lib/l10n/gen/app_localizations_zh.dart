@@ -1528,6 +1528,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopOpenSystemSettings => '打开系统设置';
 
   @override
+  String desktopPopupOn(String line) {
+    return '$line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => '从此电脑移除';
 
   @override
@@ -5018,6 +5023,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenSystemSettings => '開啟系統設定';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line';
+  }
 
   @override
   String get desktopRemoveFromComputer => '從這台電腦移除';

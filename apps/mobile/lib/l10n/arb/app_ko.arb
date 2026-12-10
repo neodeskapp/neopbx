@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "컴퓨터 설정에서 알림이 꺼져 있습니다.",
   "desktopOpenLinks": "NeoPBX로 전화 링크(tel:, callto:, sip:) 열기",
   "desktopOpenSystemSettings": "시스템 설정 열기",
+  "desktopPopupOn": "{line}(으)로",
   "desktopRemoveFromComputer": "이 컴퓨터에서 제거",
   "desktopRingToneSystem": "기본값",
   "desktopSameAsComputer": "컴퓨터와 동일",

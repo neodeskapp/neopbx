@@ -6136,6 +6136,7 @@
       "notify_permission_off": "Сповіщення вимкнено в налаштуваннях комп'ютера.",
       "open_links": "Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX",
       "open_system_settings": "Відкрити налаштування системи",
+      "popup_on": "На {line}",
       "remove_from_computer": "Вилучити з цього комп'ютера",
       "ring_tone_system": "Типовий",
       "same_as_computer": "Як на комп'ютері",

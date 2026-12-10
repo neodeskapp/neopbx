@@ -1536,6 +1536,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Sistem ayarlarını aç';
 
   @override
+  String desktopPopupOn(String line) {
+    return '$line hattında';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Bu bilgisayardan kaldır';
 
   @override

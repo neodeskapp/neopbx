@@ -6136,6 +6136,7 @@
       "notify_permission_off": "Notifikationer er slået fra i computerens indstillinger.",
       "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
       "open_system_settings": "Åbn systemindstillinger",
+      "popup_on": "På {line}",
       "remove_from_computer": "Fjern fra denne computer",
       "ring_tone_system": "Standard",
       "same_as_computer": "Som computeren",

@@ -1528,6 +1528,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopOpenSystemSettings => '시스템 설정 열기';
 
   @override
+  String desktopPopupOn(String line) {
+    return '$line(으)로';
+  }
+
+  @override
   String get desktopRemoveFromComputer => '이 컴퓨터에서 제거';
 
   @override

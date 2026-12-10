@@ -456,6 +456,7 @@
   "desktopNotifyPermissionOff": "Az értesítések ki vannak kapcsolva a számítógép beállításaiban.",
   "desktopOpenLinks": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
   "desktopOpenSystemSettings": "Rendszerbeállítások megnyitása",
+  "desktopPopupOn": "Vonal: {line}",
   "desktopRemoveFromComputer": "Eltávolítás erről a számítógépről",
   "desktopRingToneSystem": "Alapértelmezett",
   "desktopSameAsComputer": "Mint a számítógép",
