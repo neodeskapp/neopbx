@@ -223,3 +223,27 @@ func mustJSON(t *testing.T, v any) []byte {
 	}
 	return b
 }
+
+// Office hours created without sets take the nationwide public holidays of
+// the server's country, through the route; a country change through the
+// calling settings moves the default.
+func TestNewOfficeHoursTakeTheHolidaysOfTheServersCountry(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		for _, tc := range []struct{ country, area, want string }{{"DE", "30", "de"}, {"AT", "1", "at"}, {"CH", "", "ch"}} {
+			owner.do("PATCH", "/api/calling/settings", map[string]any{"country": tc.country, "area_code": tc.area}).want(t, 200, "country "+tc.country)
+			got := owner.do("POST", "/api/schedules", map[string]any{"name": "Office " + tc.country, "time_zone": "Europe/Vienna"}).
+				want(t, 201, "office hours").data()["holiday_sets"]
+			if sets, _ := got.([]any); len(sets) != 1 || sets[0] != tc.want {
+				t.Errorf("%s: holiday sets %v, want [%s]", tc.country, got, tc.want)
+			}
+			// Sets the request names stay as they are.
+			got = owner.do("POST", "/api/schedules", map[string]any{"name": "None " + tc.country, "time_zone": "Europe/Vienna", "holiday_sets": []string{}}).
+				want(t, 201, "office hours without holidays").data()["holiday_sets"]
+			if sets, _ := got.([]any); len(sets) != 0 {
+				t.Errorf("%s: an empty list became %v", tc.country, got)
+			}
+		}
+	})
+}
