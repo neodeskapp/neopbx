@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "id": "telekom-magentazuhause-regio",
+  "country": "DE",
+  "provider": "Deutsche Telekom",
+  "product": "MagentaZuhause Regio",
+  "aliases": [
+    "Telekom",
+    "T-Online",
+    "MZ Regio"
+  ],
+  "sources": [
+    {
+      "url": "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "tel.mzregio.plusnet.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The SIP user is the number with its area code (0228...); the authentication user is that number followed by @mzregio.de. Telekom suggests the number alone when that fails.",
+        "The password is the 10-character contract password, not the personal 8-character one; it is the same for every number.",
+        "Telekom names port 5060. The registrar host has no address record, only NAPTR and SRV records for SIP over UDP on port 5060 (DNS, 2026-12-10), so the line leaves the port to DNS.",
+        "Older Speedport routers need the area code dialled for local calls."
+      ],
+      "fields": [
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.contract_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten"
+        ],
+        "/login_per_number": [
+          "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten"
+        ],
+        "/mode": [
+          "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten"
+        ],
+        "/quirks": [
+          "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten"
+        ],
+        "/registrar": [
+          "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten"
+        ],
+        "/transports": [
+          "https://www.telekom.de/hilfe/geraete/router/speedport/regio-telefonie-einrichten"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

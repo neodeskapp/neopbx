@@ -5,8 +5,8 @@
 // It runs synchronously in <head> before the first paint: it sets the
 // language, the direction and the theme on <html>, applies the
 // accessibility settings and the sidebar width this browser keeps (the
-// same keys and rules as src/lib/util/storage.ts, src/lib/shell/a11y.svelte.ts
-// and src/lib/shell/nav-model.ts), and starts the strings and bootstrap
+// same keys and rules as the kit's util/storage.ts, shell/a11y.svelte.ts
+// and shell/nav-model.ts, web-ui/kit/src/lib), and starts the strings and bootstrap
 // requests. It must stay small, free of dependencies, and must not throw
 // when storage is blocked. API-NEEDS.md lists the boot object's members.
 (function (boot) {
@@ -21,7 +21,7 @@
     if (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
     root.setAttribute('data-theme', theme);
     root.style.colorScheme = theme;
-    // Accessibility settings (src/lib/shell/a11y.svelte.ts)
+    // Accessibility settings (web-ui/kit/src/lib/shell/a11y.svelte.ts)
     var a = null;
     try { a = JSON.parse(get('neopbx_accessibility') || 'null'); } catch (e) { a = null; }
     if (!a || typeof a !== 'object') a = {};

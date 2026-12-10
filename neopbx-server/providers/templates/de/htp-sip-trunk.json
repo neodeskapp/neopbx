@@ -1,0 +1,148 @@
+{
+  "format": 1,
+  "id": "htp-sip-trunk",
+  "country": "DE",
+  "provider": "htp",
+  "product": "SIP-Trunk (with htp's access device)",
+  "aliases": [
+    "htp Hannover"
+  ],
+  "sources": [
+    {
+      "url": "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ]
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Emergency and other short numbers go out without any prefix."
+      },
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "g722": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 900
+      },
+      "quirks": [
+        "The registrar is the address of the session border controller in the access device htp installs, from the order confirmation; the SIP domain is sip-trunk.htp-ngn.de.",
+        "htp's SBC takes SIP over UDP only.",
+        "G.722 is switched off on this trunk at present."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/caller_id": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/dial_formats": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/emergency": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/inbound": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/media": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/mode": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/quirks": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/registrar": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/registration": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ],
+        "/transports": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Details_zum_htp_SIP-Trunk_01.pdf"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/keep_alive",
+        "/media/opus",
+        "/media/t38",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

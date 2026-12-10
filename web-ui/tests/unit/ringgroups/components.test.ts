@@ -6,10 +6,10 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { ExtensionChoice, RingGroup } from '../../../src/lib/api/ringgroups.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import DestinationPicker from '../../../src/lib/ringgroups/DestinationPicker.svelte';
 import type { MemberItem } from '../../../src/lib/ringgroups/groups.ts';
-import { announcer } from '../../../src/lib/ui/announce.svelte.ts';
+import { announcer } from '#lib/ui/announce.svelte.ts';
 import MemberListHost from './MemberListHost.svelte';
 
 type Strings = Parameters<typeof setStrings>[2];

@@ -188,3 +188,25 @@ func TestUnpublishedCodecsTakeTheGenericPair(t *testing.T) {
 	}
 	checkError(t, strings.Replace(testTemplate, `"unknown": []`, `"unknown": ["/media/codecs"]`, 1), "or /media/codecs in unknown")
 }
+
+func TestANationalLoginIsWrittenWithTheNationalPrefix(t *testing.T) {
+	reg := strings.Replace(testTemplate, `"mode": "address",
+    "peer": {"host":"peer.example.net"},`, `"mode": "register",
+    "registrar": {"host":"peer.example.net"},
+    "auth": {"username": {"input":"primary_number","format":"national"}},`, 1)
+	reg = strings.Replace(reg, `"/peer":["https://example.invalid/settings"],`, `"/registrar":["https://example.invalid/settings"], "/auth":["https://example.invalid/settings"],`, 1)
+	reg = strings.Replace(reg, `"fields": [{"id":"numbers","label_key":"providers.fields.numbers","required":true}]`,
+		`"fields": [{"id":"password","label_key":"providers.fields.sip_password","required":true},{"id":"numbers","label_key":"providers.fields.numbers","required":true}]`, 1)
+	tpl, err := Decode([]byte(reg))
+	if err != nil {
+		t.Fatalf("fixture: %v", err)
+	}
+	trunk, _, err := tpl.ToTrunk(accountInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trunk.Username != "03023125100" {
+		t.Fatalf("username %q, want 03023125100", trunk.Username)
+	}
+	checkError(t, strings.Replace(reg, `"country": "DE"`, `"country": "FR"`, 1), "needs the number plan of FR")
+}

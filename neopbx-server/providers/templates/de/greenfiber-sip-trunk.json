@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "id": "greenfiber-sip-trunk",
+  "country": "DE",
+  "provider": "Greenfiber",
+  "product": "SIP Trunk (ProNet and private lines)",
+  "aliases": [
+    "GREENFIBER Internet & Dienste"
+  ],
+  "sources": [
+    {
+      "url": "https://www.greenfiber.de/assets/downloads/greenfiber_sip_trunk_telefonieanleitung_web.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.greenfiber.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "One user name and password carry all numbers (SIP trunk with different numbers); Greenfiber writes the numbers in E.164, such as +493023125000.",
+        "Greenfiber names no transport; sip.greenfiber.de publishes SRV records for SIP over UDP on port 5060 only (DNS, 2026-12-10)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.greenfiber.de/assets/downloads/greenfiber_sip_trunk_telefonieanleitung_web.pdf"
+        ],
+        "/mode": [
+          "https://www.greenfiber.de/assets/downloads/greenfiber_sip_trunk_telefonieanleitung_web.pdf"
+        ],
+        "/quirks": [
+          "https://www.greenfiber.de/assets/downloads/greenfiber_sip_trunk_telefonieanleitung_web.pdf"
+        ],
+        "/registrar": [
+          "https://www.greenfiber.de/assets/downloads/greenfiber_sip_trunk_telefonieanleitung_web.pdf"
+        ],
+        "/transports": [
+          "https://www.greenfiber.de/assets/downloads/greenfiber_sip_trunk_telefonieanleitung_web.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

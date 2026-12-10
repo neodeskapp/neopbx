@@ -18,10 +18,7 @@ var update = flag.Bool("update", false, "write the golden files from this run")
 // goldenModels are the models whose files are compared with reviewed
 // golden files, at least three per vendor; every model of the vendors in
 // everyModelGolden comes on top.
-var goldenModels = []string{
-	"grandstream-grp2602", "grandstream-grp2624", "grandstream-gxp2130",
-	"grandstream-dp752", "grandstream-ht802v2", "grandstream-ht818v2", "grandstream-gds3725",
-}
+var goldenModels = []string{}
 
 func testDrivers(t *testing.T) (*Catalog, Drivers) {
 	t.Helper()
@@ -88,7 +85,7 @@ func macFor(vendor string) string {
 }
 
 // everyModelGolden are the vendors whose every model has golden files.
-var everyModelGolden = []string{"fanvil", "snom", "yealink"}
+var everyModelGolden = []string{"fanvil", "grandstream", "snom", "yealink"}
 
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)
@@ -106,7 +103,7 @@ func TestGoldenFiles(t *testing.T) {
 			}
 			d := drivers[m.VendorID]
 			mac := macFor(m.VendorID)
-			p := sampleProfile(id, mac, min(2, m.Lines))
+			p := sampleProfile(id, mac, 2)
 			if m.KeyCapacity() > 8 {
 				// A key on the first expansion module, where the model has one
 				if m.Expansion != nil {
@@ -121,6 +118,10 @@ func TestGoldenFiles(t *testing.T) {
 				}
 			} else {
 				p.Keys = []Key{{Index: 2, Kind: KeyLine, Line: 2}}
+			}
+			if m.Lines < len(p.Lines) {
+				p.Lines = p.Lines[:m.Lines]
+				p.Keys = nil
 			}
 			if m.KeyCapacity() == 0 {
 				p.Keys = nil

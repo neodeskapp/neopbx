@@ -21,6 +21,16 @@ var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
 		}
 		return out
 	},
+	"grandstream": func(t *testing.T, body []byte) []string {
+		// The XML alias templates list an account's settings once, for
+		// account 1; the line names them account.N.
+		_, params := grandstreamParameters(t, body)
+		var out []string
+		for _, name := range sortedKeys(params) {
+			out = append(out, grandstreamAccountName.ReplaceAllString(name, "$1.N."))
+		}
+		return out
+	},
 	// Yealink: the parameter names of "name = value" lines, every number
 	// between dots written as X, as the guides write them
 	"yealink": func(t *testing.T, body []byte) []string {
@@ -51,8 +61,9 @@ var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
 }
 
 var (
-	yealinkNumber    = regexp.MustCompile(`\.[0-9]+(\.|$)`)
-	fanvilLineNumber = regexp.MustCompile(`^SIP[0-9]+ `)
+	yealinkNumber          = regexp.MustCompile(`\.[0-9]+(\.|$)`)
+	fanvilLineNumber       = regexp.MustCompile(`^SIP[0-9]+ `)
+	grandstreamAccountName = regexp.MustCompile(`^(account|pks\.[a-z]+)\.[0-9]+\.`)
 )
 
 // richProfile uses every part of a profile the model can take: as many

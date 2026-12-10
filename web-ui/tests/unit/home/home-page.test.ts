@@ -5,7 +5,7 @@ import enStrings from '../../../../neopbx-server/console/static/files/lang/en.js
 import { ApiError } from '../../../src/lib/api/client.ts';
 import type { NavArea } from '../../../src/lib/api/console.ts';
 import type { ConsoleHome } from '../../../src/lib/api/home.ts';
-import { i18n } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { i18n } from '#lib/i18n/i18n.svelte.ts';
 import {
 	homeBadge,
 	refreshHomeBadge,
