@@ -325,6 +325,16 @@ void main() {
         CallSamples.transferAskFirst,
         (c) => c.read(stripProvider.notifier).show(StripSection.call),
       ),
+      'call-no-microphone': (
+        const Size(416, 720),
+        const CallViewState(
+          party: CallParty(name: '112', number: '112'),
+          phase: CallPhase.active,
+          elapsed: Duration(seconds: 12),
+          microphoneMissing: true,
+        ),
+        (c) => c.read(stripProvider.notifier).show(StripSection.call),
+      ),
       'incoming-tall': (
         const Size(416, 1024),
         CallSamples.incoming,

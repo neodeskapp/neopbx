@@ -19,7 +19,8 @@ const names: Names = {
 	extension: () => undefined,
 	weekday: (d) => String(d),
 	list: (items) => items.join(', '),
-	either: (items) => items.join(' or ')
+	either: (items) => items.join(' or '),
+	language: (code) => code
 };
 
 const node = (type: string, config: FlowNode['config']): FlowNode => ({

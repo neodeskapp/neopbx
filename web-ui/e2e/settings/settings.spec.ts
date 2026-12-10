@@ -266,9 +266,15 @@ test.describe('the account theme', () => {
 	test('Dark in the account menu stays after a reload, on the account', async ({ page }) => {
 		await page.goto(`${UI}/`);
 		await page.getByRole('button', { name: /Mira Novak/ }).click();
-		const saved = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/api/me'));
+		// The reload reads the account: it waits for the save's answer, not only
+		// its request, or it can read the theme from before the save (#360)
+		const saved = page.waitForResponse(
+			(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/me')
+		);
 		await page.getByRole('menuitemradio', { name: 'Dark' }).click();
-		expect((await saved).postDataJSON()).toEqual({ theme: 'dark' });
+		const answer = await saved;
+		expect(answer.request().postDataJSON()).toEqual({ theme: 'dark' });
+		expect(answer.ok()).toBe(true);
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 		await page.reload();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

@@ -28,6 +28,8 @@ export interface Names {
 	list: (items: string[]) => string;
 	/** A list of choices joined as the language does ("a, b or c") */
 	either: (items: string[]) => string;
+	/** A language's name in the reader's language, by code */
+	language: (code: string) => string;
 }
 
 interface Item {
@@ -67,12 +69,23 @@ function promptText(key: string, names: Names): string {
 	return names.prompt(key) ?? key;
 }
 
+/** A prompt's placeholders filled with its values: a quoted literal as it is, an expression as written */
+function fillVars(text: string, vars: Record<string, string> | undefined): string {
+	return text.replace(/\{(\w+)\}/g, (all, name: string) => {
+		const v = vars?.[name]?.trim();
+		if (!v) return all;
+		const lit = /^(['"])(.*)\1$/.exec(v);
+		return lit ? (lit[2] ?? '') : v;
+	});
+}
+
 /** What a list of things to say says, quoted and joined */
 export function sayText(items: unknown, names: Names, t: Translate): string {
 	const parts = arr<Item>(items).map((it) => {
 		if (it.text) return t('callflows.story.quote', { text: it.text });
 		if (it.recording) return t('callflows.story.recording_in', { name: it.recording });
-		if (it.prompt) return t('callflows.story.quote', { text: promptText(it.prompt, names) });
+		if (it.prompt)
+			return t('callflows.story.quote', { text: fillVars(promptText(it.prompt, names), it.vars) });
 		return '';
 	});
 	return parts.filter(Boolean).join(' ');
@@ -206,6 +219,8 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 				? t('callflows.story.make_call_now', { number, extension: ext })
 				: t('callflows.story.make_call_after', { number, extension: ext });
 		}
+		case 'set_language':
+			return t('callflows.story.set_language', { language: names.language(str(c.language)) });
 		case 'extension_status':
 			return t('callflows.story.extension_status', {
 				extension: names.extension(str(c.extension_id)) ?? '…',

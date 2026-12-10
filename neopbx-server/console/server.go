@@ -118,6 +118,9 @@ type Options struct {
 	// nil reads the accounts in the provisioning settings. Tests set a
 	// fake.
 	PhoneRedirector func(ctx context.Context, service string) (provisioning.Redirector, error)
+	// PhoneNotifier sends the phones' resync and reboot NOTIFYs instead of
+	// Asterisk; nil uses the PBX link. For tests.
+	PhoneNotifier provisioning.Notifier
 
 	Version, Commit, BuildDate string
 
@@ -474,6 +477,9 @@ func New(o Options) (*Server, error) {
 		}
 		if o.PhoneRedirector != nil {
 			phones.Redirector = o.PhoneRedirector
+		}
+		if o.PhoneNotifier != nil {
+			phones.Notifier = o.PhoneNotifier
 		}
 	}
 	if o.Security != nil && mailer != nil {

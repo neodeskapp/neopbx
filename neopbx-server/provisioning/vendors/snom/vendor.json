@@ -15,6 +15,12 @@
     {"title": "Snom Service Hub: D7xx Function Key Index Ranges", "version": "page of 2021-08-02", "url": "https://service.snom.com/spaces/wiki/pages/234339788/D7xx+Function+Key+Index+Ranges"},
     {"title": "Snom Service Hub: D86x Function Key Index Ranges", "version": "page of 2026-03-02", "url": "https://service.snom.com/spaces/wiki/pages/234339777/D86x+Function+Key+Index+Ranges"},
     {"title": "Snom Service Hub: Datasheets (D120, D305, D315, D335, D345, D375, D712, D715, D725, D745, D765, D785, D810W, D812, D815W, D815WB, D862, D865, D892M, D895M)", "version": "page of 2026-06-17", "url": "https://service.snom.com/spaces/wiki/pages/234332266/Datasheets"},
+    {"title": "Snom: Provisioning Guide M900, M700, M300 Base Stations, firmware 4.50 and higher", "version": "v1.06, 2022-09-21", "url": "https://service.snom.com/download/attachments/234332150/UM_Provisioning_Guide_M900_M700_M300_en.pdf"},
+    {"title": "Snom Service Hub: DECT M-Series Provisioning (file names, handset slots and their IPUI)", "version": "page as of 2026-12-10", "url": "https://service.snom.com/display/wiki/DECT+M-Series+Provisioning"},
+    {"title": "Snom: datasheet M400 (dual cell, up to 20 handsets; the same architecture as the M900)", "version": "V 1/20/2025 - 4", "url": "https://dsg.snom.com/m/products/m400/en/latest.pdf"},
+    {"title": "Snom: datasheet M300 (up to 20 handsets, 20 SIP accounts)", "version": "as of 2026-12-10", "url": "https://dsg.snom.com/m/products/m300/en/latest.pdf"},
+    {"title": "Snom: datasheet M700 (multicell, up to 1000 handsets)", "version": "as of 2026-12-10", "url": "https://dsg.snom.com/m/products/m700/en/latest.pdf"},
+    {"title": "Snom: datasheet M900 (multicell, up to 4,000 handsets; the 4.50 guide's accounts run from 1 to 1000)", "version": "V 7/11/2024 - 2", "url": "https://dsg.snom.com/m/products/m900/en/latest.pdf"},
     {"title": "Snom Service Hub: release pages naming the last firmware of the end-of-life models (10.1.64.14 D120, 10.1.73.16 D305, D375 and D765, 10.1.57.14 D745, 10.1.175.10 D345 and D725, 10.1.184.14 D712, 10.1.198.19 D315, 10.1.215.13 D715)", "version": "pages as of 2026-12-10", "url": "https://service.snom.com/spaces/wiki/pages/241402149/10.1.175.10+Release"}
   ],
   "client_ca": ["snom-sha256-ca.crt", "snom-sha256-phone1.crt"],
@@ -47,6 +53,15 @@
     },
     "codecs": {
       "opus": "opus", "g722": "g722", "pcma": "pcma", "pcmu": "pcmu", "g729": "g729"
+    },
+    "dect_language": {
+      "cs": "Čeština", "da": "Dansk", "de": "Deutsch", "en": "English", "es": "Español", "fi": "Suomi",
+      "fr": "Francais", "it": "Italiano", "nb": "Norsk", "nl": "Dutch", "pl": "Polski", "pt": "Português",
+      "sv": "Svenska", "tr": "Turkce"
+    },
+    "dect_web_language": {
+      "da": "Dansk", "de": "Deutsch", "en": "English", "es": "Español", "fr": "Francais", "it": "Italiano",
+      "nl": "Dutch", "pt": "Português", "tr": "Türkce"
     }
   },
   "models": [
@@ -153,6 +168,22 @@
     {"id": "snom-d895m", "name": "D895M", "family": "D8", "user_agent_model": "D895M", "lines": 16, "line_keys": 56,
      "expansion": null,
      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2", "1.3"], "srtp": true,
-     "vars": {"phone_type": "snomD895M", "web_login": "webserver"}, "firmware": "10.1-d8xx"}
+     "vars": {"phone_type": "snomD895M", "web_login": "webserver"}, "firmware": "10.1-d8xx"},
+    {"id": "snom-m300", "name": "M300", "family": "M", "user_agent_model": "M300", "lines": 20, "line_keys": 0,
+     "expansion": null, "dect_handsets": 20,
+     "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"format": "dect", "subscribed_hs": "on"}, "firmware": "m-4.50"},
+    {"id": "snom-m400", "name": "M400", "family": "M", "user_agent_model": "M400", "lines": 20, "line_keys": 0,
+     "expansion": null, "dect_handsets": 20,
+     "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"format": "dect"}, "firmware": "m-4.50"},
+    {"id": "snom-m700", "name": "M700", "family": "M", "user_agent_model": "M700", "lines": 1000, "line_keys": 0,
+     "expansion": null, "dect_handsets": 1000,
+     "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"format": "dect"}, "firmware": "m-4.50"},
+    {"id": "snom-m900", "name": "M900", "family": "M", "user_agent_model": "M900", "lines": 1000, "line_keys": 0,
+     "expansion": null, "dect_handsets": 1000,
+     "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"format": "dect"}, "firmware": "m-4.50"}
   ]
 }

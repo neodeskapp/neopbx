@@ -207,6 +207,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'A hívás fogadása után működik';
 
   @override
+  String get callMicMissing => 'A mikrofonod ki van kapcsolva: a másik fél nem hall téged.';
+
+  @override
   String get callMicOpen => 'Telefon beállításainak megnyitása';
 
   @override
@@ -215,6 +218,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Mikrofon engedélyezése';
+
+  @override
+  String get callMicTurnOn => 'Mikrofon bekapcsolása';
 
   @override
   String get callMove => 'Hívás áthelyezése';
@@ -1495,6 +1501,16 @@ class AppLocalizationsHu extends AppLocalizations {
   String get deleteLabel => 'Törlés';
 
   @override
+  String get desktopAppLockHint =>
+      'Windows Hellóval, Touch ID-val vagy a számítógép jelszavával zárja az alkalmazás megnyitását. A bejövő hívások és értesítések továbbra is megjelennek.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
+
+  @override
+  String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Ebből: $scheme hivatkozás';
   }
@@ -1509,13 +1525,40 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopLinkTitle => 'Hívás telefonhivatkozásból';
 
   @override
+  String get desktopNameOnComputer => 'Név ezen a számítógépen';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Az értesítések ki vannak kapcsolva a számítógép beállításaiban.';
+
+  @override
   String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
+
+  @override
+  String get desktopOpenSystemSettings => 'Rendszerbeállítások megnyitása';
 
   @override
   String get desktopRemoveFromComputer => 'Eltávolítás erről a számítógépről';
 
   @override
+  String get desktopRingToneSystem => 'Alapértelmezett';
+
+  @override
   String get desktopSameAsComputer => 'Mint a számítógép';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Ez kijelentkezteti ezt a számítógépet ebből a telefonrendszerből. Később újra bejelentkezhetsz.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Ez a számítógép';
+
+  @override
+  String get desktopSignOutComputer => 'Kijelentkezés erről a számítógépről';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Ezen a számítógépen nem kapsz hívást a(z) $name rendszerből, amíg újra be nem jelentkezel.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'A NeoPBX indítása, amikor bejelentkezel erre a számítógépre';

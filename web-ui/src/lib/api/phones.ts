@@ -94,6 +94,9 @@ export const Phone = v.object({
 		v.object({ at: v.string(), address: v.string(), user_agent: v.string(), firmware: v.string() })
 	),
 	redirect_error: v.nullable(v.string()),
+	// On a handset change the base could not be told of: it takes the
+	// change at its next fetch
+	resync_error: v.optional(v.string()),
 	firmware_needed: v.nullable(v.string()),
 	created_at: v.string(),
 	updated_at: v.string()
@@ -115,7 +118,16 @@ export const PhoneProvisioning = v.object({
 		sip_port: v.number(),
 		transport: v.string(),
 		user: v.string(),
-		password: v.string()
+		password: v.string(),
+		// A DECT base's handsets past the first (#1121)
+		handsets: v.array(
+			v.object({
+				slot: v.number(),
+				extension_number: v.string(),
+				user: v.string(),
+				password: v.string()
+			})
+		)
 	})
 });
 export type PhoneProvisioning = v.InferOutput<typeof PhoneProvisioning>;
