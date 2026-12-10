@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform/desktop_window.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../calls/call_providers.dart';
 import 'call_page_settings.dart';
 import 'desktop_providers.dart';
 import 'policy.dart';
 import 'shortcuts/shortcut_settings.dart';
 import 'strip/strip_state.dart';
 import 'tray/tray_providers.dart';
+import 'updates/update_providers.dart';
 import 'window/window_layout.dart';
 
 /// Settings of the computer: start at sign-in, docking to a screen edge and
@@ -30,6 +32,8 @@ class DesktopSettingsSection extends ConsumerWidget {
     // The administrator's server only: a flag of the start is not theirs.
     final preset = ref.watch(presetServerProvider).value;
     final presetHost = preset?.source == PresetSource.policy ? serverHostText(preset!.server) : null;
+    final update = ref.watch(updatesProvider).ready;
+    final inCall = ref.watch(currentCallProvider).value != null;
     // One sentence where the system does not give the strip all it wants.
     final note = switch (mode) {
       DockMode.window => l10n.desktopStripNoDock,
@@ -68,6 +72,15 @@ class DesktopSettingsSection extends ConsumerWidget {
             key: const ValueKey('desktop-preset-server'),
             padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
             child: Text(l10n.signInPresetServer(presetHost), style: NeoText.caption.copyWith(color: context.neo.ink2)),
+          ),
+        if (update != null)
+          LineRow(
+            key: const ValueKey('desktop-update-install'),
+            icon: NeoIcons.desktop,
+            label: l10n.desktopUpdateInstall('${update.update.version}'),
+            opens: false,
+            // Never during a call.
+            onPressed: inCall ? null : () => unawaited(ref.read(updatesProvider.notifier).installNow()),
           ),
         GroupLabel(l10n.desktopStartTitle),
         const Hairline(),

@@ -1758,6 +1758,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopTrayShow => 'แสดง NeoPBX';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return 'ติดตั้งเวอร์ชัน $version';
+  }
+
+  @override
   String get desktopVoicemailMicDenied =>
       'NeoPBX ต้องใช้ไมโครโฟนเพื่ออัดคำทักทาย อนุญาตไมโครโฟนให้ NeoPBX ในการตั้งค่าของคอมพิวเตอร์ แล้วลองอีกครั้ง';
 
