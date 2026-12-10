@@ -118,9 +118,10 @@ func TestFetchGivesUpOnASlowBody(t *testing.T) {
 	srv, f := pictureHost(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("\x89PNG\r\n\x1a\n"))
 		w.(http.Flusher).Flush()
+		// The body stops; the handler does not end it when the client gives up
 		select {
 		case <-release:
-		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
 		}
 	})
 	defer close(release)

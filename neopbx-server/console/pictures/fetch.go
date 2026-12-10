@@ -106,6 +106,10 @@ func (f Fetcher) Fetch(ctx context.Context, raw string) ([]byte, error) {
 		return nil, ErrTooLarge
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, MaxFetchBytes+1))
+	if err == nil && ctx.Err() != nil {
+		// The time ran out while the body came: a cut body is no picture
+		err = ctx.Err()
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrFetch, err)
 	}
