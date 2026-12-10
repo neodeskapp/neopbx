@@ -20,6 +20,7 @@ import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/desktop/window/window_place.dart';
 import 'package:neopbx/features/settings/first_run_screen.dart';
 import 'package:neopbx/features/settings/settings_screen.dart';
+import 'package:neopbx/l10n/gen/app_localizations.dart';
 
 import '../../support/harness.dart';
 
@@ -419,6 +420,28 @@ void main() {
       // A key that works has no reason.
       expect(find.ancestor(of: find.text('Mute'), matching: find.byType(Tooltip)), findsNothing);
     }, variant: _desktop);
+  });
+
+  group('the strip\'s words fit', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('in ${locale.toLanguageTag()} at text ${scale}x', (tester) async {
+          await _pump(tester, docked: false, locale: locale, pixelRatio: 1.25, textScale: scale);
+          final strip = tester.getRect(find.byKey(const ValueKey('strip')));
+          final words = find.descendant(of: find.byKey(const ValueKey('strip')), matching: find.byType(Text));
+          expect(words, findsWidgets);
+          for (final e in words.evaluate()) {
+            final text = (e.widget as Text).data ?? '';
+            final r = tester.getRect(find.byWidget(e.widget));
+            expect(
+              r.left >= strip.left + 3 && r.right <= strip.right - 3,
+              isTrue,
+              reason: '"$text" reaches the strip\'s side: $r in $strip',
+            );
+          }
+        }, variant: _desktop);
+      }
+    }
   });
 
   group('window goldens (P87)', () {

@@ -352,6 +352,28 @@ class _Mark extends StatelessWidget {
   }
 }
 
+/// A word under an icon of the strip: whole, in every language and at
+/// every text size, drawn a little smaller where it would touch the strip's
+/// sides ("Einstellungen" at 125 %), never cut.
+class _StripLabel extends StatelessWidget {
+  const _StripLabel(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  /// The room a word has: the strip less 4 px at each side.
+  static const width = StripSize.strip - 8.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: style),
+    ),
+  );
+}
+
 /// An icon with its word under it, and the count beside the icon.
 class _StripButton extends StatelessWidget {
   const _StripButton({
@@ -405,10 +427,8 @@ class _StripButton extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
+            _StripLabel(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: NeoText.caption.copyWith(color: color, fontWeight: selected ? FontWeight.w600 : FontWeight.w400),
             ),
           ],
@@ -455,12 +475,7 @@ class _Favourite extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              first,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: NeoText.caption.copyWith(color: context.neo.ink),
-            ),
+            _StripLabel(first, style: NeoText.caption.copyWith(color: context.neo.ink)),
           ],
         ),
       ),
