@@ -520,6 +520,36 @@ resync NOTIFY; the TLS versions; which of the two documented settings `Time_Serv
 differs in its second field from the other US zones. The guide's own VLAN example writes
 `WAN_VALN_ID`; NeoPBX writes `WAN_VLAN_ID` as the parameter table names it.
 
+### Mediatrix
+
+The Mediatrix 4102S (two phone ports) and 4108, 4116 and 4124 (8, 16 and 24) analogue adapters on
+DGW firmware read configuration scripts of `Module.Parameter = "value"` lines and commands, as
+Media5's DGW 50.4 Reference Guide (2026-11-19) describes. A port is an endpoint: `Phone-Fax1` and
+`Phone-Fax2` on the 4102S, `Port01` to `Port24` on the 4108, 4116 and 4124 (DGW Software
+Configuration Guide, endpoint examples). The C7 series names its ports `FXS1` and up, but no
+document gives its port counts, so it is not in the catalog.
+
+| | Mediatrix |
+|---|---|
+| Models | [mediatrix.md](provisioning/mediatrix.md) |
+| File | `mediatrix-<mac>.cfg` in the unit's own folder |
+| MAC path | DHCP option 66 set to `https://<server>/provisioning/mac/mediatrix-%mac%.cfg` (the unit downloads the script DHCP names when it starts, and expands `%mac%`). That file sets `Conf.ScriptsTransferProtocol` Https, `Conf.ScriptsTransferSrvHostname` and `Conf.ScriptsLocation` to the unit's own folder, `Conf.ScriptSpecificFileName` to `mediatrix-%mac%.cfg`, a fetch at start and every 10 minutes, and adds `%mac%` to the unit's HTTP User-Agent (`Hoc.HttpUaHeaderFormat`), so the guard can check its MAC address from then on. It holds no login and goes out over HTTPS only |
+| By hand | Management, Configuration Scripts: HTTPS, the server and location of the unit's folder, specific file name `mediatrix-%mac%.cfg` |
+| Script | `SipEp`: one gateway `default` (proxy and registrar NeoPBX, UDP, TCP or TLS), per port `UserAgent[EpId=…]` Username, FriendlyName, Register and an `Authentication` row bound to the endpoint; `CRout`: auto-routing on, each used port routed to and from `default`, `ApplyConfig`; `Mipt`: G.722, G.711 and G.729 by priority, DTMF as RTP events, SRTP off, with fallback or forced (SDES); fax as below; `Hoc.StaticTimeZone` (POSIX), one SNTP server; `Nlm.SyslogRemoteHost` |
+| Fax | T.38 on (`Mipt.DefaultCodecT38DataEnable`), G.711 a-law and µ-law enabled as data codecs, and a re-INVITE to G.711 clear channel when the other side answers 488 or 415 to T.38 (`SipEp.BehaviorOnT38InviteNotAccepted`). That fits NeoPBX's fax side either way: with `adapter_t38` on (the default) the fax relays over T.38, with it off it stays G.711 audio. A call set up with SRTP keeps fax as G.711, because the unit refuses T.38 after SRTP unless told to (and NeoPBX does not, T.38 being unencrypted) |
+| Resync | NOTIFY `check-sync` runs the configured scripts again (`SipEp.GwEventHandling.CheckSync` TransferScript); `reboot` restarts the unit |
+| Left on the unit | the admin password (`Aaa.Users.Password` holds a hash, the reference names no plain form for a script), VLAN and other network settings (a wrong one in a script cuts the unit off), country tones and ringing, firmware, a display name with characters past ASCII or a double quote (left out with a warning; a password with them is refused) |
+
+Not confirmed: the form of `%product%` in the User-Agent (taken as `Mediatrix 4102S`); the case of
+`%mac%` in the DHCP URL (the MAC path takes both); that a unit fresh from the factory has no routes of
+its own that win over the automatic ones; that `SipEp.Authentication.DeleteAllRows` numbers the 20 new
+rows from 1; that the unit applies the SIP settings without a restart; the TLS versions.
+
+What a person with a Mediatrix should check: the unit registers each used port and an analogue
+phone on it calls out and rings; a fax machine on a port sends and receives a page through a fax box
+(with `adapter_t38` on, over T.38, and once with it off); NeoPBX's Resync makes the unit fetch its
+file; the fetch log shows the unit's MAC address in the User-Agent after the first fetch.
+
 ## Supported models
 
 Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
