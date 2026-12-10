@@ -98,6 +98,7 @@
       "display_name": "",
       "dn": "",
       "email": "",
+      "entry_id_attribute": "",
       "found": false,
       "groups": [],
       "username": ""

@@ -64,7 +64,7 @@ func (s *Service) checkTokenSocket(ctx context.Context, ts *TokenSocket) (string
 	if err != nil {
 		return SocketRefusedNoAnswer, false
 	}
-	if !found || a.Status != "active" {
+	if !found || !s.Usable(ctx, a) {
 		return SocketRefusedNoAccount, false
 	}
 	ts.AccountID, ts.Token = a.ID, t
