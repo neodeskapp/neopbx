@@ -43,6 +43,35 @@ void main() {
     expect(find.byKey(const ValueKey('phone-link-sheet')), findsNothing);
   });
 
+  testWidgets('a second link while the first is asked does not take its place', (tester) async {
+    final starter = _Starter();
+    final container = await pumpApp(tester, overrides: [callStarterProvider.overrideWithValue(starter)]);
+    await open(tester, container);
+    final context = container.read(routerProvider).routerDelegate.navigatorKey.currentContext!;
+    unawaited(showPhoneLinkSheet(context, const PhoneLink(number: '+493023125999', scheme: 'tel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('phone-link-sheet')), findsOneWidget);
+    expect(find.text('+49 30 23125 999'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('phone-link-call')));
+    await tester.pumpAndSettle();
+    expect(starter.calls, ['+493023125417'], reason: 'the call goes to the number the person read');
+    // Once answered, the next link is asked again.
+    unawaited(showPhoneLinkSheet(context, const PhoneLink(number: '+493023125999', scheme: 'tel')));
+    await tester.pumpAndSettle();
+    expect(find.text('+49 30 23125 999'), findsOneWidget);
+  });
+
+  testWidgets('two links in the same moment open one question', (tester) async {
+    final starter = _Starter();
+    final container = await pumpApp(tester, overrides: [callStarterProvider.overrideWithValue(starter)]);
+    final context = container.read(routerProvider).routerDelegate.navigatorKey.currentContext!;
+    unawaited(showPhoneLinkSheet(context, link));
+    unawaited(showPhoneLinkSheet(context, const PhoneLink(number: '+493023125999', scheme: 'tel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('phone-link-sheet')), findsOneWidget);
+    expect(find.text('+49 30 23125 417'), findsOneWidget);
+  });
+
   testWidgets('Put in dial pad puts the number in the dial field and calls nobody', (tester) async {
     final starter = _Starter();
     final container = await pumpApp(tester, overrides: [callStarterProvider.overrideWithValue(starter)]);

@@ -16,13 +16,38 @@ import 'desktop_link.dart';
 /// from any web page or document, so it never calls without the person's
 /// click: Call, or Put in dial pad to look at it first. Emergency numbers go
 /// the way a typed one goes (the call service's own check).
-Future<void> showPhoneLinkSheet(BuildContext context, PhoneLink link) {
+///
+/// One link is asked at a time: a link that arrives while the person is
+/// asked about another is dropped, so no new number slides in under a
+/// click meant for the one they read.
+Future<void> showPhoneLinkSheet(BuildContext context, PhoneLink link) async {
+  final asking = _asking;
+  if (asking != null ? asking.mounted : _opening) return;
+  _opening = true;
+  _asking = null;
+  try {
+    await _showPhoneLinkSheet(context, link);
+  } finally {
+    _opening = false;
+    _asking = null;
+  }
+}
+
+/// A sheet is on its way (its first frame is not built yet).
+bool _opening = false;
+
+/// The sheet that asks now; a sheet taken away without an answer (the app
+/// went elsewhere) is no longer mounted and asks nothing.
+BuildContext? _asking;
+
+Future<void> _showPhoneLinkSheet(BuildContext context, PhoneLink link) {
   final l10n = context.l10n;
   final ref = ProviderScope.containerOf(context, listen: false);
   final signedIn = ref.read(activeSystemProvider)?.signedIn ?? false;
   return showNeoSheet<void>(
     context: context,
     builder: (sheetContext, bottom) {
+      _asking = sheetContext;
       final c = sheetContext.neo;
       final height = bottom ? 48.0 : 44.0;
       if (!signedIn) {
