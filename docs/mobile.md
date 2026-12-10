@@ -829,7 +829,8 @@ What differs from a phone:
     provider's page opens in the default browser (`DesktopBrowserSignIn`, only `https` or this
     computer's `http`), and the server sends the browser back to that link;
   - `tel:`, `callto:` and `sip:` open a sheet with the number, Call and Put in dial pad: a link
-    comes from any page, so it never calls without a click.
+    comes from any page, so it never calls without a click. One link is asked at a time: a link
+    that arrives while the sheet is open is dropped, so no other number slides in under the click.
 - **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
   (the `Run` key on Windows, a launch agent on macOS, an XDG autostart entry on Linux, each with
   `--hidden`, which starts the window minimised) and "Open phone links with NeoPBX"
@@ -838,7 +839,8 @@ What differs from a phone:
   `LSSetDefaultHandlerForURLScheme` on macOS, a desktop entry in `~/.local/share/applications`
   with `xdg-mime` on Linux. Debug builds leave the system's handlers alone.
 - Linux without a keyring: `LinuxSecretStore` throws `SecretStoreException`, and the sign-in
-  says so before the password (`SignInProblem.noKeyring`). It talks to the Secret Service itself
+  says so before the password (`SignInProblem.noKeyring`). A keyring that is locked or missing
+  when the app starts shows the same sentence with Try again, and the sign-in is kept. It talks to the Secret Service itself
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
