@@ -185,3 +185,147 @@ func TestADeclineOnTheWokenAppEndsTheGroupsWait(t *testing.T) {
 	h.settle()
 	h.assertClean()
 }
+
+// memberPC gives member 2 a computer that is not rung and not woken: the
+// member takes the call there with "answer here" from that client, which
+// AnswerPending allows while a device of the member rings.
+func memberPC(h *harness) *fake.Phone {
+	h.dir.AddDevice(engine.Device{ID: "2-pc", ExtensionID: "2"})
+	pc := h.ast.AddPhone(engine.EndpointPrefix+"2-pc", asterisk.Party{Name: "Person 202", Number: "202"}, fake.Behaviour{})
+	pc.SetOnline(false)
+	return pc
+}
+
+// givesUpAt makes a desk phone stop ringing by itself with no answer (480
+// after its own ring limit) at d.
+func givesUpAt(d time.Duration) fake.Behaviour {
+	return fake.Behaviour{FailCause: asterisk.CauseNoAnswer, RespondAfter: d}
+}
+
+func answerHere(t *testing.T, h *harness, pc *fake.Phone) {
+	t.Helper()
+	pc.SetOnline(true)
+	if _, err := h.eng.AnswerPending(context.Background(), engine.AnswerPendingRequest{CallID: "c1", ExtensionID: "2", DeviceID: "2-pc"}); err != nil {
+		t.Fatalf("AnswerPending: %v", err)
+	}
+	h.settle()
+}
+
+// Member 2 takes the call on a computer while the desk phone rings; the
+// desk phone then gives up by itself before the group's 30 s. The member's
+// record stays open while the computer connects, and says answered once
+// it answers (#1161: the hold in memberDone).
+func TestAMemberWhoseDevicesStoppedWaitsForTheAnswerElsewhere(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, _, _ := fourPeople(h)
+	m2.SetBehaviour(givesUpAt(29 * time.Second))
+	pc := memberPC(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, RingSeconds: 30, Members: members(2)})
+
+	caller.Dial("600")
+	h.advance(27 * time.Second)
+	answerHere(t, h, pc)
+	h.advance(6 * time.Second)
+	if !pc.Ringing() || caller.Calls() != 1 {
+		t.Fatalf("33 s: the computer rings %v, the caller has %d calls", pc.Ringing(), caller.Calls())
+	}
+	if s := states(h.events(EventRingGroupCall)); slices.Contains(s, "no_answer") {
+		t.Fatalf("33 s: the live board was told %v", s)
+	}
+	if !pc.Answer() {
+		t.Fatal("the computer could not answer")
+	}
+	h.settle()
+	if !caller.TalksTo(pc) {
+		t.Fatal("the caller does not talk to the computer")
+	}
+	caller.HangUp()
+	h.settle()
+	if got := memberSegments(h.call("c1")); !slices.Equal(got, []string{"2:answered"}) {
+		t.Errorf("member segments %v, want [2:answered]", got)
+	}
+	h.assertClean()
+}
+
+// Ring all with members 2 and 3. Member 2 takes the call on a computer;
+// both desk phones give up by themselves before the group's 30 s, member
+// 3's last. With no device of any member ringing, the group's no answer
+// waits for the computer: the no-answer destination does not ring, member
+// 2's record stays open, and the call is the computer's once it answers
+// (#1161: the hold in noAnswer).
+func TestTheGroupsNoAnswerWaitsWhenEveryDeskPhoneGaveUp(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, m3, m4 := fourPeople(h)
+	m2.SetBehaviour(givesUpAt(28 * time.Second))
+	m3.SetBehaviour(givesUpAt(29 * time.Second))
+	pc := memberPC(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, RingSeconds: 30, Members: members(2, 3),
+		NoAnswer: &calling.Destination{Kind: calling.KindExtension, ID: "4"}})
+
+	caller.Dial("600")
+	h.advance(27 * time.Second)
+	answerHere(t, h, pc)
+	h.advance(6 * time.Second)
+	if !pc.Ringing() || m4.Ringing() {
+		t.Fatalf("33 s: the computer rings %v, extension 4 %v", pc.Ringing(), m4.Ringing())
+	}
+	if s := states(h.events(EventRingGroupCall)); slices.Contains(s, "no_answer") {
+		t.Fatalf("33 s: the live board was told %v", s)
+	}
+	if !pc.Answer() {
+		t.Fatal("the computer could not answer")
+	}
+	h.settle()
+	if !caller.TalksTo(pc) || m4.Ringing() {
+		t.Fatal("the caller does not talk to the computer")
+	}
+	caller.HangUp()
+	h.settle()
+	if got := memberSegments(h.call("c1")); !slices.Contains(got, "2:answered") || slices.Contains(got, "2:no_answer") || !slices.Contains(got, "3:no_answer") {
+		t.Errorf("member segments %v", got)
+	}
+	h.assertClean()
+}
+
+// A hunt rings member 2, who takes the call on a computer; member 2's desk
+// phone gives up by itself, then the member's 30 s end, and the computer
+// never answers. Once its own ring time is over the hunt goes on to member
+// 3, and the member timer that waited since 30 s, now stale, does not stop
+// member 3 again (#1161: the hunt's step guard).
+func TestAHeldHuntTimerDoesNotStopTheNextMember(t *testing.T) {
+	h := newHarness(t, func(o *options) { o.intn = func(int) int { return 0 } })
+	caller, m2, m3, _ := fourPeople(h)
+	m2.SetBehaviour(givesUpAt(28 * time.Second))
+	pc := memberPC(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyHunt, RingSeconds: 30, Members: members(2, 3)})
+
+	caller.Dial("600")
+	h.advance(27 * time.Second)
+	answerHere(t, h, pc)
+	h.advance(6 * time.Second)
+	if !pc.Ringing() || m3.Ringing() {
+		t.Fatalf("33 s: the computer rings %v, member 3 %v", pc.Ringing(), m3.Ringing())
+	}
+	// The computer's own 30 s end 57 s into the call: member 3's turn.
+	h.advance(25 * time.Second)
+	if pc.Ringing() || !m3.Ringing() {
+		t.Fatalf("58 s: the computer rings %v, member 3 %v", pc.Ringing(), m3.Ringing())
+	}
+	h.advance(20 * time.Second)
+	if !m3.Ringing() || caller.Calls() != 1 {
+		t.Fatalf("78 s: member 3 rings %v, the caller has %d calls", m3.Ringing(), caller.Calls())
+	}
+	if !m3.Answer() {
+		t.Fatal("member 3 could not answer")
+	}
+	h.settle()
+	if !caller.TalksTo(m3) {
+		t.Fatal("the caller does not talk to member 3")
+	}
+	caller.HangUp()
+	h.settle()
+	if got := memberSegments(h.call("c1")); !slices.Equal(got, []string{"2:no_answer", "3:answered"}) {
+		t.Errorf("member segments %v", got)
+	}
+	h.assertClean()
+}

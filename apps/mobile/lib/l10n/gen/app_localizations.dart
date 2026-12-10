@@ -475,6 +475,30 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get callJoin;
 
+  /// Product key mobile.call.key_off_on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'Works once you resume the call'**
+  String get callKeyOffOnHold;
+
+  /// Product key mobile.call.key_off_reconnecting
+  ///
+  /// In en, this message translates to:
+  /// **'Works again once the call is back'**
+  String get callKeyOffReconnecting;
+
+  /// Product key mobile.call.key_off_two_calls
+  ///
+  /// In en, this message translates to:
+  /// **'Works with one call: join or end the other first'**
+  String get callKeyOffTwoCalls;
+
+  /// Product key mobile.call.key_off_until_answered
+  ///
+  /// In en, this message translates to:
+  /// **'Works once the call is answered'**
+  String get callKeyOffUntilAnswered;
+
   /// Product key mobile.call.mic_open
   ///
   /// In en, this message translates to:
@@ -2797,6 +2821,18 @@ abstract class AppLocalizations {
   /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
   String get desktopOpenLinks;
 
+  /// Product key mobile.desktop.remove_from_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this computer'**
+  String get desktopRemoveFromComputer;
+
+  /// Product key mobile.desktop.same_as_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the computer'**
+  String get desktopSameAsComputer;
+
   /// Product key desktop.settings_launch
   ///
   /// In en, this message translates to:
@@ -2808,6 +2844,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start and phone links'**
   String get desktopStartTitle;
+
+  /// Product key mobile.desktop.strip_ask_before_call
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before calling from the strip'**
+  String get desktopStripAskBeforeCall;
+
+  /// Product key mobile.desktop.strip_call_person
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}?'**
+  String desktopStripCallPerson(String name);
+
+  /// Product key mobile.desktop.strip_edge
+  ///
+  /// In en, this message translates to:
+  /// **'Screen edge'**
+  String get desktopStripEdge;
+
+  /// Product key mobile.desktop.strip_edge_left
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get desktopStripEdgeLeft;
+
+  /// Product key mobile.desktop.strip_edge_right
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get desktopStripEdgeRight;
+
+  /// Product key mobile.desktop.strip_fold
+  ///
+  /// In en, this message translates to:
+  /// **'Fold in'**
+  String get desktopStripFold;
+
+  /// Product key mobile.desktop.strip_mac_covers
+  ///
+  /// In en, this message translates to:
+  /// **'macOS keeps no screen edge free for apps, so other windows can go under NeoPBX.'**
+  String get desktopStripMacCovers;
+
+  /// Product key mobile.desktop.strip_no_dock
+  ///
+  /// In en, this message translates to:
+  /// **'This desktop does not let apps keep a place at the screen edge, so NeoPBX opens as a normal window.'**
+  String get desktopStripNoDock;
+
+  /// Product key mobile.desktop.strip_open
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get desktopStripOpen;
+
+  /// Product key mobile.desktop.strip_search
+  ///
+  /// In en, this message translates to:
+  /// **'Name or number'**
+  String get desktopStripSearch;
 
   /// Product key mobile.dial.call_again
   ///

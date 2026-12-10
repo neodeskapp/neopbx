@@ -35,18 +35,26 @@
 #   meetings                neopbx-server, web-ui
 #   apps                    neopbx-server, web-ui, apps/desktop,
 #                           apps/browser-extension
+#   apps-macos              apps/desktop, web-ui/static/fonts, @own-ci,
+#                           (not for shared files)
 #   sbc                     neopbx-server, install
 #   mobile-call-engine      apps/mobile/packages/call_engine, @calls
-#   mobile-car-android      apps/mobile/packages/car
-#   mobile-car-ios          apps/mobile/packages/car
+#   mobile-car-android      apps/mobile/packages/car, .github/emulator,
+#                           @own-ci, (not for shared files)
+#   mobile-car-ios          apps/mobile/packages/car, @own-ci,
+#                           (not for shared files)
 #   desktop-calls           neopbx-server, web-ui, apps/desktop
-#   mobile-telecom-android  apps/mobile/packages/telecom
-#   mobile-telecom-ios      apps/mobile/packages/telecom
+#   mobile-telecom-android  apps/mobile/packages/telecom, .github/emulator,
+#                           @own-ci, (not for shared files)
+#   mobile-telecom-ios      apps/mobile/packages/telecom, @own-ci,
+#                           (not for shared files)
 #   mobile                  apps/mobile,
 #                           neopbx-server/console/contract/testdata/golden/cases,
 #                           @sign-in
+#   mobile-ios              @ios, @own-ci, (not for shared files)
 #   mobile-calling-android  apps/mobile, @calls
 #   desktop-app             apps/mobile, @calls
+#   desktop-app-macos       @macos, @own-ci, (not for shared files)
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   mobile-push-android     apps/mobile, relay, neopbx-server/mobilepush,
 #                           neopbx-server/notifications,
@@ -67,11 +75,28 @@
 #                           neopbx-server/subcommands_appliance.go,
 #                           neopbx-server/subcommands_update.go,
 #                           neopbx-server/console/routes/sysadmin/updates.go
+#   @ios                    apps/mobile/ios, apps/mobile/packages/*/ios,
+#                           apps/mobile/pubspec.yaml,
+#                           apps/mobile/pubspec.lock,
+#                           apps/mobile/packages/*/pubspec.yaml,
+#                           apps/mobile/packages/*/darwin
+#   @macos                  apps/mobile/macos, apps/mobile/packages/*/macos,
+#                           apps/mobile/lib/core/platform,
+#                           apps/mobile/lib/features/desktop,
+#                           apps/mobile/integration_test/desktop_smoke_test.dart,
+#                           apps/mobile/tool/ci_desktop_smoke.sh,
+#                           apps/mobile/tool/fake_server.dart,
+#                           apps/mobile/pubspec.yaml,
+#                           apps/mobile/pubspec.lock,
+#                           apps/mobile/packages/*/pubspec.yaml,
+#                           apps/mobile/packages/*/darwin
 #   @calls                  neopbx-server/calling, neopbx-server/engine,
 #                           neopbx-server/console/sipws,
 #                           neopbx-server/console/handlers,
 #                           neopbx-server/asterisk/astconf,
 #                           neopbx-server/phonefarm
+#   @own-ci                 its own job in ci.yml, the part before jobs:,
+#                           the actions it uses
 #
 #   These run every job but the ones marked, and so does any path no
 #   rule names:
@@ -87,6 +112,14 @@
 #                           THIRD_PARTY_NOTICES.md
 #   A merge to main runs:
 #                           checks, go, web, contract
+#   and, when the merged commits touch their paths:
+#   mobile-ios              apps/mobile, design,
+#                           neopbx-server/openapi/openapi.json,
+#                           neopbx-server/console/static/files/lang
+#   desktop-app-macos       apps/mobile, design,
+#                           neopbx-server/openapi/openapi.json,
+#                           neopbx-server/console/static/files/lang
+#   apps-macos              apps/desktop, web-ui
 # path-table-end
 #
 # "CI passed" is the one check that sums the run up. A merge waits for it.
@@ -119,6 +152,9 @@ jobs:
     name: jobs for these changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       jobs: ${{ steps.jobs.outputs.jobs }}
     steps:
@@ -129,14 +165,34 @@ jobs:
 
       - name: The changed files and the jobs they need
         id: jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          : >"$RUNNER_TEMP/changed.txt"
+          base=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git diff --name-only HEAD^1 HEAD >"$RUNNER_TEMP/changed.txt"
-          else
-            : >"$RUNNER_TEMP/changed.txt"
+            # The jobs marked "!" in jobs.py run for a change of the workflow
+            # only when their own part of it changed
+            if git show HEAD^1:.github/workflows/ci.yml >"$RUNNER_TEMP/base-ci.yml"; then
+              base=(--base-workflow "$RUNNER_TEMP/base-ci.yml")
+            fi
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            # Every commit since main's last green run of a merge: a newer
+            # merge cancels a run, so its commits are in the next one. The
+            # compare answer lists 300 files at most; with that many, or
+            # no green run to start from, the list stays empty and the run
+            # takes every job a merge may run.
+            green=$(gh run list --workflow ci.yml --branch main --event push --status success -L 1 --json headSha -q '.[0].headSha' || true)
+            if [ -n "$green" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/compare/$green...$GITHUB_SHA" --jq '.files[].filename' >"$RUNNER_TEMP/changed.txt" || : >"$RUNNER_TEMP/changed.txt"
+              if [ "$(wc -l <"$RUNNER_TEMP/changed.txt")" -ge 300 ]; then
+                : >"$RUNNER_TEMP/changed.txt"
+              fi
+            fi
           fi
           echo "Changed files: $(wc -l <"$RUNNER_TEMP/changed.txt")"
-          python3 -I .github/ci/jobs.py --event "$GITHUB_EVENT_NAME" <"$RUNNER_TEMP/changed.txt" >"$RUNNER_TEMP/jobs.txt"
+          python3 -I .github/ci/jobs.py --event "$GITHUB_EVENT_NAME" "${base[@]}" <"$RUNNER_TEMP/changed.txt" >"$RUNNER_TEMP/jobs.txt"
           echo "Jobs:"
           cat "$RUNNER_TEMP/jobs.txt"
           echo "jobs=$(python3 -I -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))' <"$RUNNER_TEMP/jobs.txt")" >>"$GITHUB_OUTPUT"
@@ -1215,7 +1271,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     defaults:
       run:
         shell: bash
@@ -1431,7 +1487,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      - uses: ./.github/actions/flutter
         with:
           flutter-version: '3.50.2'
           channel: 'stable'
@@ -1550,7 +1606,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version: '3.50.2'
           channel: stable
@@ -1617,7 +1673,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version: '3.50.2'
           channel: stable
@@ -1961,7 +2017,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version: '3.50.2'
           channel: stable
@@ -2037,7 +2093,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version: '3.50.2'
           channel: stable
@@ -2103,8 +2159,6 @@ jobs:
             os: ubuntu-latest
           - part: android
             os: ubuntu-latest
-          - part: ios
-            os: macos-latest
     defaults:
       run:
         shell: bash
@@ -2133,7 +2187,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
@@ -2279,35 +2333,6 @@ jobs:
         if: failure() && matrix.part == 'android'
         run: .github/test-stack/up.sh logs mobile || true
 
-      - name: iOS simulator build without signing
-        if: matrix.part == 'ios'
-        working-directory: apps/mobile
-        run: flutter build ios --simulator --debug --no-codesign
-
-      # CarPlay is off in the normal build (no scene, no Siri keys, no CarPlay or
-      # Intents framework) and builds with NEOPBX_ENABLE_CARPLAY=1 (docs/mobile-car.md).
-      - name: iOS simulator build with CarPlay on, none of it in the normal build
-        if: matrix.part == 'ios'
-        working-directory: apps/mobile
-        run: |
-          app=build/ios/iphonesimulator/Runner.app
-          if /usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication' "$app/Info.plist" >/dev/null 2>&1; then
-            echo "The normal build declares a CarPlay scene."
-            exit 1
-          fi
-          for bin in "$app/Runner" "$app/Runner.debug.dylib"; do
-            if [ -f "$bin" ] && otool -L "$bin" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
-              echo "The normal build links CarPlay or Intents: $bin"
-              exit 1
-            fi
-          done
-          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
-            -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/app-carplay" \
-            CODE_SIGNING_ALLOWED=NO NEOPBX_ENABLE_CARPLAY=1 build -quiet
-          carplay=$(find "$RUNNER_TEMP/app-carplay" -name Runner.app -path '*iphonesimulator*' | head -n1)
-          delegate=$(/usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName' "$carplay/Info.plist")
-          test "$delegate" = NeoPbxCarPlaySceneDelegate
-
   # Phone app calling integration test on an Android emulator against a seeded
   # NeoPBX server, Asterisk 24 and phonefarm: checks two-way audio by frequency,
   # hold, resume, DTMF, hang up and an incoming call from a farm phone.
@@ -2336,7 +2361,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
@@ -2595,8 +2620,6 @@ jobs:
             os: ubuntu-latest
           - part: windows
             os: windows-latest
-          - part: macos
-            os: macos-latest
     defaults:
       run:
         shell: bash
@@ -2612,7 +2635,7 @@ jobs:
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
             -x apps/mobile/tool/ci_desktop_calling.sh apps/mobile/tool/ci_desktop_smoke.sh
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
@@ -2626,11 +2649,6 @@ jobs:
         if: matrix.part == 'windows'
         working-directory: apps/mobile
         run: bash tool/ci_desktop_smoke.sh windows optional
-
-      - name: Smoke test on macOS
-        if: matrix.part == 'macos'
-        working-directory: apps/mobile
-        run: bash tool/ci_desktop_smoke.sh macos optional
 
       - if: matrix.part == 'linux'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -2646,7 +2664,7 @@ jobs:
             clang cmake ninja-build pkg-config
             libgtk-3-dev libsecret-1-dev libpulse-dev libblkid-dev liblzma-dev
             pulseaudio pulseaudio-utils xvfb dbus-x11 gnome-keyring
-            imagemagick xdotool
+            imagemagick xdotool x11-utils
 
       - if: matrix.part == 'linux'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -2866,7 +2884,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
@@ -3119,7 +3137,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: ./.github/actions/flutter
         with:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
@@ -3362,8 +3380,136 @@ jobs:
           pulseaudio --kill >/dev/null 2>&1 || true
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
+  # The jobs on Apple's runners build what only iOS and macOS can: GitHub
+  # gives a pull request far fewer of those runners than of Linux ones, so
+  # a pull request runs them for native code alone (.github/ci/jobs.py), and
+  # main after a merge and the nightly run for every change of the app.
+
+  # The phone app for the iOS simulator, without signing, and with CarPlay on
+  # (docs/mobile-car.md): the normal build has no CarPlay scene and links
+  # neither CarPlay nor Intents.
+  mobile-ios:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile-ios')
+    name: phone app (ios)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+
+      - name: Packages
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: iOS simulator build without signing
+        working-directory: apps/mobile
+        run: flutter build ios --simulator --debug --no-codesign
+
+      # CarPlay is off in the normal build (no scene, no Siri keys, no CarPlay or
+      # Intents framework) and builds with NEOPBX_ENABLE_CARPLAY=1 (docs/mobile-car.md).
+      - name: iOS simulator build with CarPlay on, none of it in the normal build
+        working-directory: apps/mobile
+        run: |
+          app=build/ios/iphonesimulator/Runner.app
+          if /usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication' "$app/Info.plist" >/dev/null 2>&1; then
+            echo "The normal build declares a CarPlay scene."
+            exit 1
+          fi
+          for bin in "$app/Runner" "$app/Runner.debug.dylib"; do
+            if [ -f "$bin" ] && otool -L "$bin" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
+              echo "The normal build links CarPlay or Intents: $bin"
+              exit 1
+            fi
+          done
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/app-carplay" \
+            CODE_SIGNING_ALLOWED=NO NEOPBX_ENABLE_CARPLAY=1 build -quiet
+          carplay=$(find "$RUNNER_TEMP/app-carplay" -name Runner.app -path '*iphonesimulator*' | head -n1)
+          delegate=$(/usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName' "$carplay/Info.plist")
+          test "$delegate" = NeoPbxCarPlaySceneDelegate
+
+  # The desktop app's smoke test on macOS against the fake NeoPBX
+  # (apps/mobile/tool/ci_desktop_smoke.sh)
+  desktop-app-macos:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'desktop-app-macos')
+    name: desktop app (macos)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+
+      - name: Packages
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Smoke test on macOS
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_smoke.sh macos optional
+
+  # The Electron desktop app's unsigned dmg (docs/apps.md)
+  apps-macos:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'apps-macos')
+    name: desktop app and browser extension on macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: true
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install the app's packages
+        working-directory: apps/desktop
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: Build the app's installer
+        working-directory: apps/desktop
+        run: |
+          node build.ts
+          npx electron-builder --publish never -c.extraMetadata.version="$(cat ../../VERSION)"
+
+      - name: Keep the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-macOS
+          path: apps/desktop/release/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
   passed:
-    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app]
+    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

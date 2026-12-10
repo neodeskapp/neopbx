@@ -192,6 +192,18 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callJoin => 'Slå sammen';
 
   @override
+  String get callKeyOffOnHold => 'Virker når du fortsetter samtalen';
+
+  @override
+  String get callKeyOffReconnecting => 'Virker igjen når samtalen er tilbake';
+
+  @override
+  String get callKeyOffTwoCalls => 'Virker med én samtale: slå sammen eller avslutt den andre først';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Virker når samtalen er besvart';
+
+  @override
   String get callMicOpen => 'Åpne telefonens innstillinger';
 
   @override
@@ -1494,10 +1506,50 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopOpenLinks => 'Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Fjern fra denne datamaskinen';
+
+  @override
+  String get desktopSameAsComputer => 'Som datamaskinen';
+
+  @override
   String get desktopStartAtSignIn => 'Start NeoPBX når du logger på denne datamaskinen';
 
   @override
   String get desktopStartTitle => 'Start og telefonlenker';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Spør før du ringer fra stripen';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ringe $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Skjermkant';
+
+  @override
+  String get desktopStripEdgeLeft => 'Venstre';
+
+  @override
+  String get desktopStripEdgeRight => 'Høyre';
+
+  @override
+  String get desktopStripFold => 'Brett sammen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS holder ingen skjermkant fri for apper, så andre vinduer kan havne under NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Dette skrivebordet lar ikke apper ha en plass ved skjermkanten, så NeoPBX åpnes som et vanlig vindu.';
+
+  @override
+  String get desktopStripOpen => 'Åpne';
+
+  @override
+  String get desktopStripSearch => 'Navn eller nummer';
 
   @override
   String dialCallAgain(String name, String number) {

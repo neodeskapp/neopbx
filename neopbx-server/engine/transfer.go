@@ -140,7 +140,7 @@ func (e *Engine) saveDirty() {
 // package comment above). phone says the transfer came from x's phone,
 // which is then told it worked.
 func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
-	t, err := c.planTransfer(x, number)
+	t, err := c.planTransfer(x, number, nil)
 	if err != nil {
 		return err
 	}
@@ -158,9 +158,11 @@ type plannedTransfer struct {
 }
 
 // planTransfer resolves number for a blind transfer of x's call and checks
-// everything that can refuse it, except the call limits (carryOut). It
-// changes nothing.
-func (c *Call) planTransfer(x *Leg, number string) (*plannedTransfer, error) {
+// everything that can refuse it, the call limits included. except is a
+// call that ends before the transfer dials and so does not count against
+// the limits (the ringing consultation call of a join). It changes
+// nothing.
+func (c *Call) planTransfer(x *Leg, number string, except *Call) (*plannedTransfer, error) {
 	if err := c.mayControl(x); err != nil {
 		return nil, err
 	}
@@ -197,7 +199,11 @@ func (c *Call) planTransfer(x *Leg, number string) (*plannedTransfer, error) {
 		if d.Destination.Kind == DestinationExtension && d.Destination.Extension.ID == u.ID {
 			return nil, ErrTransferRefused
 		}
-	case DecideOutbound, DecideEmergency:
+	case DecideOutbound:
+		if reason := c.outsideRefusal(u, d.Number, except); reason != "" {
+			return nil, fmt.Errorf("%w: %s", ErrTransferRefused, reason)
+		}
+	case DecideEmergency:
 	default:
 		return nil, ErrTransferRefused
 	}
@@ -324,9 +330,10 @@ func (e *Engine) join(x, y *Leg, phone, merge bool) error {
 		if merge || y != c2.caller || c2.rec.To.Number == "" {
 			return ErrNotAnswered
 		}
-		// Everything that can refuse the transfer is checked before the
-		// ringing call ends, so a refused transfer leaves both calls.
-		t, err := c1.planTransfer(x, c2.rec.To.Number)
+		// Everything that can refuse the transfer, the call limits
+		// without the ringing call itself, is checked before the ringing
+		// call ends, so a refused transfer leaves both calls.
+		t, err := c1.planTransfer(x, c2.rec.To.Number, c2)
 		if err != nil {
 			return err
 		}

@@ -32,12 +32,20 @@ class SecretStoreException implements Exception {
 /// missing keyring is an error the app can say in a sentence, where
 /// libsecret's C++ wrapper ends the whole process. Each secret is one item
 /// in the default collection with the attributes `application` and `key`.
-class LinuxSecretStore implements SecretStore {
-  LinuxSecretStore({DBusClient Function()? client, this.application = 'org.neopbx.app'})
-    : _newClient = client ?? DBusClient.session;
+class LinuxSecretStore implements SecretStoreLock {
+  LinuxSecretStore({
+    DBusClient Function()? client,
+    this.application = 'org.neopbx.app',
+    this.promptTimeout = const Duration(minutes: 2),
+  }) : _newClient = client ?? DBusClient.session;
 
   final DBusClient Function() _newClient;
   final String application;
+
+  /// How long an unlock prompt may wait for the person. Past it the prompt
+  /// is dismissed and the keyring counts as locked, so nothing that waits
+  /// for a secret (a token refresh holds its lock) waits without end.
+  final Duration promptTimeout;
 
   static const _serviceName = 'org.freedesktop.secrets';
   static const _serviceIface = 'org.freedesktop.Secret.Service';
@@ -93,7 +101,8 @@ class LinuxSecretStore implements SecretStore {
   });
 
   /// Waits for a prompt the service asked the person (unlock, a new
-  /// keyring's password). A dismissed prompt is [SecretStoreFailure.locked].
+  /// keyring's password). A dismissed prompt, or one nobody answers within
+  /// [promptTimeout], is [SecretStoreFailure.locked].
   Future<DBusValue> _prompt(DBusObjectPath prompt) async {
     if (prompt == _none) return const DBusString('');
     final object = _object(prompt);
@@ -105,7 +114,17 @@ class LinuxSecretStore implements SecretStore {
     );
     final done = completed.first;
     await object.callMethod(_promptIface, 'Prompt', [const DBusString('')], replySignature: DBusSignature(''));
-    final signal = await done;
+    final DBusSignal signal;
+    try {
+      signal = await done.timeout(promptTimeout);
+    } on TimeoutException {
+      unawaited(
+        object
+            .callMethod(_promptIface, 'Dismiss', const [], replySignature: DBusSignature(''))
+            .then((_) {}, onError: (Object _) {}),
+      );
+      throw const SecretStoreException(SecretStoreFailure.locked, 'no answer to the unlock prompt');
+    }
     if (signal.values[0].asBoolean()) throw const SecretStoreException(SecretStoreFailure.locked, 'dismissed');
     return signal.values[1].asVariant();
   }
@@ -127,6 +146,23 @@ class LinuxSecretStore implements SecretStore {
     final locked = r.returnValues[1].asObjectPathArray().toList();
     await _unlock(locked);
     return [...unlocked, ...locked];
+  }
+
+  /// Whether the default collection is there and unlocked, read from its
+  /// `Locked` property: no prompt, so a timer may ask it (#1190).
+  @override
+  Future<bool> isUnlocked() async {
+    try {
+      final r = await _service.callMethod(_serviceIface, 'ReadAlias', [
+        const DBusString('default'),
+      ], replySignature: DBusSignature('o'));
+      final collection = r.returnValues[0].asObjectPath();
+      if (collection == _none) return false;
+      final locked = await _object(collection).getProperty(_collectionIface, 'Locked', signature: DBusSignature('b'));
+      return !locked.asBoolean();
+    } on Object {
+      return false;
+    }
   }
 
   Future<DBusObjectPath> _defaultCollection() async {

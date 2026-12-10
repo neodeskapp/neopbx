@@ -193,6 +193,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get callJoin => 'Gabungkan';
 
   @override
+  String get callKeyOffOnHold => 'Berfungsi setelah Anda melanjutkan panggilan';
+
+  @override
+  String get callKeyOffReconnecting => 'Berfungsi lagi setelah panggilan tersambung kembali';
+
+  @override
+  String get callKeyOffTwoCalls => 'Berfungsi dengan satu panggilan: gabungkan atau akhiri yang lain dulu';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Berfungsi setelah panggilan dijawab';
+
+  @override
   String get callMicOpen => 'Buka pengaturan telepon';
 
   @override
@@ -1498,10 +1510,50 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopOpenLinks => 'Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Hapus dari komputer ini';
+
+  @override
+  String get desktopSameAsComputer => 'Sama seperti komputer';
+
+  @override
   String get desktopStartAtSignIn => 'Jalankan NeoPBX saat Anda masuk ke komputer ini';
 
   @override
   String get desktopStartTitle => 'Mulai dan tautan telepon';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Tanya sebelum menelepon dari bilah';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Telepon $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Tepi layar';
+
+  @override
+  String get desktopStripEdgeLeft => 'Kiri';
+
+  @override
+  String get desktopStripEdgeRight => 'Kanan';
+
+  @override
+  String get desktopStripFold => 'Lipat';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS tidak mengosongkan tepi layar untuk aplikasi, jadi jendela lain bisa berada di bawah NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Desktop ini tidak membiarkan aplikasi menempati tepi layar, jadi NeoPBX terbuka sebagai jendela biasa.';
+
+  @override
+  String get desktopStripOpen => 'Buka';
+
+  @override
+  String get desktopStripSearch => 'Nama atau nomor';
 
   @override
   String dialCallAgain(String name, String number) {

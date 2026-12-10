@@ -1,9 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/storage/linux_secret_store.dart';
+
+import '../../support/memory_install_key.dart';
 
 const _service = 'org.freedesktop.secrets';
 
@@ -19,6 +26,13 @@ class _FakeSecretService {
   final items = <String, _Item>{};
   bool lockedItems = false;
   bool dismissPrompts = false;
+
+  /// Nobody answers the prompt: no Completed until it is dismissed.
+  bool silentPrompts = false;
+  int dismissed = 0;
+
+  /// Unlock prompts the person was shown.
+  int prompts = 0;
 
   /// The keyring locks between the search and the read: the search still
   /// names the item unlocked.
@@ -151,7 +165,13 @@ class _PromptObject extends DBusObject {
 
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.name == 'Dismiss') {
+      fake.dismissed++;
+      return DBusMethodSuccessResponse();
+    }
     if (call.name != 'Prompt') return DBusMethodErrorResponse.unknownMethod();
+    fake.prompts++;
+    if (fake.silentPrompts) return DBusMethodSuccessResponse();
     Future<void>.delayed(const Duration(milliseconds: 10), () async {
       if (!fake.dismissPrompts) fake.lockedItems = false;
       await emitSignal('org.freedesktop.Secret.Prompt', 'Completed', [
@@ -259,4 +279,253 @@ void main() {
       throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.noKeyring)),
     );
   });
+
+  test('an unlock prompt nobody answers ends after its time limit and is dismissed', () async {
+    final quick = LinuxSecretStore(client: () => DBusClient(address), promptTimeout: const Duration(milliseconds: 200));
+    addTearDown(quick.close);
+    fake
+      ..lockedItems = true
+      ..silentPrompts = true;
+    final started = DateTime.now();
+    await expectLater(
+      quick.write('session.a', 'x'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+    expect(DateTime.now().difference(started), lessThan(const Duration(seconds: 2)));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(fake.dismissed, 1);
+  });
+
+  group('a token refresh while the keyring locks (#1157)', () {
+    late _RotatingServer server;
+    late AppSessionManager manager;
+    var revoked = false;
+    var now = DateTime.utc(2026, 12, 10, 9);
+
+    setUp(() async {
+      server = _RotatingServer(() => now);
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      revoked = false;
+      final first = server.pair();
+      await store.write('session.sys-1', first.encode());
+      manager = AppSessionManager(
+        systemId: 'sys-1',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => AppSessionCredentials.decode(await store.read('session.sys-1')),
+        writeStored: (next) => store.write('session.sys-1', next.encode()),
+        onRevoked: (_, _) async => revoked = true,
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 300),
+      );
+    });
+
+    tearDown(() => manager.dispose());
+
+    test('a dismissed unlock prompt loses no token; it is stored once the keyring opens', () async {
+      now = now.add(const Duration(minutes: 11));
+      // The screen locks while the refresh is on its way, and the person
+      // dismisses the unlock prompt.
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..dismissPrompts = true;
+      final second = await manager.refresh();
+      expect(second.refreshToken, server.current);
+      expect(manager.hasUnsavedSession, isTrue);
+
+      // Later, still locked: the refresh sends the token the server gave last.
+      now = now.add(const Duration(minutes: 11));
+      final third = await manager.refresh();
+      expect(server.reuse, isFalse);
+      expect(revoked, isFalse);
+
+      // The person unlocks: the next refresh stores first, then rotates.
+      server.onRefresh = null;
+      fake.dismissPrompts = false;
+      now = now.add(const Duration(minutes: 11));
+      final fourth = await manager.refresh();
+      expect(fourth.refreshToken, isNot(third.refreshToken));
+      expect(server.reuse, isFalse);
+      expect(manager.hasUnsavedSession, isFalse);
+      expect(AppSessionCredentials.decode(await store.read('session.sys-1'))!.refreshToken, server.current);
+    });
+
+    test('after a dismissed prompt the retries on the timer ask nothing; the pair is stored once the keyring opens (#1190)', () async {
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      final first = server.pair();
+      await store.write('session.sys-3', first.encode());
+      final quiet = AppSessionManager(
+        systemId: 'sys-3',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => AppSessionCredentials.decode(await store.read('session.sys-3')),
+        writeStored: (next) => store.write('session.sys-3', next.encode()),
+        storeUnlocked: store.isUnlocked,
+        onRevoked: (_, _) async {},
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 300),
+        storeRetry: const Duration(milliseconds: 20),
+      );
+      addTearDown(quiet.dispose);
+
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..dismissPrompts = true;
+      await quiet.refresh();
+      expect(quiet.hasUnsavedSession, isTrue);
+      final shown = fake.prompts;
+      expect(shown, greaterThan(0), reason: 'the refresh asked once');
+
+      // Three retries on the timer (20, 40, 80 ms): no prompt comes up.
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(fake.prompts, shown, reason: 'the timer brought the unlock prompt up again');
+      expect(quiet.hasUnsavedSession, isTrue);
+
+      // The person unlocks the keyring elsewhere: the next retry stores it.
+      server.onRefresh = null;
+      fake
+        ..lockedItems = false
+        ..dismissPrompts = false;
+      for (var i = 0; i < 40 && quiet.hasUnsavedSession; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(quiet.hasUnsavedSession, isFalse);
+      expect(fake.prompts, shown);
+      expect(AppSessionCredentials.decode(await store.read('session.sys-3'))!.refreshToken, server.current);
+    });
+
+    test('a prompt nobody answers holds the refresh no longer than the store wait', () async {
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..silentPrompts = true;
+      final started = DateTime.now();
+      final next = await manager.refresh().timeout(const Duration(seconds: 5));
+      expect(DateTime.now().difference(started), lessThan(const Duration(seconds: 2)));
+      expect(next.refreshToken, server.current);
+      expect(revoked, isFalse);
+    });
+
+    test('the next refresh while the prompt still waits holds no longer than the store wait either', () async {
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..silentPrompts = true;
+      await manager.refresh();
+
+      // Every wait for the store in one refresh (before it sends, after the
+      // answer) together stays within the store wait of 300 ms.
+      now = now.add(const Duration(minutes: 11));
+      final started = DateTime.now();
+      final next = await manager.refresh();
+      expect(DateTime.now().difference(started), lessThan(const Duration(milliseconds: 900)));
+      expect(next.refreshToken, server.current);
+      expect(server.reuse, isFalse);
+    });
+
+    test('after a sign-out no pair that waited for the keyring is written', () async {
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      final hold = Completer<void>();
+      final writes = <String>[];
+      final first = server.pair();
+      final signOut = AppSessionManager(
+        systemId: 'sys-2',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => first,
+        writeStored: (next) async {
+          await hold.future;
+          writes.add(next.refreshToken);
+        },
+        onRevoked: (_, _) async {},
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 100),
+      );
+      now = now.add(const Duration(minutes: 11));
+      final second = await signOut.refresh();
+      now = now.add(const Duration(minutes: 11));
+      final third = await signOut.refresh();
+      expect(third.refreshToken, isNot(second.refreshToken));
+
+      // The person signs out, then unlocks: the write that was already
+      // running lands (the repository's wipe covers it), nothing after it.
+      signOut.dispose();
+      hold.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(writes, [second.refreshToken]);
+    });
+  });
+}
+
+/// The server's side of `/api/app/refresh`: each refresh token works once;
+/// a spent one is reuse, which ends the session.
+class _RotatingServer {
+  _RotatingServer(this.clock);
+
+  final DateTime Function() clock;
+  var _n = 0;
+  String current = '';
+  final spent = <String>{};
+  bool reuse = false;
+
+  /// Runs as the server answers a refresh (the keyring locks meanwhile).
+  void Function()? onRefresh;
+
+  AppSessionCredentials pair() {
+    _n++;
+    current = 'npr_${'$_n' * 64}'.substring(0, 68);
+    final now = clock().toUtc();
+    return AppSessionCredentials(
+      sessionId: 'app-sess-1',
+      keyId: 'key-1',
+      accessToken: 'npa_${'$_n' * 64}'.substring(0, 68),
+      refreshToken: current,
+      accessExpiresAt: now.add(const Duration(minutes: 10)),
+      refreshExpiresAt: now.add(const Duration(days: 90)),
+    );
+  }
+
+  Future<ApiResponse> send(
+    String method,
+    String path, {
+    Map<String, String>? headers,
+    ApiBody? body,
+    Duration? timeout,
+  }) async {
+    final token = (jsonDecode(utf8.decode(body!.bytes)) as Map<String, Object?>)['refresh_token'];
+    if (token != current) {
+      if (spent.contains(token)) reuse = true;
+      return _json(401, {'success': false, 'code': 'token_invalid', 'error': 'Refresh reuse detected.'});
+    }
+    spent.add(current);
+    onRefresh?.call();
+    final next = pair();
+    return _json(200, {
+      'success': true,
+      'data': {
+        'session_id': next.sessionId,
+        'token_type': 'DPoP',
+        'access_token': next.accessToken,
+        'refresh_token': next.refreshToken,
+        'access_expires_at': next.accessExpiresAt.toIso8601String(),
+        'refresh_expires_at': next.refreshExpiresAt.toIso8601String(),
+      },
+    });
+  }
+
+  static ApiResponse _json(int status, Object body) => ApiResponse(
+    status: status,
+    headers: const {'content-type': 'application/json'},
+    body: Uint8List.fromList(utf8.encode(jsonEncode(body))),
+  );
 }

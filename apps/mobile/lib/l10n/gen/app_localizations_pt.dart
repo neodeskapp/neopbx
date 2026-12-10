@@ -193,6 +193,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callJoin => 'Juntar';
 
   @override
+  String get callKeyOffOnHold => 'Funciona quando retomar a chamada';
+
+  @override
+  String get callKeyOffReconnecting => 'Volta a funcionar quando a chamada voltar';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funciona com uma chamada: junte ou termine a outra primeiro';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funciona quando a chamada for atendida';
+
+  @override
   String get callMicOpen => 'Abrir as definições do telefone';
 
   @override
@@ -1500,10 +1512,50 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopOpenLinks => 'Abrir links de telefone (tel:, callto: e sip:) com o NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Remover deste computador';
+
+  @override
+  String get desktopSameAsComputer => 'Igual ao computador';
+
+  @override
   String get desktopStartAtSignIn => 'Iniciar o NeoPBX quando entrar neste computador';
 
   @override
   String get desktopStartTitle => 'Arranque e ligações telefónicas';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Perguntar antes de ligar a partir da barra';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ligar a $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Margem do ecrã';
+
+  @override
+  String get desktopStripEdgeLeft => 'Esquerda';
+
+  @override
+  String get desktopStripEdgeRight => 'Direita';
+
+  @override
+  String get desktopStripFold => 'Recolher';
+
+  @override
+  String get desktopStripMacCovers =>
+      'O macOS não deixa nenhuma margem do ecrã livre para aplicações, por isso outras janelas podem ficar por baixo do NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Este ambiente de trabalho não deixa as aplicações ocupar a margem do ecrã, por isso o NeoPBX abre como uma janela normal.';
+
+  @override
+  String get desktopStripOpen => 'Abrir';
+
+  @override
+  String get desktopStripSearch => 'Nome ou número';
 
   @override
   String dialCallAgain(String name, String number) {

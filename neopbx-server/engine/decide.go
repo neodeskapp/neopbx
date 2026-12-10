@@ -97,8 +97,10 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 			d.Dialled, d.Anonymous = rest, true
 		}
 		// Emergency numbers come first: from any device, in any state,
-		// past every rule, block and barring.
-		if n, ok := r.Plan.Emergency(d.Dialled); ok {
+		// past every rule, block and barring. The forms include those
+		// after an anonymous prefix; the whole dialled string is matched,
+		// as the failsafe matches it.
+		if n, ok := r.Plan.Emergency(dialled); ok {
 			return emergencyDecision(r, u, dev, d, n), nil
 		}
 	}
