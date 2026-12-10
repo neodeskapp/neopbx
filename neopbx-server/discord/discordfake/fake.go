@@ -93,7 +93,14 @@ type Fake struct {
 	// ignore counts the bot's voice gateway messages to ignore, by
 	// opcode.
 	ignore map[int]int
+	// invalids counts the bot's invalid_commit_welcome messages.
+	invalids atomic.Int64
 }
+
+// BotInvalids counts the times the bot told the voice gateway a commit or
+// welcome was invalid, each of which has it removed from the group and
+// added again: a resync.
+func (f *Fake) BotInvalids() int { return int(f.invalids.Load()) }
 
 // Bend changes how the voice gateway delivers one message to the bot, to
 // stage what a slow or confused gateway does to its DAVE messages: a

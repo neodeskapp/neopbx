@@ -442,6 +442,7 @@ func (v *voiceServer) serveWS(w http.ResponseWriter, r *http.Request) {
 				TransitionID uint16 `json:"transition_id"`
 			}
 			_ = json.Unmarshal(p.D, &t)
+			v.f.invalids.Add(1)
 			if c := b.theCall(); c != nil {
 				c.invalid(BotUserID, t.TransitionID)
 			}

@@ -18,6 +18,10 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 	const bob = "1600000000000000002"
 	cases := []struct {
 		name string
+		// resyncs: the fault may cost the bot a resync (removed from the
+		// group and added again, a gap for the callers). Faults the
+		// bridge handles in place must not.
+		resyncs bool
 		// bends apply to the messages a second speaker's join causes.
 		bends []discordfake.Bend
 		// act changes the call instead of a second speaker joining.
@@ -25,12 +29,12 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 	}{
 		{name: "commit twice", bends: []discordfake.Bend{{Op: 29, Twice: true}}},
 		{name: "commit late, after the transition", bends: []discordfake.Bend{{Op: 29, Delay: 2500 * time.Millisecond}}},
-		{name: "commit lost", bends: []discordfake.Bend{{Op: 29, Drop: true}}},
-		{name: "execute lost", bends: []discordfake.Bend{{Op: 22, Drop: true}}},
+		{name: "commit lost", resyncs: true, bends: []discordfake.Bend{{Op: 29, Drop: true}}},
+		{name: "execute lost", resyncs: true, bends: []discordfake.Bend{{Op: 22, Drop: true}}},
 		{name: "execute twice", bends: []discordfake.Bend{{Op: 22, Twice: true}}},
-		{name: "proposal lost", bends: []discordfake.Bend{{Op: 27, Drop: true}}},
+		{name: "proposal lost", resyncs: true, bends: []discordfake.Bend{{Op: 27, Drop: true}}},
 		{name: "proposals twice", bends: []discordfake.Bend{{Op: 27, Twice: true}}},
-		{name: "proposal for someone the bot was not told about", bends: []discordfake.Bend{{Op: 11, Delay: 1500 * time.Millisecond}}},
+		{name: "proposal for someone the bot was not told about", resyncs: true, bends: []discordfake.Bend{{Op: 11, Delay: 1500 * time.Millisecond}}},
 		{name: "group recreated while audio flows", act: func(f *discordfake.Fake) { f.RecreateGroup(discordfake.GuildID) }},
 	}
 	for _, tc := range cases {
@@ -64,6 +68,9 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 			}
 			if len(tc.bends) > 0 && len(f.Bent()) == 0 {
 				t.Fatalf("the fault %v never happened", tc.bends)
+			}
+			if n := f.BotInvalids(); n > 0 && !tc.resyncs {
+				t.Fatalf("the bot resynced %d times for a fault it can take in place", n)
 			}
 			t.Logf("audio both ways again after %v", took.Round(10*time.Millisecond))
 		})
