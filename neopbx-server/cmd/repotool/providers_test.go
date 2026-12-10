@@ -44,6 +44,7 @@ func TestProviderSourceCheck(t *testing.T) {
 		http.Redirect(w, r, "/gone", http.StatusFound)
 	})
 	mux.HandleFunc("/refused", func(w http.ResponseWriter, r *http.Request) { http.Error(w, "", http.StatusForbidden) })
+	mux.HandleFunc("/challenge", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusAccepted) })
 	mux.HandleFunc("/loop", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/loop", http.StatusFound) })
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
@@ -52,6 +53,7 @@ func TestProviderSourceCheck(t *testing.T) {
 		"/ok": sourceOK, "/gone": sourceGone, "/removed": sourceGone, "/moved": sourceMoved, "/slash": sourceOK,
 		"/moved-home": sourceGone, "/moved-gone": sourceGone,
 		"/temporary": sourceOK, "/temporary-to-gone": sourceGone, "/refused": sourceUnchecked, "/loop": sourceUnchecked,
+		"/challenge": sourceUnchecked,
 	}
 	var urls []string
 	for path := range want {
@@ -72,7 +74,7 @@ func TestProviderSourceCheck(t *testing.T) {
 	if !failed {
 		t.Error("a gone source must fail the check")
 	}
-	for _, s := range []string{"11 sources: 3 reachable, 5 gone, 1 moved, 2 not checked.", srv.URL + "/moved | moved | now at " + srv.URL + "/elsewhere", "HTTP 403", "moved to the home page"} {
+	for _, s := range []string{"12 sources: 3 reachable, 5 gone, 1 moved, 3 not checked.", srv.URL + "/moved | moved | now at " + srv.URL + "/elsewhere", "HTTP 403", "moved to the home page"} {
 		if !strings.Contains(report, s) {
 			t.Errorf("the report lacks %q:\n%s", s, report)
 		}

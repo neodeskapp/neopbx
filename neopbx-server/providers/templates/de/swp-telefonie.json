@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "id": "swp-telefonie",
+  "country": "DE",
+  "provider": "Stadtwerke Pforzheim",
+  "product": "Telefonie (Glasfaser)",
+  "aliases": [
+    "SWP"
+  ],
+  "sources": [
+    {
+      "url": "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "voip.stadtwerke-pforzheim.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "realm": "voip.stadtwerke-pforzheim.de"
+      },
+      "media": {
+        "dtmf": "rfc4733",
+        "t38": true
+      },
+      "quirks": [
+        "Telephony on the SWP fibre line runs on VLAN 6 with its own address (IPoE), apart from the internet on VLAN 7.",
+        "SWP names no outbound proxy and offers no encryption."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf"
+        ],
+        "/media": [
+          "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf"
+        ],
+        "/mode": [
+          "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf"
+        ],
+        "/quirks": [
+          "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf"
+        ],
+        "/registrar": [
+          "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf"
+        ],
+        "/transports": [
+          "https://www.stadtwerke-pforzheim.de/fileadmin/user_upload/Downloads/Bauen-Wohnen/SWP-MaxOn/Telekommunikation/Technische_Schnittstellenbeschreibung_TKG_SWP.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

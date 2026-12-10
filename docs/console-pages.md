@@ -78,7 +78,7 @@ the server's data changes shape.
    so a step that needs the password again inside a dialog asks for it there (Sign in as), and
    every other one uses `withStepUp()` with `StepUpHost` on the page.
 
-The page uses only components from `src/lib/ui`, the shell's classes (`page`, `page-head`,
+The page uses only components of the shared UI kit (`#lib/ui/...`, in `web-ui/kit`), the shell's classes (`page`, `page-head`,
 `section`) and the tokens. Every text is `t('key')`; dates go through `Time` or `format.ts`.
 
 ## 5. Texts

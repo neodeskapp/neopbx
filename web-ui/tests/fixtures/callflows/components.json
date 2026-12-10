@@ -231,58 +231,76 @@
 			"dynamic_ports": "",
 			"fields": [
 				{
-					"name": "prompts",
+					"default": null,
 					"kind": "prompts",
-					"required": false,
-					"min": null,
 					"max": null,
-					"default": null,
-					"options": null
+					"min": null,
+					"name": "prompts",
+					"options": null,
+					"required": false
 				},
 				{
-					"name": "variable",
+					"default": null,
 					"kind": "variable",
-					"required": true,
-					"min": null,
 					"max": null,
-					"default": null,
-					"options": null
+					"min": null,
+					"name": "variable",
+					"options": null,
+					"required": true
 				},
 				{
-					"name": "max_seconds",
-					"kind": "integer",
-					"required": false,
-					"min": 1,
-					"max": 600,
 					"default": 120,
-					"options": null
-				},
-				{
-					"name": "silence_seconds",
 					"kind": "integer",
-					"required": false,
-					"min": 0,
-					"max": 60,
+					"max": 600,
+					"min": 1,
+					"name": "max_seconds",
+					"options": null,
+					"required": false
+				},
+				{
 					"default": 5,
-					"options": null
+					"kind": "integer",
+					"max": 60,
+					"min": 0,
+					"name": "silence_seconds",
+					"options": null,
+					"required": false
 				},
 				{
-					"name": "beep",
-					"kind": "boolean",
-					"required": false,
-					"min": null,
-					"max": null,
 					"default": true,
-					"options": null
+					"kind": "boolean",
+					"max": null,
+					"min": null,
+					"name": "beep",
+					"options": null,
+					"required": false
 				},
 				{
-					"name": "stop_key",
-					"kind": "key",
-					"required": false,
-					"min": null,
-					"max": null,
 					"default": "#",
-					"options": null
+					"kind": "key",
+					"max": null,
+					"min": null,
+					"name": "stop_key",
+					"options": null,
+					"required": false
+				},
+				{
+					"default": -45,
+					"kind": "integer",
+					"max": -20,
+					"min": -70,
+					"name": "quiet_level",
+					"options": null,
+					"required": false
+				},
+				{
+					"default": 500,
+					"kind": "integer",
+					"max": 5000,
+					"min": 100,
+					"name": "heard_ms",
+					"options": null,
+					"required": false
 				}
 			],
 			"terminal": false,

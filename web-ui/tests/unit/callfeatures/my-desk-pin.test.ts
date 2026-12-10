@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { HotDeskUser } from '../../../src/lib/api/hotdesk.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 const getDeskUser = vi.fn<(id: string) => Promise<HotDeskUser>>();
 const updateDeskUser = vi.fn<(id: string, body: { pin?: string }) => Promise<HotDeskUser>>();

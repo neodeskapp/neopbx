@@ -42,6 +42,14 @@ type Item struct {
 	Recording string            `json:"recording,omitempty"`
 }
 
+// The defaults of a recording's check whether the caller said something:
+// a soft voice on a mobile (about -40 dBFS) passes -45, line noise (about
+// -60) does not; half a second is a short "hello".
+const (
+	DefaultQuietLevel = -45
+	DefaultHeardMS    = 500
+)
+
 // The configs of the components.
 type (
 	StartConfig struct{}
@@ -85,6 +93,12 @@ type (
 		SilenceSeconds int    `json:"silence_seconds"`
 		Beep           bool   `json:"beep"`
 		StopKey        string `json:"stop_key"`
+		// QuietLevel (dBFS) and HeardMS decide whether the caller said
+		// something: a recording keeps only when at least HeardMS of it is
+		// louder than QuietLevel, else the step takes "empty" and the file
+		// goes. A document without them takes the defaults.
+		QuietLevel int `json:"quiet_level"`
+		HeardMS    int `json:"heard_ms"`
 	}
 
 	TransferConfig struct {
@@ -316,11 +330,13 @@ var Components = []Component{
 			{Name: "repeats", Kind: FieldInteger, Min: ip(0), Max: ip(5), Default: 2},
 			{Name: "valid", Kind: FieldExpression}}},
 	{Type: TypeRecord, Category: "call", Ports: ports("recorded", "empty"), Waits: true,
-		config: func() any { return &RecordConfig{} },
+		config: func() any { return &RecordConfig{QuietLevel: DefaultQuietLevel, HeardMS: DefaultHeardMS} },
 		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}, {Name: "variable", Kind: FieldVariable, Required: true},
 			{Name: "max_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(600), Default: 120},
 			{Name: "silence_seconds", Kind: FieldInteger, Min: ip(0), Max: ip(60), Default: 5},
-			{Name: "beep", Kind: FieldBool, Default: true}, {Name: "stop_key", Kind: FieldKey, Default: "#"}}},
+			{Name: "beep", Kind: FieldBool, Default: true}, {Name: "stop_key", Kind: FieldKey, Default: "#"},
+			{Name: "quiet_level", Kind: FieldInteger, Min: ip(-70), Max: ip(-20), Default: DefaultQuietLevel},
+			{Name: "heard_ms", Kind: FieldInteger, Min: ip(100), Max: ip(5000), Default: DefaultHeardMS}}},
 	{Type: TypeTransfer, Category: "call", Terminal: true, config: func() any { return &TransferConfig{} },
 		Fields: []Field{{Name: "target", Kind: FieldChoice, Required: true, Options: []string{"destination", "number"}, Default: "destination"},
 			{Name: "destination", Kind: FieldDestination}, {Name: "number", Kind: FieldTemplate}}},

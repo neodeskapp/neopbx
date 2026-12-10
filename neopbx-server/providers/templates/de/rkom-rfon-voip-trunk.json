@@ -1,0 +1,155 @@
+{
+  "format": 1,
+  "id": "rkom-rfon-voip-trunk",
+  "country": "DE",
+  "provider": "R-KOM",
+  "product": "R-FON VoIP-Trunk",
+  "aliases": [
+    "RKOM"
+  ],
+  "sources": [
+    {
+      "url": "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "national",
+            "international_00",
+            "e164"
+          ]
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "dial_formats": [
+        "national",
+        "international_00",
+        "e164"
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "min_seconds": 600,
+        "max_seconds": 86400
+      },
+      "session_timers": {
+        "min_seconds": 90,
+        "interval_seconds": 1800
+      },
+      "nat": {
+        "notes": [
+          "Behind NAT R-KOM sends to the address and port the REGISTER came from and shortens the registration to 30 seconds; use the realm voip.r-kom.net then."
+        ]
+      },
+      "quirks": [
+        "The realm comes with the provisioning notice: nonat.voip.r-kom.net by default, voip.r-kom.net behind NAT, extern.voip.r-kom.net for single addresses outside R-KOM's network that R-KOM has opened.",
+        "R-KOM takes SIP and RTP only from the networks agreed for the line's IP connection.",
+        "G.722 and T.38 may be offered, but R-KOM does not promise them."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/caller_id": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/clir": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/dial_formats": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/media": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/mode": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/nat": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/quirks": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/registrar": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/registration": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/session_timers": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ],
+        "/transports": [
+          "https://www.r-kom.de/documents/d/rkom/dser037-03_r-fon_voip-trunk_technische_hinweise"
+        ]
+      },
+      "unknown": [
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38"
+      ]
+    }
+  ]
+}

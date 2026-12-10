@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -13,6 +14,23 @@ import (
 // form its firmware line lists them. Vendors join here when their models
 // name a firmware line.
 var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
+	"fanvil": func(t *testing.T, body []byte) []string {
+		var out []string
+		for name := range fanvilParameters(t, body) {
+			out = append(out, fanvilLineNumber.ReplaceAllString(name, "SIPN "))
+		}
+		return out
+	},
+	"grandstream": func(t *testing.T, body []byte) []string {
+		// The XML alias templates list an account's settings once, for
+		// account 1; the line names them account.N.
+		_, params := grandstreamParameters(t, body)
+		var out []string
+		for _, name := range sortedKeys(params) {
+			out = append(out, grandstreamAccountName.ReplaceAllString(name, "$1.N."))
+		}
+		return out
+	},
 	"snom": func(t *testing.T, body []byte) []string {
 		s := parseSnom(t, body)
 		var out []string
@@ -25,6 +43,11 @@ var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
 		return out
 	},
 }
+
+var (
+	fanvilLineNumber       = regexp.MustCompile(`^SIP[0-9]+ `)
+	grandstreamAccountName = regexp.MustCompile(`^(account|pks\.[a-z]+)\.[0-9]+\.`)
+)
 
 // richProfile uses every part of a profile the model can take: as many
 // lines as it holds, a key on every kind, one on the last expansion

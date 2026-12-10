@@ -1,0 +1,231 @@
+{
+  "format": 1,
+  "id": "easybell-telefonanschluss",
+  "country": "DE",
+  "provider": "easybell",
+  "product": "Phone numbers (Call Voice, Call Easy)",
+  "aliases": [
+    "Dstny"
+  ],
+  "sources": [
+    {
+      "url": "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/allgemeine-anleitung-zur-voip-konfiguration/",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.easybell.de/hilfe/fragen/fragen-zum-telefonanschluss/wo-kann-ich-mein-sip-passwort-aendern/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "encrypted",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "secure.sip.easybell.com"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "secure.sip.easybell.com"
+        }
+      },
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 3600,
+        "min_seconds": 600
+      },
+      "quirks": [
+        "The SIP user name and password are in the customer portal under the line's settings. Older accounts use the number as the user name, newer ones a name of their own.",
+        "Keep G.711 A-law among the codecs: easybell needs it for emergency calls."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/media": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/mode": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/quirks": [
+          "https://www.easybell.de/hilfe/fragen/fragen-zum-telefonanschluss/wo-kann-ich-mein-sip-passwort-aendern/",
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/registrar": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/registration": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/transports": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "registration",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "voip.easybell.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "alternate_ports": [
+            5064
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "alternate_ports": [
+            5064
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 3600,
+        "min_seconds": 600
+      },
+      "quirks": [
+        "The SIP user name and password are in the customer portal under the line's settings. Older accounts use the number as the user name, newer ones a name of their own.",
+        "Keep G.711 A-law among the codecs: easybell needs it for emergency calls."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/media": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/mode": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/quirks": [
+          "https://www.easybell.de/hilfe/fragen/fragen-zum-telefonanschluss/wo-kann-ich-mein-sip-passwort-aendern/",
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/registrar": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/allgemeine-anleitung-zur-voip-konfiguration/",
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/registration": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ],
+        "/transports": [
+          "https://en.easybell.de/help/telephone-configuration/general/voip-experteneinstellungen/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/session_timers"
+      ]
+    }
+  ]
+}

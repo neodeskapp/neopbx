@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "id": "rasannnt-sip-trunk",
+  "country": "DE",
+  "provider": "RASANNNT",
+  "product": "SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://rasannnt.de/_Resources/Persistent/e/4/9/2/e492fdc652eb4a1b27df58b08feda0ba0d5d1941/221006_rasannnt_anleitung_sip-trunks_2.3.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.rasannnt.de",
+        "dns": "address"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "national",
+            "e164"
+          ],
+          "use": "required"
+        }
+      ],
+      "clir": {
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "to",
+          "format": "national"
+        }
+      ],
+      "dial_formats": [
+        "national",
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112",
+          "116117"
+        ]
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "limits": {
+        "multiple_registrations": true,
+        "max_registrations": 5
+      },
+      "nat": {
+        "notes": [
+          "RASANNNT advises against NAT and STUN. Open SIP on 5060 (UDP or TCP) and RTP on 30000 to 44999 (UDP) towards 31.25.153.128/28 and 195.42.245.0/25."
+        ]
+      },
+      "quirks": [
+        "RASANNNT's guide enters sip.rasannnt.de as registrar; the From domain and realm are the same address. RASANNNT resolves it by A record only.",
+        "The line registers only from RASANNNT's voice network, handed over tagged with the VLAN on the access data sheet; the system may need a route to 31.25.153.128/28 and 195.42.245.0/25 through it.",
+        "RASANNNT offers no encryption.",
+        "A single SIP user receives calls with its user name in To; a trunk with a number block receives the national number with leading 0.",
+        "A caller number outside the line's numbers is replaced by the main number unless CLIP no screening is booked.",
+        "T.38 passes through transparently when both ends support it; otherwise fax falls back to G.711."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/caller_id": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/clir": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/dial_formats": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/emergency": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/inbound": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/limits": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/media": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/mode": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/nat": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ],
+        "/quirks": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf",
+          "https://rasannnt.de/_Resources/Persistent/e/4/9/2/e492fdc652eb4a1b27df58b08feda0ba0d5d1941/221006_rasannnt_anleitung_sip-trunks_2.3.pdf"
+        ],
+        "/registrar": [
+          "https://rasannnt.de/_Resources/Persistent/e/4/9/2/e492fdc652eb4a1b27df58b08feda0ba0d5d1941/221006_rasannnt_anleitung_sip-trunks_2.3.pdf"
+        ],
+        "/transports": [
+          "https://rasannnt.de/_Resources/Persistent/7/c/e/a/7ceae5ab47114fd3728f53d7a34038e9b5798989/220927_rasannnt_sip-trunks_technische-doku_1.1.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

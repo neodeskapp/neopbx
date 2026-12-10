@@ -1,0 +1,118 @@
+{
+  "format": 1,
+  "id": "sipload",
+  "country": "DE",
+  "provider": "sipload",
+  "product": "SIP account and SIP trunk",
+  "sources": [
+    {
+      "url": "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.sipload.com"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true,
+        "notes": "sipload prefers Privacy: id; an anonymous From is the alternative."
+      },
+      "media": {},
+      "nat": {
+        "notes": [
+          "sipload names stun1.sipload.com (port 3478) and stun2.sipload.com (port 3479) for when a firewall gets in the way."
+        ]
+      },
+      "quirks": [
+        "The user name is sipxxxxxx, the password the product password set at the order.",
+        "sipload names port 5060 and no transport; the registrar's NAPTR record offers SIP over UDP only (DNS, 2026-12-10).",
+        "A proxy (sip.sipload.com) is needed only in exceptional cases."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ],
+        "/clir": [
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ],
+        "/mode": [
+          "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ],
+        "/nat": [
+          "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ],
+        "/quirks": [
+          "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ],
+        "/registrar": [
+          "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ],
+        "/transports": [
+          "https://sipload.de/hilfebereich/fragen-zur-endgeraeteeinrichtung/endgeraeteeinrichtung-einzelfrage/allgemeine-konfigurationsanleitung.html",
+          "https://www.sipload.de/hilfebereich/fragen-zu-trunkanschluessen/trunkanschluesse-einzelfrage/anforderungen-an-telefonanlagen-zur-benutzung-von-sipload-trunkanschluessen.html"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

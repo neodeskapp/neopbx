@@ -422,6 +422,8 @@ func (a *confApp) afterRole(c *Call) {
 		return
 	}
 	a.step = "name"
+	// The beep is the catalogue's: Asterisk's own sounds are not in
+	// NeoPBX's image (#1021)
 	a.say(c, func() {
 		st := c.e.confs()
 		st.seq++
@@ -429,13 +431,13 @@ func (a *confApp) afterRole(c *Call) {
 		a.recording = fmt.Sprintf("neopbx-conference/%s-%02d", a.room.ID, st.seq%100)
 		err := c.StartRecording(c.caller, asterisk.RecordRequest{
 			Name: a.recording, Format: "wav", MaxDuration: conferenceNameLength, MaxSilence: 2 * time.Second,
-			IfExists: "overwrite", Beep: true, TerminateOn: "#",
+			IfExists: "overwrite", TerminateOn: "#",
 		})
 		if err != nil {
 			a.recording = ""
 			a.join(c)
 		}
-	}, Say{Key: "conference.record_name"})
+	}, Say{Key: "conference.record_name"}, Say{Key: "tone.beep"})
 }
 
 func (a *confApp) Event(c *Call, leg *Leg, ev asterisk.Event) {

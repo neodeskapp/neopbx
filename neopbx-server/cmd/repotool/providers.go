@@ -177,6 +177,11 @@ func checkSource(ctx context.Context, client *http.Client, raw string) sourceRes
 		_ = resp.Body.Close()
 		r.Status = resp.StatusCode
 		switch {
+		case resp.StatusCode == http.StatusAccepted:
+			// A bot check (Telekom's answers 202 with a script) says
+			// nothing about the page
+			r.State, r.Err = sourceUnchecked, "a bot check answered"
+			return r
 		case resp.StatusCode >= 200 && resp.StatusCode < 300:
 			r.State = sourceOK
 			if r.Location != "" {

@@ -1,0 +1,180 @@
+{
+  "format": 1,
+  "id": "northern-access-sip-trunk",
+  "country": "DE",
+  "provider": "Northern Access",
+  "product": "SIP-Trunk and SIP user",
+  "sources": [
+    {
+      "url": "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host",
+        "dns": "address"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "national",
+            "e164"
+          ],
+          "use": "required"
+        }
+      ],
+      "clir": {
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "to",
+          "format": "national"
+        }
+      ],
+      "dial_formats": [
+        "national",
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112",
+          "116117"
+        ]
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "limits": {
+        "multiple_registrations": true,
+        "max_registrations": 5
+      },
+      "nat": {
+        "notes": [
+          "Northern Access advises against NAT and STUN. Open SIP on 5060 (UDP or TCP) or 5061 (TLS) and RTP on 30000 to 44999 (UDP) towards 195.42.245.0/25."
+        ]
+      },
+      "quirks": [
+        "The registrar, From domain and realm are the SIP server address on the access data sheet, such as sip.northern-access.de. Northern Access resolves it by A record only.",
+        "The line registers only from Northern Access's voice network, handed over tagged with the VLAN on the access data sheet; the system may need a route to 195.42.245.0/25 through it.",
+        "Encryption is optional: SIP over TLS (at least 1.2) on port 5061 with SRTP. Northern Access does not publish the SRTP key exchange.",
+        "A single SIP user receives calls with its user name in To; a trunk with a number block receives the national number with leading 0.",
+        "A caller number outside the line's numbers is replaced by the main number unless CLIP no screening is booked.",
+        "T.38 passes through transparently when both ends support it; otherwise fax falls back to G.711."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/caller_id": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/clir": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/emergency": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/inbound": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/limits": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/media": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/mode": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/nat": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/quirks": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/registrar": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ],
+        "/transports": [
+          "https://www.northern-access.de/media/na_sip-trunk_technische_dokumentation.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers",
+        "/transports/2/srtp"
+      ]
+    }
+  ]
+}
