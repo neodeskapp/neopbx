@@ -53,10 +53,31 @@ const _sectionTabs = {
 };
 
 class _StripShellState extends ConsumerState<StripShell> {
+  bool _arrived = false;
+  Animation<double>? _routeAnimation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.animation;
+    if (identical(animation, _routeAnimation)) return;
+    _routeAnimation?.removeStatusListener(_onRoute);
+    _routeAnimation = animation;
+    if (animation == null || animation.isCompleted) {
+      _arrived = true;
+    } else {
+      animation.addStatusListener(_onRoute);
+    }
+  }
+
+  void _onRoute(AnimationStatus status) {
+    if (status == AnimationStatus.completed && !_arrived && mounted) setState(() => _arrived = true);
+  }
   final _field = TextEditingController();
 
   @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_onRoute);
     _field.dispose();
     super.dispose();
   }
@@ -72,7 +93,10 @@ class _StripShellState extends ConsumerState<StripShell> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(stripWindowProvider);
+    // The window narrows to the strip only once this screen has arrived: the
+    // screen before it (the sign-in) would otherwise be drawn 76 px wide
+    // while it slides out.
+    if (_arrived) ref.watch(stripWindowProvider);
     // Until the runner says what it can do, the strip is a strip: a window
     // that turns out not to dock opens its column a moment later.
     final caps = ref.watch(dockCapabilitiesProvider).value ?? const DockCapabilities(DockMode.floating);
