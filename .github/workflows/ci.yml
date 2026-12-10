@@ -56,13 +56,13 @@
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   sip-core-linux          apps/mobile/packages/sip_core,
 #                           neopbx-server/calls, neopbx-server/phonefarm
-#   sip-core-macos          apps/mobile/packages/sip_core, @own-ci,
+#   sip-core-macos          apps/mobile/packages/sip_core,
 #                           (not for shared files)
-#   sip-core-windows        apps/mobile/packages/sip_core, @own-ci,
+#   sip-core-windows        apps/mobile/packages/sip_core,
 #                           (not for shared files)
-#   sip-core-android        apps/mobile/packages/sip_core, .github/emulator,
-#                           @own-ci, (not for shared files)
-#   sip-core-ios            apps/mobile/packages/sip_core, @own-ci,
+#   sip-core-android        apps/mobile/packages/sip_core,
+#                           (not for shared files)
+#   sip-core-ios            apps/mobile/packages/sip_core,
 #                           (not for shared files)
 #   mobile-push-android     apps/mobile, relay, neopbx-server/mobilepush,
 #                           neopbx-server/notifications,
