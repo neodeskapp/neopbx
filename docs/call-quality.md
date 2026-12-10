@@ -97,7 +97,8 @@ The server finds the leg the summary belongs to without trusting the device's cl
 answered legs of that device that started in the last hour and have no summary yet, the one whose
 talk time is closest to `duration_ms`, within five seconds and a tenth of the duration. A leg the
 call journal still has open counts until now. The person may send summaries only for their own
-web device or an app device of their own extension; any other device, and a summary that fits no
+web device, an app device of their own extension, or the device of the app session that sends
+them (a desktop install's device is of kind web); any other device, and a summary that fits no
 leg, answers 404 `call_quality_no_call`. The journal writes a call a moment after it ended, so the
 web caller tries again three times, two seconds apart. Numbers out of their range answer 400
 `call_quality_invalid`.
