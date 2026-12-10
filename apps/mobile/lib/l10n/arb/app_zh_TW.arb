@@ -444,6 +444,7 @@
   "dayWednesday": "星期三",
   "decline": "拒接",
   "deleteLabel": "刪除",
+  "desktopIncomingTitle": "來電",
   "desktopLinkEmergency": "這是緊急號碼。撥打前請核對。",
   "desktopLinkFrom": "來自 {scheme} 連結",
   "desktopLinkNoSystem": "請先新增電話系統，再重新開啟連結。",

@@ -444,6 +444,7 @@
   "dayWednesday": "Rabu",
   "decline": "Tolak",
   "deleteLabel": "Hapus",
+  "desktopIncomingTitle": "Panggilan masuk",
   "desktopLinkEmergency": "Ini nomor darurat. Periksa sebelum menelepon.",
   "desktopLinkFrom": "Dari tautan {scheme}",
   "desktopLinkNoSystem": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",

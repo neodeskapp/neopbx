@@ -444,6 +444,7 @@
   "dayWednesday": "수요일",
   "decline": "거절",
   "deleteLabel": "삭제",
+  "desktopIncomingTitle": "수신 전화",
   "desktopLinkEmergency": "긴급 번호입니다. 전화하기 전에 확인하세요.",
   "desktopLinkFrom": "{scheme} 링크에서",
   "desktopLinkNoSystem": "먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.",

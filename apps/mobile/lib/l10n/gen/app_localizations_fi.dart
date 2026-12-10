@@ -1498,6 +1498,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get deleteLabel => 'Poista';
 
   @override
+  String get desktopIncomingTitle => 'Saapuva puhelu';
+
+  @override
   String get desktopLinkEmergency => 'Tämä on hätänumero. Tarkista se ennen soittamista.';
 
   @override

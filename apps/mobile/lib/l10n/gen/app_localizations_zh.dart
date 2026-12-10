@@ -1490,6 +1490,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteLabel => '删除';
 
   @override
+  String get desktopIncomingTitle => '来电';
+
+  @override
   String get desktopLinkEmergency => '这是紧急号码。拨打前请核对。';
 
   @override
@@ -4890,6 +4893,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deleteLabel => '刪除';
+
+  @override
+  String get desktopIncomingTitle => '來電';
 
   @override
   String get desktopLinkEmergency => '這是緊急號碼。撥打前請核對。';

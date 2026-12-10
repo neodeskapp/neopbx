@@ -444,6 +444,7 @@
   "dayWednesday": "Onsdag",
   "decline": "Avvis",
   "deleteLabel": "Slett",
+  "desktopIncomingTitle": "Innkommende anrop",
   "desktopLinkEmergency": "Dette er et nødnummer. Sjekk det før du ringer.",
   "desktopLinkFrom": "Fra en {scheme}-lenke",
   "desktopLinkNoSystem": "Legg til et telefonsystem først, og åpne lenken på nytt.",

@@ -443,6 +443,7 @@
   "dayWednesday": "officehours.day_wednesday",
   "decline": "webcaller.incoming.decline",
   "deleteLabel": "chat.delete",
+  "desktopIncomingTitle": "desktop.incoming_title",
   "desktopLinkEmergency": "mobile.desktop.link_emergency",
   "desktopLinkFrom": "mobile.desktop.link_from",
   "desktopLinkNoSystem": "mobile.desktop.link_no_system",

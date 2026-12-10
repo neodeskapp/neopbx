@@ -444,6 +444,7 @@
   "dayWednesday": "Miercuri",
   "decline": "Respinge",
   "deleteLabel": "Șterge",
+  "desktopIncomingTitle": "Apel primit",
   "desktopLinkEmergency": "Acesta este un număr de urgență. Verifică-l înainte să suni.",
   "desktopLinkFrom": "Dintr-un link {scheme}",
   "desktopLinkNoSystem": "Adaugă mai întâi un sistem telefonic, apoi deschide din nou linkul.",

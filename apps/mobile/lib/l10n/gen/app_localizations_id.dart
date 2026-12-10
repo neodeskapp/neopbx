@@ -1499,6 +1499,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get deleteLabel => 'Hapus';
 
   @override
+  String get desktopIncomingTitle => 'Panggilan masuk';
+
+  @override
   String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override

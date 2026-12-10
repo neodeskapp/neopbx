@@ -444,6 +444,7 @@
   "dayWednesday": "Середа",
   "decline": "Відхилити",
   "deleteLabel": "Видалити",
+  "desktopIncomingTitle": "Вхідний дзвінок",
   "desktopLinkEmergency": "Це номер екстреної служби. Перевірте його перед дзвінком.",
   "desktopLinkFrom": "Із посилання {scheme}",
   "desktopLinkNoSystem": "Спершу додай телефонну систему, а потім відкрий посилання знову.",

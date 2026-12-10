@@ -444,6 +444,7 @@
   "dayWednesday": "Szerda",
   "decline": "Elutasítás",
   "deleteLabel": "Törlés",
+  "desktopIncomingTitle": "Bejövő hívás",
   "desktopLinkEmergency": "Ez egy segélyhívó szám. Hívás előtt ellenőrizd.",
   "desktopLinkFrom": "Ebből: {scheme} hivatkozás",
   "desktopLinkNoSystem": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",

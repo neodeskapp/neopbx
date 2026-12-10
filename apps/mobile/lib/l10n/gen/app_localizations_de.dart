@@ -1504,6 +1504,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteLabel => 'Löschen';
 
   @override
+  String get desktopIncomingTitle => 'Eingehender Anruf';
+
+  @override
   String get desktopLinkEmergency => 'Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.';
 
   @override

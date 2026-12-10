@@ -1498,6 +1498,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get deleteLabel => 'Видалити';
 
   @override
+  String get desktopIncomingTitle => 'Вхідний дзвінок';
+
+  @override
   String get desktopLinkEmergency => 'Це номер екстреної служби. Перевірте його перед дзвінком.';
 
   @override

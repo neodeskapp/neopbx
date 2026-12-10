@@ -880,6 +880,17 @@ Who else can use the install key and the session on the same computer:
   `just_audio`. There is no audio engine of the app's; devices come with the call engine.
 - Ringing: a phone's call system rings (CallKit, the Android ringer); a computer has none, so the
   app rings itself while a call rings and no other call runs (`MobileCallService.ringsItself`).
+- **A ringing call while the app is not in front** (`callNotificationsProvider`,
+  `lib/features/desktop/call_notifications.dart`): on Linux a notification of the freedesktop
+  service with Answer and Decline, critical so it stays until the call is answered or ends; on
+  macOS a notification of the Notification Center with the same two actions
+  (`CallNotificationsPlugin`); on Windows the taskbar button flashes until the person looks. The
+  system's toasts on Windows need the app's id on a Start menu shortcut, which the installer
+  makes. In front, the strip shows the call and nothing else does.
+- **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
+  and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
+  their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
+  off. Linux: GNOME's banners off, or KDE Plasma's do not disturb until a time still to come.
 - **The window is the strip** (the owner's concept C): on a computer the router's tabs live in
   `StripShell` (`lib/features/desktop/strip/`) instead of `HomeShell`. A 76 px strip on a screen
   edge holds the mark, Call, the favourites with their busy lamps (a click calls, or asks first

@@ -444,6 +444,7 @@
   "dayWednesday": "Środa",
   "decline": "Odrzuć",
   "deleteLabel": "Usuń",
+  "desktopIncomingTitle": "Połączenie przychodzące",
   "desktopLinkEmergency": "To numer alarmowy. Sprawdź go przed połączeniem.",
   "desktopLinkFrom": "Z linku {scheme}",
   "desktopLinkNoSystem": "Najpierw dodaj system telefoniczny, a potem otwórz link ponownie.",

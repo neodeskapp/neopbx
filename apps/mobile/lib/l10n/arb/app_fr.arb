@@ -444,6 +444,7 @@
   "dayWednesday": "Mercredi",
   "decline": "Refuser",
   "deleteLabel": "Supprimer",
+  "desktopIncomingTitle": "Appel entrant",
   "desktopLinkEmergency": "C'est un numéro d'urgence. Vérifiez-le avant d'appeler.",
   "desktopLinkFrom": "Depuis un lien {scheme}",
   "desktopLinkNoSystem": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",

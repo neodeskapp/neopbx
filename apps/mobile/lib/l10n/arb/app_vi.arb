@@ -444,6 +444,7 @@
   "dayWednesday": "Thứ Tư",
   "decline": "Từ chối",
   "deleteLabel": "Xóa",
+  "desktopIncomingTitle": "Cuộc gọi đến",
   "desktopLinkEmergency": "Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.",
   "desktopLinkFrom": "Từ liên kết {scheme}",
   "desktopLinkNoSystem": "Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.",

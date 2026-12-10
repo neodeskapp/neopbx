@@ -444,6 +444,7 @@
   "dayWednesday": "الأربعاء",
   "decline": "رفض",
   "deleteLabel": "حذف",
+  "desktopIncomingTitle": "مكالمة واردة",
   "desktopLinkEmergency": "هذا رقم طوارئ. تحقق منه قبل الاتصال.",
   "desktopLinkFrom": "من رابط {scheme}",
   "desktopLinkNoSystem": "أضف نظام هاتف أولًا، ثم افتح الرابط مرة أخرى.",

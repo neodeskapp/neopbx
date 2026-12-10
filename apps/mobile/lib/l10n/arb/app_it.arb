@@ -444,6 +444,7 @@
   "dayWednesday": "Mercoledì",
   "decline": "Rifiuta",
   "deleteLabel": "Elimina",
+  "desktopIncomingTitle": "Chiamata in arrivo",
   "desktopLinkEmergency": "Questo è un numero di emergenza. Controllalo prima di chiamare.",
   "desktopLinkFrom": "Da un link {scheme}",
   "desktopLinkNoSystem": "Aggiungi prima un centralino, poi apri di nuovo il link.",

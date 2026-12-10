@@ -1495,6 +1495,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get deleteLabel => 'Smazat';
 
   @override
+  String get desktopIncomingTitle => 'Příchozí hovor';
+
+  @override
   String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override

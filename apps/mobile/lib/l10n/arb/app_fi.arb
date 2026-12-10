@@ -444,6 +444,7 @@
   "dayWednesday": "Keskiviikko",
   "decline": "Hylkää",
   "deleteLabel": "Poista",
+  "desktopIncomingTitle": "Saapuva puhelu",
   "desktopLinkEmergency": "Tämä on hätänumero. Tarkista se ennen soittamista.",
   "desktopLinkFrom": "Linkistä {scheme}",
   "desktopLinkNoSystem": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",

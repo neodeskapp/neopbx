@@ -1501,6 +1501,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get deleteLabel => 'Excluir';
 
   @override
+  String get desktopIncomingTitle => 'Chamada recebida';
+
+  @override
   String get desktopLinkEmergency => 'Este é um número de emergência. Verifique-o antes de ligar.';
 
   @override

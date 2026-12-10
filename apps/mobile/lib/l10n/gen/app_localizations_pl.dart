@@ -1502,6 +1502,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get deleteLabel => 'Usuń';
 
   @override
+  String get desktopIncomingTitle => 'Połączenie przychodzące';
+
+  @override
   String get desktopLinkEmergency => 'To numer alarmowy. Sprawdź go przed połączeniem.';
 
   @override

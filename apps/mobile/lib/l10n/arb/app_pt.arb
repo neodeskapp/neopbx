@@ -444,6 +444,7 @@
   "dayWednesday": "Quarta-feira",
   "decline": "Recusar",
   "deleteLabel": "Excluir",
+  "desktopIncomingTitle": "Chamada recebida",
   "desktopLinkEmergency": "Este é um número de emergência. Verifique-o antes de ligar.",
   "desktopLinkFrom": "A partir de um link {scheme}",
   "desktopLinkNoSystem": "Adiciona primeiro um sistema telefónico e depois abre a ligação de novo.",

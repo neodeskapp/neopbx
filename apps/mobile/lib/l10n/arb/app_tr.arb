@@ -444,6 +444,7 @@
   "dayWednesday": "Çarşamba",
   "decline": "Reddet",
   "deleteLabel": "Sil",
+  "desktopIncomingTitle": "Gelen arama",
   "desktopLinkEmergency": "Bu bir acil durum numarası. Aramadan önce kontrol et.",
   "desktopLinkFrom": "{scheme} bağlantısından",
   "desktopLinkNoSystem": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",
