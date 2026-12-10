@@ -251,6 +251,39 @@ class TelecomCallTonePlayer implements CallTonePlayer {
   }
 }
 
+/// Plays nothing. On Windows and Linux, where `just_audio` has no player,
+/// until the desktop app plays its tones itself.
+class SilentCallTonePlayer implements CallTonePlayer {
+  const SilentCallTonePlayer();
+
+  @override
+  Future<void> playRingback() async {}
+
+  @override
+  Future<void> stopRingback() async {}
+
+  @override
+  Future<void> playEndTone(EndTone tone) async {}
+
+  @override
+  Future<void> stopEndTone() async {}
+
+  @override
+  Future<void> playRingtone(RingToneChoice tone, {bool loop = true}) async {}
+
+  @override
+  Future<void> stopRingtone() async {}
+
+  @override
+  Future<void> playTestTone() async {}
+
+  @override
+  Future<void> stopTestTone() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
 /// Production [CallTonePlayer] backed by `just_audio` playing synthesized WAVs.
 class JustAudioCallTonePlayer implements CallTonePlayer {
   JustAudioCallTonePlayer({AudioPlayer Function()? createPlayer, AudioPlayer Function()? createInCallPlayer})

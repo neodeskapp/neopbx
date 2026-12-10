@@ -5945,6 +5945,13 @@
       "source_company": "Céges telefonkönyv",
       "source_personal": "Személyes telefonkönyv"
     },
+    "desktop": {
+      "link_from": "Ebből: {scheme} hivatkozás",
+      "link_no_system": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",
+      "link_prefill": "Beírás a tárcsázóba",
+      "link_title": "Hívás telefonhivatkozásból",
+      "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel"
+    },
     "dial": {
       "call_again": "{name} újrahívása, {number}",
       "call_target": "{name} hívása",
@@ -6126,6 +6133,7 @@
       "invite_note": "Csak akkor folytasd, ha ez te vagy, és megbízol ebben a telefonrendszerben. Utána kiválasztod, hogyan jelentkezel be.",
       "invite_title": "A meghívód",
       "must_enrol": "A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.",
+      "no_keyring": "Ezen a számítógépen nincs kulcstartó, amely biztonságban tartaná a bejelentkezésedet. Állítsd be a GNOME Keyringet vagy a KWalletet, majd próbáld újra.",
       "no_methods": "Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.",
       "other_address": "Másik cím használata",
       "passkey_none": "Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.",

@@ -6,6 +6,7 @@ import 'app/providers.dart';
 import 'core/licences.dart';
 import 'core/storage/stores.dart';
 import 'features/car/car_wiring.dart';
+import 'features/desktop/desktop_providers.dart';
 import 'features/push/push_providers.dart';
 
 void main() {
@@ -24,7 +25,7 @@ ProviderContainer createAppContainer() {
     // failure instead and lets the person try again.
     retry: (retryCount, error) => null,
     overrides: [
-      secretStoreProvider.overrideWithValue(PlatformSecretStore()),
+      secretStoreProvider.overrideWithValue(platformSecretStore()),
       preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
     ],
   );
@@ -32,5 +33,6 @@ ProviderContainer createAppContainer() {
   // Listened, not read: a provider nobody listens to is paused, and the car
   // must follow the app all the time.
   container.listen(carServiceProvider, (_, _) {});
+  startDesktopIntegration(container);
   return container;
 }

@@ -1477,6 +1477,29 @@ class AppLocalizationsNb extends AppLocalizations {
   String get deleteLabel => 'Slett';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Fra en $scheme-lenke';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Legg til et telefonsystem først, og åpne lenken på nytt.';
+
+  @override
+  String get desktopLinkPrefill => 'Sett inn på tastaturet';
+
+  @override
+  String get desktopLinkTitle => 'Ring fra telefonlenke';
+
+  @override
+  String get desktopOpenLinks => 'Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Start NeoPBX når du logger på denne datamaskinen';
+
+  @override
+  String get desktopStartTitle => 'Start og telefonlenker';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring $name igjen, $number';
   }
@@ -2636,6 +2659,10 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Telefonsystemet ditt krever først en annen faktor. Sett den opp i nettkonsollen, og logg deretter inn her.';
+
+  @override
+  String get signInNoKeyring =>
+      'Denne datamaskinen har ingen nøkkelring som kan ta vare på påloggingen din. Sett opp GNOME Keyring eller KWallet, og prøv igjen.';
 
   @override
   String get signInNoMethods => 'Telefonsystemet tilbyr ingen måte å logge inn fra denne appen.';

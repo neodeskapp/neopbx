@@ -5945,6 +5945,13 @@
       "source_company": "Firmentelefonbuch",
       "source_personal": "Persönliches Telefonbuch"
     },
+    "desktop": {
+      "link_from": "Aus einem {scheme}-Link",
+      "link_no_system": "Füge zuerst eine Telefonanlage hinzu und öffne den Link dann noch einmal.",
+      "link_prefill": "Ins Tastenfeld übernehmen",
+      "link_title": "Über Telefonlink anrufen",
+      "open_links": "Telefonlinks (tel:, callto: und sip:) mit NeoPBX öffnen"
+    },
     "dial": {
       "call_again": "{name} noch einmal anrufen, {number}",
       "call_target": "{name} anrufen",
@@ -6126,6 +6133,7 @@
       "invite_note": "Mach nur weiter, wenn das du bist und du dieser Telefonanlage vertraust. Danach wählst du, wie du dich anmeldest.",
       "invite_title": "Deine Einladung",
       "must_enrol": "Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.",
+      "no_keyring": "Dieser Computer hat keinen Schlüsselbund, der deine Anmeldung sicher aufbewahrt. Richte GNOME Keyring oder KWallet ein und versuche es noch einmal.",
       "no_methods": "Diese Telefonanlage bietet keine Anmeldeart für diese App an.",
       "other_address": "Andere Adresse verwenden",
       "passkey_none": "Auf diesem Telefon wurde kein Passkey für diese Telefonanlage gefunden.",

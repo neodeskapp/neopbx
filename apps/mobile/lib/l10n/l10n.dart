@@ -43,6 +43,17 @@ const localeNames = <String, String>{
   'zh_TW': '繁體中文',
 };
 
+/// The app's language for the system's [preferred] list: the first one the
+/// app has, else English. Flutter on its own takes the first language it
+/// knows, Arabic, when none matches (a phone in Swahili, a computer whose
+/// session sets no language).
+Locale resolveAppLocale(List<Locale>? preferred, Iterable<Locale> supported) {
+  final english = supported.firstWhere((l) => l.languageCode == 'en', orElse: () => supported.first);
+  final languages = {for (final l in supported) l.languageCode};
+  if (preferred == null || !preferred.any((l) => languages.contains(l.languageCode))) return english;
+  return basicLocaleListResolution(preferred, supported);
+}
+
 /// "zh_TW" for zh-TW, the language code otherwise.
 String localeTag(Locale locale) => locale.countryCode == null || locale.countryCode!.isEmpty
     ? locale.languageCode

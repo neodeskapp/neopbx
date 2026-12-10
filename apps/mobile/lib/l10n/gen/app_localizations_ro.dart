@@ -1482,6 +1482,29 @@ class AppLocalizationsRo extends AppLocalizations {
   String get deleteLabel => 'Șterge';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Dintr-un link $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Adaugă mai întâi un sistem telefonic, apoi deschide din nou linkul.';
+
+  @override
+  String get desktopLinkPrefill => 'Pune în tastatură';
+
+  @override
+  String get desktopLinkTitle => 'Apelează dintr-un link de telefon';
+
+  @override
+  String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Pornește NeoPBX când te conectezi la acest calculator';
+
+  @override
+  String get desktopStartTitle => 'Pornire și linkuri de telefon';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Sună din nou pe $name, $number';
   }
@@ -2646,6 +2669,10 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.';
+
+  @override
+  String get signInNoKeyring =>
+      'Acest computer nu are un inel de chei care să-ți păstreze conectarea în siguranță. Configurează GNOME Keyring sau KWallet, apoi încearcă din nou.';
 
   @override
   String get signInNoMethods => 'Această centrală nu oferă nicio metodă de conectare pentru această aplicație.';

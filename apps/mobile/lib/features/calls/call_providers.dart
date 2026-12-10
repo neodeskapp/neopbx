@@ -51,7 +51,16 @@ final connectivityMonitorProvider = Provider<ce.ConnectivityMonitor>((ref) {
 
 /// Ringback, ringtone and speaker test tone player.
 final callTonePlayerProvider = Provider<CallTonePlayer>((ref) {
-  final player = TelecomCallTonePlayer(telecom: ref.watch(telecomProvider), fallback: JustAudioCallTonePlayer());
+  // just_audio plays on Android, iOS and macOS; it has no Windows or Linux
+  // player.
+  final justAudio = switch (defaultTargetPlatform) {
+    TargetPlatform.windows || TargetPlatform.linux => false,
+    _ => true,
+  };
+  final player = TelecomCallTonePlayer(
+    telecom: ref.watch(telecomProvider),
+    fallback: justAudio ? JustAudioCallTonePlayer() : const SilentCallTonePlayer(),
+  );
   ref.onDispose(() => unawaited(player.dispose()));
   return player;
 });

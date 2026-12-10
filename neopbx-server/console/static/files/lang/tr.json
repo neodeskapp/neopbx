@@ -5945,6 +5945,13 @@
       "source_company": "Şirket rehberi",
       "source_personal": "Kişisel rehber"
     },
+    "desktop": {
+      "link_from": "{scheme} bağlantısından",
+      "link_no_system": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",
+      "link_prefill": "Tuş takımına yerleştir",
+      "link_title": "Telefon bağlantısından ara",
+      "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç"
+    },
     "dial": {
       "call_again": "{name} yeniden ara, {number}",
       "call_target": "{name} ara",
@@ -6126,6 +6133,7 @@
       "invite_note": "Yalnızca bu sensen ve bu telefon sistemine güveniyorsan devam et. Sonra nasıl oturum açacağını seçersin.",
       "invite_title": "Davetin",
       "must_enrol": "Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.",
+      "no_keyring": "Bu bilgisayarda oturum açma bilgini güvenle saklayacak bir anahtarlık yok. GNOME Keyring veya KWallet'ı kur ve yeniden dene.",
       "no_methods": "Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.",
       "other_address": "Başka bir adres kullan",
       "passkey_none": "Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.",

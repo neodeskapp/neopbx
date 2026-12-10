@@ -305,6 +305,9 @@ class FakeNeoPbx {
   /// Active app session IDs for tests to inspect.
   List<String> get activeAppSessionIds => _appSessions.keys.toList();
 
+  /// The calling device kind of each app session (`mobile`, `desktop`).
+  List<String> get appSessionKinds => [for (final s in _appSessions.values) s.kind];
+
   /// Mints a one-time `neopbx://enrol#...` setup link for [account] (default
   /// owner) valid for [lifetime] (or already expired when [expired] is true).
   String mintEnrolmentLink({

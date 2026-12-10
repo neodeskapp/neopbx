@@ -5945,6 +5945,13 @@
       "source_company": "Danh bạ công ty",
       "source_personal": "Danh bạ cá nhân"
     },
+    "desktop": {
+      "link_from": "Từ liên kết {scheme}",
+      "link_no_system": "Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.",
+      "link_prefill": "Đưa vào bàn phím số",
+      "link_title": "Gọi từ liên kết điện thoại",
+      "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX"
+    },
     "dial": {
       "call_again": "Gọi lại {name}, {number}",
       "call_target": "Gọi {name}",
@@ -6126,6 +6133,7 @@
       "invite_note": "Chỉ tiếp tục nếu đây là bạn và bạn tin hệ thống điện thoại này. Tiếp theo bạn chọn cách đăng nhập.",
       "invite_title": "Lời mời của bạn",
       "must_enrol": "Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.",
+      "no_keyring": "Máy tính này không có chùm khóa để giữ thông tin đăng nhập của bạn an toàn. Hãy thiết lập GNOME Keyring hoặc KWallet rồi thử lại.",
       "no_methods": "Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.",
       "other_address": "Dùng địa chỉ khác",
       "passkey_none": "Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.",

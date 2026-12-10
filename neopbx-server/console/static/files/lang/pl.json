@@ -5945,6 +5945,13 @@
       "source_company": "Książka firmowa",
       "source_personal": "Książka osobista"
     },
+    "desktop": {
+      "link_from": "Z linku {scheme}",
+      "link_no_system": "Najpierw dodaj system telefoniczny, a potem otwórz link ponownie.",
+      "link_prefill": "Wpisz na klawiaturze",
+      "link_title": "Zadzwoń z linku telefonicznego",
+      "open_links": "Otwieraj linki telefoniczne (tel:, callto: i sip:) w NeoPBX"
+    },
     "dial": {
       "call_again": "Zadzwoń ponownie do {name}, {number}",
       "call_target": "Zadzwoń do {name}",
@@ -6126,6 +6133,7 @@
       "invite_note": "Kontynuuj tylko wtedy, gdy to ty i ufasz temu systemowi telefonicznemu. Potem wybierzesz sposób logowania.",
       "invite_title": "Twoje zaproszenie",
       "must_enrol": "Twoja centrala najpierw wymaga drugiego składnika. Skonfiguruj go w konsoli internetowej, a potem zaloguj się tutaj.",
+      "no_keyring": "Ten komputer nie ma pęku kluczy, który bezpiecznie przechowa Twoje logowanie. Skonfiguruj GNOME Keyring lub KWallet i spróbuj ponownie.",
       "no_methods": "Ta centrala nie udostępnia żadnego sposobu logowania dla tej aplikacji.",
       "other_address": "Użyj innego adresu",
       "passkey_none": "Na tym telefonie nie znaleziono klucza dostępu dla tej centrali.",

@@ -5945,6 +5945,13 @@
       "source_company": "Firemní telefonní seznam",
       "source_personal": "Osobní telefonní seznam"
     },
+    "desktop": {
+      "link_from": "Z odkazu {scheme}",
+      "link_no_system": "Nejdřív přidej telefonní systém a pak odkaz otevři znovu.",
+      "link_prefill": "Vložit do číselníku",
+      "link_title": "Volat z telefonního odkazu",
+      "open_links": "Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX"
+    },
     "dial": {
       "call_again": "Znovu zavolat {name}, {number}",
       "call_target": "Zavolat {name}",
@@ -6126,6 +6133,7 @@
       "invite_note": "Pokračujte jen tehdy, pokud jste to vy a tomuto telefonnímu systému důvěřujete. Potom si zvolíte, jak se budete přihlašovat.",
       "invite_title": "Vaše pozvánka",
       "must_enrol": "Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.",
+      "no_keyring": "Tenhle počítač nemá klíčenku, která by bezpečně uložila tvoje přihlášení. Nastav GNOME Keyring nebo KWallet a zkus to znovu.",
       "no_methods": "Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.",
       "other_address": "Použít jinou adresu",
       "passkey_none": "V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.",

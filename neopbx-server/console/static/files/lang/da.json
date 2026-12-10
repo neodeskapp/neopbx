@@ -5945,6 +5945,13 @@
       "source_company": "Firmatelefonbog",
       "source_personal": "Personlig telefonbog"
     },
+    "desktop": {
+      "link_from": "Fra et {scheme}-link",
+      "link_no_system": "Tilføj først et telefonsystem, og åbn så linket igen.",
+      "link_prefill": "Sæt ind i tastaturet",
+      "link_title": "Ring op fra telefonlink",
+      "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX"
+    },
     "dial": {
       "call_again": "Ring til {name} igen, {number}",
       "call_target": "Ring til {name}",
@@ -6126,6 +6133,7 @@
       "invite_note": "Fortsæt kun, hvis det er dig, og du stoler på dette telefonsystem. Bagefter vælger du, hvordan du logger ind.",
       "invite_title": "Din invitation",
       "must_enrol": "Dit telefonsystem kræver først en anden faktor. Opsæt den i webkonsollen, og log så ind her.",
+      "no_keyring": "Denne computer har ingen nøglering, der kan gemme dit login sikkert. Sæt GNOME Keyring eller KWallet op, og prøv igen.",
       "no_methods": "Telefonsystemet tilbyder ingen måde at logge ind fra denne app.",
       "other_address": "Brug en anden adresse",
       "passkey_none": "Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne telefon.",

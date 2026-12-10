@@ -1,0 +1,197 @@
+#include "my_application.h"
+
+#include <flutter_linux/flutter_linux.h>
+
+#include <cstring>
+
+#include "flutter/generated_plugin_registrant.h"
+
+// One NeoPBX per session: GApplication registers APPLICATION_ID on the
+// session bus, and a second start hands its command line (a tel: link, the
+// identity provider's way back) to the running app and ends. The channel
+// org.neopbx.app/desktop_links gives Dart the start's links ("start") and
+// each later batch ("onLinks"): lib/core/platform/desktop_links.dart.
+struct _MyApplication {
+  GtkApplication parent_instance;
+  char** dart_entrypoint_arguments;
+  GtkWindow* window;
+  FlMethodChannel* links_channel;
+  // The start's arguments, and links that came before Dart asked for them.
+  GPtrArray* start_links;
+  gboolean hidden;
+  gboolean dart_listens;
+};
+
+G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// Switches (--hidden, the tool's flags) are no links.
+static gboolean is_link(const char* arg) {
+  return arg != nullptr && arg[0] != '\0' && strncmp(arg, "--", 2) != 0;
+}
+
+static FlValue* links_value(GPtrArray* links) {
+  FlValue* list = fl_value_new_list();
+  for (guint i = 0; i < links->len; i++) {
+    fl_value_append_take(
+        list, fl_value_new_string(static_cast<char*>(links->pdata[i])));
+  }
+  return list;
+}
+
+static void deliver(MyApplication* self, char** args) {
+  g_autoptr(GPtrArray) links = g_ptr_array_new_with_free_func(g_free);
+  for (char** a = args; a != nullptr && *a != nullptr; a++) {
+    if (is_link(*a)) g_ptr_array_add(links, g_strdup(*a));
+  }
+  if (links->len == 0) return;
+  if (self->links_channel == nullptr || !self->dart_listens) {
+    for (guint i = 0; i < links->len; i++) {
+      g_ptr_array_add(self->start_links,
+                      g_strdup(static_cast<char*>(links->pdata[i])));
+    }
+    return;
+  }
+  g_autoptr(FlValue) value = links_value(links);
+  fl_method_channel_invoke_method(self->links_channel, "onLinks", value,
+                                  nullptr, nullptr, nullptr);
+}
+
+static void links_method_cb(FlMethodChannel* channel, FlMethodCall* call,
+                            gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (strcmp(fl_method_call_get_name(call), "start") == 0) {
+    g_autoptr(FlValue) map = fl_value_new_map();
+    fl_value_set_string_take(map, "links", links_value(self->start_links));
+    fl_value_set_string_take(map, "hidden", fl_value_new_bool(self->hidden));
+    g_ptr_array_set_size(self->start_links, 0);
+    self->dart_listens = TRUE;
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(map));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
+
+// Called when first Flutter frame received.
+static void first_frame_cb(MyApplication* self, FlView* view) {
+  GtkWidget* toplevel = gtk_widget_get_toplevel(GTK_WIDGET(view));
+  gtk_widget_show(toplevel);
+  // Started at sign-in: there, but not in the way.
+  if (self->hidden) gtk_window_iconify(GTK_WINDOW(toplevel));
+}
+
+// Implements GApplication::activate.
+static void my_application_activate(GApplication* application) {
+  MyApplication* self = MY_APPLICATION(application);
+  if (self->window != nullptr) {
+    gtk_window_present(self->window);
+    return;
+  }
+
+  GtkWindow* window =
+      GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
+  gtk_window_set_default_size(window, 400, 760);
+  gtk_window_set_title(window, "NeoPBX");
+
+  g_autoptr(FlDartProject) project = fl_dart_project_new();
+  fl_dart_project_set_dart_entrypoint_arguments(
+      project, self->dart_entrypoint_arguments);
+
+  FlView* view = fl_view_new(project);
+  GdkRGBA background_color;
+  // Background defaults to black, override it here if necessary, e.g. #00000000
+  // for transparent.
+  gdk_rgba_parse(&background_color, "#000000");
+  fl_view_set_background_color(view, &background_color);
+  gtk_widget_show(GTK_WIDGET(view));
+  gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+
+  // Show the window when Flutter renders.
+  // Requires the view to be realized so we can start rendering.
+  g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
+                           self);
+  gtk_widget_realize(GTK_WIDGET(view));
+
+  fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->links_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "org.neopbx.app/desktop_links", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->links_channel,
+                                            links_method_cb, self, nullptr);
+
+  gtk_widget_grab_focus(GTK_WIDGET(view));
+}
+
+// Implements GApplication::command_line: the first start's own command line
+// (in this process), and each later start's (sent over the session bus).
+static int my_application_command_line(GApplication* application,
+                                       GApplicationCommandLine* command_line) {
+  MyApplication* self = MY_APPLICATION(application);
+  gchar** argv = g_application_command_line_get_arguments(command_line, nullptr);
+  char** args = (argv != nullptr && argv[0] != nullptr) ? argv + 1 : argv;
+  if (self->window == nullptr) {
+    // Strip out the first argument as it is the binary name.
+    self->dart_entrypoint_arguments = g_strdupv(args);
+    for (char** a = args; a != nullptr && *a != nullptr; a++) {
+      if (g_strcmp0(*a, "--hidden") == 0) self->hidden = TRUE;
+    }
+    deliver(self, args);
+    g_application_activate(application);
+  } else {
+    // The person started the app again: show it.
+    deliver(self, args);
+    gtk_window_present(self->window);
+  }
+  g_strfreev(argv);
+  return 0;
+}
+
+// Implements GApplication::startup.
+static void my_application_startup(GApplication* application) {
+  G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
+}
+
+// Implements GApplication::shutdown.
+static void my_application_shutdown(GApplication* application) {
+  G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
+}
+
+// Implements GObject::dispose.
+static void my_application_dispose(GObject* object) {
+  MyApplication* self = MY_APPLICATION(object);
+  g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->links_channel);
+  g_clear_pointer(&self->start_links, g_ptr_array_unref);
+  G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
+}
+
+static void my_application_class_init(MyApplicationClass* klass) {
+  G_APPLICATION_CLASS(klass)->activate = my_application_activate;
+  G_APPLICATION_CLASS(klass)->command_line = my_application_command_line;
+  G_APPLICATION_CLASS(klass)->startup = my_application_startup;
+  G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
+  G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
+}
+
+static void my_application_init(MyApplication* self) {
+  self->start_links = g_ptr_array_new_with_free_func(g_free);
+}
+
+MyApplication* my_application_new() {
+  // Set the program name to the application ID, which helps various systems
+  // like GTK and desktop environments map this running application to its
+  // corresponding .desktop file. This ensures better integration by allowing
+  // the application to be recognized beyond its binary name.
+  g_set_prgname(APPLICATION_ID);
+
+  // Unique on the session bus; without a bus, GLib runs it as a normal
+  // program.
+  return MY_APPLICATION(g_object_new(my_application_get_type(),
+                                     "application-id", APPLICATION_ID, "flags",
+                                     G_APPLICATION_HANDLES_COMMAND_LINE,
+                                     nullptr));
+}

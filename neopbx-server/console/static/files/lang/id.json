@@ -5945,6 +5945,13 @@
       "source_company": "Buku telepon perusahaan",
       "source_personal": "Buku telepon pribadi"
     },
+    "desktop": {
+      "link_from": "Dari tautan {scheme}",
+      "link_no_system": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",
+      "link_prefill": "Masukkan ke papan tombol",
+      "link_title": "Telepon dari tautan telepon",
+      "open_links": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX"
+    },
     "dial": {
       "call_again": "Panggil {name} lagi, {number}",
       "call_target": "Panggil {name}",
@@ -6126,6 +6133,7 @@
       "invite_note": "Lanjutkan hanya jika ini Anda dan Anda memercayai sistem telepon ini. Berikutnya Anda memilih cara masuk.",
       "invite_title": "Undangan Anda",
       "must_enrol": "Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.",
+      "no_keyring": "Komputer ini tidak punya keyring untuk menyimpan proses masuk Anda dengan aman. Siapkan GNOME Keyring atau KWallet, lalu coba lagi.",
       "no_methods": "Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.",
       "other_address": "Gunakan alamat lain",
       "passkey_none": "Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.",

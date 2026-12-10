@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/api/app_session.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../shell/home_shell.dart';
@@ -87,6 +88,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     SignInProblem.passwordMismatch => l10n.signInSetupPasswordMismatch,
     SignInProblem.cameraDenied => l10n.signInEnrolCameraDenied,
     SignInProblem.cameraUnavailable => l10n.signInEnrolCameraUnavailable,
+    SignInProblem.noKeyring => l10n.signInNoKeyring,
     SignInProblem.unknown => l10n.signInErrorUnknown,
   };
 
@@ -133,28 +135,38 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     switch (s.step) {
       case SignInStep.address || SignInStep.done:
         final showEnrolBox = problem != null && _isEnrolNotice(s.problem);
+        // A computer has no camera pointed at the setup code, which is on
+        // its own screen: the address comes first there, the setup file
+        // after it.
+        final scan = !isDesktopPlatform;
+        final setupFile = NeoButton(
+          label: l10n.signInImportFile,
+          expand: true,
+          height: 48,
+          onPressed: s.busy ? null : flow.importSetupFile,
+        );
         body = [
           PageTitle(l10n.systemsAdd),
           const SizedBox(height: NeoSpace.s5),
-          NeoButton(
-            label: l10n.signInScanQr,
-            icon: NeoIcons.qrCode,
-            kind: NeoButtonKind.primary,
-            expand: true,
-            height: 48,
-            onPressed: s.busy ? null : flow.scanQrCode,
-          ),
-          if (showEnrolBox) ...[const SizedBox(height: NeoSpace.s3), NoticeBox(text: problem, icon: NeoIcons.problem)],
-          const SizedBox(height: NeoSpace.s2),
-          NeoButton(
-            label: l10n.signInImportFile,
-            expand: true,
-            height: 48,
-            onPressed: s.busy ? null : flow.importSetupFile,
-          ),
-          const SizedBox(height: NeoSpace.s5),
-          const Hairline(),
-          const SizedBox(height: NeoSpace.s4),
+          if (scan) ...[
+            NeoButton(
+              label: l10n.signInScanQr,
+              icon: NeoIcons.qrCode,
+              kind: NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : flow.scanQrCode,
+            ),
+            if (showEnrolBox) ...[
+              const SizedBox(height: NeoSpace.s3),
+              NoticeBox(text: problem, icon: NeoIcons.problem),
+            ],
+            const SizedBox(height: NeoSpace.s2),
+            setupFile,
+            const SizedBox(height: NeoSpace.s5),
+            const Hairline(),
+            const SizedBox(height: NeoSpace.s4),
+          ],
           Text(l10n.addText, style: NeoText.body.copyWith(color: context.neo.ink2)),
           const SizedBox(height: NeoSpace.s4),
           NeoTextField(
@@ -174,10 +186,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const SizedBox(height: NeoSpace.s4),
           NeoButton(
             label: s.busy ? l10n.addChecking : l10n.commonContinue,
+            kind: scan ? NeoButtonKind.text : NeoButtonKind.primary,
             expand: true,
             height: 48,
             onPressed: s.busy ? null : () => flow.checkAddress(_address.text),
           ),
+          if (!scan) ...[
+            const SizedBox(height: NeoSpace.s5),
+            const Hairline(),
+            const SizedBox(height: NeoSpace.s4),
+            if (showEnrolBox) ...[
+              NoticeBox(text: problem, icon: NeoIcons.problem),
+              const SizedBox(height: NeoSpace.s3),
+            ],
+            setupFile,
+          ],
         ];
       case SignInStep.enrolConfirm when s.pendingEnrolment?.isInvitation ?? false:
         final invite = s.invitation;
