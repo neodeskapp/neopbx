@@ -1,12 +1,12 @@
-// Drives the native engine from Dart: two accounts of one engine call each
-// other over the loopback, each playing its own tone and measuring what it
-// hears (native/src/testaudio.c). SIPCORE_LIB names the built library
-// (native/build.sh); without it the test skips.
+// Drives the native engine from Dart, as the apps will: the build hook
+// builds and bundles it, and two accounts of one engine call each other over
+// the loopback, each playing its own tone and measuring what it hears
+// (native/src/testaudio.c).
 @TestOn('vm')
 library;
 
 import 'dart:async';
-import 'dart:io';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:sip_core/sip_core.dart';
@@ -16,115 +16,133 @@ const toneA = 1700;
 const toneB = 1900;
 
 void main() {
-  final lib = Platform.environment['SIPCORE_LIB'];
+  final core = SipCore.instance;
+  final seen = <SipEvent>[];
+  final changed = StreamController<void>.broadcast();
+  late int port;
 
-  test(
-    'two accounts call each other with audio both ways and keys',
-    () async {
-      final core = SipCore.open(lib);
-      final seen = <Map<String, Object?>>[];
-      final changed = StreamController<void>.broadcast();
-      core.events.listen((e) {
-        seen.add(e);
-        changed.add(null);
-      });
+  setUpAll(() {
+    core.events.listen((e) {
+      seen.add(e);
+      changed.add(null);
+    });
+    port = 20000 + Random().nextInt(20000);
+    core.start(SipEngineConfig(listen: '127.0.0.1:$port', loopback: true, verifyServer: false));
+    // Steady test tones are not speech.
+    core.audioProcessing(echoCancel: false, noiseSuppress: false);
+  });
 
-      // Waits for the first event from index `from` on that matches.
-      Future<Map<String, Object?>> waitFor(int from, bool Function(Map<String, Object?>) match, String what) async {
-        final deadline = DateTime.now().add(const Duration(seconds: 10));
-        var i = from;
-        for (;;) {
-          for (; i < seen.length; i++) {
-            if (match(seen[i])) return seen[i];
-          }
-          final left = deadline.difference(DateTime.now());
-          if (left.isNegative) fail('no $what; events: $seen');
-          await changed.stream.first.timeout(left, onTimeout: () {});
-        }
+  tearDownAll(() async {
+    core.stop();
+    await changed.close();
+  });
+
+  Future<SipEvent> waitFor(int from, bool Function(SipEvent) match, String what) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    var i = from;
+    for (;;) {
+      for (; i < seen.length; i++) {
+        if (match(seen[i])) return seen[i];
       }
+      final left = deadline.difference(DateTime.now());
+      if (left.isNegative) fail('no $what; events: $seen');
+      await changed.stream.first.timeout(left, onTimeout: () {});
+    }
+  }
 
-      bool hearsOnly(Map<String, Object?> report, String device, int hz) {
-        final players = (report['players'] as List).cast<Map<String, Object?>>();
-        for (final p in players) {
-          if (p['device'] != device) continue;
-          if ((p['blocks'] as num) < 8 || (p['age_ms'] as num) > 100) return false;
-          final tones = (p['tones'] as Map).cast<String, num>();
-          final max = (p['max'] as Map).cast<String, num>();
-          if (tones['$hz']! < 0.8) return false;
-          return max.entries.every((t) => t.key == '$hz' || t.value <= 0.05);
-        }
-        return false;
-      }
+  bool hearsOnly(Map<String, Object?> report, String device, int hz) {
+    for (final p in (report['players'] as List).cast<Map<String, Object?>>()) {
+      if (p['device'] != device) continue;
+      if ((p['blocks'] as num) < 8 || (p['age_ms'] as num) > 100) return false;
+      final tones = (p['tones'] as Map).cast<String, num>();
+      final max = (p['max'] as Map).cast<String, num>();
+      if (tones['$hz']! < 0.8) return false;
+      return max.entries.every((t) => t.key == '$hz' || t.value <= 0.05);
+    }
+    return false;
+  }
 
-      Future<void> bothHear() async {
-        final deadline = DateTime.now().add(const Duration(seconds: 10));
-        while (DateTime.now().isBefore(deadline)) {
-          final m = seen.length;
-          core.command('hears');
-          final r = await waitFor(m, (e) => e['type'] == 'hears', 'hears');
-          if (hearsOnly(r, 'a', toneB) && hearsOnly(r, 'b', toneA)) return;
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        }
-        fail('a and b do not hear each other; events: ${seen.where((e) => e['type'] == 'hears').last}');
-      }
+  Future<void> bothHear() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    var last = '';
+    while (DateTime.now().isBefore(deadline)) {
+      last = core.testHears();
+      final r = jsonDecode(last) as Map<String, Object?>;
+      if (hearsOnly(r, 'a', toneB) && hearsOnly(r, 'b', toneA)) return;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    fail('a and b do not hear each other: $last');
+  }
 
-      final port = 20000 + Random().nextInt(20000);
-      core.start(
-        config:
-            '''
-sip_listen 127.0.0.1:$port
-sipcore_loopback yes
-sip_transports udp
-audio_player sctest,probe
-audio_source sctest,tone
-audio_alert sctest,probe
-audio_txmode thread
-module g711.so
-module opus.so
-module srtp.so
-''',
+  test('the engine lists its audio drivers', () {
+    final inputs = core.audioDevices(SipAudioRole.input);
+    final outputs = core.audioDevices(SipAudioRole.output);
+    // The test driver is left out; a build has its system's drivers.
+    expect(inputs.where((d) => d.driver == 'sctest'), isEmpty);
+    expect(outputs.where((d) => d.driver == 'sctest'), isEmpty);
+    expect(() => core.selectAudio(SipAudioRole.input, 'no-such-driver'), throwsA(isA<SipCoreException>()));
+  });
+
+  test('two accounts call each other with audio both ways, SRTP, hold and keys', () async {
+    expect(core.version, startsWith('sipcore '));
+    for (final (id, hz) in [('a', toneA), ('b', toneB)]) {
+      core.addAccount(
+        id,
+        SipAccountConfig(
+          aor: 'sip:$id@127.0.0.1',
+          registerSeconds: 0,
+          codecs: 'opus',
+          mediaEncryption: SipMediaEncryption.sdes,
+          audioSource: 'sctest,$hz',
+          audioPlayer: 'sctest,$id',
+        ),
       );
-      expect(core.version, startsWith('sipcore '));
+    }
+    expect(
+      () => core.addAccount('a', const SipAccountConfig(aor: 'sip:a@127.0.0.1')),
+      throwsA(isA<SipCoreException>()),
+    );
 
-      var m = seen.length;
-      for (final (id, hz) in [('a', toneA), ('b', toneB)]) {
-        core.command(
-          'account $id <sip:$id@127.0.0.1>;regint=0;'
-          'audio_source=sctest,$hz;audio_player=sctest,$id;'
-          'audio_codecs=opus/48000/2;mediaenc=srtp-mand',
-        );
-      }
-      await waitFor(m, (e) => e['type'] == 'account_added' && e['account'] == 'b', 'account b');
+    var m = seen.length;
+    final call = core.dial('a', 'sip:b@127.0.0.1:$port');
+    expect(call, startsWith('a:'));
+    final incoming = await waitFor(m, (e) => e.type == SipEventType.callIncoming && e.account == 'b', 'incoming call');
+    core.answer(incoming.call);
+    await waitFor(m, (e) => e.type == SipEventType.callEstablished && e.account == 'a', 'a talks');
+    await waitFor(m, (e) => e.type == SipEventType.callEstablished && e.account == 'b', 'b talks');
+    await bothHear();
 
-      m = seen.length;
-      core.command('dial a sip:b@127.0.0.1:$port');
-      final dialing = await waitFor(m, (e) => e['type'] == 'dialing', 'dialing');
-      final incoming = await waitFor(m, (e) => e['type'] == 'CALL_INCOMING' && e['account'] == 'b', 'incoming call');
-      core.command('answer ${incoming['call']}');
-      await waitFor(m, (e) => e['type'] == 'CALL_ESTABLISHED' && e['account'] == 'a', 'a talks');
-      await waitFor(m, (e) => e['type'] == 'CALL_ESTABLISHED' && e['account'] == 'b', 'b talks');
-      await bothHear();
+    final info = core.callInfo(call);
+    expect(info.codec, 'opus');
+    expect(info.secure, isTrue);
+    expect(info.outgoing, isTrue);
+    expect(core.calls().map((c) => c.account).toSet(), {'a', 'b'});
 
-      m = seen.length;
-      core.command('calls');
-      final calls = await waitFor(m, (e) => e['type'] == 'calls', 'calls');
-      for (final c in (calls['calls'] as List).cast<Map<String, Object?>>()) {
-        expect(c['codec'], 'opus');
-        expect(c['secure'], isTrue);
-      }
+    m = seen.length;
+    core.hold(call);
+    await waitFor(m, (e) => e.type == SipEventType.callHeldRemote && e.account == 'b', 'b sees the hold');
+    await waitFor(
+      m,
+      (e) => e.type == SipEventType.callMediaUpdated && e.account == 'a' && e.text == 'answer',
+      'the hold answered',
+    );
+    expect(core.callInfo(call).onHold, isTrue);
+    m = seen.length;
+    core.hold(call, on: false);
+    await waitFor(m, (e) => e.type == SipEventType.callResumedRemote && e.account == 'b', 'b sees the resume');
+    await bothHear();
 
-      m = seen.length;
-      core.command('dtmf ${dialing['call']} 42');
-      await waitFor(m, (e) => e['type'] == 'CALL_DTMF_START' && e['param'] == '4', 'key 4');
-      await waitFor(m, (e) => e['type'] == 'CALL_DTMF_START' && e['param'] == '2', 'key 2');
+    m = seen.length;
+    core.dtmf(call, '42');
+    await waitFor(m, (e) => e.type == SipEventType.callDtmf && e.key == '4', 'key 4');
+    await waitFor(m, (e) => e.type == SipEventType.callDtmf && e.key == '2', 'key 2');
 
-      m = seen.length;
-      core.command('hangup ${dialing['call']}');
-      await waitFor(m, (e) => e['type'] == 'CALL_CLOSED' && e['account'] == 'b', 'b hung up');
-      await core.stop();
-      await changed.close();
-    },
-    skip: lib == null ? 'SIPCORE_LIB is not set' : false,
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
+    m = seen.length;
+    core.hangup(call);
+    await waitFor(m, (e) => e.type == SipEventType.callClosed && e.account == 'b', 'b hung up');
+    expect(() => core.answer(call), throwsA(isA<SipCoreException>()));
+    core.removeAccount('a');
+    core.removeAccount('b');
+    expect(core.calls(), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }

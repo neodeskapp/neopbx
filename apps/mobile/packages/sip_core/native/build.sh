@@ -4,9 +4,11 @@
 #
 #   native/build.sh <target> <out-dir>
 #
-# Targets: linux-x64, macos-arm64, windows-x64 (run on that system), and
-# android-arm64-v8a, android-x86_64 (ANDROID_NDK_HOME set), ios-arm64,
-# ios-sim-arm64 (on macOS with Xcode).
+# Targets: linux-x64, linux-arm64, macos-arm64, macos-x64, windows-x64 (run
+# on that system); android-arm64-v8a, android-armeabi-v7a, android-x86_64
+# (ANDROID_NDK_HOME set, ANDROID_API the lowest Android, default 28);
+# ios-arm64, ios-sim-arm64, ios-sim-x64 (on macOS with Xcode). IOS_VERSION
+# and MACOS_VERSION are the lowest versions (16.0, 11.0).
 #
 # Sources are fetched at the commits in versions.env into SIPCORE_SRC
 # (default <out-dir>/src). JOBS limits the parallel compile jobs (default 4).
@@ -77,13 +79,19 @@ cmake_args=(
 modules="g711;libg722;opus;srtp;dtls_srtp;ice;stun;turn;mwi;presence;mixminus"
 openssl_root=""
 
+android_api=${ANDROID_API:-28}
+ios_version=${IOS_VERSION:-16.0}
+macos_version=${MACOS_VERSION:-11.0}
+
 case $target in
-linux-x64)
+linux-x64|linux-arm64)
 	[ "${TEST_AUDIO_ONLY:-0}" = 1 ] || modules="$modules;alsa;pulse"
 	;;
-macos-arm64)
-	cmake_args+=(-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
-	openssl_root=${OPENSSL_ROOT_DIR:-$(brew --prefix openssl@3)}
+macos-arm64|macos-x64)
+	arch=${target#macos-}
+	[ "$arch" = x64 ] && arch=x86_64
+	cmake_args+=(-DCMAKE_OSX_ARCHITECTURES=$arch
+		-DCMAKE_OSX_DEPLOYMENT_TARGET="$macos_version")
 	modules="$modules;coreaudio"
 	;;
 windows-x64)
@@ -97,18 +105,21 @@ android-*)
 	abi=${target#android-}
 	ndk=${ANDROID_NDK_HOME:?ANDROID_NDK_HOME}
 	cmake_args+=(
-		-DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake"
-		-DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28
+		-DCMAKE_TOOLCHAIN_FILE="$(p "$ndk/build/cmake/android.toolchain.cmake")"
+		-DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-"$android_api"
 		-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
 	)
 	modules="$modules;aaudio;opensles"
 	;;
-ios-arm64|ios-sim-arm64)
+ios-arm64|ios-sim-arm64|ios-sim-x64)
 	sysroot=iphoneos
-	[ "$target" = ios-sim-arm64 ] && sysroot=iphonesimulator
+	arch=arm64
+	case $target in ios-sim-*) sysroot=iphonesimulator ;; esac
+	[ "$target" = ios-sim-x64 ] && arch=x86_64
 	cmake_args+=(
 		-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$sysroot
-		-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0
+		-DCMAKE_OSX_ARCHITECTURES=$arch
+		-DCMAKE_OSX_DEPLOYMENT_TARGET="$ios_version"
 		-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
 		-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH
 		-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH
@@ -123,18 +134,27 @@ ios-arm64|ios-sim-arm64)
 	;;
 esac
 
-# OpenSSL for the phones: built here, static, no programs.
+# OpenSSL for the phones and macOS: built here, static, no programs, so
+# nothing of the build machine's ends up in the app.
 case $target in
-android-*|ios-*)
+android-*|ios-*|macos-*)
 	fetch openssl "$OPENSSL_REPO" "$OPENSSL_TAG" "$OPENSSL_COMMIT"
 	if [ ! -f "$prefix/lib/libssl.a" ]; then
 		say "building OpenSSL for $target"
 		rm -rf "$out/openssl" && cp -R "$src/openssl" "$out/openssl"
 		case $target in
 		android-arm64-v8a) ossl=android-arm64 ;;
+		android-armeabi-v7a) ossl=android-arm ;;
 		android-x86_64) ossl=android-x86_64 ;;
-		ios-arm64) ossl=ios64-xcrun ;;
-		ios-sim-arm64) ossl=iossimulator-arm64-xcrun ;;
+		ios-arm64) ossl=ios64-xcrun; minver=-mios-version-min=$ios_version ;;
+		ios-sim-arm64) ossl=iossimulator-arm64-xcrun
+			minver=-mios-simulator-version-min=$ios_version ;;
+		ios-sim-x64) ossl=iossimulator-xcrun
+			minver=-mios-simulator-version-min=$ios_version ;;
+		macos-arm64) ossl=darwin64-arm64-cc
+			minver=-mmacosx-version-min=$macos_version ;;
+		macos-x64) ossl=darwin64-x86_64-cc
+			minver=-mmacosx-version-min=$macos_version ;;
 		esac
 		(
 			cd "$out/openssl"
@@ -142,11 +162,9 @@ android-*|ios-*)
 				export ANDROID_NDK_ROOT=$ndk
 				host=$(ls "$ndk/toolchains/llvm/prebuilt" | head -1)
 				export PATH=$ndk/toolchains/llvm/prebuilt/$host/bin:$PATH
-				./Configure "$ossl" -D__ANDROID_API__=28 no-shared no-tests no-apps no-docs \
-					--prefix="$prefix" --libdir=lib > /dev/null
+				./Configure "$ossl" -D__ANDROID_API__="$android_api" no-shared no-tests \
+					no-apps no-docs --prefix="$prefix" --libdir=lib > /dev/null
 			else
-				minver=-mios-version-min=16.0
-				[ "$target" = ios-sim-arm64 ] && minver=-mios-simulator-version-min=16.0
 				./Configure "$ossl" "$minver" no-shared no-tests no-apps no-docs \
 					--prefix="$prefix" --libdir=lib > /dev/null
 			fi
