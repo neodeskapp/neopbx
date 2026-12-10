@@ -154,7 +154,18 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := fax.BoxFilter{Scope: authn.Grants(r).Scope("fax.view"), AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
+	// sendable=true lists the boxes the request may send from instead: the
+	// ones it reads itself and those fax.send reaches (as sendable checks)
+	see := "fax.view"
+	switch r.URL.Query().Get("sendable") {
+	case "", "false":
+	case "true":
+		see = "fax.send"
+	default:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	}
+	f := fax.BoxFilter{Scope: authn.Grants(r).Scope(see), AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
 	if v := r.URL.Query().Get("department_id"); v != "" {
 		if f.DepartmentID, ok = routeutil.ParseID(v); !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")

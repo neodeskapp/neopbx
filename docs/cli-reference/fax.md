@@ -62,6 +62,7 @@ neopbx fax box-list [flags]
 |---|---|
 | `--kind user\|department\|shared` | only boxes of this kind |
 | `--department DEPARTMENT` | only this department's boxes |
+| `--sendable` | only the boxes you may send from |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |
@@ -71,6 +72,7 @@ Needs a signed-in account; only reads. Calls `GET /api/fax/boxes`.
 ```sh
 neopbx fax box-list
 neopbx fax box-list --kind shared
+neopbx fax box-list --sendable
 ```
 
 ### neopbx fax box-show

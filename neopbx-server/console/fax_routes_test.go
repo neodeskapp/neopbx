@@ -205,3 +205,52 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 		}
 	})
 }
+
+// The boxes a person may send from (GET /api/fax/boxes?sendable=true), in
+// two departments: the ones they read themselves and those fax.send
+// reaches, and not the ones fax.view alone shows them. The desktop app's
+// fax window offers only these.
+func TestFaxBoxesOnesMaySendFrom(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		ben := s.addUser(owner, "ben", main, "user")
+		benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Ben's fax", "kind": "user", "extension_id": benExt}).want(t, 201, "ben's box")
+		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Office fax", "kind": "department", "department_id": main}).want(t, 201, "office box")
+		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Sales fax", "kind": "department", "department_id": sales}).want(t, 201, "sales box")
+		// A team's box in Sales that nobody of the tests is a member of
+		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Invoices", "kind": "shared", "department_id": sales}).want(t, 201, "invoices box")
+		owner.do("POST", "/api/roles", map[string]any{"key": "fax_reader", "name": "Fax reader", "base_role": "receptionist",
+			"permissions": []string{"fax.view"}}).want(t, 201, "a role that sees faxes but sends none")
+		s.addUser(owner, "vera", sales, "fax_reader")
+		s.addUser(owner, "lea", sales, "receptionist")
+
+		b := s.login("ben", "ben-password", "192.0.2.191")
+		vera := s.login("vera", "vera-password", "192.0.2.192")
+		lea := s.login("lea", "lea-password", "192.0.2.193")
+		for _, c := range []struct {
+			who        *client
+			name       string
+			all, sends string
+		}{
+			{b, "ben, who reads his own box and his department's", "Ben's fax, Office fax", "Ben's fax, Office fax"},
+			{vera, "vera, who sees the sales faxes and sends only from the box she reads", "Invoices, Sales fax", "Sales fax"},
+			{lea, "lea, who may send from every sales box", "Invoices, Sales fax", "Invoices, Sales fax"},
+			{owner, "the owner, everywhere", "Ben's fax, Invoices, Office fax, Sales fax", "Ben's fax, Invoices, Office fax, Sales fax"},
+		} {
+			if got := namesOf(c.who.do("GET", "/api/fax/boxes", nil).want(t, 200, c.name).items()); got != c.all {
+				t.Errorf("%s sees %q, want %q", c.name, got, c.all)
+			}
+			if got := namesOf(c.who.do("GET", "/api/fax/boxes?sendable=true", nil).want(t, 200, c.name).items()); got != c.sends {
+				t.Errorf("%s may send from %q, want %q", c.name, got, c.sends)
+			}
+		}
+		if a := b.do("GET", "/api/fax/boxes?sendable=yes", nil); a.status != 400 || a.code() != "filter_invalid" {
+			t.Errorf("sendable=yes: %d %s", a.status, a.raw)
+		}
+	})
+}

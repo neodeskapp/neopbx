@@ -46721,7 +46721,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads and every box of the departments fax.send reaches.",
         "security": [
           {
             "session": []
@@ -46731,6 +46731,19 @@
           }
         ],
         "parameters": [
+          {
+            "name": "sendable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true: only the boxes one may send from (what POST /api/faxes takes as box_id)."
+          },
           {
             "name": "kind",
             "in": "query",
