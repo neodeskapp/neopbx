@@ -142,7 +142,7 @@ void main() {
     await tester.tap(find.text('Sign in'));
 
     await waitForFinder(tester, find.text('Skip'));
-    await tester.tap(find.text('Skip'));
+    await skipFirstRun(tester);
     await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The desktop calling device registers.
@@ -264,4 +264,16 @@ void main() {
     );
     expect(emergency.first.fromDeviceId, deviceId);
   });
+}
+
+/// Taps Skip on the first run until it has gone: a tap while the page still
+/// slides in does not reach the button (a macOS run timed out on that).
+Future<void> skipFirstRun(WidgetTester tester) async {
+  for (var i = 0; i < 20 && find.text('Skip').evaluate().isNotEmpty; i++) {
+    await tester.tap(find.text('Skip'), warnIfMissed: false);
+    for (var j = 0; j < 5; j++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+  expect(find.text('Skip'), findsNothing, reason: 'the first run did not take the tap on Skip');
 }

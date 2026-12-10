@@ -99,7 +99,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Sign in'));
     await waitForFinder(tester, find.text('Skip'));
-    await tester.tap(find.text('Skip'));
+    await skipFirstRun(tester);
     await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The key and the session are in the system's stores.
@@ -225,4 +225,16 @@ void main() {
     expect(sent, greaterThan(0));
     expect(received, greaterThan(0));
   });
+}
+
+/// Taps Skip on the first run until it has gone: a tap while the page still
+/// slides in does not reach the button (a macOS run timed out on that).
+Future<void> skipFirstRun(WidgetTester tester) async {
+  for (var i = 0; i < 20 && find.text('Skip').evaluate().isNotEmpty; i++) {
+    await tester.tap(find.text('Skip'), warnIfMissed: false);
+    for (var j = 0; j < 5; j++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+  expect(find.text('Skip'), findsNothing, reason: 'the first run did not take the tap on Skip');
 }
