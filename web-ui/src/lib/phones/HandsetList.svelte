@@ -33,7 +33,11 @@
 
 	async function remove(slot: number, number: string) {
 		const ok = await confirm({
-			title: t('phones.handset_remove_title', { slot: String(slot), number }),
+			// A handset whose extension is in another department shows no
+			// number (#1118)
+			title: number
+				? t('phones.handset_remove_title', { slot: String(slot), number })
+				: t('phones.handset_free_title', { slot: String(slot) }),
 			message: t('phones.handset_remove_message'),
 			confirmLabel: t('phones.handset_remove'),
 			danger: true
@@ -64,6 +68,8 @@
 				>
 				{#if r.number}
 					<span class="who">{t('phones.extension_line', { number: r.number, name: r.name })}</span>
+				{:else if r.set}
+					<span class="who empty">{t('phones.handset_other_department')}</span>
 				{:else}
 					<span class="who empty">{t('phones.handset_empty')}</span>
 				{/if}
@@ -76,7 +82,7 @@
 							onclick={() => (editing = r.slot)}
 							>{r.number ? t('phones.handset_change') : t('phones.handset_assign')}</Button
 						>
-						{#if r.number}
+						{#if r.set}
 							<Button
 								size="sm"
 								class="handset-remove"

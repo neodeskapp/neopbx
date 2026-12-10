@@ -66,6 +66,29 @@ describe('HandsetList', () => {
 			expect(b.getAttribute('aria-describedby')).toMatch(/^handset-slot-\d$/);
 	});
 
+	test('a handset whose extension moved to another department can be freed (#1118)', async () => {
+		const moved: Phone = {
+			...base,
+			handsets: [{ slot: 4, device_id: '12', device_name: '', extension_number: '', extension_name: '' }]
+		};
+		const calls: string[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init?: RequestInit) => {
+				calls.push(`${init?.method} ${url}`);
+				return new Response(
+					JSON.stringify({ success: true, data: { ...moved, handsets: [], resync_error: 'asterisk_off' } }),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			})
+		);
+		render(HandsetList, { phone: moved, model: dp752, canEdit: true, onchanged: () => {} });
+		const row = screen.getAllByRole('listitem')[3]!;
+		expect(row).toHaveTextContent(en.phones.handset_other_department);
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.handset_remove }));
+		await waitFor(() => expect(calls).toEqual(['DELETE /api/phones/1/handsets/4']));
+	});
+
 	test('without device.edit nothing can be changed', () => {
 		render(HandsetList, { phone: base, model: dp752, canEdit: false, onchanged: () => {} });
 		expect(screen.queryAllByRole('button')).toHaveLength(0);

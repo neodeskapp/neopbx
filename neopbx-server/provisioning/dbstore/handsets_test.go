@@ -2,10 +2,13 @@ package dbstore
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
@@ -114,6 +117,102 @@ func TestAWriteOnAnOlderCopyOfAPhoneIsRefused(t *testing.T) {
 		got.Version = time.Time{}
 		if err := f.s.UpdatePhone(f.ctx, got); err != nil {
 			t.Fatalf("a copy without a Version: %v", err)
+		}
+	})
+}
+
+// TestAHandsetLeavesItsBaseWithItsExtension (#1118): an extension that
+// moves to another department takes its devices along, so a handset on
+// one of them leaves a base of the department it left, and a base on one
+// of them leaves the handsets that stay. The device is free in its new
+// department at once; handsets of the same department stay.
+func TestAHandsetLeavesItsBaseWithItsExtension(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		base, _ := f.device("201", f.main, "")
+		h2, _ := f.device("202", f.main, "")
+		h3, _ := f.device("203", f.main, "")
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		p, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "00005e005302", Model: "grandstream-dp752", DeviceID: base,
+			Handsets: []prov.Handset{{Slot: 2, DeviceID: h2}, {Slot: 3, DeviceID: h3}}, CreatedAt: now, UpdatedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		move := func(device string, dept int64, number string) {
+			t.Helper()
+			f.tx(func(tx *store.Tx) error {
+				var ext int64
+				if err := tx.QueryRow(f.ctx, `SELECT extension_id FROM devices WHERE id = ?`, device).Scan(&ext); err != nil {
+					return err
+				}
+				x, err := calling.GetExtension(f.ctx, tx, ext)
+				if err != nil {
+					return err
+				}
+				x.DepartmentID, x.Number = dept, number
+				return f.calls.UpdateExtension(f.ctx, tx, x)
+			})
+		}
+		// Handset 2's extension moves to Sales: handset 2 leaves the base
+		move(h2, f.sales, "302")
+		got, _ := f.s.Phone(f.ctx, p.ID)
+		if len(got.Handsets) != 1 || got.Handsets[0].Slot != 3 || !got.UpdatedAt.After(p.UpdatedAt) {
+			t.Fatalf("after handset 2's extension moved: %+v", got.Handsets)
+		}
+		// Its device is free in Sales: a Sales phone takes it
+		if _, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "000413000009", Model: "snom-d385", DeviceID: h2, CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatalf("the moved device on a Sales phone: %v", err)
+		}
+		// The base's own extension moves to Sales: handset 3 stays behind
+		move(base, f.sales, "301")
+		if got, _ := f.s.Phone(f.ctx, p.ID); len(got.Handsets) != 0 {
+			t.Fatalf("after the base's extension moved: %+v", got.Handsets)
+		}
+		// A move inside one department keeps the handsets
+		other, _ := f.device("304", f.sales, "")
+		h5, _ := f.device("305", f.sales, "")
+		q, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "00005e005303", Model: "grandstream-dp750", DeviceID: other,
+			Handsets: []prov.Handset{{Slot: 2, DeviceID: h5}}, CreatedAt: now, UpdatedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		move(h5, f.sales, "306")
+		if got, _ := f.s.Phone(f.ctx, q.ID); len(got.Handsets) != 1 {
+			t.Fatalf("a number change inside Sales took the handset off: %+v", got.Handsets)
+		}
+	})
+}
+
+// TestTheMigrationDropsHandsetsLeftInAnotherDepartment: migration 0056
+// drops handset rows a move left behind before #1118 and keeps the rest.
+func TestTheMigrationDropsHandsetsLeftInAnotherDepartment(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		base, _ := f.device("201", f.main, "")
+		h2, _ := f.device("202", f.main, "")
+		h3, _ := f.device("203", f.main, "")
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		p, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "00005e005302", Model: "grandstream-dp752", DeviceID: base,
+			Handsets: []prov.Handset{{Slot: 2, DeviceID: h2}, {Slot: 3, DeviceID: h3}}, CreatedAt: now, UpdatedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Handset 3's extension in Sales, as an old move left it
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE extensions SET department_id = ? WHERE id = (SELECT extension_id FROM devices WHERE id = ?)`, f.sales, h3)
+			return err
+		})
+		f.tx(func(tx *store.Tx) error {
+			raw, err := os.ReadFile(filepath.Join("..", "..", "console", "store", "migrations", tx.Pick("sqlite", "postgres"), "0056_handsets_in_their_department.sql"))
+			if err != nil {
+				return err
+			}
+			_, err = tx.Exec(f.ctx, string(raw))
+			return err
+		})
+		got, _ := f.s.Phone(f.ctx, p.ID)
+		if len(got.Handsets) != 1 || got.Handsets[0].Slot != 2 {
+			t.Fatalf("after the migration: %+v", got.Handsets)
 		}
 	})
 }

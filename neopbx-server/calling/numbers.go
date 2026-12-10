@@ -2,6 +2,8 @@ package calling
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -118,8 +120,17 @@ func Move(ctx context.Context, tx *store.Tx, kind string, ownerID int64, number 
 	if err := checkNumberMove(ctx, tx, kind, ownerID, departmentID); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `UPDATE numbers SET number = ?, department_id = ? WHERE kind = ? AND owner_id = ?`, number, departmentID, kind, ownerID)
-	return err
+	var old int64
+	if err := tx.QueryRow(ctx, `SELECT department_id FROM numbers WHERE kind = ? AND owner_id = ?`, kind, ownerID).Scan(&old); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE numbers SET number = ?, department_id = ? WHERE kind = ? AND owner_id = ?`, number, departmentID, kind, ownerID); err != nil {
+		return err
+	}
+	if old == departmentID {
+		return nil
+	}
+	return moved(ctx, tx, Destination{Kind: kind, ID: strconv.FormatInt(ownerID, 10)}, departmentID)
 }
 
 // NumberFilter narrows a list of the number space.
