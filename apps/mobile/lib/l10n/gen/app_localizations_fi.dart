@@ -1560,6 +1560,11 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'Linjalla $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Poista tältä tietokoneelta';
 
   @override

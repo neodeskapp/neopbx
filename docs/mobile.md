@@ -958,7 +958,14 @@ Who else can use the install key and the session on the same computer:
   A call that rings during a call plays the call-waiting tone instead (425 Hz, twice 0.2 s, then
   5 s quiet, low under the call; `CallToneGenerator.callWaitingWav`), silent under do not disturb
   like the ringer (#1289). A phone's call system plays its own.
-- **A ringing call while the app is not in front** (`callNotificationsProvider`,
+- **The incoming-call window** (`incomingPopupProvider`, `IncomingPopup`): while the app is in the
+  tray, a ringing call turns the window into concept C's small window, 360 by 104, at the lower
+  corner on the strip's side, on top of other programs and without taking the keyboard: who
+  calls, their number, the line, Decline and Answer. Answer brings the strip back with the call;
+  Decline, or the call ending, puts the app back in the tray. The runners place it (`popup` on
+  `org.neopbx.app/desktop_window`); GNOME on Wayland places windows itself, so there it opens where
+  GNOME puts it.
+- **A ringing call while the window is on the screen but not in front** (`callNotificationsProvider`,
   `lib/features/desktop/call_notifications.dart`): on Linux a notification of the freedesktop
   service with Answer and Decline, critical so it stays until the call is answered or ends; on
   macOS a notification of the Notification Center with the same two actions

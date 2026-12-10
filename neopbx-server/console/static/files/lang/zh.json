@@ -6202,6 +6202,7 @@
       "notify_permission_off": "电脑设置中的通知已关闭。",
       "open_links": "使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）",
       "open_system_settings": "打开系统设置",
+      "popup_on": "{line}",
       "remove_from_computer": "从此电脑移除",
       "ring_tone_system": "默认",
       "same_as_computer": "跟随电脑",

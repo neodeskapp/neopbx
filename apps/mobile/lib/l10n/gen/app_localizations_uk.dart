@@ -1560,6 +1560,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Відкрити налаштування системи';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'На $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Вилучити з цього комп\'ютера';
 
   @override

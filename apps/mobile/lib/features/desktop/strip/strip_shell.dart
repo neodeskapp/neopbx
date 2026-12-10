@@ -146,6 +146,20 @@ class _StripShellState extends ConsumerState<StripShell> {
         );
       }
     });
+    final call = ref.watch(currentCallProvider).value;
+    if (strip.popup && call != null) {
+      return CallSessionHost(
+        child: Scaffold(
+          backgroundColor: context.neo.bg,
+          body: IncomingPopup(call: call),
+        ),
+      );
+    }
+    // Back from the incoming-call window, the window grows a moment after:
+    // until it has the height, nothing to draw.
+    if (MediaQuery.sizeOf(context).height < popupSize.height * 2) {
+      return ColoredBox(color: context.neo.bg);
+    }
     // A window has no strip to fold to: the content is always there.
     final wanted = strip.expanded || !docked;
     final left = docked && settings.edge == DockEdge.left;
@@ -964,4 +978,86 @@ class _SmallCallAction extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The small incoming-call window over other programs while the app is in
+/// the tray (concept C, "Incoming, app in tray"): who calls, their number
+/// and the line, Decline and Answer.
+class IncomingPopup extends ConsumerWidget {
+  const IncomingPopup({required this.call, super.key});
+
+  final CallViewState call;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.neo;
+    final l10n = context.l10n;
+    final actions = ref.watch(callStateSourceProvider).actions;
+    final party = call.party;
+    final number = party.number.isNotEmpty && party.number != party.name ? party.number : null;
+    final line = (call.line ?? '').isEmpty ? null : l10n.desktopPopupOn(call.line!);
+    return DecoratedBox(
+      key: const ValueKey('incoming-popup'),
+      // A layer over other programs: one quiet surface with a hairline.
+      decoration: BoxDecoration(
+        color: c.raised,
+        border: Border.all(color: c.lineStrong),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s4, NeoSpace.s3, NeoSpace.s3, NeoSpace.s3),
+        child: Row(
+          children: [
+            Avatar(name: party.name.isEmpty ? (number ?? '') : party.name, diameter: 40, ringing: true),
+            const SizedBox(width: NeoSpace.s3),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // A number is whole, smaller where the room ends, never cut.
+                  if (party.name.isEmpty)
+                    _WholeNumber(number ?? '', NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w600))
+                  else
+                    Text(
+                      party.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                    ),
+                  if (number != null && party.name.isNotEmpty)
+                    _WholeNumber(number, NeoText.body.copyWith(color: c.ink2)),
+                  if (line != null)
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NeoText.body.copyWith(color: c.ink2),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: NeoSpace.s2),
+            _SmallCallAction(label: l10n.decline, tone: CallTone.red, onPressed: actions.decline),
+            const SizedBox(width: NeoSpace.s3),
+            _SmallCallAction(label: l10n.answer, tone: CallTone.lime, onPressed: actions.answer),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A phone number on one line, drawn smaller where the room ends.
+class _WholeNumber extends StatelessWidget {
+  const _WholeNumber(this.number, this.style);
+
+  final String number;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(number, maxLines: 1, softWrap: false, style: style, textDirection: TextDirection.ltr),
+  );
 }

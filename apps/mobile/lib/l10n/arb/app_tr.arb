@@ -463,6 +463,7 @@
   "desktopNotifyPermissionOff": "Bildirimler bilgisayarın ayarlarında kapalı.",
   "desktopOpenLinks": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
   "desktopOpenSystemSettings": "Sistem ayarlarını aç",
+  "desktopPopupOn": "{line} hattında",
   "desktopRemoveFromComputer": "Bu bilgisayardan kaldır",
   "desktopRingToneSystem": "Varsayılan",
   "desktopSameAsComputer": "Bilgisayarla aynı",

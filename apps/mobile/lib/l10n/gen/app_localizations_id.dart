@@ -1561,6 +1561,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Buka pengaturan sistem';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'Di $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Hapus dari komputer ini';
 
   @override

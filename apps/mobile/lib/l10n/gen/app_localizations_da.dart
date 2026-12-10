@@ -1559,6 +1559,11 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Åbn systemindstillinger';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'På $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Fjern fra denne computer';
 
   @override

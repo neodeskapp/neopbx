@@ -2277,6 +2277,15 @@
   "@desktopOpenSystemSettings": {
     "description": "Product key mobile.desktop.open_system_settings"
   },
+  "desktopPopupOn": "On {line}",
+  "@desktopPopupOn": {
+    "description": "Product key mobile.desktop.popup_on",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
   "desktopRemoveFromComputer": "Remove from this computer",
   "@desktopRemoveFromComputer": {
     "description": "Product key mobile.desktop.remove_from_computer"

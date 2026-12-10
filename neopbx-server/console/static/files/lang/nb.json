@@ -6202,6 +6202,7 @@
       "notify_permission_off": "Varsler er slått av i datamaskinens innstillinger.",
       "open_links": "Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX",
       "open_system_settings": "Åpne systeminnstillinger",
+      "popup_on": "På {line}",
       "remove_from_computer": "Fjern fra denne datamaskinen",
       "ring_tone_system": "Standard",
       "same_as_computer": "Som datamaskinen",

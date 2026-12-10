@@ -6202,6 +6202,7 @@
       "notify_permission_off": "Notifikasi dimatikan di pengaturan komputer.",
       "open_links": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX",
       "open_system_settings": "Buka pengaturan sistem",
+      "popup_on": "Di {line}",
       "remove_from_computer": "Hapus dari komputer ini",
       "ring_tone_system": "Bawaan",
       "same_as_computer": "Sama seperti komputer",
