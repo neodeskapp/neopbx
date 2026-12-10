@@ -51,3 +51,35 @@ String? desktopAppDirectory({Map<String, String>? environment, TargetPlatform? p
       return null;
   }
 }
+
+/// Runs a program and returns its exit code and standard output.
+typedef ProgramRunner = Future<({int exitCode, String stdout})> Function(String executable, List<String> arguments);
+
+/// Runs [executable] without a shell.
+Future<({int exitCode, String stdout})> runProgram(String executable, List<String> arguments) async {
+  final result = await Process.run(executable, arguments);
+  return (exitCode: result.exitCode, stdout: '${result.stdout}');
+}
+
+/// Opens [url] in the person's default browser. Only `https` (and `http`
+/// for this computer's own addresses, the test stack) is opened: never a
+/// link of another scheme. False when nothing could open it.
+Future<bool> openInSystemBrowser(Uri url, {ProgramRunner? run, TargetPlatform? platform}) async {
+  final local = url.host == 'localhost' || url.host == '127.0.0.1' || url.host == '::1';
+  if (!(url.scheme == 'https' || (url.scheme == 'http' && local)) || url.host.isEmpty) return false;
+  final runner = run ?? runProgram;
+  final text = url.toString();
+  try {
+    final r = switch (platform ?? defaultTargetPlatform) {
+      // url.dll hands the address to the default browser without a shell,
+      // so "&" in it stays part of the address.
+      TargetPlatform.windows => await runner('rundll32', ['url.dll,FileProtocolHandler', text]),
+      TargetPlatform.macOS => await runner('open', [text]),
+      TargetPlatform.linux => await runner('xdg-open', [text]),
+      _ => (exitCode: 1, stdout: ''),
+    };
+    return r.exitCode == 0;
+  } on Object {
+    return false;
+  }
+}

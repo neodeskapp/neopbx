@@ -5918,6 +5918,13 @@
       "source_company": "회사 전화번호부",
       "source_personal": "개인 전화번호부"
     },
+    "desktop": {
+      "link_from": "{scheme} 링크에서",
+      "link_no_system": "먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.",
+      "link_prefill": "키패드에 입력",
+      "link_title": "전화 링크에서 발신",
+      "open_links": "NeoPBX로 전화 링크(tel:, callto:, sip:) 열기"
+    },
     "dial": {
       "call_again": "{name}에게 다시 전화, {number}",
       "call_target": "{name}에게 전화",

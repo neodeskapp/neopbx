@@ -5918,6 +5918,13 @@
       "source_company": "สมุดโทรศัพท์บริษัท",
       "source_personal": "สมุดโทรศัพท์ส่วนตัว"
     },
+    "desktop": {
+      "link_from": "จากลิงก์ {scheme}",
+      "link_no_system": "เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง",
+      "link_prefill": "ใส่ลงในแป้นกด",
+      "link_title": "โทรจากลิงก์โทรศัพท์",
+      "open_links": "เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX"
+    },
     "dial": {
       "call_again": "โทรหา {name} อีกครั้ง, {number}",
       "call_target": "โทรหา {name}",

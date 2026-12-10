@@ -1478,6 +1478,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deleteLabel => 'Xóa';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Từ liên kết $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.';
+
+  @override
+  String get desktopLinkPrefill => 'Đưa vào bàn phím số';
+
+  @override
+  String get desktopLinkTitle => 'Gọi từ liên kết điện thoại';
+
+  @override
+  String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Khởi động NeoPBX khi bạn đăng nhập vào máy tính này';
+
+  @override
+  String get desktopStartTitle => 'Khởi động và liên kết điện thoại';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Gọi lại $name, $number';
   }

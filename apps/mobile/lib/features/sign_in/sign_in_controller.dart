@@ -426,10 +426,7 @@ class SignInFlow extends Notifier<SignInState> {
       }
       final platform = _currentPasskeyPlatform();
       final passkeyEnabled = discovery.passkey && discovery.passkeyPlatforms.contains(platform);
-      // A computer gets the identity provider's answer through the app's
-      // link handler, which the desktop app does not register yet: no
-      // button that cannot finish.
-      final canUseProvider = !isDesktopPlatform && pickSupportedReturnUrl(discovery.returnUrls) != null;
+      final canUseProvider = pickSupportedReturnUrl(discovery.returnUrls) != null;
       final providers = canUseProvider
           ? [for (final p in discovery.providers) SignInProvider(p.id, p.name)]
           : const <SignInProvider>[];

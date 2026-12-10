@@ -240,11 +240,11 @@ void main() {
     expect(server.requests, isEmpty);
   });
 
-  test('on a computer the install signs in as a desktop and offers no identity provider yet', () async {
+  test('on a computer the install signs in as a desktop, with the identity provider offered', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     await flow().checkAddress(url);
-    expect(state().providers, isEmpty);
+    expect(state().providers.single.name, 'Fernhill Login');
     await flow().signIn('e2e_owner', server.password);
     expect(state().step, SignInStep.done);
     expect(server.appSessionKinds, ['desktop']);

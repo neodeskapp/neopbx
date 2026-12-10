@@ -5918,6 +5918,13 @@
       "source_company": "Książka firmowa",
       "source_personal": "Książka osobista"
     },
+    "desktop": {
+      "link_from": "Z linku {scheme}",
+      "link_no_system": "Najpierw dodaj system telefoniczny, a potem otwórz link ponownie.",
+      "link_prefill": "Wpisz na klawiaturze",
+      "link_title": "Zadzwoń z linku telefonicznego",
+      "open_links": "Otwieraj linki telefoniczne (tel:, callto: i sip:) w NeoPBX"
+    },
     "dial": {
       "call_again": "Zadzwoń ponownie do {name}, {number}",
       "call_target": "Zadzwoń do {name}",

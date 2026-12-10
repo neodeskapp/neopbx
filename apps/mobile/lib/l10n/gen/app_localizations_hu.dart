@@ -1483,6 +1483,29 @@ class AppLocalizationsHu extends AppLocalizations {
   String get deleteLabel => 'Törlés';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Ebből: $scheme hivatkozás';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.';
+
+  @override
+  String get desktopLinkPrefill => 'Beírás a tárcsázóba';
+
+  @override
+  String get desktopLinkTitle => 'Hívás telefonhivatkozásból';
+
+  @override
+  String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
+
+  @override
+  String get desktopStartAtSignIn => 'A NeoPBX indítása, amikor bejelentkezel erre a számítógépre';
+
+  @override
+  String get desktopStartTitle => 'Indítás és telefonos linkek';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name újrahívása, $number';
   }

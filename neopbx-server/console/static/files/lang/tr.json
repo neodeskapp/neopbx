@@ -5918,6 +5918,13 @@
       "source_company": "Şirket rehberi",
       "source_personal": "Kişisel rehber"
     },
+    "desktop": {
+      "link_from": "{scheme} bağlantısından",
+      "link_no_system": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",
+      "link_prefill": "Tuş takımına yerleştir",
+      "link_title": "Telefon bağlantısından ara",
+      "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç"
+    },
     "dial": {
       "call_again": "{name} yeniden ara, {number}",
       "call_target": "{name} ara",

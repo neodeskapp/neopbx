@@ -5918,6 +5918,13 @@
       "source_company": "Bedrijfstelefoonboek",
       "source_personal": "Persoonlijk telefoonboek"
     },
+    "desktop": {
+      "link_from": "Van een {scheme}-link",
+      "link_no_system": "Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.",
+      "link_prefill": "In kiestoetsen zetten",
+      "link_title": "Bellen via telefoonlink",
+      "open_links": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX"
+    },
     "dial": {
       "call_again": "{name} opnieuw bellen, {number}",
       "call_target": "{name} bellen",

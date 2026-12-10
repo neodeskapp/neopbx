@@ -5918,6 +5918,13 @@
       "source_company": "Company phonebook",
       "source_personal": "Personal phonebook"
     },
+    "desktop": {
+      "link_from": "From a {scheme} link",
+      "link_no_system": "Add a phone system first, then open the link again.",
+      "link_prefill": "Put in dial pad",
+      "link_title": "Call from phone link",
+      "open_links": "Open phone links (tel:, callto: and sip:) with NeoPBX"
+    },
     "dial": {
       "call_again": "Call {name} again, {number}",
       "call_target": "Call {name}",

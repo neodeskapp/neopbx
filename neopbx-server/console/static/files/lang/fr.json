@@ -5918,6 +5918,13 @@
       "source_company": "Annuaire de l'entreprise",
       "source_personal": "Annuaire personnel"
     },
+    "desktop": {
+      "link_from": "Depuis un lien {scheme}",
+      "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
+      "link_prefill": "Mettre dans le clavier",
+      "link_title": "Appeler depuis un lien téléphonique",
+      "open_links": "Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX"
+    },
     "dial": {
       "call_again": "Rappeler {name}, {number}",
       "call_target": "Appeler {name}",

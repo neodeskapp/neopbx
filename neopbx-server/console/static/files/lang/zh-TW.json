@@ -5918,6 +5918,13 @@
       "source_company": "公司通訊錄",
       "source_personal": "個人通訊錄"
     },
+    "desktop": {
+      "link_from": "來自 {scheme} 連結",
+      "link_no_system": "請先新增電話系統，再重新開啟連結。",
+      "link_prefill": "填入撥號盤",
+      "link_title": "透過電話連結撥號",
+      "open_links": "使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）"
+    },
     "dial": {
       "call_again": "再次撥打給 {name}，{number}",
       "call_target": "撥打給 {name}",

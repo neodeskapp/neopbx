@@ -5918,6 +5918,13 @@
       "source_company": "Книга компанії",
       "source_personal": "Особиста книга"
     },
+    "desktop": {
+      "link_from": "Із посилання {scheme}",
+      "link_no_system": "Спершу додай телефонну систему, а потім відкрий посилання знову.",
+      "link_prefill": "Вставити на клавіатуру",
+      "link_title": "Виклик за телефонним посиланням",
+      "open_links": "Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX"
+    },
     "dial": {
       "call_again": "Подзвонити {name} ще раз, {number}",
       "call_target": "Подзвонити {name}",

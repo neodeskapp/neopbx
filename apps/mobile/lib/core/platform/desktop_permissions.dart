@@ -1,16 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 
 import 'app_permissions.dart';
-
-/// Runs a program and returns its exit code and standard output.
-typedef ProcessRunner = Future<({int exitCode, String stdout})> Function(String executable, List<String> arguments);
-
-Future<({int exitCode, String stdout})> _runProcess(String executable, List<String> arguments) async {
-  final result = await Process.run(executable, arguments);
-  return (exitCode: result.exitCode, stdout: '${result.stdout}');
-}
+import 'desktop_platform.dart';
 
 /// [AppPermissions] on a computer.
 ///
@@ -24,14 +15,14 @@ Future<({int exitCode, String stdout})> _runProcess(String executable, List<Stri
 ///
 /// Notifications and Bluetooth need no permission on Windows and Linux.
 class DesktopAppPermissions implements AppPermissions {
-  DesktopAppPermissions({TargetPlatform? platform, AppPermissions? macOS, ProcessRunner? run})
+  DesktopAppPermissions({TargetPlatform? platform, AppPermissions? macOS, ProgramRunner? run})
     : _platform = platform ?? defaultTargetPlatform,
       _macOS = macOS ?? const PlatformAppPermissions(),
-      _run = run ?? _runProcess;
+      _run = run ?? runProgram;
 
   final TargetPlatform _platform;
   final AppPermissions _macOS;
-  final ProcessRunner _run;
+  final ProgramRunner _run;
 
   static const _consentStore =
       r'HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone';

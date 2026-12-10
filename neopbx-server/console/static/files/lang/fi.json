@@ -5918,6 +5918,13 @@
       "source_company": "Yrityksen puhelinluettelo",
       "source_personal": "Henkilökohtainen puhelinluettelo"
     },
+    "desktop": {
+      "link_from": "Linkistä {scheme}",
+      "link_no_system": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",
+      "link_prefill": "Lisää numeronäppäimistöön",
+      "link_title": "Soita puhelinlinkistä",
+      "open_links": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä"
+    },
     "dial": {
       "call_again": "Soita uudelleen: {name}, {number}",
       "call_target": "Soita: {name}",

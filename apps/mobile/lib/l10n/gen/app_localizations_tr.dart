@@ -1479,6 +1479,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteLabel => 'Sil';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '$scheme bağlantısından';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.';
+
+  @override
+  String get desktopLinkPrefill => 'Tuş takımına yerleştir';
+
+  @override
+  String get desktopLinkTitle => 'Telefon bağlantısından ara';
+
+  @override
+  String get desktopOpenLinks => 'Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç';
+
+  @override
+  String get desktopStartAtSignIn => 'Bu bilgisayarda oturum açtığında NeoPBX\'i başlat';
+
+  @override
+  String get desktopStartTitle => 'Başlangıç ve telefon bağlantıları';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name yeniden ara, $number';
   }

@@ -1480,6 +1480,29 @@ class AppLocalizationsFi extends AppLocalizations {
   String get deleteLabel => 'Poista';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Linkistä $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.';
+
+  @override
+  String get desktopLinkPrefill => 'Lisää numeronäppäimistöön';
+
+  @override
+  String get desktopLinkTitle => 'Soita puhelinlinkistä';
+
+  @override
+  String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
+
+  @override
+  String get desktopStartAtSignIn => 'Käynnistä NeoPBX, kun kirjaudut tähän tietokoneeseen';
+
+  @override
+  String get desktopStartTitle => 'Käynnistys ja puhelinlinkit';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Soita uudelleen: $name, $number';
   }

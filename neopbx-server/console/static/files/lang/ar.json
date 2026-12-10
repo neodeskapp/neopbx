@@ -5918,6 +5918,13 @@
       "source_company": "دليل الشركة",
       "source_personal": "الدليل الشخصي"
     },
+    "desktop": {
+      "link_from": "من رابط {scheme}",
+      "link_no_system": "أضف نظام هاتف أولًا، ثم افتح الرابط مرة أخرى.",
+      "link_prefill": "وضع في لوحة الأرقام",
+      "link_title": "الاتصال من رابط هاتف",
+      "open_links": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX"
+    },
     "dial": {
       "call_again": "الاتصال بـ {name} مرة أخرى، {number}",
       "call_target": "اتصال بـ {name}",

@@ -1475,6 +1475,29 @@ class AppLocalizationsTh extends AppLocalizations {
   String get deleteLabel => 'ลบ';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'จากลิงก์ $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง';
+
+  @override
+  String get desktopLinkPrefill => 'ใส่ลงในแป้นกด';
+
+  @override
+  String get desktopLinkTitle => 'โทรจากลิงก์โทรศัพท์';
+
+  @override
+  String get desktopOpenLinks => 'เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'เริ่ม NeoPBX เมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopStartTitle => 'การเริ่มและลิงก์โทรศัพท์';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'โทรหา $name อีกครั้ง, $number';
   }

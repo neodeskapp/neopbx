@@ -5918,6 +5918,13 @@
       "source_company": "Céges telefonkönyv",
       "source_personal": "Személyes telefonkönyv"
     },
+    "desktop": {
+      "link_from": "Ebből: {scheme} hivatkozás",
+      "link_no_system": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",
+      "link_prefill": "Beírás a tárcsázóba",
+      "link_title": "Hívás telefonhivatkozásból",
+      "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel"
+    },
     "dial": {
       "call_again": "{name} újrahívása, {number}",
       "call_target": "{name} hívása",

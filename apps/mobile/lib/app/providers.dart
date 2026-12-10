@@ -28,6 +28,7 @@ import '../core/platform/recording_audio.dart';
 import '../core/platform/secret_install_key.dart';
 import '../core/storage/stores.dart';
 import '../features/chat/chat_providers.dart';
+import '../features/desktop/desktop_providers.dart';
 import '../features/settings/app_lock_guard.dart';
 import '../features/voicemail/voicemail_providers.dart';
 
@@ -79,7 +80,9 @@ final sessionRefreshLockProvider = Provider<SessionRefreshLock>(
 final refreshGateProvider = Provider<RefreshGate?>((ref) => ref.read(appLockGuardProvider).authorizeRefresh);
 
 /// The system browser for an identity provider's sign-in.
-final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
+final browserSignInProvider = Provider<BrowserSignIn>(
+  (ref) => isDesktopPlatform ? ref.watch(desktopBrowserSignInProvider) : const PlatformBrowserSignIn(),
+);
 
 /// Native passkey assertions through iOS AuthenticationServices or Android
 /// Credential Manager.

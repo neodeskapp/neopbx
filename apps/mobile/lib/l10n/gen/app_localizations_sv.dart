@@ -1481,6 +1481,29 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deleteLabel => 'Ta bort';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Från en $scheme-länk';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Lägg först till ett telefonsystem och öppna sedan länken igen.';
+
+  @override
+  String get desktopLinkPrefill => 'Fyll i på knappsatsen';
+
+  @override
+  String get desktopLinkTitle => 'Ring från telefonlänk';
+
+  @override
+  String get desktopOpenLinks => 'Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Starta NeoPBX när du loggar in på den här datorn';
+
+  @override
+  String get desktopStartTitle => 'Start och telefonlänkar';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring $name igen, $number';
   }

@@ -5918,6 +5918,13 @@
       "source_company": "Rubrica aziendale",
       "source_personal": "Rubrica personale"
     },
+    "desktop": {
+      "link_from": "Da un link {scheme}",
+      "link_no_system": "Aggiungi prima un centralino, poi apri di nuovo il link.",
+      "link_prefill": "Inserisci nel tastierino",
+      "link_title": "Chiama da link telefonico",
+      "open_links": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX"
+    },
     "dial": {
       "call_again": "Richiama {name}, {number}",
       "call_target": "Chiama {name}",

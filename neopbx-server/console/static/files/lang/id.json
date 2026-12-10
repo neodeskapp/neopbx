@@ -5918,6 +5918,13 @@
       "source_company": "Buku telepon perusahaan",
       "source_personal": "Buku telepon pribadi"
     },
+    "desktop": {
+      "link_from": "Dari tautan {scheme}",
+      "link_no_system": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",
+      "link_prefill": "Masukkan ke papan tombol",
+      "link_title": "Telepon dari tautan telepon",
+      "open_links": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX"
+    },
     "dial": {
       "call_again": "Panggil {name} lagi, {number}",
       "call_target": "Panggil {name}",

@@ -2167,6 +2167,39 @@
   "@deleteLabel": {
     "description": "Product key chat.delete"
   },
+  "desktopLinkFrom": "From a {scheme} link",
+  "@desktopLinkFrom": {
+    "description": "Product key mobile.desktop.link_from",
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopLinkNoSystem": "Add a phone system first, then open the link again.",
+  "@desktopLinkNoSystem": {
+    "description": "Product key mobile.desktop.link_no_system"
+  },
+  "desktopLinkPrefill": "Put in dial pad",
+  "@desktopLinkPrefill": {
+    "description": "Product key mobile.desktop.link_prefill"
+  },
+  "desktopLinkTitle": "Call from phone link",
+  "@desktopLinkTitle": {
+    "description": "Product key mobile.desktop.link_title"
+  },
+  "desktopOpenLinks": "Open phone links (tel:, callto: and sip:) with NeoPBX",
+  "@desktopOpenLinks": {
+    "description": "Product key mobile.desktop.open_links"
+  },
+  "desktopStartAtSignIn": "Start NeoPBX when you sign in to this computer",
+  "@desktopStartAtSignIn": {
+    "description": "Product key desktop.settings_launch"
+  },
+  "desktopStartTitle": "Start and phone links",
+  "@desktopStartTitle": {
+    "description": "Product key desktop.settings_start_title"
+  },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {
     "description": "Product key mobile.dial.call_again",

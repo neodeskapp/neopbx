@@ -2767,6 +2767,48 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteLabel;
 
+  /// Product key mobile.desktop.link_from
+  ///
+  /// In en, this message translates to:
+  /// **'From a {scheme} link'**
+  String desktopLinkFrom(String scheme);
+
+  /// Product key mobile.desktop.link_no_system
+  ///
+  /// In en, this message translates to:
+  /// **'Add a phone system first, then open the link again.'**
+  String get desktopLinkNoSystem;
+
+  /// Product key mobile.desktop.link_prefill
+  ///
+  /// In en, this message translates to:
+  /// **'Put in dial pad'**
+  String get desktopLinkPrefill;
+
+  /// Product key mobile.desktop.link_title
+  ///
+  /// In en, this message translates to:
+  /// **'Call from phone link'**
+  String get desktopLinkTitle;
+
+  /// Product key mobile.desktop.open_links
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
+  String get desktopOpenLinks;
+
+  /// Product key desktop.settings_launch
+  ///
+  /// In en, this message translates to:
+  /// **'Start NeoPBX when you sign in to this computer'**
+  String get desktopStartAtSignIn;
+
+  /// Product key desktop.settings_start_title
+  ///
+  /// In en, this message translates to:
+  /// **'Start and phone links'**
+  String get desktopStartTitle;
+
   /// Product key mobile.dial.call_again
   ///
   /// In en, this message translates to:

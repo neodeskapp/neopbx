@@ -5918,6 +5918,13 @@
       "source_company": "Firmatelefonbog",
       "source_personal": "Personlig telefonbog"
     },
+    "desktop": {
+      "link_from": "Fra et {scheme}-link",
+      "link_no_system": "Tilføj først et telefonsystem, og åbn så linket igen.",
+      "link_prefill": "Sæt ind i tastaturet",
+      "link_title": "Ring op fra telefonlink",
+      "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX"
+    },
     "dial": {
       "call_again": "Ring til {name} igen, {number}",
       "call_target": "Ring til {name}",

@@ -10,10 +10,12 @@ import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/diagnostics_exporter.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
+import '../desktop/desktop_settings_section.dart';
 import '../push/push_providers.dart';
 import '../shell/home_shell.dart';
 import '../status/status_repository.dart';
@@ -656,7 +658,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [...phoneSystemsItems, ...statusForwardingItems, ...callsItems],
+                          children: [
+                            ...phoneSystemsItems,
+                            ...statusForwardingItems,
+                            ...callsItems,
+                            if (isDesktopPlatform) const DesktopSettingsSection(),
+                          ],
                         ),
                       ),
                       const SizedBox(width: NeoSpace.s6),
@@ -673,6 +680,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ...appearanceItems,
                   ...statusForwardingItems,
                   ...callsItems,
+                  if (isDesktopPlatform) const DesktopSettingsSection(),
                   ...notificationsItems,
                   ...securityItems,
                   ...aboutItems,

@@ -1476,6 +1476,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteLabel => 'حذف';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'من رابط $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'أضف نظام هاتف أولًا، ثم افتح الرابط مرة أخرى.';
+
+  @override
+  String get desktopLinkPrefill => 'وضع في لوحة الأرقام';
+
+  @override
+  String get desktopLinkTitle => 'الاتصال من رابط هاتف';
+
+  @override
+  String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'شغّل NeoPBX عند تسجيل دخولك إلى هذا الحاسوب';
+
+  @override
+  String get desktopStartTitle => 'التشغيل وروابط الهاتف';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'الاتصال بـ $name مرة أخرى، $number';
   }

@@ -1482,6 +1482,29 @@ class AppLocalizationsRo extends AppLocalizations {
   String get deleteLabel => 'Șterge';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Dintr-un link $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Adaugă mai întâi un sistem telefonic, apoi deschide din nou linkul.';
+
+  @override
+  String get desktopLinkPrefill => 'Pune în tastatură';
+
+  @override
+  String get desktopLinkTitle => 'Apelează dintr-un link de telefon';
+
+  @override
+  String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Pornește NeoPBX când te conectezi la acest calculator';
+
+  @override
+  String get desktopStartTitle => 'Pornire și linkuri de telefon';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Sună din nou pe $name, $number';
   }

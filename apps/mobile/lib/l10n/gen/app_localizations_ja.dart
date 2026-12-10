@@ -1472,6 +1472,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteLabel => '削除';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '$scheme リンクから';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '先に電話システムを追加してから、もう一度リンクを開いてください。';
+
+  @override
+  String get desktopLinkPrefill => 'ダイヤルパッドに入力';
+
+  @override
+  String get desktopLinkTitle => '電話リンクから発信';
+
+  @override
+  String get desktopOpenLinks => '電話リンク (tel:、callto:、sip:) を NeoPBX で開く';
+
+  @override
+  String get desktopStartAtSignIn => 'このコンピューターにサインインしたら NeoPBX を起動する';
+
+  @override
+  String get desktopStartTitle => '起動と電話リンク';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name に再発信、$number';
   }

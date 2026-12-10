@@ -1472,6 +1472,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteLabel => '删除';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '来自 $scheme 链接';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '请先添加电话系统，然后重新打开链接。';
+
+  @override
+  String get desktopLinkPrefill => '填入拨号盘';
+
+  @override
+  String get desktopLinkTitle => '通过电话链接拨号';
+
+  @override
+  String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopStartAtSignIn => '登录这台电脑时启动 NeoPBX';
+
+  @override
+  String get desktopStartTitle => '启动和电话链接';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '再次呼叫 $name，$number';
   }
@@ -4790,6 +4813,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get deleteLabel => '刪除';
+
+  @override
+  String desktopLinkFrom(String scheme) {
+    return '來自 $scheme 連結';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '請先新增電話系統，再重新開啟連結。';
+
+  @override
+  String get desktopLinkPrefill => '填入撥號盤';
+
+  @override
+  String get desktopLinkTitle => '透過電話連結撥號';
+
+  @override
+  String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopStartAtSignIn => '登入這台電腦時啟動 NeoPBX';
+
+  @override
+  String get desktopStartTitle => '啟動和電話連結';
 
   @override
   String dialCallAgain(String name, String number) {

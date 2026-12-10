@@ -1472,6 +1472,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteLabel => '삭제';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '$scheme 링크에서';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.';
+
+  @override
+  String get desktopLinkPrefill => '키패드에 입력';
+
+  @override
+  String get desktopLinkTitle => '전화 링크에서 발신';
+
+  @override
+  String get desktopOpenLinks => 'NeoPBX로 전화 링크(tel:, callto:, sip:) 열기';
+
+  @override
+  String get desktopStartAtSignIn => '이 컴퓨터에 로그인하면 NeoPBX 시작';
+
+  @override
+  String get desktopStartTitle => '시작과 전화 링크';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name에게 다시 전화, $number';
   }
