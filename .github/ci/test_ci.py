@@ -17,7 +17,8 @@ import jobs  # noqa: E402
 import passed  # noqa: E402
 
 ALL = set(jobs.JOBS)
-MOBILE_CALLS = {"mobile-calling-android", "mobile-car-e2e-android", "mobile-push-android"}
+# Every change to the app runs its calls on a phone and on the desktop.
+MOBILE_CALLS = {"mobile-calling-android", "mobile-car-e2e-android", "mobile-push-android", "desktop-app"}
 
 
 def run(*files, event="pull_request"):
@@ -68,6 +69,12 @@ class Rules(unittest.TestCase):
         self.assertIn("sip-core-linux", got)
         self.assertNotIn("sip-core-ios", got)
         self.assertNotIn("sip-core-linux", run("apps/mobile/packages/car/lib/car.dart"))
+
+    def test_the_desktop_app_runs_for_the_app_and_the_calling_stack(self):
+        self.assertIn("desktop-app", run("apps/mobile/lib/main.dart"))
+        self.assertIn("desktop-app", run("apps/mobile/windows/runner/install_key.cpp"))
+        self.assertIn("desktop-app", run("neopbx-server/console/sipws/sipws.go"))
+        self.assertNotIn("desktop-app", run("web-ui/src/app.html"))
 
     def test_the_server_s_call_engine_runs_the_phone_app_s_call_tests(self):
         got = run("neopbx-server/engine/pending.go")

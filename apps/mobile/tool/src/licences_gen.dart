@@ -25,8 +25,9 @@ class NoticeRow {
 }
 
 /// Packages in `pubspec.lock` that come from test tools (`flutter_test`,
-/// `flutter_driver`, `flutter_lints`) or desktop/web plugin implementations
-/// and do not ship in the iOS or Android app.
+/// `flutter_driver`, `flutter_lints`) and do not ship in any build of the app.
+/// The desktop plugin implementations ship in the Windows, macOS and Linux
+/// app; the web ones in none (there is no web build).
 const _unbundledPackages = {
   'boolean_selector',
   'convert',
@@ -38,7 +39,6 @@ const _unbundledPackages = {
   'leak_tracker_testing',
   'lints',
   'matcher',
-  'path_provider',
   'process',
   'stream_channel',
   'sync_http',
@@ -48,22 +48,30 @@ const _unbundledPackages = {
   'vm_service',
   'web',
   'webdriver',
-  'win32',
-  'xdg_directories',
 };
 
-bool _isBundledOnMobile(LockedPackage p) {
+/// Where a package ships: a plugin's Windows, macOS or Linux part only in
+/// the desktop app, its Android or iOS part only on phones, the rest in
+/// both (a package for iOS and macOS, `_darwin` or `_foundation`, too).
+String shipsIn(String name) {
+  if (RegExp(r'_(windows|linux|macos)$').hasMatch(name) || name == 'win32' || name == 'xdg_directories') {
+    return 'desktop';
+  }
+  if (RegExp(r'_(android|ios)$').hasMatch(name)) return 'phone';
+  return 'all';
+}
+
+bool _isBundled(LockedPackage p) {
   if (p.dependency == 'direct dev' || p.source == 'sdk' || p.source == 'path') return false;
   if (_unbundledPackages.contains(p.name)) return false;
-  if (p.name.endsWith('_linux') || p.name.endsWith('_windows') || p.name.endsWith('_web')) return false;
+  if (p.name.endsWith('_web')) return false;
   return true;
 }
 
 /// Generates `lib/core/licences.g.dart` from [pubspecLock] and
 /// [thirdPartyNotices].
 String generateLicences(String pubspecLock, String thirdPartyNotices) {
-  final packages = parsePubspecLock(pubspecLock).where(_isBundledOnMobile).toList()
-    ..sort((a, b) => a.name.compareTo(b.name));
+  final packages = parsePubspecLock(pubspecLock).where(_isBundled).toList()..sort((a, b) => a.name.compareTo(b.name));
   final notices = parseMobileNotices(thirdPartyNotices);
   final catchAllRow = notices
       .where((r) => r.name.toLowerCase().contains('other parts of the packages above'))
@@ -89,14 +97,20 @@ String generateLicences(String pubspecLock, String thirdPartyNotices) {
     ..writeln()
     ..writeln("import 'package:flutter/foundation.dart';")
     ..writeln()
-    ..writeln('/// One package pinned in pubspec.lock and used by the phone app.')
+    ..writeln('/// Where a package ships.')
+    ..writeln('enum PackageShips { all, phone, desktop }')
+    ..writeln()
+    ..writeln('/// One package pinned in pubspec.lock and used by the app.')
     ..writeln('@immutable')
     ..writeln('class PackageLicence {')
-    ..writeln('  const PackageLicence({required this.name, required this.version, required this.licence});')
+    ..writeln(
+      '  const PackageLicence({required this.name, required this.version, required this.licence, this.ships = PackageShips.all});',
+    )
     ..writeln()
     ..writeln('  final String name;')
     ..writeln('  final String version;')
     ..writeln('  final String licence;')
+    ..writeln('  final PackageShips ships;')
     ..writeln('}')
     ..writeln()
     ..writeln('/// One entry from the phone app section of THIRD_PARTY_NOTICES.md.')
@@ -113,8 +127,10 @@ String generateLicences(String pubspecLock, String thirdPartyNotices) {
     ..writeln('const appPackageLicences = <PackageLicence>[');
 
   for (final p in packages) {
+    final ships = shipsIn(p.name);
     out.writeln(
-      '  PackageLicence(name: ${_quote(p.name)}, version: ${_quote(p.version)}, licence: ${_quote(licenceFor(p.name))}),',
+      '  PackageLicence(name: ${_quote(p.name)}, version: ${_quote(p.version)}, licence: ${_quote(licenceFor(p.name))}'
+      '${ships == 'all' ? '' : ', ships: PackageShips.$ships'}),',
     );
   }
   out

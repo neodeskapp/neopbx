@@ -1472,6 +1472,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteLabel => '삭제';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '$scheme 링크에서';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.';
+
+  @override
+  String get desktopLinkPrefill => '키패드에 입력';
+
+  @override
+  String get desktopLinkTitle => '전화 링크에서 발신';
+
+  @override
+  String get desktopOpenLinks => 'NeoPBX로 전화 링크(tel:, callto:, sip:) 열기';
+
+  @override
+  String get desktopStartAtSignIn => '이 컴퓨터에 로그인하면 NeoPBX 시작';
+
+  @override
+  String get desktopStartTitle => '시작과 전화 링크';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name에게 다시 전화, $number';
   }
@@ -2602,6 +2625,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
+
+  @override
+  String get signInNoKeyring => '이 컴퓨터에는 로그인 정보를 안전하게 보관할 키링이 없습니다. GNOME Keyring 또는 KWallet을 설정한 뒤 다시 시도하세요.';
 
   @override
   String get signInNoMethods => '이 전화 시스템은 이 앱으로 로그인할 방법을 제공하지 않습니다.';

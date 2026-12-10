@@ -46,6 +46,7 @@
 #                           neopbx-server/console/contract/testdata/golden/cases,
 #                           @sign-in
 #   mobile-calling-android  apps/mobile, @calls
+#   desktop-app             apps/mobile, @calls
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   sip-core-linux          apps/mobile/packages/sip_core,
 #                           neopbx-server/calls, neopbx-server/phonefarm
@@ -2576,6 +2577,273 @@ jobs:
           pulseaudio --kill >/dev/null 2>&1 || true
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
+  # The desktop app: apps/mobile on Linux, Windows and macOS (docs/mobile.md,
+  # "The desktop app"). Linux places and takes real calls through Asterisk
+  # with the phone farm, PulseAudio's virtual microphone and speaker carrying
+  # the audio (tool/ci_desktop_calling.sh). Windows and macOS runners have no
+  # Docker for Asterisk: there the app signs in with the system's key store
+  # against the fake server and carries microphone audio over WebRTC
+  # (tool/ci_desktop_smoke.sh).
+  desktop-app:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'desktop-app')
+    name: desktop app (${{ matrix.part }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: linux
+            os: ubuntu-latest
+          - part: windows
+            os: windows-latest
+          - part: macos
+            os: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: ShellCheck the desktop test scripts
+        if: matrix.part == 'linux'
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x apps/mobile/tool/ci_desktop_calling.sh apps/mobile/tool/ci_desktop_smoke.sh
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+
+      - name: Packages
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Smoke test on Windows (no audio device on the runner)
+        if: matrix.part == 'windows'
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_smoke.sh windows optional
+
+      - name: Smoke test on macOS
+        if: matrix.part == 'macos'
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_smoke.sh macos optional
+
+      - if: matrix.part == 'linux'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Linux desktop, PulseAudio, keyring and X tools
+        if: matrix.part == 'linux'
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            clang cmake ninja-build pkg-config
+            libgtk-3-dev libsecret-1-dev libpulse-dev libblkid-dev liblzma-dev
+            pulseaudio pulseaudio-utils xvfb dbus-x11 gnome-keyring
+            imagemagick xdotool
+
+      - if: matrix.part == 'linux'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        if: matrix.part == 'linux'
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: matrix.part == 'linux' && steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: matrix.part == 'linux' && steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the Asterisk image
+        if: matrix.part == 'linux'
+        run: docker/asterisk/get.sh
+
+      - name: Build neopbx-server and devseed
+        if: matrix.part == 'linux'
+        working-directory: neopbx-server
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      # What a desktop session has: a session bus with an unlocked login
+      # keyring, sound (PulseAudio's virtual microphone and speaker) and a
+      # display.
+      - name: Start a desktop session
+        if: matrix.part == 'linux'
+        run: |
+          pulse_dir="$RUNNER_TEMP/pulse-desktop"
+          mkdir -p "$pulse_dir"
+          chmod 700 "$pulse_dir"
+          export XDG_RUNTIME_DIR="$pulse_dir"
+          export PULSE_RUNTIME_PATH="$pulse_dir/pulse"
+          pulseaudio --daemonize=yes --exit-idle-time=-1 --disallow-exit -n \
+            --load="module-native-protocol-unix" \
+            --load="module-null-sink sink_name=mic_sink rate=48000 channels=1 sink_properties=device.description=DesktopMic" \
+            --load="module-remap-source master=mic_sink.monitor source_name=virt_mic rate=48000 channels=1 source_properties=device.description=VirtualMic" \
+            --load="module-null-sink sink_name=spk_sink rate=48000 channels=1 sink_properties=device.description=DesktopSpeaker"
+          for _ in $(seq 1 30); do
+            if pactl info >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.2
+          done
+          pactl set-default-source virt_mic
+          pactl set-default-sink spk_sink
+          eval "$(dbus-launch --sh-syntax)"
+          printf 'ci' | gnome-keyring-daemon --login >/dev/null
+          gnome-keyring-daemon --start --components=secrets >/dev/null
+          Xvfb :99 -screen 0 1280x1024x24 -ac -nolisten tcp >/dev/null 2>&1 &
+          for _ in $(seq 1 30); do
+            if [ -S /tmp/.X11-unix/X99 ]; then
+              break
+            fi
+            sleep 0.1
+          done
+          {
+            echo "DISPLAY=:99"
+            echo "XDG_RUNTIME_DIR=$pulse_dir"
+            echo "PULSE_RUNTIME_PATH=$pulse_dir/pulse"
+            echo "PULSE_SERVER=unix:$pulse_dir/pulse/native"
+            echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"
+            echo "DBUS_SESSION_BUS_PID=$DBUS_SESSION_BUS_PID"
+          } >> "$GITHUB_ENV"
+
+      - name: Start seeded NeoPBX server and Asterisk 24
+        if: matrix.part == 'linux'
+        run: |
+          stack_name="desktop-app"
+          ast_dir="/tmp/neopbx-asterisk-${stack_name}"
+          ast_container="neopbx-${stack_name}-asterisk"
+          if ! getent group neopbx-asterisk >/dev/null 2>&1; then
+            sudo groupadd --system --gid 5060 neopbx-asterisk
+          fi
+          sudo usermod -aG neopbx-asterisk "$USER"
+          sudo rm -rf "$ast_dir"
+          mkdir -p "$ast_dir"
+          chmod 0755 "$ast_dir"
+          sudo install -d -m 2750 -o "$USER" -g 5060 "$ast_dir/etc" "$ast_dir/media"
+          sudo install -d -m 0750 -o 5060 -g 5060 "$ast_dir/spool" "$ast_dir/spool/recording" "$ast_dir/lib" "$ast_dir/run"
+          sudo install -d -m 2770 -o 5060 -g 5060 "$ast_dir/spool/fax"
+          sg neopbx-asterisk -c "cd '$PWD' && STACK_SESSION_LIMIT=off .github/test-stack/up.sh start '$stack_name' '$RUNNER_TEMP/bin' \
+            NEOPBX_ASTERISK=on \
+            NEOPBX_ASTERISK_CONFIG_DIR='$ast_dir/etc' \
+            NEOPBX_ASTERISK_SPOOL_DIR='$ast_dir/spool' \
+            NEOPBX_ASTERISK_CONTROL='$ast_dir/run/asterisk.ctl' \
+            NEOPBX_MEDIA_DIR='$ast_dir/media' \
+            NEOPBX_EXTERNAL_ADDRESS=192.0.2.10 \
+            NEOPBX_LOCAL_NETWORKS=127.0.0.0/8"
+          for _ in $(seq 1 60); do
+            [ -f "$ast_dir/etc/pjsip_transports.conf" ] && break
+            sleep 0.5
+          done
+          chmod -R g+rX "$ast_dir/media"
+          ast_image="$(docker/asterisk/get.sh)"
+          docker rm -f "$ast_container" >/dev/null 2>&1 || true
+          docker run -d --name "$ast_container" --network host --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -v "$ast_dir/etc:/etc/asterisk:ro" \
+            -v "$ast_dir/etc:$ast_dir/etc:ro" \
+            -v "$ast_dir/media:$ast_dir/media:ro" \
+            -v "$ast_dir/spool:$ast_dir/spool" \
+            -v "$ast_dir/run:$ast_dir/run" \
+            -v "$ast_dir/lib:/var/lib/asterisk" \
+            "$ast_image" >/dev/null
+          server_url="$(.github/test-stack/up.sh url "$stack_name")"
+          secrets_dir="$(.github/test-stack/up.sh secrets "$stack_name")"
+          connected=0
+          for _ in $(seq 1 90); do
+            health="$(curl -sf "$server_url/api/health" 2>/dev/null || true)"
+            if grep -q '"asterisk":"connected"' <<<"$health"; then
+              connected=1
+              break
+            fi
+            sleep 0.5
+          done
+          if [ "$connected" -ne 1 ]; then
+            echo "NeoPBX server did not report asterisk connected (last health: ${health:-none})" >&2
+            exit 1
+          fi
+          pw="$(cat "$secrets_dir/e2e_password")"
+          echo "::add-mask::$pw"
+          {
+            echo "NEOPBX_URL=$server_url"
+            echo "NEOPBX_PASSWORD=$pw"
+            echo "NEOPBX_SIP_ADDR=127.0.0.1:5060"
+          } >> "$GITHUB_ENV"
+
+      - name: Smoke test on Linux
+        if: matrix.part == 'linux'
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_smoke.sh linux required
+
+      - name: Calls on Linux
+        if: matrix.part == 'linux'
+        run: timeout 1800 bash apps/mobile/tool/ci_desktop_calling.sh
+
+      - name: Keep the desktop screenshots
+        if: always() && matrix.part == 'linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-screenshots
+          path: apps/mobile/build/screenshots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Logs and cleanup
+        if: always() && matrix.part == 'linux'
+        run: |
+          if [ "${{ job.status }}" = "failure" ]; then
+            echo "=== NeoPBX server log (tail 80) ==="
+            .github/test-stack/up.sh logs desktop-app | grep -v '^\[seed\]' | tail -n 80 || true
+            echo "=== Asterisk container log (tail 120) ==="
+            docker logs --tail 120 neopbx-desktop-app-asterisk || true
+          fi
+          docker rm -f neopbx-desktop-app-asterisk >/dev/null 2>&1 || true
+          .github/test-stack/up.sh stop desktop-app >/dev/null 2>&1 || true
+          pulseaudio --kill >/dev/null 2>&1 || true
+          pkill -f "Xvfb :99" >/dev/null 2>&1 || true
+
   # The car (packages/car with the app): calls, an answered call, a conference
   # room and a voicemail, each from the car's screen on an emulator, against
   # the test stack and the phone farm (apps/mobile/integration_test/car_test.dart).
@@ -3376,7 +3644,7 @@ jobs:
           flutter test integration_test -d "$sim"
 
   passed:
-    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
+    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios, desktop-app]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

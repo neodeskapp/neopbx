@@ -56,6 +56,7 @@ export function callView(c: CallSnapshot, x: ViewContext): CallView {
 		id: c.id,
 		name: name || number,
 		meta,
+		number: c.remote.number,
 		seconds: c.answered_at ? Math.max(0, Math.floor((x.now - c.answered_at) / 1000)) : null,
 		stateWord: talking ? '' : t(CALL_LABEL[c.state].key),
 		held,
@@ -89,7 +90,8 @@ export function ringingView(c: CallSnapshot, nameOf: (call: CallSnapshot) => str
 		detail: name && c.remote.number ? formatPhone(c.remote.number) : '',
 		// Which number or queue was called is not known to the softphone yet; the
 		// generic "Incoming call" said nothing the ringing screen does not
-		line: ''
+		line: '',
+		number: c.remote.number
 	};
 }
 

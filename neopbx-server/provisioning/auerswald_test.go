@@ -68,6 +68,34 @@ func TestAnAuerswaldPhoneOnTheMACPathGetsAReferenceToItsOwnURL(t *testing.T) {
 	}
 }
 
+// The driver writes no line label, admin password, keys, phone book,
+// paging or firmware
+var _ = checksInjection("auerswald", injectionCheck{
+	model: "auerswald-d400",
+	read: func(t *testing.T, body []byte) map[string][]string {
+		var root xmlNode
+		if err := xml.Unmarshal(body, &root); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string][]string{}
+		var walk func(n xmlNode, path string)
+		walk = func(n xmlNode, path string) {
+			for _, a := range n.Attrs {
+				out[path+"/@"+a.Name.Local] = append(out[path+"/@"+a.Name.Local], a.Value)
+			}
+			if len(n.Children) == 0 {
+				out[path] = append(out[path], n.Text)
+			}
+			for _, c := range n.Children {
+				walk(c, path+"/"+c.XMLName.Local)
+			}
+		}
+		walk(root, root.XMLName.Local)
+		return out
+	},
+	unwritten: []string{"label", "admin_password", "key_label", "phonebook_name", "paging_label", "firmware_url"},
+})
+
 func TestAuerswaldUserAgents(t *testing.T) {
 	_, drivers := testDrivers(t)
 	for header, want := range map[string]UserAgent{
@@ -81,3 +109,26 @@ func TestAuerswaldUserAgents(t *testing.T) {
 		}
 	}
 }
+
+var _ = readsFirmwareSettings("auerswald", func(t *testing.T, body []byte) []string {
+	// Element paths below the configuration, attributes as @name
+	var root xmlNode
+	if err := xml.Unmarshal(body, &root); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	var walk func(n xmlNode, path string)
+	walk = func(n xmlNode, path string) {
+		for _, a := range n.Attrs {
+			out = append(out, path+"/@"+a.Name.Local)
+		}
+		for _, c := range n.Children {
+			walk(c, strings.TrimPrefix(path+"/"+c.XMLName.Local, "/"))
+		}
+	}
+	for _, c := range root.Children {
+		walk(c, c.XMLName.Local)
+		out = append(out, c.XMLName.Local)
+	}
+	return out
+})

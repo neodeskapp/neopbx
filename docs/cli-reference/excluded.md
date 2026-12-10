@@ -10,6 +10,14 @@ A browser subscribes itself with the keys of its push service; only the web call
 
 - `POST /api/webcaller/push/subscriptions`
 
+A person removes their own picture on their profile page in a browser session; with a token, neopbx users remove-avatar removes it.
+
+- `DELETE /api/me/avatar`
+
+A person sets their own picture on their profile page in a browser session; with a token, neopbx users set-avatar sets it.
+
+- `PUT /api/me/avatar`
+
 A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell.
 
 - `GET /widget/v1/w/{key}/config`
@@ -379,3 +387,7 @@ Your own passkeys are sign-in data: API tokens cannot read or change them, and a
 - `PATCH /api/me/passkeys/{id}`
 - `POST /api/me/passkeys`
 - `POST /api/me/passkeys/options`
+
+neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full.
+
+- `GET /api/phones`

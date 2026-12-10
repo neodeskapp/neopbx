@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -60,6 +61,7 @@ func startE2E(t *testing.T) *e2e {
 	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
 		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Offline: true}}},
 		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+		{ID: "carol", Number: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1", Offline: true}}},
 	}})
 	env := newTestEnv(t)
 	env.svc.Now, env.svc.Guard.Now = time.Now, time.Now
@@ -71,6 +73,8 @@ func startE2E(t *testing.T) *e2e {
 	env.svc.Catalog.Vendor("snom").pool = ca.pool
 	env.store.AddDevice(Device{ID: "a1", DepartmentID: 1, Username: "dev-a1", Password: pbx.DevicePassword("a1"),
 		Name: "Alice Example", Extension: "201", Enabled: true})
+	env.store.AddDevice(Device{ID: "c1", DepartmentID: 1, Username: "dev-c1", Password: pbx.DevicePassword("c1"),
+		Name: "Carol Example", Extension: "203", Enabled: true})
 
 	mux := http.NewServeMux()
 	serve := func(w http.ResponseWriter, r *http.Request) {
@@ -283,6 +287,37 @@ func TestASnomD8PhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
+// TestADECTBaseGivesEachHandsetItsOwnLogin walks a Grandstream DP752 with
+// handset 2 on Carol's device: the base's file holds both logins and binds
+// each to its handset, and each login registers and calls on its own.
+func TestADECTBaseGivesEachHandsetItsOwnLogin(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ph := e.env.phone("00005e005306", "grandstream-dp752", "a1")
+	ph.Handsets = []Handset{{Slot: 2, DeviceID: "c1"}}
+	must(t, e.env.store.UpdatePhone(context.Background(), ph))
+	folder, err := e.env.svc.PhoneURL(e.env.set, ph)
+	must(t, err)
+	base := e.phone("Grandstream DP752 1.0.21.33 00:00:5E:00:53:06", nil)
+	status, body := base.fetch(folder + "cfg00005e005306.xml")
+	if status != http.StatusOK {
+		t.Fatalf("the base's file: HTTP %d", status)
+	}
+	_, p := grandstreamParameters(t, []byte(body))
+	if one(t, p, "P4300") != "1" || one(t, p, "P4310") != "2" || one(t, p, "P4320") != "0" {
+		t.Fatalf("handset accounts: %s %s %s", one(t, p, "P4300"), one(t, p, "P4310"), one(t, p, "P4320"))
+	}
+	registrar := one(t, p, "P47")
+	alice := e.register(one(t, p, "P4060"), one(t, p, "P4120"), registrar)
+	carol := e.register(one(t, p, "P4061"), one(t, p, "P4121"), registrar)
+	if one(t, p, "P4061") != "dev-c1" {
+		t.Fatalf("handset 2's login is %s", one(t, p, "P4061"))
+	}
+	e.callBob(carol)
+	must(t, carol.Unregister(e.pbx.Context()))
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
 // TestAnAuerswaldPhoneProvisionsAndRegisters walks a COMfortel D-210 on
 // the MAC path (DHCP option 67): the reference file, then its own file,
 // registration and a call with what identity 1 holds.
@@ -323,6 +358,51 @@ func TestAnAuerswaldPhoneProvisionsAndRegisters(t *testing.T) {
 		t.Fatalf("identities: %+v", cfg.Identities)
 	}
 	alice := e.register(id.User, id.Password, net.JoinHostPort(id.Registrar, id.Port))
+	e.callBob(alice)
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
+// TestAnAvayaPhoneProvisionsAndRegisters walks a J179 on the MAC path
+// (DHCP option 242): the two common scripts, $MACADDR.txt with its own
+// folder, then the scripts there, registration and a call with the login
+// of its own $MACADDR.txt.
+func TestAnAvayaPhoneProvisionsAndRegisters(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	mac := macFor("avaya")
+	e.env.phone(mac, "avaya-j179", "a1")
+	base, err := e.env.svc.MACURL(e.env.set)
+	must(t, err)
+	j179 := e.phone(strings.Replace(avayaTestAgent, "00:00:5e:00:53:a2", FormatMAC(mac), 1), nil)
+	for _, name := range []string{"J100Supgrade.txt", "46xxsettings.txt"} {
+		if code, _ := j179.fetch(base + name); code != http.StatusOK {
+			t.Fatalf("%s on the MAC path: %d", name, code)
+		}
+	}
+	code, body := j179.fetch(base + mac + ".txt")
+	if code != http.StatusOK {
+		t.Fatalf("the MAC file: %d", code)
+	}
+	boot, _ := avayaScript(t, []byte(body))
+	folder := "https://" + net.JoinHostPort(one(t, boot, "TLSSRVR"), one(t, boot, "TLSPORT")) + "/" + one(t, boot, "TLSDIR") + "/"
+	if u, err := url.Parse(base); err != nil || !strings.HasPrefix(folder, u.Scheme+"://"+u.Host+"/") {
+		t.Fatalf("the MAC file points to %s, not to this server (%s)", folder, base)
+	}
+	for _, name := range []string{"J100Supgrade.txt", "46xxsettings.txt"} {
+		if code, _ := j179.fetch(folder + name); code != http.StatusOK {
+			t.Fatalf("%s in the phone's folder: %d", name, code)
+		}
+	}
+	code, body = j179.fetch(folder + mac + ".txt")
+	if code != http.StatusOK {
+		t.Fatalf("the phone's own script: %d", code)
+	}
+	s, _ := avayaScript(t, []byte(body))
+	controller, transport, _ := strings.Cut(one(t, s, "SIP_CONTROLLER_LIST"), ";transport=")
+	if transport != "udp" {
+		t.Fatalf("transport %s", transport)
+	}
+	alice := e.register(one(t, s, "FORCE_SIP_EXTENSION"), one(t, s, "FORCE_SIP_PASSWORD"), controller)
 	e.callBob(alice)
 	must(t, alice.Unregister(e.pbx.Context()))
 }
@@ -369,12 +449,13 @@ func TestAYealinkPhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
-func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
+func TestFanvilGrandstreamAndAlePhonesProvisionAndRegister(t *testing.T) {
 	for _, tc := range []struct {
 		vendor, model, ua string
 	}{
 		{"fanvil", "fanvil-x303", fanvilTestAgent},
 		{"grandstream", "grandstream-grp2624", grandstreamTestAgent},
+		{"ale", "ale-m5", strings.Replace(aleTestAgent, "00:00:5e:00:53:a1", FormatMAC(macFor("ale")), 1)},
 	} {
 		t.Run(tc.vendor, func(t *testing.T) {
 			t.Parallel()
@@ -414,6 +495,14 @@ func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
 				user = one(t, p, "SIP1 Register User")
 				password = one(t, p, "SIP1 Register Pswd")
 				registrar = net.JoinHostPort(one(t, p, "SIP1 Register Addr"), one(t, p, "SIP1 Register Port"))
+			case "ale":
+				p, _ := aleSettings(t, []byte(body))
+				user = p["SIPGroup1AuthenticationName"]
+				password = p["SIPGroup1AuthenticationPassword"]
+				registrar = net.JoinHostPort(p["SIPServer1Address"], p["SIPServer1Port"])
+				if got := p["SIPGroup1TransportMode"]; got != "0" {
+					t.Fatalf("ALE transport: %s", got)
+				}
 			case "grandstream":
 				_, p := grandstreamParameters(t, []byte(body))
 				user = one(t, p, "account.1.sip.subscriber.userid")

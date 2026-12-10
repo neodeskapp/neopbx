@@ -1,0 +1,266 @@
+// End-to-end calling test of the desktop app (Linux in CI) against a real
+// NeoPBX server, Asterisk 24 and the phone farm, with PulseAudio's virtual
+// microphone and speaker (tool/ci_desktop_calling.sh).
+//
+// Verifies:
+//   - Sign-in with the system's own stores: the install key in the secret
+//     service (Linux) or the system key store (Windows, macOS), the session
+//     in the secret store; the install is a desktop calling device
+//   - SIP registration of that device
+//   - Outgoing call to farm phone B (201) with two-way audio checked by
+//     frequency, hold (music on hold to B, silence here) and resume, DTMF
+//     from the in-call keypad, hang up
+//   - Incoming call from phone B: rings in the app, answered, two-way audio,
+//     hang up
+//   - 112 goes to the phone system, journalled as an emergency call (#1098)
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:call_engine/call_engine.dart' as ce;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:neopbx/app/app.dart';
+import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' as api;
+import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/calls/call_screens.dart';
+import 'package:neopbx/features/calls/call_sheets.dart';
+import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/dialpad/dial_screen.dart';
+
+const _serverUrl = String.fromEnvironment('NEOPBX_TEST_URL');
+const _password = String.fromEnvironment('NEOPBX_TEST_PASSWORD');
+const _controlUrl = String.fromEnvironment('NEOPBX_CONTROL_URL');
+
+class _ControlApi {
+  _ControlApi(this._base);
+
+  final Uri _base;
+  final HttpClient _http = HttpClient();
+
+  Future<Map<String, Object?>> post(String path, [Map<String, Object?> body = const <String, Object?>{}]) async {
+    final req = await _http.postUrl(_base.resolve(path));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(body));
+    final resp = await req.close();
+    final raw = await utf8.decodeStream(resp);
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      throw StateError('Control API POST $path failed (${resp.statusCode}): $raw');
+    }
+    if (raw.trim().isEmpty) return const <String, Object?>{};
+    return (jsonDecode(raw) as Map<String, Object?>?) ?? const <String, Object?>{};
+  }
+
+  void close() => _http.close(force: true);
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> waitForFinder(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (finder.evaluate().isEmpty) {
+      if (DateTime.now().isAfter(end)) fail('Timed out after ${timeout.inSeconds}s waiting for $finder');
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<void> waitUntil(
+    WidgetTester tester,
+    bool Function() predicate, {
+    required String label,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (!predicate()) {
+      if (DateTime.now().isAfter(end)) fail('Timed out after ${timeout.inSeconds}s waiting for $label');
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<T> pumpWhileWaiting<T>(WidgetTester tester, Future<T> future) async {
+    var done = false;
+    unawaited(future.whenComplete(() => done = true));
+    while (!done) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return future;
+  }
+
+  testWidgets('desktop: sign in, outgoing and incoming calls with two-way audio, hold, DTMF and hang-up', (
+    tester,
+  ) async {
+    expect(_serverUrl, isNotEmpty, reason: 'NEOPBX_TEST_URL is required');
+    expect(_password, isNotEmpty, reason: 'NEOPBX_TEST_PASSWORD is required');
+    expect(_controlUrl, isNotEmpty, reason: 'NEOPBX_CONTROL_URL is required');
+    expect(
+      defaultTargetPlatform,
+      anyOf(TargetPlatform.linux, TargetPlatform.windows, TargetPlatform.macOS),
+      reason: 'this test is for the desktop app',
+    );
+
+    final control = _ControlApi(Uri.parse(_controlUrl));
+    addTearDown(control.close);
+    Future<void> shot(String name) async {
+      await tester.pump(const Duration(milliseconds: 300));
+      await control.post('/step/desktop-shot', <String, Object?>{'name': name});
+    }
+
+    // The system's stores, and the install key the platform gives: nothing
+    // faked.
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          secretStoreProvider.overrideWithValue(platformSecretStore()),
+          preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
+        ],
+        child: const NeoPbxApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // 1. Sign in as e2e_owner (extension 200).
+    await waitForFinder(tester, find.byKey(const ValueKey('address')));
+    await shot('desktop-sign-in');
+    await tester.enterText(find.byKey(const ValueKey('address')), _serverUrl);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Continue'));
+
+    await waitForFinder(tester, find.byKey(const ValueKey('password')));
+    await tester.enterText(find.byKey(const ValueKey('username')), 'e2e_owner');
+    await tester.enterText(find.byKey(const ValueKey('password')), _password);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Sign in'));
+
+    await waitForFinder(tester, find.text('Skip'));
+    await tester.tap(find.text('Skip'));
+    await waitForFinder(tester, find.byType(DialScreen));
+    await waitForFinder(tester, find.text('Extension 200'));
+
+    // 2. The desktop calling device registers.
+    final container = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
+    final callService = container.read(mobileCallServiceProvider);
+    final systemId = container.read(activeSystemProvider)!.id;
+    await waitUntil(
+      tester,
+      () =>
+          callService.registrationStateOf(systemId) == ce.RegistrationState.registered &&
+          (callService.deviceIdOf(systemId)?.isNotEmpty ?? false),
+      label: 'SIP registration',
+      timeout: const Duration(seconds: 35),
+    );
+    final deviceId = callService.deviceIdOf(systemId)!;
+    final conn = await container.read(activeConnectionProvider.future);
+    final own = await conn!.api.listMyDevices();
+    final device = own.items.where((d) => d.id == deviceId).firstOrNull;
+    expect(device, isNotNull);
+    // The server keeps a desktop install's calling device as it keeps a
+    // browser's (calling.Client.DeviceKind); what marks it is the client.
+    expect(device!.clientKind, 'desktop');
+    await control.post('/verify/registered', <String, Object?>{'device_id': deviceId});
+    await shot('desktop-dial');
+
+    // 3. Outgoing call to phone B (201).
+    for (final d in const ['2', '0', '1']) {
+      await tester.tap(find.bySemanticsLabel(d));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final answered = control.post('/step/answer-b');
+    await tester.tap(find.text('Call'));
+    await pumpWhileWaiting(tester, answered);
+    await waitUntil(tester, () => callService.current?.phase == CallPhase.active, label: 'outgoing call active');
+    await waitForFinder(tester, find.byType(ActiveCallScreen));
+
+    // 4. Two-way audio by frequency through PulseAudio's virtual devices.
+    await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
+    await shot('desktop-call');
+
+    // 5. Hold and resume.
+    await tester.tap(find.text('Hold'));
+    await waitUntil(tester, () => callService.current?.phase == CallPhase.held, label: 'call held');
+    await pumpWhileWaiting(tester, control.post('/step/verify-held'));
+    await tester.tap(find.text('Resume'));
+    await waitUntil(tester, () => callService.current?.phase == CallPhase.active, label: 'call resumed');
+    await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
+
+    // 6. DTMF 159# from the in-call keypad.
+    await tester.tap(find.text('Keypad'));
+    await waitForFinder(tester, find.byType(KeypadSheet));
+    await tester.pump(const Duration(milliseconds: 400));
+    final dtmf = control.post('/step/verify-dtmf', const <String, Object?>{'keys': '159#'});
+    final sheet = find.byType(KeypadSheet);
+    for (final label in const ['1', '5', '9', 'Hash']) {
+      await tester.tap(find.descendant(of: sheet, matching: find.bySemanticsLabel(label)));
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    await pumpWhileWaiting(tester, dtmf);
+    await tester.tap(find.descendant(of: sheet, matching: find.text('Done')));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // 7. Hang up.
+    await tester.tap(find.text('Hang up'));
+    await waitUntil(tester, () => callService.current == null, label: 'outgoing call ended');
+    await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
+    await waitForFinder(tester, find.byType(DialScreen));
+
+    // 8. Incoming call from phone B: answer, two-way audio, hang up.
+    await control.post('/step/call-from-b', const <String, Object?>{'target': '200'});
+    await waitUntil(tester, () => callService.current?.phase == CallPhase.incoming, label: 'incoming call ringing');
+    await waitForFinder(tester, find.byType(IncomingCallScreen));
+    await shot('desktop-incoming');
+    await tester.tap(find.text('Answer'));
+    await waitUntil(tester, () => callService.current?.phase == CallPhase.active, label: 'incoming call answered');
+    await pumpWhileWaiting(tester, control.post('/step/wait-b-answered'));
+    await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
+    await tester.tap(find.text('Hang up'));
+    await waitUntil(tester, () => callService.current == null, label: 'incoming call ended');
+    await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
+
+    // 9. On a computer an emergency number goes through the phone system, as
+    // in the web caller (#1098), and no phone dialer is offered. The test
+    // stack's trunks are off, so the call ends at the phone system, which
+    // journals it as an emergency call: nothing leaves the test stack.
+    await waitForFinder(tester, find.byType(DialScreen));
+    container.read(dialProvider.notifier)
+      ..clear()
+      ..type('112');
+    await tester.pump(const Duration(milliseconds: 300));
+    final before = DateTime.now().toUtc();
+    await tester.tap(find.text('Call'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open phone dialer'), findsNothing);
+    await waitUntil(
+      tester,
+      () => callService.current == null,
+      label: 'the emergency call ended at the phone system',
+      timeout: const Duration(seconds: 60),
+    );
+    // The phone system writes the journal when the call has ended.
+    Iterable<api.Call> emergency = const [];
+    var seen = '';
+    for (var i = 0; i < 20 && emergency.isEmpty; i++) {
+      final journal = await pumpWhileWaiting(tester, conn.api.listCalls(number: '112', limit: 10));
+      seen = journal.items.map((c) => '${c.direction} ${c.toNumber} ${c.emergency} ${c.outcome}').join('; ');
+      emergency = journal.items.where(
+        (c) => c.emergency && DateTime.parse(c.startedAt).isAfter(before.subtract(const Duration(minutes: 1))),
+      );
+      if (emergency.isEmpty) await tester.pump(const Duration(seconds: 1));
+    }
+    expect(
+      emergency,
+      isNotEmpty,
+      reason: 'the phone system journals the desktop app\'s 112 as an emergency call; seen: $seen',
+    );
+    expect(emergency.first.fromDeviceId, deviceId);
+  });
+}

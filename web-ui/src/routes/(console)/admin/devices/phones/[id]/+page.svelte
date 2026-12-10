@@ -7,7 +7,8 @@
   service, Edit, and Delete in the danger zone. The keys come from the
   device's keys (/devices/<id>/keys, the presence part's editor), the
   preview shows the files the phone gets next with every password hidden,
-  and the fetch log is the phone's own.
+  and the fetch log is the phone's own. Set up by hand opens what to type
+  into the phone without provisioning (by-hand/<device id>).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -38,6 +39,7 @@
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import FetchLog from '#lib/phones/FetchLog.svelte';
+	import HandsetList from '#lib/phones/HandsetList.svelte';
 	import PhoneSheet from '#lib/phones/PhoneSheet.svelte';
 	import ProvisioningDialog from '#lib/phones/ProvisioningDialog.svelte';
 	import { modelName, phoneState } from '#lib/phones/phones.ts';
@@ -78,6 +80,8 @@
 	const FACT_ACTIONS = ['reboot', 'window', 'rotate', 'redirect'];
 	let lineAt = $state<'head' | 'facts'>('head');
 	let logKey = $state(0);
+	/** The phone's model when it is a DECT base, whose handsets the page lists */
+	const dectModel = $derived(models.find((m) => m.id === phone?.model && m.dect_handsets > 0) ?? null);
 
 	async function load() {
 		try {
@@ -312,6 +316,13 @@
 		<section class="section" aria-labelledby="phone-facts-title">
 			<h2 id="phone-facts-title">{t('phones.facts_title')}</h2>
 			<Facts items={facts} label={t('phones.facts_title')} />
+			{#if phone.device_id}
+				<a
+					class="byhand-link"
+					href={link(`/admin/devices/phones/by-hand/${encodeURIComponent(phone.device_id)}`)}
+					>{t('phones.byhand_link')}</a
+				>
+			{/if}
 			{#if canEdit}
 				<div class="more-actions">
 					<Button class="reboot" size="sm" busy={busy === 'reboot'} onclick={() => void reboot()}
@@ -342,6 +353,10 @@
 				{#if lineAt === 'facts'}<FormStatus message={line.message} tone={line.tone} />{/if}
 			{/if}
 		</section>
+
+		{#if dectModel}
+			<HandsetList {phone} model={dectModel} {canEdit} onchanged={(p) => (phone = p)} />
+		{/if}
 
 		<section class="section" aria-labelledby="phone-keys-title">
 			<h2 id="phone-keys-title">{t('phones.keys_title')}</h2>
@@ -443,6 +458,7 @@
 		margin: 0;
 		max-width: var(--measure);
 	}
+	.byhand-link,
 	.keys-link {
 		display: inline-flex;
 		align-items: center;

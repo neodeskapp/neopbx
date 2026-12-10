@@ -61,7 +61,7 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 
 | | Yealink | Snom |
 |---|---|---|
-| Models | [Supported models](#supported-models) | [Supported models](#supported-models) |
+| Models | [yealink.md](provisioning/yealink.md) | [snom.md](provisioning/snom.md) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
 | Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>` |
 | MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty) |
@@ -86,7 +86,7 @@ every parameter that is not obvious:
 
 | | Fanvil | Grandstream |
 |---|---|---|
-| Models | [Supported models](#supported-models) | [Supported models](#supported-models) |
+| Models | [fanvil.md](provisioning/fanvil.md) | [grandstream.md](provisioning/grandstream.md) |
 | Files | `<mac>.cfg` in Fanvil's sectioned text format | `cfg<mac>.xml` with `<gs_provision>` and the MAC. The desk phones use named settings in config version 2. The DECT bases, ATAs and doors use P-values in config version 1 |
 | Model and binary probes | The phone can request a common file before its MAC file. A missing common file returns 404. Set the static file name to `$mac.cfg` to select the per-device file directly | Several releases start with binary `cfg<mac>`, then XML by MAC. Some release guides put the MAC XML first. The model and global fallbacks are `cfg<model>.xml` and `cfg.xml` where applicable. These probes receive 404 |
 | MAC path | Enter the phone's own HTTPS folder and `$mac.cfg` in its web UI | `cfg<mac>.xml` switches the device to its own HTTPS folder. The bootstrap includes no SIP or web password |
@@ -176,6 +176,13 @@ dial with nothing to dial. These phones speak TLS up to 1.2 (`P22293` takes 10, 
 seven vocoder choices on the GXP16xx and eight on the GXP17xx (Opus is 125), and check for their
 files every `P193` minutes with `P194` = 1. The GXP17xx template has no `P22030`.
 
+The GHP61x(W)/GHP62x(W) hotel phones (1.0.1.101), the WP816/WP826/WP836 (1.0.3.44) and the
+WP810/WP822/WP825 (1.0.11.86) Wi-Fi phones use the same XML aliases as the desk phones, less what
+their templates lack: the GHP6xx have no language, phone book or programmable keys, the Wi-Fi phones
+no LLDP, Ethernet VLAN or programmable keys (`grandstreamLacks`); the preview names what it left
+out. The WP810/822/825 write SRTP off as `No`, take seven vocoder choices and their own language
+codes (Czech is `cs`, no Swedish). The GHP6xx and WP8x6 speak TLS up to 1.2.
+
 The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
 The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
 `P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
@@ -226,6 +233,35 @@ Grandstream partner redirection require the corresponding contract before a clie
   factory certificate roots and MAC identity, plus how to install an encryption password before
   using encrypted files.
 
+### Panasonic
+
+The KX-HDV130, KX-HDV230, KX-HDV330, KX-HDV340 and KX-HDV430 take one file per phone,
+`Config<mac>.cfg`, in the format of the KX-HDV Administrator Guide (Document Version 2019-02): lines
+end in CR LF, the first is `# Panasonic SIP Phone Standard Format File # DO NOT CHANGE THIS LINE!`,
+every setting is `NAME="value"`, and an empty line ends the file. `_n` is the line, so
+`SIP_PASS_1` is line 1's password. NeoPBX writes:
+
+| Settings | What |
+|---|---|
+| Lines (2 to 16 by model) | `PHONE_NUMBER_n` and `SIP_AUTHID_n` (the device's SIP login), `SIP_PASS_n`, `DISPLAY_NAME_n`, `SIP_RGSTR_ADDR_n` and `PORT`, `SIP_PRXY_ADDR_n` and `PORT`, `SIP_SVCDOMAIN_n`, `REG_EXPIRE_TIME_n`, `SIP_TRANSPORT_n` (0 UDP, 1 TCP, 2 TLS), `SIP_TLS_MODE_n` 1 (SIP-TLS), `SRTP_CONNECT_MODE_n` (0 SRTP only, 3 SRTP with RTP when the answer has no `a=crypto`, 1 RTP outgoing: the guide has no mode without SRTP for incoming calls), `VM_NUMBER_n`, `CODEC_ENABLEx_n` and `CODEC_PRIORITYx_n` (x: 0 G.722, 1 G.711 A-law, 3 G.729A, 4 G.711 µ-law); an unused line has an empty number and password |
+| Keys | `FLEX_BUTTON_FACILITY_ACTx`, `ARGx` and `LABELx` (2 keys on the KX-HDV130, 24 on the others): `X_PANASONIC_IPTEL_LINE` (line), `_BLF` and `_ONETOUCH` (number and line), `_CALLPARK`; `DSS_BUTTON_*` for the KX-HDV20 consoles, 40 keys each, console 1 keys 1 to 40 |
+| Device | `ADMIN_PASS`, `NTP_ADDR` (one server), `LOCAL_TIME_ZONE_POSIX` (a POSIX rule per zone, so summer time follows the zone), `DEFAULT_LANGUAGE`, `VLAN_ENABLE`, `VLAN_ID_IP_PHONE` and `VLAN_PRI_IP_PHONE` or `LLDP_ENABLE`, `SYSLOG_ADDR` and `SYSLOG_PORT`, `CFG_CYCLIC` and `CFG_CYCLIC_INTVL` |
+| Provisioning | `CFG_STANDARD_FILE_PATH` the phone's own URL, `OPTION66_ENABLE`, `OPTION159_PROV_ENABLE`, `OPTION160_PROV_ENABLE`, `DHCPV6_OPTION17_PROV_ENABLE` and `SIPPNP_PROV_ENABLE` off, so no other source takes the phone elsewhere, and `CFG_RESYNC_FROM_SIP` `check-sync` |
+
+| | Panasonic |
+|---|---|
+| Models | [panasonic.md](provisioning/panasonic.md) |
+| Files | `Config<mac>.cfg`; the phone's URL ends in `Config{mac}.cfg`, `{mac}` is a macro the phone replaces with its MAC in lower case |
+| MAC path | DHCP option 66 the MAC path and option 67 `{MODEL}.cfg`: the pre-provisioning file names the phone's own URL as `CFG_STANDARD_FILE_PATH`, over HTTPS only. The name carries the model, the User-Agent the MAC address |
+| By hand | the phone's own URL as Standard File URL (web: Maintenance, Provisioning Maintenance) |
+| User-Agent | `Panasonic_{MODEL}/{fwver} ({mac})`, the default of `HTTP_USER_AGENT` |
+| Resync | NOTIFY `check-sync`, set as `CFG_RESYNC_FROM_SIP`; no reboot event |
+| Device certificate | per model from Panasonic, no CA file published: not checked |
+| Left on the phone | tones, phone book, paging, firmware, auto answer, DTMF, intercom and voicemail keys (no key type) |
+
+Not confirmed: the TLS versions (the guide and the release notes name none; the catalog lists 1.2);
+that the phone moves to the Standard File URL at first contact.
+
 ### What is not confirmed
 
 These follow the vendors' documents as far as they go; a real phone has to confirm them (the
@@ -260,6 +296,34 @@ owner's acceptance run):
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
 
+### Mitel
+
+The 6863i, 6865i, 6867i, 6869i, 6873i, 6905, 6910, 6915, 6920, 6930, 6940 and 6970 read
+`parameter: value` lines, as the Mitel 6800/6900/6900w Series SIP Phones Administrator Guide
+(Release 6.4 SP3) describes. A `#` starts a comment unless it is in double quotes, so NeoPBX quotes
+a value that holds one. A phone fetches `startup.cfg`, then `<model>.cfg` (`6930.cfg`), then
+`<MAC>.cfg` with the MAC address in upper case. NeoPBX writes:
+
+| File | What |
+|---|---|
+| `startup.cfg`, `<model>.cfg` | comments only, the same for every phone |
+| `<MAC>.cfg` | `sip transport protocol` (1 UDP, 2 TCP, 4 TLS), `sip customized codec` (`payload=9;ptime=20;silsupp=off,...`: 0 G.711 µ-law, 8 A-law, 9 G.722, 18 G.729, 120 Opus); per line (2 or 24 by model) `sip lineN auth name` and `user name` (the device's SIP login), `password`, `display name`, `screen name`, `mode` 0 (generic), `proxy ip` and `port`, `registrar ip` and `port`, `registration period`, `srtp mode` (0 off, 1 preferred, 2 only) and `vmail`; an unused line has an empty login. Keys: `prgkeyN` (6863i, 6865i, 6905, 6910) or `topsoftkeyN` (the others) and `expmodN keyM` for the M685i and M695 modules, each with `type`, `label`, `value` and `line`: `line`, `blf`, `speeddial` (also for DTMF: it sends its digits during a call), `speeddialmwi` (voicemail), `icom`, `park`, `none`. Then `admin password` (up to 15 letters and digits), `time server1`, `time zone name` (`DE-Berlin`, `US-Eastern` and the other names of the guide's table), `tagging enabled` and `vlan id`, `log server ip` and `port`, and `auto resync mode` 1 for the daily check |
+
+| | Mitel |
+|---|---|
+| Models | [mitel.md](provisioning/mitel.md) |
+| Files | `startup.cfg`, `<model>.cfg`, `<MAC>.cfg` in the phone's own folder |
+| MAC path | `startup.cfg` and `<model>.cfg` go to anyone; `<MAC>.cfg` sets `download protocol` HTTPS, `https server`, `https port` and `https path` to the phone's own folder, over HTTPS only |
+| By hand | the phone's own folder as its configuration server (web: Advanced Settings, Configuration Server: HTTPS server, port and path) |
+| Resync | NOTIFY `check-sync` compares and loads the files |
+| Device certificate | none documented |
+| Left on the phone | language (Mitel loads language packs), tones, phone book, paging, firmware, auto answer, bottom softkeys, and for SIP over TLS the server's CA in sips trusted certificates |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names Mitel
+or Aastra and a 68xx or 69xx model); that the phone takes the new configuration server from
+`<MAC>.cfg` at once rather than at its next start; whether the phone trusts a certificate from a
+public authority without a CA loaded by hand.
+
 ### A server certificate no public authority signed
 
 Yealink phones check the server against their trust list and Snom phones on firmware 10 always
@@ -268,6 +332,33 @@ works on both, because both trust ISRG Root X1. With a self-signed certificate o
 company CA, upload that CA into the phone's trusted certificates in its own web interface before
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
+
+### Alcatel-Lucent Enterprise
+
+The Myriad M3, M5 and M7 take one XML file per phone, `config.<mac>.xml`: a `<settings>` list of
+`<setting id="..." value="..." override="true"/>` entries, as the template of ALE's Cloud Edition and
+Myriad Series SIP Phones Deployment Guide shows. NeoPBX writes:
+
+| Settings | What |
+|---|---|
+| Accounts 1 to 8 | `SipUserPhoneEnable<n>`, `SIPGroup<n>DeviceUri` and `AuthenticationName` (the device's SIP login), `AuthenticationPassword`, `DisplayName`, `LabelName`, `DomainName`, `DtmfMode` (RFC 2833), `TransportMode` (0 UDP, 1 TCP, 2 TLS), `SrtpWorkingMode` (0 none, 1 best effort, 2 strict), `SIPServer<n>Address`, `Port`, `RegisterExpire`, `SIPPreferredVocoder<n>` (RTP payload types: 8 G.711 A-law, 0 G.711 µ-law, 9 G.722, 18 G.729), `TelephonyVmNumber<n>`, `TelephonyInterphonyStatus<n>` (auto answer); an unused account is switched off with empty credentials |
+| Program keys | `PhoneProgKey<n>Type`, `Account`, `Label`, `Number`: 60 account, 59 BLF, 1 speed dial, 5 voicemail, 14 DTMF, 17 call park, 21 intercom, 0 not used; 20 keys on the M3, 28 on the M5 and M7 |
+| Device | `DmAdminPasswd`, `DmEnetcfgSntp` (one time server), `DmEnetcfgSntpRefreshPeriod`, and for the zones with Paris's rules `DmAdmcfgTimeZoneUtoffset` `+1:00`, `DmAdmcfgTimeZoneLocation` `Paris` and `DmAdmcfgDstEnable` `2`, the guide's own example |
+
+| | Alcatel-Lucent Enterprise |
+|---|---|
+| Models | [ale.md](provisioning/ale.md) |
+| Files | `config.<mac>.xml` in the phone's own URL |
+| MAC path | nothing: the guide names no setting for the provisioning URL, so NeoPBX cannot move a phone to its own URL |
+| By hand | the phone's own URL as Provision URL (web: Settings, Auto Provision). A URL from DHCP option 66 takes precedence over it, so leave the option off for these phones |
+| Resync | no NOTIFY event is documented; the phone fetches its file at start |
+| Redirect service | ALE's Easy Deployment Server: not built |
+| Device certificate | none documented |
+| Left on the phone | display language and tones (the guide lists no codes), time zones other than Paris's, polling, phone book, paging, syslog, firmware, VLAN, keys on the EM20 and EM200 modules |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names ALE or
+Alcatel-Lucent and an M3, M5 or M7, and the fetch log shows any other); the NOTIFY events. The M8,
+the Halo series (H3G, H6) and the Cloud Edition phones are not in the catalog yet (#1167).
 
 ### Auerswald
 
@@ -284,6 +375,7 @@ patch (`patch="true"`), so the elements NeoPBX leaves out keep the phone's value
 
 | | Auerswald |
 |---|---|
+| Models | [auerswald.md](provisioning/auerswald.md) |
 | Files | `auerswald-<MAC>.xml`; the phone's URL ends in `auerswald-{mac}.xml`, `{mac}` is a marker the phone replaces with its MAC in upper case |
 | MAC path | DHCP options 66 and 67 combine to one URL: option 66 the MAC path, option 67 `auerswald-<MACADR>.xml`. The answer is a reference file (`<referencedSettings>`) with the phone's own URL, over HTTPS only |
 | By hand | the phone's own URL as Provisioning server URL (phone: Settings, Provisioning; web: Provisioning, Basic Settings) |
@@ -298,190 +390,75 @@ Auerswald, FONtevo or COMfortel and a D model, and the fetch log shows any other
 (the documents say "check-sync"); TLS versions (firmware 2.12 enabled TLS 1.3; no setting for the
 lowest version is documented).
 
+### Avaya
+
+The J129, J139, J159, J169, J179 and J189 in Open SIP read scripts of `SET NAME "value"` lines, as
+"Installing and Administering Avaya J100 Series SIP IP Phones in Open SIP" (Release 4.0.11)
+describes. A phone fetches `J100Supgrade.txt`, which GETs `46xxsettings.txt`, which GETs
+`$MACADDR.txt`, its MAC address in lower case. A successful GET ends the script it is in, so each
+GET is the last line. NeoPBX writes:
+
+| Script | What |
+|---|---|
+| `J100Supgrade.txt` | `GET 46xxsettings.txt` and no firmware. A phone that finds no upgrade script looks in the server's root, so NeoPBX serves one |
+| `46xxsettings.txt` | `ENABLE_3PCC_ENVIRONMENT` 1, `3PCC_SERVER_MODE` 0 (any call server) and `GET $MACADDR.txt`; the same for every phone |
+| `<mac>.txt` | `SIP_CONTROLLER_LIST` (`host:port;transport=udp, tcp or tls`), `SIPDOMAIN`, `FORCE_SIP_USERNAME` and `FORCE_SIP_EXTENSION` (the device's SIP login), `FORCE_SIP_PASSWORD`, `REGISTERWAIT`, `MEDIAENCRYPTION` (1 AES-CM-128 HMAC-SHA1-80, 9 none; `1,9` when SRTP is optional), `TLS_VERSION` 1 (TLS 1.2 only), `CODEC_PRIORITY`, `PSTN_VM_NUM` (voicemail), `ADMIN_PASSWORD` (6 to 31 letters and digits), `SNTPSRVR`, `GMTOFFSET`, `DAYLIGHT_SAVING_SETTING_MODE`, `DSTOFFSET`, `DSTSTART` and `DSTSTOP` (Europe: `LSunMar1U` and `LSunOct1U`, the last Sundays of March and October at 1:00 UTC; the US zones: `2SunMar2L` and `1SunNov2L`), `L2Q` and `L2QVLAN`, `LLDP_ENABLED`, `LOGSRVR`, and `PHONEKEY` per key: `Type=line;Name=primary`, `Type=feature;Name=blf;attr1=<extension>`, `Type=autodial;Name=autodial;attr1=<number>`, with `Label` and `Forced` |
+
+| | Avaya |
+|---|---|
+| Models | [avaya.md](provisioning/avaya.md) |
+| Files | `J100Supgrade.txt`, `46xxsettings.txt`, `<mac>.txt` in the phone's own folder |
+| MAC path | the two common scripts go to anyone; `<mac>.txt` sets `HTTPSRVR` empty and `TLSSRVR`, `TLSPORT` and `TLSDIR` to the phone's own folder, over HTTPS only, as the guide's MAC address file on a cloud server does. DHCP option 242 points the phone at the MAC path: `TLSSRVR=<host>,TLSDIR=provisioning/mac` |
+| By hand | the phone's own URL on the Enter provisioning details screen (Config soft key) |
+| Resync | no NOTIFY event is documented for Open SIP; the phone fetches its scripts at start |
+| Device certificate | none documented |
+| Left on the phone | language (the phone loads it from Avaya's language files), tones, polling, phone book, paging, firmware, auto answer, DTMF, intercom, voicemail and park keys (no key type in Open SIP), and a time zone NeoPBX has no rule for: the preview says so, and you set it in the phone's web interface under Date & Time, Daylight Saving (Daylight Saving Mode automatic, DST Offset, DST Start and DST Stop in the same `LSunMar1U` form) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names Avaya
+and a J1x9 model); that the phone takes the new server from `<mac>.txt` at once rather than at its
+next start; the NOTIFY events. The guide asks for a DNS name as SIP controller in Open SIP, and the
+preview warns when the server is an address. The button modules (JBM24, JEM24) are not in the
+catalog: the guide numbers `PHONEKEY` keys 1 to 96 and does not say where module keys start.
+
 ## Supported models
 
-The catalog's models, written from `vendors/*/vendor.json` by `go run ./cmd/phonedocs` in
-`neopbx-server`; a test fails when this table is not what the catalog says. Firmware is the
-firmware line the files are written for: each line's `vendors/<vendor>/firmware/<line>.json` lists
-the settings the vendor's reference documents for it, and a test fails when a file uses another.
-Tested names the firmware a real phone ran when NeoPBX set it up; a model without it is built from
-the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmware` in the API).
+Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
+`vendors/<vendor>/vendor.json` by `go run ./cmd/phonedocs` in `neopbx-server`; a test fails when a
+file is not what the catalog says. Each file lists per model the firmware line its files are written
+for (each line's `vendors/<vendor>/firmware/<line>.json` lists the settings the vendor's reference
+documents for it, and a test fails when a file uses another), lines, keys, expansion modules,
+codecs, TLS versions, SRTP and the firmware a real phone of the model was tested on (`tested_firmware`
+in `vendor.json` and in the API; a model without it is built from the vendor's documents alone).
 
-<!-- models: written by `go run ./cmd/phonedocs` from provisioning/vendors, do not edit -->
-### Auerswald
+## DECT bases
 
-| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
-|---|---|---|---|---|---|---|---|---|---|
-| COMfortel D-100 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| COMfortel D-110 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| COMfortel D-200 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| COMfortel D-210 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| COMfortel D-400 | D | 2.8 and later | 6 | 20 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| COMfortel D-600 | D | 2.8 and later | 6 | 40 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+A DECT base is one phone with several handsets, and each handset rings for its own extension. A
+model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the base's own device
+(the phone's `device_id`). Every further handset gets a device of its own, kept in the table
+`phone_handsets` (phone, slot from 2, device), and so gets a line in the base's file:
+`Service.Profile` adds one line per handset in slot order and marks each line with its handset
+(`Line.Handset`). The driver binds the account to the handset. For the Grandstream DP75x that is
+handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
+handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
+without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
+on the base.
 
-### Fanvil
+| Rule | Where |
+|---|---|
+| A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
+| Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
+| Another device in place of a handset's old one gives the base a new URL | the route |
+| The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
+| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
 
-| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
-|---|---|---|---|---|---|---|---|---|---|
-| X1S | X | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X1SG | X | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X1SP | X | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X305 | X | 2.4 and later | 2 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X306 | X | 2.4 and later | 2 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| X3SG | X | 2.4 and later | 4 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X5S | X | 2.4 and later | 16 | 40 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X6 | X | 2.4 and later | 20 | 60 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X301 | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X301G | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X301P | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X301W | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X303 | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| X303G | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X303P | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| X303W | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X3U Pro | XU | 2.4 and later | 6 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X4U-V2 | XU | 2.4 and later | 12 | 33 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X5U-R-V2 | XU | 2.4 and later | 16 | 34 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X5U-V2 | XU | 2.4 and later | 16 | 34 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X6U-V2 | XU | 2.4 and later | 20 | 65 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V50G | V | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V50P | V | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V60G | V | 2.4 and later | 4 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V60P | V | 2.4 and later | 4 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V60W | V | 2.4 and later | 4 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V61G | V | 2.4 and later | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V61W | V | 2.4 and later | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| V62 Pro | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V62G | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V62W | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| V63 | V | 2.4 and later | 6 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V64 | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V65 | V | 2.4 and later | 20 | 45 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| V66 | V | 2.4 and later | 20 | 116 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V66 Pro | V | 2.4 and later | 20 | 116 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H1 | H | 2.4 and later | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H2U-V2 | H | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| H3W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H4 | H | 2.4 and later | 2 | 5 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H4W | H | 2.4 and later | 2 | 5 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H5W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H601 | H | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H601W | H | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H602 | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H602W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H603W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| H6W | H | 2.4 and later | 2 | 5 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| i16S | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| i16SV | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| i63 | i | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | no | no |
-
-### Grandstream
-
-| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
-|---|---|---|---|---|---|---|---|---|---|
-| GRP2601 | GRP260x | 1.0.7.71 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2601P | GRP260x | 1.0.7.71 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2601W | GRP260x | 1.0.7.71 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602 | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602P | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602G | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2602W | GRP260x | 1.0.7.71 | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2603 | GRP260x | 1.0.7.71 | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2603P | GRP260x | 1.0.7.71 | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2604 | GRP260x | 1.0.7.71 | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2604P | GRP260x | 1.0.7.71 | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GRP2610 | GRP26xx | 1.0.15.23 | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2610P | GRP26xx | 1.0.15.23 | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2611G | GRP26xx | 1.0.15.23 | 3 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612 | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612P | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612W | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2612G | GRP26xx | 1.0.15.23 | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2613 | GRP26xx | 1.0.15.23 | 4 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2613W | GRP26xx | 1.0.15.23 | 6 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2614 | GRP26xx | 1.0.15.23 | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2615 | GRP26xx | 1.0.15.23 | 16 | 40 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2616 | GRP26xx | 1.0.15.23 | 16 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2624 | GRP26xx | 1.0.15.23 | 12 | 32 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2634 | GRP26xx | 1.0.15.23 | 12 | 42 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2636 | GRP26xx | 1.0.15.23 | 16 | 72 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2650 | GRP26xx | 1.0.15.23 | 16 | 56 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2670 | GRP26xx | 1.0.15.23 | 16 | 48 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2624 Pro | GRP26xx Pro | 1.0.15.23 (Pro) | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GRP2615 Pro | GRP26xx Pro | 1.0.15.23 (Pro) | 16 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GXP2130 | GXP21xx | 1.0.11.106 | 3 | 20 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2135 | GXP21xx | 1.0.11.106 | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2140 | GXP21xx | 1.0.11.106 | 4 | 16 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2160 | GXP21xx | 1.0.11.106 | 6 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP2170 | GXP21xx | 1.0.11.106 | 6 | 48 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1610 | GXP16xx | 1.0.9.1 | 1 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1615 | GXP16xx | 1.0.9.1 | 1 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1620 | GXP16xx | 1.0.9.1 | 2 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1625 | GXP16xx | 1.0.9.1 | 2 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1628 | GXP16xx | 1.0.9.1 | 2 | 10 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1630 | GXP16xx | 1.0.9.1 | 3 | 11 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1760 | GXP17xx | 1.0.1.133 | 3 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1760W | GXP17xx | 1.0.1.133 | 3 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1780 | GXP17xx | 1.0.1.133 | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GXP1782 | GXP17xx | 1.0.1.133 | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| DP750 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| DP752 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| HT801 V2 | HT80x V2 | 1.0.15.3 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT802 V2 | HT80x V2 | 1.0.15.3 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT812 V2 | HT81x V2 | 1.0.15.3 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT814 V2 | HT81x V2 | 1.0.15.3 | 4 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| HT818 V2 | HT81x V2 | 1.0.15.3 | 8 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| GDS3725 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GDS3726 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GDS3726Q | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| GDS3727 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-
-### Snom
-
-| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
-|---|---|---|---|---|---|---|---|---|---|
-| D120 | D1 | 10.1 | 2 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D140 | D1 | 10.1 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D150 | D1 | 10.1 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D305 | D3 | 10.1 | 4 | 5 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D315 | D3 | 10.1 | 4 | 5 | 3 D3 USB expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D335 | D3 | 10.1 | 12 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D345 | D3 | 10.1 | 12 | 48 | 3 D3 USB expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D375 | D3 | 10.1 | 12 | 12 | 3 D3 USB expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D385 | D3 | 10.1 | 12 | 48 | 3 D3 USB expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D712 | D7 | 10.1 | 4 | 5 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D713 | D7 | 10.1 | 6 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D715 | D7 | 10.1 | 4 | 5 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D717 | D7 | 10.1 | 6 | 3 | 3 D7 expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D725 | D7 | 10.1 | 12 | 18 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D735 | D7 | 10.1 | 12 | 32 | 3 D7 expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D745 | D7 | 10.1 | 12 | 32 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D765 | D7 | 10.1 | 12 | 16 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D785 | D7 | 10.1 | 12 | 24 | 3 D7 expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D810W | D8 | 10.1 (D8xx) | 12 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D812 | D8 | 10.1 (D8xx) | 12 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D815W | D8 | 10.1 (D8xx) | 12 | 10 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| D815WB | D8 | 10.1 (D8xx) | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| D862 | D8 | 10.1 (D8xx) | 8 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| D865 | D8 | 10.1 (D8xx) | 12 | 40 | 3 D8C color expansion module (UXMC), 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| D892M | D8 | 10.1 (D8xx) | 12 | 10 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| D895M | D8 | 10.1 (D8xx) | 16 | 56 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-
-### Yealink
-
-| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
-|---|---|---|---|---|---|---|---|---|---|
-| T57W | T5 |  | 16 | 29 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T54W | T5 |  | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T53W | T5 |  | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T48U | T4 |  | 16 | 29 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T46U | T4 |  | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T43U | T4 |  | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T42U | T4 |  | 12 | 15 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T33G | T3 |  | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T31G | T3 |  | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| T31P | T3 |  | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-<!-- models: end -->
+`PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
+(`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
+takes a handset off its extension. The audit log has `phone.handset_set` and
+`phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
+On the base's page in the console, the Handsets section lists every handset the model pairs: handset
+1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
+offers the extensions of the base's department, then one of their desk phone devices or a new one.
 
 ## How a phone finds its URL
 
@@ -494,7 +471,7 @@ useless at once; so does a new server secret, for every phone.
 
 | Way | How | What the admin does |
 |---|---|---|
-| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL) | copies the URL from `GET /api/phones/{id}/provisioning` |
+| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL; other makers: the By hand row of their section above) | copies the URL from `GET /api/phones/{id}/provisioning` |
 | QR code | the same URL as an SVG, `GET /api/phones/{id}/provisioning/qr` | scans it into the laptop that sets the phone up |
 | DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
 | SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |
@@ -657,6 +634,8 @@ hand. No new permission names were needed.
 | `GET /provisioning/{id}/{token}/{file}`, `GET /provisioning/mac/{file}` | What phones fetch; no sign-in |
 | `GET /api/provisioning/vendors`, `/models`, `/models/{id}` | The catalog with capabilities |
 | `GET`, `PATCH /api/provisioning/settings` | Base URL, SIP host, transport, SRTP, TLS, codecs, first contact, window, certificates, resync, PnP, the Yealink RPS account |
+| `GET /api/desk-phones` | Every desk phone, provisioned or set up by hand, with its registration |
+| `GET /api/devices/{id}/sip` | What to type into a phone set up by hand, without the password |
 | `GET /api/phones`, `POST /api/phones`, `GET`, `PATCH`, `DELETE /api/phones/{id}` | Phones: MAC, model, device, keys, own settings |
 | `GET /api/phones/{id}/provisioning`, `/provisioning/qr`, `POST .../rotate`, `POST .../window` | The URL, the QR code, a new URL, the window |
 | `GET /api/phones/{id}/config` | The files the phone gets next, passwords and the URL's token replaced, with warnings |
@@ -720,12 +699,26 @@ roles reach it.
 
 `/admin/devices` (Desk phones, `device.view`) has four tabs in the address (`?tab=`):
 
-- **Phones**: model, MAC address, extension and device, last fetch and state (provisioned, waiting for
-  its first fetch, window open, window open for its address, no device), searched by MAC address in
-  any form and filtered by vendor. **Add phone** (`device.edit`) opens a sheet: vendor and model with
-  the model's capabilities, the MAC address typed, pasted or from a barcode scanner (the address is
-  read out of what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk
-  phone devices or a new desk phone device made for it.
+- **Phones**: every desk phone, from `GET /api/desk-phones`: the phones NeoPBX provisions
+  (`setup: automatic`) and the desk phones set up by hand (`setup: manual`), in one list ordered by
+  extension number. A phone set up by hand is a device of kind `desk_phone` or `adapter` that no
+  provisioned phone uses, so a desk phone device someone added on a person's page is in the list
+  without anything else done; a softphone (`sip`), the web caller and the apps are not desk phones.
+  Each row says the phone (the model and MAC address, or the device's name), whose it is (the
+  extension), how it is set up and whether it is registered now (as on a person's page; unknown
+  without a link to Asterisk). The search finds a MAC address in any form, an extension's number or
+  name, a device name or a model; one filter shows the phones of one way of setting up or of one
+  vendor (`?setup=`, `?vendor=`). The permission reaches a phone by its device's department, a
+  provisioned phone without a device only from a system role. A click opens the phone's page, or the
+  by-hand page of a phone set up by hand. With no phone at all the list says to add the first one,
+  with the button.
+- **Add phone** (`device.edit`) opens a sheet for any phone: vendor and model with the model's
+  capabilities, the MAC address typed, pasted or from a barcode scanner (the address is read out of
+  what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk phone
+  devices or a new desk phone device made for it. **Another phone** as the vendor is any phone
+  NeoPBX does not provision: the sheet asks only for the extension and a name, makes a desk phone
+  device (`POST /api/devices`, a step-up for a browser session as on a person's page) and opens the
+  by-hand page with the new password shown this once.
 - **Supported phones**: per vendor the device certificate check, the redirect service, SIP PnP, the
   documents, what a real phone still has to confirm (the vendor's `unconfirmed` codes in
   `vendor.json`, each a sentence in every language; `provisioning.UnconfirmedCodes` lists the codes
@@ -738,7 +731,19 @@ roles reach it.
   certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
   a warning when phones came through an untrusted proxy.
 
-`/admin/devices/phones/<id>` shows the phone's facts, Resync (the primary), **Show URL and QR code** (a step-up,
+`/admin/devices/phones/by-hand/<device id>` (`device.view`) shows what to type into a phone set up by
+hand, each with Copy: the server, the port of the device's transport, the transport, the user name
+(also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
+password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
+person's page). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
+makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
+the device's keys and its history stay. A device that a provisioned phone uses links to that
+phone's page instead. The command line has the same: `neopbx phones list`, `neopbx devices create
+--kind desk_phone`, `neopbx phones sip <device id>`, `neopbx devices password <device id>`.
+
+`/admin/devices/phones/<id>` shows the phone's facts, **Set up by hand** (the by-hand page of its
+device), Resync (the primary), **Show URL and QR code** (a step-up,
 audited), Edit, Reboot, Open the window, Get a new URL, the redirect service, the keys it gets with a
 link to the device's keys page (`/admin/devices/<id>/keys`), the preview of its next files, its fetch log
 and Delete. The seed (`cmd/devseed`, step `phones`) gives Fernhill IT four phones, one per vendor,
@@ -754,7 +759,7 @@ A vendor is data, templates and a small driver:
 
 1. `vendors/<id>/vendor.json`: `id`, `name`, `sources` (title, version, URL of every document used),
    `client_ca` (PEM files in `ca/` with a `SOURCE.md`, or empty), `check_sync` (the Event headers of
-   resync and reboot), `redirect`, `pnp`, `maps` (at least `language` and `tones`; time zones and
+   resync and reboot), `redirect`, `pnp`, `maps` (`language` and `tones` where the vendor documents their codes; time zones and
    codecs as the vendor needs) and `models` with `id` (`<vendor>-<model>`), `name`, `family`,
    `user_agent_model`, `lines`, `line_keys`, `expansion` (`name`, `modules`, `keys`, `first_index`
    for vendors that number every key in one range), `codecs`, `tls_versions`, `srtp`, `vars`,
@@ -762,8 +767,9 @@ A vendor is data, templates and a small driver:
    a real phone of the model was provisioned, registered and called). `LoadCatalog` refuses unknown
    fields, a model without its capabilities and a firmware line without its file.
    `vendors/<id>/firmware/<line>.json` has the line's `name`, its `sources` and the sorted
-   `settings` the vendor's parameter reference documents for it; `firmwareSettings` in
-   `firmware_lines_test.go` reads the setting names out of the vendor's files.
+   `settings` the vendor's parameter reference documents for it. The vendor's own test file
+   registers a reader of its files' setting names (`readsFirmwareSettings`), so the settings check
+   covers its models.
 2. Templates `vendors/<id>/*.tmpl` for the configuration files, the bootstrap file of the MAC path
    and the placeholders. Every value goes through the vendor's escaping function (`v` for line
    formats, `x` for XML). Name the document's chapter next to each parameter that is not obvious.
@@ -772,10 +778,13 @@ A vendor is data, templates and a small driver:
    that maps the profile with the vendor's maps and `placeKeys`.
 4. When its resync events differ from `check-sync;reboot=false` and `check-sync;reboot=true`, a
    section in astconf's `pjsip_notify.conf` and a line in `notifyTypes`.
-5. Goldens for every model (`everyModelGolden` in `golden_test.go`), reviewed line by line
-   against the vendor's parameter reference; `go run ./cmd/phonedocs` for the models table; a
-   model change test; the injection test with the new
-   driver; the fake phone of `e2e_calls_test.go` for the new vendor.
+5. Goldens for every model (`go test ./provisioning/ -run Golden -update` finds the vendor in the
+   catalog), reviewed line by line against the vendor's parameter reference; `go run ./cmd/phonedocs`
+   for its models file `docs/provisioning/<vendor>.md`; a
+   model change test; the injection test, which the vendor's test file joins with
+   `checksInjection` (a model, a reader of its files, the fields it leaves out); a fake phone that
+   provisions, registers and calls through Asterisk in `<vendor>_calls_test.go` with the build tag
+   `calls` (the helpers are in `e2e_calls_test.go`).
 
 ## Tests
 
