@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../push/phone_checks.dart';
@@ -180,12 +181,15 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
       if (notifications == PermissionState.granted)
         NoticeBox(icon: NeoIcons.check, text: l10n.setupNotificationsAllowed)
       else if (notifications == PermissionState.denied) ...[
-        NoticeBox(icon: NeoIcons.notifications, text: l10n.settingsNotifyPermissionOff),
+        NoticeBox(
+          icon: NeoIcons.notifications,
+          text: isDesktopPlatform ? l10n.desktopNotifyPermissionOff : l10n.settingsNotifyPermissionOff,
+        ),
         const SizedBox(height: NeoSpace.s3),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: NeoButton(
-            label: l10n.settingsOpenPhoneSettings,
+            label: isDesktopPlatform ? l10n.desktopOpenSystemSettings : l10n.settingsOpenPhoneSettings,
             kind: NeoButtonKind.primary,
             onPressed: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
           ),

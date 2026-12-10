@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/app/router.dart';
 import 'package:neopbx/core/api/generated/neopbx_api.g.dart' show AppSession;
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/licences.dart';
@@ -114,6 +116,30 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     expect(audio.playingTestTone, isFalse);
+  });
+
+  testWidgets('on a computer Settings says computer and leaves out what only a phone has (#1263)', (tester) async {
+    final container = await pumpApp(tester, size: const Size(416, 900));
+    container.read(routerProvider).go('/settings');
+    await tester.pumpAndSettle();
+    final linux = defaultTargetPlatform == TargetPlatform.linux;
+    await tester.scrollUntilVisible(find.text('Sign out of this computer'), 200);
+    expect(find.text('Sign out of this phone'), findsNothing);
+    expect(find.text('Show calls in the phone’s own call list'), findsNothing, reason: 'a computer has no call list');
+    expect(find.text('App lock'), linux ? findsNothing : findsOneWidget, reason: 'Linux has no system lock');
+    if (!linux) {
+      expect(find.textContaining('Windows Hello'), findsOneWidget);
+    }
+    expect(find.textContaining('fingerprint'), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux, TargetPlatform.windows}));
+
+  testWidgets('a phone keeps its own wording and the call list switch', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(routerProvider).go('/settings');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sign out of this phone'), 200);
+    expect(find.text('Sign out of this computer'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Show calls in the phone’s own call list'), -200);
   });
 
   testWidgets('notifications show system permission state and keep incoming calls always on', (tester) async {
