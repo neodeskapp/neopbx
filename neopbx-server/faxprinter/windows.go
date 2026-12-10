@@ -69,6 +69,8 @@ func WindowsAddScript(name, spool string, r Registration) (string, error) {
 		"try {",
 		"  $old = Get-Printer -Name $name -ErrorAction SilentlyContinue",
 		"  if ($old) { Remove-Printer -Name $name }",
+		// Windows adds the port and printer only where the file's folder is; the spool takes it away again
+		"  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $port) | Out-Null",
 		"  if (-not (Get-PrinterPort -Name $port -ErrorAction SilentlyContinue)) { Add-PrinterPort -Name $port }",
 		"  Add-Printer -Name $name -DriverName 'Microsoft Print To PDF' -PortName $port",
 		"  Set-Printer -Name $name -PermissionSDDL " + PSQuote(sddl),

@@ -203,6 +203,10 @@ func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 		!strings.Contains(script, `'C:\Users\clara\AppData\Roaming\NeoPBX\fax-printer\spool\printout.pdf'`) || !strings.Contains(script, "-PermissionSDDL") {
 		t.Fatal(script)
 	}
+	// The spool folder comes and goes; Windows adds the port only where its folder is
+	if mk, port := strings.Index(script, "New-Item -ItemType Directory"), strings.Index(script, "Add-PrinterPort"); mk < 0 || mk > port {
+		t.Fatal("the add script does not make the spool folder first")
+	}
 }
 
 func TestTheAppDecidesWhetherThePrinterIsInTheSystem(t *testing.T) {

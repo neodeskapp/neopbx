@@ -137,6 +137,10 @@ func (s *Spool) Run(stop <-chan struct{}) {
 		if !gate {
 			continue
 		}
+		if released == 0 {
+			// The folder may have come back with the printer (its set-up makes it)
+			_ = os.Remove(folder)
+		}
 		if err := s.Queue.Hold(released); err != nil {
 			// The printer may be out of the system: said once, not ten times a second
 			if msg := err.Error(); msg != lastErr {
