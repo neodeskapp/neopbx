@@ -52,7 +52,7 @@ func init() {
 		contract.Case{Name: "desk-phones", Path: "/api/desk-phones", Query: url.Values{"limit": {"10"}}},
 		contract.Case{
 			Name: "desk-phones-by-hand", Path: "/api/desk-phones", Query: url.Values{"setup": {"manual"}, "limit": {"3"}},
-			Capture: map[string]string{"hand_device": "data.items.0.device_id"},
+			Capture: map[string]string{"hand_device": "data.items[0].device_id"},
 		},
 		contract.Case{Name: "desk-phones-bad-setup", Path: "/api/desk-phones", Query: url.Values{"setup": {"other"}}, Roles: admin},
 		contract.Case{Name: "device-sip", Path: "/api/devices/{hand_device}/sip"},
