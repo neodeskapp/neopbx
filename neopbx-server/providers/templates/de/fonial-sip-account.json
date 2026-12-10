@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "id": "fonial-sip-account",
+  "country": "DE",
+  "provider": "fonial",
+  "product": "Cloud PBX SIP account (device)",
+  "sources": [
+    {
+      "url": "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.fonial.de/hilfe/konfiguration-der-anlage/sip-benutzerdaten",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.plusnet.de",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "input": "proxy"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The user name, password and proxy are in the SIP user data of a target in the fonial customer account; the proxy has the form proxyXX.sip.plusnet.de.",
+        "fonial names no transport; sip.plusnet.de publishes SRV records for SIP over UDP (DNS, 2026-12-10).",
+        "fonial asks for RTP encryption to be off."
+      ],
+      "fields": [
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725"
+        ],
+        "/mode": [
+          "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725"
+        ],
+        "/outbound_proxy": [
+          "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725"
+        ],
+        "/quirks": [
+          "https://www.fonial.de/hilfe/konfiguration-der-anlage/sip-benutzerdaten",
+          "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725"
+        ],
+        "/registrar": [
+          "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725"
+        ],
+        "/transports": [
+          "https://www.fonial.de/hilfe/endgeraete/snom/snom-d725"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

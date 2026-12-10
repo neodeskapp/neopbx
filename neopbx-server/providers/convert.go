@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 // Inputs contains settings for one account. Supply DIDs in international
@@ -71,6 +72,11 @@ func (t Template) ToTrunk(in Inputs) (astconf.Trunk, []string, error) {
 	values, numbers, err := v.accountValues(in)
 	if err != nil {
 		return astconf.Trunk{}, nil, err
+	}
+	if plan, err := numbering.Get(t.Country); err == nil {
+		// A login written as a national number ("030...") needs the
+		// country's number plan
+		values[nationalNumber] = plan.Format(numbers[0], numbering.FormatNational)
 	}
 	server := v.Registrar
 	if v.Mode == "address" {
@@ -271,6 +277,10 @@ func isIP(value string) bool {
 	return err == nil && ip.Zone() == ""
 }
 
+// nationalNumber is the key of the primary number in national form among
+// the account values.
+const nationalNumber = "primary_number national"
+
 func (b *Binding) resolve(values map[string]string) string {
 	if b == nil {
 		return ""
@@ -284,6 +294,8 @@ func (b *Binding) resolve(values map[string]string) string {
 		return strings.TrimPrefix(value, "+")
 	case "international_00":
 		return "00" + strings.TrimPrefix(value, "+")
+	case "national":
+		return values[nationalNumber]
 	default:
 		return value
 	}

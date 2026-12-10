@@ -11,7 +11,7 @@ import { authState, fail, fakeServer, ok } from './fake-server.ts';
 vi.mock('$app/paths', () => ({ resolve: (p: string) => p || '/', asset: (p: string) => '/' + p }));
 
 const SetPasswordView = (await import('../../../src/lib/public/SetPasswordView.svelte')).default;
-const { i18n, setStrings } = await import('../../../src/lib/i18n/i18n.svelte.ts');
+const { i18n, setStrings } = await import('#lib/i18n/i18n.svelte.ts');
 
 let server: ReturnType<typeof fakeServer>;
 
@@ -65,7 +65,7 @@ test('a refused choice says so and keeps the language', async () => {
 });
 
 test('the accessibility panel opens from the frame', async () => {
-	const { a11y } = await import('../../../src/lib/shell/a11y.svelte.ts');
+	const { a11y } = await import('#lib/shell/a11y.svelte.ts');
 	render(SetPasswordView, { token: '' });
 	await userEvent.click(await screen.findByRole('button', { name: 'accessibility.title' }));
 	expect(a11y.open).toBe(true);

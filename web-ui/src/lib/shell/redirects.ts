@@ -5,7 +5,7 @@
  */
 
 import type { NavArea } from '#lib/api/console.ts';
-import { defaultHref, navHasHref } from './nav-model.ts';
+import { defaultHref, navHasHref } from '#lib/shell/nav-model.ts';
 
 /** Static /settings?tab=<x> mappings into the eight-section Settings layout */
 export const SETTINGS_TAB_MAP: Readonly<Record<string, string>> = {

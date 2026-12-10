@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "id": "enviatel-envoice-ip",
+  "country": "DE",
+  "provider": "envia TEL",
+  "product": "enVoice IP (single and range)",
+  "aliases": [
+    "enviaM",
+    "envia"
+  ],
+  "sources": [
+    {
+      "url": "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00527727",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "contact_user": {
+          "input": "primary_number",
+          "format": "national"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "national",
+            "e164"
+          ],
+          "use": "accepted"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "national",
+            "e164"
+          ]
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "notes": "An anonymous From needs a P-Asserted-Identity with one of the line's numbers."
+      },
+      "inbound": [
+        {
+          "source": "request_uri"
+        }
+      ],
+      "dial_formats": [
+        "national",
+        "e164"
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "min_seconds": 300,
+        "max_seconds": 3600
+      },
+      "nat": {
+        "notes": [
+          "envia TEL needs no STUN server."
+        ]
+      },
+      "quirks": [
+        "The registrar is the SIP domain in the order confirmation, such as sip.enviatel.net, pbx.enviatel.net, sip-pbx.enviatel.net or ngn-pbx.enviatel.net; envia TEL does not allow its IP addresses instead.",
+        "Fax goes as G.711 audio; envia TEL has no T.38.",
+        "CLIP no screening is an option that has to be ordered."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00527727"
+        ],
+        "/caller_id": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/clir": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/dial_formats": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/inbound": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/media": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/mode": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/nat": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/quirks": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086",
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00527727"
+        ],
+        "/registrar": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086",
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00527727"
+        ],
+        "/registration": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086"
+        ],
+        "/transports": [
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00932086",
+          "https://api2.enviatel.de/ProductDocuments/v1/files/UPL00527727"
+        ]
+      },
+      "unknown": [
+        "/emergency",
+        "/keep_alive",
+        "/media/opus",
+        "/session_timers"
+      ]
+    }
+  ]
+}

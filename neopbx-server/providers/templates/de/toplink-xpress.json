@@ -1,0 +1,114 @@
+{
+  "format": 1,
+  "id": "toplink-xpress",
+  "country": "DE",
+  "provider": "toplink",
+  "product": "Xpress VoIP and SIP trunk",
+  "aliases": [
+    "toplink Xpress"
+  ],
+  "sources": [
+    {
+      "url": "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.toplink-xpress.de/help/welchen-host-registrar-muss-ich-bei-der-konfiguration-angeben/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.toplink-xpress.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi"
+        }
+      ],
+      "dial_formats": [
+        "national"
+      ],
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "quirks": [
+        "The user name is the customer number from the portal (Meine Produkte) or the letter.",
+        "Enter no SIP proxy and no STUN server.",
+        "toplink names no transport. sip.toplink-xpress.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP to port 5060 as RFC 3263 has it.",
+        "toplink's FAQ names sip.xpress.teledings.de as the registrar; that name does not resolve (DNS, 2026-12-10). Its FRITZ!Box guide names sip.toplink-xpress.de, which this template uses."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.customer_number",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ],
+        "/caller_id": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ],
+        "/dial_formats": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ],
+        "/media": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ],
+        "/mode": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ],
+        "/quirks": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/",
+          "https://www.toplink-xpress.de/help/welchen-host-registrar-muss-ich-bei-der-konfiguration-angeben/"
+        ],
+        "/registrar": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ],
+        "/transports": [
+          "https://www.toplink-xpress.de/help/ip-anschluss-fritzbox/"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

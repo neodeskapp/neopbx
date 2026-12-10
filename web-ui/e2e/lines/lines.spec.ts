@@ -203,10 +203,15 @@ test.describe('Providers', () => {
 		const providers = sheet.getByRole('list', { name: 'Providers', exact: true });
 		// The server's country first, with every template of it
 		await expect(sheet.getByLabel('Country')).toHaveValue('DE');
-		await search.fill('magentazuhause');
+		await search.fill('magentazuhause regio');
 		await expect(providers.getByRole('button')).toHaveCount(1);
-		await expect(providers.getByRole('button', { name: /Deutsche Telekom.*MagentaZuhause/ })).toBeVisible();
+		await expect(
+			providers.getByRole('button', { name: /Deutsche Telekom.*MagentaZuhause Regio/ })
+		).toBeVisible();
 		await expect(sheet.getByRole('status').filter({ hasText: 'found' })).toHaveText('1 provider found.');
+		await search.fill('magentazuhause');
+		await expect(providers.getByRole('button', { name: /^Deutsche Telekom/ })).toHaveCount(2);
+		await expect(sheet.getByRole('status').filter({ hasText: 'found' })).toHaveText('2 providers found.');
 		await search.fill('qsc');
 		await expect(providers.getByRole('button', { name: /^Plusnet/ })).toHaveCount(3);
 		await search.fill('1und1');

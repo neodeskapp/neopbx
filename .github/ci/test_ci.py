@@ -133,6 +133,10 @@ class Rules(unittest.TestCase):
             self.assertIn("vm-image", run(event=event))
         self.assertNotIn("vm-image", run(event="push"))
 
+    def test_a_bump_of_the_ui_kit_runs_what_a_console_change_runs(self):
+        # web-ui/kit is the submodule of neodeskapp/ui: a bump changes that one path
+        self.assertEqual(run("web-ui/kit"), run("web-ui/src/routes/people/+page.svelte"))
+
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
         self.assertEqual(run("web-ui-kit/a.ts"), ALL - {"vm-image"})

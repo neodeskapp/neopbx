@@ -8,7 +8,9 @@
     "Telekom",
     "T-Online",
     "MagentaZuhause",
-    "Festnetz"
+    "Festnetz",
+    "Company Start",
+    "Company Pro"
   ],
   "sources": [
     {
@@ -17,6 +19,10 @@
     },
     {
       "url": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.telekom.de/hilfe/werksreset-speedport/werksreset-faq/einrichtung-sip-client",
       "read_date": "2026-12-10"
     }
   ],
@@ -70,7 +76,8 @@
         "This variant uses the published email authentication option. The SIP ID is the line number in E.164 format.",
         "The line-based anonymous authentication option can work without a password on an eligible access line.",
         "Every number of the line registers by itself with its own SIP ID; the e-mail login and its password are the same for each.",
-        "1 TR 114 asks the device to mark its SRTP offer with the attribute a=3ge2ae:requested, which Asterisk does not send. Calls over TLS may therefore keep unencrypted audio."
+        "1 TR 114 asks the device to mark its SRTP offer with the attribute a=3ge2ae:requested, which Asterisk does not send. Calls over TLS may therefore keep unencrypted audio.",
+        "Telekom asks devices to find the registrar through its SRV records; an address lookup alone no longer works."
       ],
       "media": {
         "codecs": [
@@ -121,11 +128,13 @@
         ],
         "/quirks": [
           "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
-          "https://www.telekom.de/hilfe/downloads/1tr114"
+          "https://www.telekom.de/hilfe/downloads/1tr114",
+          "https://www.telekom.de/hilfe/werksreset-speedport/werksreset-faq/einrichtung-sip-client"
         ],
         "/registrar": [
           "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
-          "https://www.telekom.de/hilfe/downloads/1tr114"
+          "https://www.telekom.de/hilfe/downloads/1tr114",
+          "https://www.telekom.de/hilfe/werksreset-speedport/werksreset-faq/einrichtung-sip-client"
         ],
         "/transports": [
           "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",

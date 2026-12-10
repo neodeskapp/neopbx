@@ -35,7 +35,7 @@
 	import { session } from '#lib/state/session.svelte.ts';
 	import Notice from '#lib/ui/Notice.svelte';
 	import States from '#lib/ui/States.svelte';
-	import SettingsPage from '#lib/ui/settings/SettingsPage.svelte';
+	import SettingsPage from '#lib/settings/SettingsPage.svelte';
 
 	let me = $state.raw<Me | null>(null);
 	let error = $state<string | null>(null);
