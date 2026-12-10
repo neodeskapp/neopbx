@@ -7343,6 +7343,8 @@
       "account_proxy": "Udgående proxy",
       "account_registrar": "Registrar",
       "account_sip_domain": "SIP-domæne",
+      "contract_password": "Kontraktadgangskode",
+      "customer_number": "Kundenummer",
       "numbers": "Telefonnumre",
       "pilot_number": "Pilotnummer",
       "registration_id": "Registrerings-id",

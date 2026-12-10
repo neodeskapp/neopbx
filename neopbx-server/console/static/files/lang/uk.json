@@ -7343,6 +7343,8 @@
       "account_proxy": "Вихідний проксі",
       "account_registrar": "Реєстратор",
       "account_sip_domain": "SIP-домен",
+      "contract_password": "Пароль договору",
+      "customer_number": "Номер клієнта",
       "numbers": "Номери телефонів",
       "pilot_number": "Пілотний номер",
       "registration_id": "Ідентифікатор реєстрації",

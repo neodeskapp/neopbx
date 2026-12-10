@@ -7343,6 +7343,8 @@
       "account_proxy": "พร็อกซีขาออก",
       "account_registrar": "เซิร์ฟเวอร์ลงทะเบียน",
       "account_sip_domain": "โดเมน SIP",
+      "contract_password": "รหัสผ่านสัญญา",
+      "customer_number": "หมายเลขลูกค้า",
       "numbers": "หมายเลขโทรศัพท์",
       "pilot_number": "หมายเลขหลัก",
       "registration_id": "ID การลงทะเบียน",

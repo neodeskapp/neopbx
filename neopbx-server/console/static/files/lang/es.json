@@ -7343,6 +7343,8 @@
       "account_proxy": "Proxy saliente",
       "account_registrar": "Registrador",
       "account_sip_domain": "Dominio SIP",
+      "contract_password": "Contraseña del contrato",
+      "customer_number": "Número de cliente",
       "numbers": "Números de teléfono",
       "pilot_number": "Número piloto",
       "registration_id": "ID de registro",

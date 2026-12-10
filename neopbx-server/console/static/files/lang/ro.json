@@ -7343,6 +7343,8 @@
       "account_proxy": "Proxy de ieșire",
       "account_registrar": "Registrar",
       "account_sip_domain": "Domeniu SIP",
+      "contract_password": "Parola contractului",
+      "customer_number": "Număr de client",
       "numbers": "Numere de telefon",
       "pilot_number": "Număr pilot",
       "registration_id": "ID de înregistrare",

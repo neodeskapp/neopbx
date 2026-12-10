@@ -7343,6 +7343,8 @@
       "account_proxy": "Odchozí proxy",
       "account_registrar": "Registrar",
       "account_sip_domain": "Doména SIP",
+      "contract_password": "Heslo ke smlouvě",
+      "customer_number": "Zákaznické číslo",
       "numbers": "Telefonní čísla",
       "pilot_number": "Pilotní číslo",
       "registration_id": "ID registrace",

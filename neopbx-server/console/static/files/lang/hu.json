@@ -7343,6 +7343,8 @@
       "account_proxy": "Kimenő proxy",
       "account_registrar": "Regisztrációs szerver",
       "account_sip_domain": "SIP-tartomány",
+      "contract_password": "Szerződéses jelszó",
+      "customer_number": "Ügyfélszám",
       "numbers": "Telefonszámok",
       "pilot_number": "Pilotszám",
       "registration_id": "Regisztrációs azonosító",

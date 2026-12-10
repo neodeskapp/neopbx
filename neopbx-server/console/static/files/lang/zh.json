@@ -7343,6 +7343,8 @@
       "account_proxy": "出站代理",
       "account_registrar": "注册服务器",
       "account_sip_domain": "SIP 域",
+      "contract_password": "合同密码",
+      "customer_number": "客户编号",
       "numbers": "电话号码",
       "pilot_number": "引导号码",
       "registration_id": "注册 ID",

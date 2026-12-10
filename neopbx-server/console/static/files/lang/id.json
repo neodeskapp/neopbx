@@ -7343,6 +7343,8 @@
       "account_proxy": "Proxy keluar",
       "account_registrar": "Registrar",
       "account_sip_domain": "Domain SIP",
+      "contract_password": "Kata sandi kontrak",
+      "customer_number": "Nomor pelanggan",
       "numbers": "Nomor telepon",
       "pilot_number": "Nomor pilot",
       "registration_id": "ID pendaftaran",
