@@ -925,6 +925,8 @@ function startFaxService(): void {
 	// Runs with --profile leave the system's printers alone unless told (the tests)
 	if (profile && !argv.includes('--manage-printer')) args.push('--manage=false');
 	if (LETTER.has(app.getLocaleCountryCode().toUpperCase())) args.push('--media=letter');
+	// The printer's requests in the app's log, for a printer that gets nothing (docs/desktop-fax.md)
+	if (process.env.NEOPBX_FAX_PRINTER_DEBUG === '1') args.push('--debug');
 	args.push(`--icons=${app.isPackaged ? path.join(resources, 'fax-printer', 'icons') : path.join(__dirname, '..', 'build', 'icons')}`);
 	faxService = new FaxService({
 		dataDir: app.getPath('userData'),

@@ -46,6 +46,9 @@ box to send from) and say so with `POST /app/printer`; send the TIFF through the
 with `POST /api/faxes` and then delete the printout; follow the fax with `GET /api/faxes/{id}` and
 say how it went. Everything else stays in the program.
 
+`run --debug` writes every request the printer gets into the app's log, without the secret; the
+app passes it when it runs with `NEOPBX_FAX_PRINTER_DEBUG=1`.
+
 `neopbx-fax-printer remove --dir <folder>` takes the account's printer out (the Windows
 uninstaller runs it); `neopbx-fax-printer serve --port N --secret S` runs only the printer, for the
 conformance tests.

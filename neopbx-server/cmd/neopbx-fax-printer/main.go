@@ -87,8 +87,7 @@ func icons(dir string) map[int][]byte {
 
 func newServer(st faxprinter.State, media, iconDir string, jobs *faxprinter.Jobs, onDoc func(faxprinter.Document)) *faxprinter.Server {
 	s := &faxprinter.Server{Jobs: jobs, Secret: st.Secret, AppToken: faxprinter.NewSecret(), User: account(),
-		MaxBody: 520 << 20, Icons: icons(iconDir), Log: func(line string) { fmt.Fprintln(os.Stderr, line) },
-		Debug: os.Getenv("NEOPBX_FAX_PRINTER_DEBUG") == "1"}
+		MaxBody: 520 << 20, Icons: icons(iconDir), Log: func(line string) { fmt.Fprintln(os.Stderr, line) }}
 	defaultMedia := faxprinter.MediaA4
 	if media == "letter" {
 		defaultMedia = faxprinter.MediaLetter
@@ -105,6 +104,7 @@ func runCmd(args []string) int {
 	manage := fs.Bool("manage", true, "put the printer into the system and take it out")
 	media := fs.String("media", "a4", "a4 or letter: the paper the printer starts with")
 	iconDir := fs.String("icons", "", "a folder with the printer's icons 48x48.png, 128x128.png and 512x512.png")
+	debug := fs.Bool("debug", false, "log every request the printer gets, without its secret")
 	_ = fs.Parse(args)
 	if *dir == "" {
 		usage()
@@ -119,6 +119,7 @@ func runCmd(args []string) int {
 	var port int
 	for attempt := 0; ; attempt++ {
 		s = newServer(st, *media, *iconDir, jobs, jobs.Add)
+		s.Debug = *debug
 		port, err = s.Listen(st.Port)
 		if err == nil {
 			break
