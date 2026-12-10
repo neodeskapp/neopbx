@@ -1236,6 +1236,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => '担当者が訪問者のチャットを終了しました。';
+
+  @override
+  String get chatSystemVisitorLeft => '訪問者がチャットを終了しました。';
+
+  @override
+  String get chatSystemVisitorMissed => '時間内に誰も応答しませんでした。訪問者にはメッセージを残すよう案内しました。';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '対応できる担当者がいない間に、訪問者がメッセージを残しました。';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2765,6 +2777,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String statusUntilShort(String time) {
     return '$timeまで';
   }
+
+  @override
+  String get stepUpCode => 'アプリのコード';
+
+  @override
+  String get stepUpCodeHint => 'またはリカバリーコードのいずれか。';
+
+  @override
+  String get stepUpCodeRequired => 'コードを入力してください。';
+
+  @override
+  String get stepUpConfirm => '確認';
+
+  @override
+  String get stepUpFailed => 'パスワードまたはコードが違います。';
+
+  @override
+  String get stepUpMessage => 'この変更にはもう一度パスワードが必要です。';
+
+  @override
+  String get stepUpPasskey => 'パスキーを使う';
+
+  @override
+  String get stepUpPasskeyFailed => 'うまくいきませんでした。PIN のないセキュリティキーにはパスワードも必要です。';
+
+  @override
+  String get stepUpPassword => 'パスワード';
+
+  @override
+  String get stepUpPasswordRequired => 'パスワードを入力してください。';
+
+  @override
+  String get stepUpTitle => '本人確認';
 
   @override
   String get stop => '停止';

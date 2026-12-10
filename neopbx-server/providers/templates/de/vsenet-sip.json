@@ -1,0 +1,170 @@
+{
+  "format": 1,
+  "id": "vsenet-sip",
+  "country": "DE",
+  "provider": "VSE NET",
+  "product": "Phone NGN, Complete and SIP-TRUNK (Class 5)",
+  "sources": [
+    {
+      "url": "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "required"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164",
+            "national"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "clir": {
+        "privacy": "id"
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164",
+        "national"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Emergency numbers go out without any prefix; VSE NET locates the call by the P-Asserted-Identity it sets for the line."
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 600,
+        "min_seconds": 600,
+        "max_seconds": 3600
+      },
+      "limits": {
+        "multiple_registrations": false
+      },
+      "quirks": [
+        "The login is user@domain from the access data, such as 068147110@sip.vsenet.de: the user part is the user name, the domain part the registrar. Several network areas use different domains.",
+        "sip.vsenet.de, the domain of the document's example, does not resolve in public DNS (DNS, 2026-12-10); sipconnect.vsenet.de does. Use the domain from your access data.",
+        "VSE NET names port 5060 and no transport; sipconnect.vsenet.de publishes no NAPTR or SRV records, so SIP goes over UDP (RFC 3263).",
+        "G.722 works only within VSE NET's network; calls into the public network use G.711 A-law. Fax goes as G.711 A-law up to 9600 bit/s; there is no T.38.",
+        "Signalling must come from the address and port that registered; VSE NET does not support encryption."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/caller_id": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/clir": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/dial_formats": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/emergency": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/inbound": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/limits": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/media": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/mode": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/quirks": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/registrar": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/registration": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ],
+        "/transports": [
+          "https://vsenet.de/wp-content/uploads/2025/11/schnittstellenbeschreibung_sipsip-trunk_2025_v1-5.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/session_timers"
+      ]
+    }
+  ]
+}

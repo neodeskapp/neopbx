@@ -75,6 +75,11 @@ type Fake struct {
 	mediaLength time.Duration
 	// snoopEnterDelay delays a new snoop channel entering Stasis.
 	snoopEnterDelay time.Duration
+	// silentRecordings writes recordings as silence.
+	silentRecordings bool
+	// externalEnterDelay delays a new external media channel entering
+	// Stasis.
+	externalEnterDelay time.Duration
 }
 
 // Options configure a Fake.
@@ -91,6 +96,16 @@ type Options struct {
 	// request before the snoop channel's StasisStart arrives. Operations
 	// on the channel in between fail with asterisk.ErrNotInApplication.
 	SnoopEnterDelay time.Duration
+	// SilentRecordings writes every recording as silence, as of a caller
+	// who says nothing.
+	SilentRecordings bool
+	// ExternalEnterDelay delays a new external media channel entering the
+	// Stasis application after ExternalMedia returns, as Asterisk 24
+	// answers the HTTP request once the channel dials and sends its
+	// StasisStart only after the outside program took the connection.
+	// Operations on the channel in between fail with
+	// asterisk.ErrNotInApplication.
+	ExternalEnterDelay time.Duration
 }
 
 // New returns a connected fake that uses clk for every delay.
@@ -114,8 +129,11 @@ func New(clk clock.Clock, opts Options) *Fake {
 		quiet:       map[asterisk.ChannelID]bool{},
 		mediaLength: opts.MediaLength,
 
-		noEndpointSub:   opts.NoEndpointSubscription,
-		snoopEnterDelay: opts.SnoopEnterDelay,
+		noEndpointSub:      opts.NoEndpointSubscription,
+		snoopEnterDelay:    opts.SnoopEnterDelay,
+		externalEnterDelay: opts.ExternalEnterDelay,
+
+		silentRecordings: opts.SilentRecordings,
 	}
 }
 

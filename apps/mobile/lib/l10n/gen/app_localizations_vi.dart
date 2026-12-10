@@ -1241,6 +1241,18 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Một nhân viên đã kết thúc cuộc trò chuyện của khách truy cập.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Khách truy cập đã rời cuộc trò chuyện.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Không ai trả lời kịp. Khách truy cập đã được đề nghị để lại tin nhắn.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Khách truy cập đã để lại tin nhắn khi không có ai trực.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2800,6 +2812,39 @@ class AppLocalizationsVi extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'đến $time';
   }
+
+  @override
+  String get stepUpCode => 'Mã từ ứng dụng của bạn';
+
+  @override
+  String get stepUpCodeHint => 'Hoặc một trong các mã khôi phục của bạn.';
+
+  @override
+  String get stepUpCodeRequired => 'Nhập mã.';
+
+  @override
+  String get stepUpConfirm => 'Xác nhận';
+
+  @override
+  String get stepUpFailed => 'Mật khẩu hoặc mã không đúng.';
+
+  @override
+  String get stepUpMessage => 'Thay đổi này cần mật khẩu của bạn một lần nữa.';
+
+  @override
+  String get stepUpPasskey => 'Dùng khóa truy cập';
+
+  @override
+  String get stepUpPasskeyFailed => 'Không thành công. Khóa bảo mật không có PIN cũng cần mật khẩu của bạn.';
+
+  @override
+  String get stepUpPassword => 'Mật khẩu của bạn';
+
+  @override
+  String get stepUpPasswordRequired => 'Nhập mật khẩu.';
+
+  @override
+  String get stepUpTitle => 'Xác nhận đó là bạn';
 
   @override
   String get stop => 'Dừng';

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PUSH_WAIT, reloadOnPush, reloadsFor } from '../../../src/lib/callfeatures/live.ts';
 import { dispatch } from '../../../src/lib/shell/live-events.svelte.ts';
-import { setLivePaused } from '../../../src/lib/state/live-updates.svelte.ts';
+import { setLivePaused } from '#lib/state/live-updates.svelte.ts';
 
 describe('which pushes load a page again', () => {
 	test('each page loads on its own kind, on resync and when the link comes back', () => {

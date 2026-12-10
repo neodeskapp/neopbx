@@ -1241,6 +1241,18 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'En medarbejder afsluttede den besøgendes chat.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Den besøgende forlod chatten.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Ingen svarede i tide. Den besøgende fik tilbudt at efterlade en besked.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Den besøgende efterlod en besked, da ingen var til stede.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2801,6 +2813,39 @@ class AppLocalizationsDa extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'indtil $time';
   }
+
+  @override
+  String get stepUpCode => 'Kode fra din app';
+
+  @override
+  String get stepUpCodeHint => 'Eller en af dine gendannelseskoder.';
+
+  @override
+  String get stepUpCodeRequired => 'Indtast koden.';
+
+  @override
+  String get stepUpConfirm => 'Bekræft';
+
+  @override
+  String get stepUpFailed => 'Adgangskoden eller koden er forkert.';
+
+  @override
+  String get stepUpMessage => 'Denne ændring kræver din adgangskode igen.';
+
+  @override
+  String get stepUpPasskey => 'Brug en adgangsnøgle';
+
+  @override
+  String get stepUpPasskeyFailed => 'Det virkede ikke. En sikkerhedsnøgle uden pinkode kræver også din adgangskode.';
+
+  @override
+  String get stepUpPassword => 'Din adgangskode';
+
+  @override
+  String get stepUpPasswordRequired => 'Indtast din adgangskode.';
+
+  @override
+  String get stepUpTitle => 'Bekræft, at det er dig';
 
   @override
   String get stop => 'Stop';

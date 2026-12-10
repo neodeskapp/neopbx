@@ -378,11 +378,7 @@ func (h *handlers) reject(w http.ResponseWriter, r *http.Request) {
 
 // ownExtension is the id of the account's extension, "" for none.
 func (h *handlers) ownExtension(r *http.Request) (calling.Extension, bool) {
-	p := authn.From(r)
-	if p == nil {
-		return calling.Extension{}, false
-	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	return x, found && err == nil
 }
 

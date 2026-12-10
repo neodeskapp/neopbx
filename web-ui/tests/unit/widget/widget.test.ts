@@ -98,7 +98,7 @@ const look = {
 	style: 'bubble',
 	theme: 'auto',
 	show_on_mobile: true,
-	agent_display: 'real',
+	agent_display: 'first',
 	agent_name: ''
 };
 function config(over: Record<string, unknown> = {}) {
@@ -215,6 +215,70 @@ describe('the widget', () => {
 			email: 'pia@fernhill.example',
 			text: 'Call me'
 		});
+	});
+
+	test('a full widget asks the visitor to try later and offers only the offline form', async () => {
+		server({
+			'/config': () => ({ body: config({ busy: true }) }),
+			'/lang/en.json': () => ({ body: en })
+		});
+		const { w, root } = await mounted();
+		w.launcher.click();
+		expect(root().textContent).toContain(en.busy);
+		expect(root().querySelectorAll('form')).toHaveLength(1);
+		expect(root().querySelector('button.pr')?.textContent).toBe(en.offline_send);
+	});
+
+	test('a full widget without an offline form shows no form', async () => {
+		server({
+			'/config': () => ({ body: config({ busy: true, offline_form: false }) }),
+			'/lang/en.json': () => ({ body: en })
+		});
+		const { w, root } = await mounted();
+		w.launcher.click();
+		expect(root().textContent).toContain(en.busy);
+		expect(root().querySelector('form')).toBeNull();
+	});
+
+	test('a chat nobody answered in time ends with the offline form', async () => {
+		let polls = 0;
+		server({
+			'/config': () => ({ body: config() }),
+			'/lang/en.json': () => ({ body: en }),
+			'/challenge': () => ({ body: { success: true, data: { kind: 'off', token: '', bits: 0 } } }),
+			'/sessions': () => ({ status: 201, body: { success: true, data: { token: 'npv_t', waiting: true } } }),
+			'/poll': () => {
+				polls++;
+				const messages =
+					polls === 1
+						? [{ id: '2', direction: 'system', author: '', text: '', code: 'missed', created_at: '' }]
+						: [];
+				return { body: { success: true, data: { messages, ended: true, waiting: true } } };
+			}
+		});
+		const { w, root } = await mounted();
+		w.launcher.click();
+		const form = root().querySelector('form') as HTMLFormElement;
+		(form.querySelector('textarea') as HTMLTextAreaElement).value = 'Hello';
+		form.dispatchEvent(new Event('submit', { cancelable: true }));
+		await vi.waitFor(() => expect(root().textContent).toContain(en.missed));
+		await vi.waitFor(() => expect(root().querySelector('button.pr')?.textContent).toBe(en.offline_send));
+		expect(root().textContent).not.toContain(en.rate_question);
+	});
+
+	test('a refusal as busy says to try later', async () => {
+		server({
+			'/config': () => ({ body: config() }),
+			'/lang/en.json': () => ({ body: en }),
+			'/challenge': () => ({ body: { success: true, data: { kind: 'off', token: '', bits: 0 } } }),
+			'/sessions': () => ({ status: 429, body: { success: false, code: 'widget_busy', error: 'x' } })
+		});
+		const { w, root } = await mounted();
+		w.launcher.click();
+		const form = root().querySelector('form') as HTMLFormElement;
+		(form.querySelector('textarea') as HTMLTextAreaElement).value = 'Hello';
+		form.dispatchEvent(new Event('submit', { cancelable: true }));
+		await vi.waitFor(() => expect(root().querySelector('[role=alert]')?.textContent).toBe(en.busy));
 	});
 
 	test('reads right to left in Arabic and keeps the page out', async () => {

@@ -82,13 +82,13 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |
 | [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 | [lookup](lookup.md) | Lookup providers: the systems the server asks who a number belongs to, NeoDesk first. | 10 |
-| [live-chat](live-chat.md) | The live chat widget on websites: widgets, their embed code, visitors and department visitor blocks. | 14 |
+| [live-chat](live-chat.md) | The live chat widget on websites: widgets, their embed code, visitors and department visitor blocks. | 15 |
 | [updates](updates.md) | Updates of the server: what is available, installing a signed release, the channel. | 7 |
 | [storage](storage.md) | What the server keeps on disk, how long, and how full the disks are. | 4 |
 | [alerts](alerts.md) | System notifications: which events of the event log are mailed to the admins. | 3 |
 | [mail-templates](mail-templates.md) | The texts of the mails the server sends, per mail and language. | 5 |
 | [standby](standby.md) | The standby server: the role, the settings, a sync and a takeover. | 4 |
-| [discord](discord.md) | Discord voice channels callers can dial: the bots, the channels and who may call in. | 15 |
+| [discord](discord.md) | Discord voice channels callers can dial: the bots, the channels and who may call in. | 16 |
 
 ## Commands of the command line itself
 

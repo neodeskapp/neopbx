@@ -48,7 +48,9 @@ What happens when a device reaches a slot depends on how:
   the extension may not use, refuses the transfer; the phone keeps its call.
 - **Dialling the slot's number takes the call** that has waited longest there. The device's
   channel joins the parked call, as a pickup does, and the two talk. A slot without a call says
-  so (`park.empty`) and hangs up.
+  so (`park.empty`) and hangs up. A slot the caller may not use answers the same way, whether or
+  not a call waits there; the journal records `pickup_refused` for it, `nothing_to_pick_up` for an
+  empty slot the caller may use. A retrieval code without a slot passes over such slots.
 
 Two dial codes do the same without a slot's number:
 

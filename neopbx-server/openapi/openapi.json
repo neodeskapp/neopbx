@@ -2539,7 +2539,7 @@
           "apps"
         ],
         "summary": "Remove one of your own app sessions",
-        "description": "Ends the install’s access and refresh tokens and removes its linked calling device.",
+        "description": "Ends the install’s access and refresh tokens and removes its linked calling device. From the phone app, another install than the app itself needs the app's step-up (`POST /api/app/step-up`), else 403 `step_up_required`.",
         "security": [
           {
             "session": []
@@ -7006,7 +7006,7 @@
         "operationId": "signOutEverywhere",
         "tags": ["auth"],
         "summary": "End every session of the account",
-        "description": "Ends every browser and app session of the account, the caller's own too. A browser session or the person's own phone app; API tokens get 403 `token_not_allowed`.",
+        "description": "Ends every browser and app session of the account, the caller's own too. A browser session or the person's own phone app after its step-up (`POST /api/app/step-up`), else 403 `step_up_required`; API tokens get 403 `token_not_allowed`.",
         "security": [
           { "session": [] },
           { "appAccess": [], "appProof": [] }
@@ -8449,7 +8449,7 @@
           "me"
         ],
         "summary": "List your live calls on all your devices",
-        "description": "The live calls your extension takes part in, with the device each is on, the devices that ring for it and whether you may move it now. The phone apps poll it; the web caller reads it after each call event. Needs no permission. 409 no_extension without an extension.",
+        "description": "The live calls your extension takes part in, with the device each is on, the devices that ring for it and whether you may move it now. The phone apps poll it; the web caller reads it after each call event. Needs no permission. 409 no_extension without an extension, and for a scoped API token.",
         "security": [
           {
             "session": []
@@ -9010,7 +9010,7 @@
           "me"
         ],
         "summary": "List your devices",
-        "description": "Every device of your extension, oldest first: desk phones and devices an admin made (own false), and the browsers, desktop apps and phone apps you use (own true). Needs no permission. 409 no_extension without an extension.",
+        "description": "Every device of your extension, oldest first: desk phones and devices an admin made (own false), and the browsers, desktop apps and phone apps you use (own true). Needs no permission. 409 no_extension without an extension, and for a scoped API token.",
         "security": [
           {
             "session": []
@@ -9185,7 +9185,7 @@
           "me"
         ],
         "summary": "Remove one of your devices",
-        "description": "Removes a browser, desktop app or phone app of yours: its socket closes and its registration ends at once. The client gets a new device when it asks for credentials again. 404 device_not_found; 409 device_not_own for a device an admin made. Writes the audit entry device.removed.",
+        "description": "Removes a browser, desktop app or phone app of yours: its socket closes and its registration ends at once. The client gets a new device when it asks for credentials again. Removing another install's phone app ends that install, so from the phone app it needs the app's step-up (`POST /api/app/step-up`), else 403 `step_up_required`. 404 device_not_found; 409 device_not_own for a device an admin made. Writes the audit entry device.removed.",
         "security": [
           {
             "session": []
@@ -9481,7 +9481,7 @@
         "operationId": "endMySession",
         "tags": ["me"],
         "summary": "End one of the own sessions",
-        "description": "Ends one browser session of the signed-in person, also from their own phone app. API tokens get 403 `token_not_allowed`.",
+        "description": "Ends one browser session of the signed-in person, also from their own phone app after its step-up (`POST /api/app/step-up`), else 403 `step_up_required`. API tokens get 403 `token_not_allowed`.",
         "security": [
           { "session": [] },
           { "appAccess": [], "appProof": [] }
@@ -10309,7 +10309,7 @@
         "operationId": "listTokens",
         "tags": ["tokens"],
         "summary": "The caller's API tokens",
-        "description": "The account's own tokens; no permission is needed, so an account that lost token.create can still see them. With `all=1` (or `true`) and token.manage everyone's.",
+        "description": "The account's own tokens; no permission is needed, so an account that lost token.create can still see them. A token without token.create lists only itself, and while signed in as someone the account must hold token.create. With `all=1` (or `true`) and token.manage everyone's.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -10455,7 +10455,7 @@
         "operationId": "revokeToken",
         "tags": ["tokens"],
         "summary": "Revoke an API token",
-        "description": "One's own without a permission, or any with token.manage. An API token may always revoke itself, a read-only one too; another token of its account only when it carries token.create.",
+        "description": "One's own without a permission, or any with token.manage. An API token may always revoke itself, a read-only one too; another token of its account only when it carries token.create. While signed in as someone, the account must hold token.create.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -18597,7 +18597,7 @@
           "presence"
         ],
         "summary": "List a device's keys",
-        "description": "In order. The device's own person reads them without a permission; others need device.view in its department.",
+        "description": "In order. The device's own person reads them without a permission; others need device.view in its department. A key whose extension the reader may not see keeps its `extension_id` but has no `number` and `name`.",
         "security": [
           {
             "session": []
@@ -19355,7 +19355,7 @@
         "operationId": "listProviders",
         "tags": ["trunks"],
         "summary": "List provider templates",
-        "description": "Each with its variants and the fields an admin types.",
+        "description": "Each with its variants and the fields an admin types; the server's country first, then the others.",
         "x-permission": "trunk.view",
         "security": [
           { "session": [] },
@@ -55163,6 +55163,9 @@
                   "clamd_address": {
                     "type": "string",
                     "maxLength": 800
+                  },
+                  "visitor_retention_days": {
+                    "type": "integer"
                   }
                 }
               }
@@ -56258,7 +56261,7 @@
           "clicktocall"
         ],
         "summary": "Who the extension calls as",
-        "description": "The account, its extension and the extension's devices with their registration, for the extension's popup and its choice of the device that rings. Needs no permission.",
+        "description": "The account, its extension and the extension's devices with their registration, for the extension's popup and its choice of the device that rings. Needs no permission; a scoped API token gets no extension.",
         "security": [
           {
             "session": []
@@ -56310,7 +56313,7 @@
           "clicktocall"
         ],
         "summary": "The last calls of your own extension",
-        "description": "The calls of the signed-in account's own extension, newest first, each with the other party as the extension sees it. Only one's own calls, whatever else the account may see. An account without an extension gets an empty list. 10 by default, at most 50.",
+        "description": "The calls of the signed-in account's own extension, newest first, each with the other party as the extension sees it. Only one's own calls, whatever else the account may see. An account without an extension, and a scoped API token, get an empty list. 10 by default, at most 50.",
         "security": [
           {
             "session": []
@@ -56392,7 +56395,7 @@
           "clicktocall"
         ],
         "summary": "Call a number from your own extension",
-        "description": "Rings the devices of the signed-in account's own extension (or the one named); once one answers, the number is dialled from there with every rule of a dialled call. The number may be written as people write it: spaces, dashes, dots, slashes, parentheses and a `tel:` in front are taken away; what is left must be digits with an optional `+`, `*` and `#`, at most 32. Needs no permission. Writes the audit entry `call.started`.",
+        "description": "Rings the devices of the signed-in account's own extension (or the one named); once one answers, the number is dialled from there with every rule of a dialled call. A scoped API token has no own extension and gets 409 `no_extension`. The number may be written as people write it: spaces, dashes, dots, slashes, parentheses and a `tel:` in front are taken away; what is left must be digits with an optional `+`, `*` and `#`, at most 32. Needs no permission. Writes the audit entry `call.started`.",
         "security": [
           {
             "session": []
@@ -56997,6 +57000,81 @@
           },
           "404": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/busy": {
+      "get": {
+        "operationId": "listLiveChatBusyWidgets",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List live chat widgets that are full",
+        "description": "Needs a sign-in. The widgets whose chats the account sees (chat.view in the widget's department or its destination's) that hold as many chats nobody answered as they may (limits.waiting_chats): new visitors are asked to try later. The chat pages show one line for each.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatBusyWidgetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -61827,6 +61905,78 @@
           },
           "409": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/discord-channels": {
+      "get": {
+        "operationId": "listMyDiscordChannels",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the Discord channels one may call",
+        "description": "The Discord channels one may dial from one's own extension: those whose inside rules let the extension's department in, when one has discord.use there. Needs no discord.view; an account without an extension gets an empty list.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyDiscordChannelPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -67094,7 +67244,9 @@
           "codecs",
           "tls_versions",
           "srtp",
-          "files"
+          "files",
+          "firmware",
+          "tested_firmware"
         ],
         "additionalProperties": false,
         "properties": {
@@ -67142,6 +67294,14 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The files a phone of the model fetches, in its order; `{mac}` stands for its MAC address."
+          },
+          "firmware": {
+            "type": "string",
+            "description": "The firmware line the files are written for (\"10.1\"); empty while the vendor has no firmware lines."
+          },
+          "tested_firmware": {
+            "type": "string",
+            "description": "The firmware a real phone of the model ran when NeoPBX set it up; empty for a model built from the vendor's documents alone."
           }
         }
       },
@@ -69085,24 +69245,41 @@
       },
       "ProviderField": {
         "type": "object",
-        "required": ["id", "label_key", "required"],
+        "required": ["id", "label_key", "required", "per_number"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "label_key": { "type": "string" },
-          "required": { "type": "boolean" }
+          "required": { "type": "boolean" },
+          "per_number": {
+            "type": "boolean",
+            "description": "The provider hands this value out for each number (each number's own password); only in a variant with login_per_number."
+          }
         }
       },
       "ProviderVariant": {
         "type": "object",
-        "required": ["id", "mode", "transports", "recommended_transport", "fields"],
+        "required": ["id", "label_key", "mode", "login_per_number", "transports", "srtp_transports", "recommended_transport", "fields"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
+          "label_key": {
+            "type": "string",
+            "description": "Language key (providers.variants.*) that names the variant in plain words; empty when its mode says enough."
+          },
           "mode": { "type": "string", "enum": ["register", "address"] },
+          "login_per_number": {
+            "type": "boolean",
+            "description": "Every number of the account signs in by itself: a line carries one number, and the console adds one line per number."
+          },
           "transports": {
             "type": "array",
             "items": { "type": "string" }
+          },
+          "srtp_transports": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The transports on which the provider encrypts the calls' audio too (SRTP)."
           },
           "recommended_transport": { "type": "string" },
           "fields": {
@@ -69114,13 +69291,18 @@
       },
       "Provider": {
         "type": "object",
-        "required": ["id", "country", "provider", "product", "sources", "variants"],
+        "required": ["id", "country", "provider", "product", "aliases", "sources", "variants"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "country": { "type": "string" },
           "provider": { "type": "string" },
           "product": { "type": "string" },
+          "aliases": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Other names people know the provider or the product by, for the search."
+          },
           "sources": {
             "type": "array",
             "items": { "type": "string" }
@@ -69135,9 +69317,14 @@
       "ProviderPage": {
         "allOf": [{ "$ref": "#/components/schemas/Page" }],
         "type": "object",
+        "required": ["country"],
         "properties": {
           "items": {
             "items": { "$ref": "#/components/schemas/Provider" }
+          },
+          "country": {
+            "type": "string",
+            "description": "The server's country (ISO 3166-1 alpha-2); its templates come first."
           }
         },
         "unevaluatedProperties": false
@@ -72356,7 +72543,8 @@
             "enum": [
               "did",
               "inbound_rule",
-              "ivr_menu"
+              "ivr_menu",
+              "live_chat_widget"
             ]
           },
           "id": {
@@ -76551,6 +76739,11 @@
           "beep": {
             "type": "boolean"
           },
+          "heard_ms": {
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "integer"
+          },
           "max_seconds": {
             "maximum": 600,
             "minimum": 0,
@@ -76561,6 +76754,11 @@
               "$ref": "#/components/schemas/CallFlowItem"
             },
             "type": "array"
+          },
+          "quiet_level": {
+            "maximum": 0,
+            "minimum": -70,
+            "type": "integer"
           },
           "silence_seconds": {
             "maximum": 60,
@@ -77339,6 +77537,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "silent_caller": {
+            "type": "boolean",
+            "description": "The caller says nothing when the flow records: the recording takes \"if nothing was recorded\". By default the caller speaks."
           }
         }
       },
@@ -85474,6 +85676,7 @@
           "max_file_bytes",
           "digest_minutes",
           "clamd_address",
+          "visitor_retention_days",
           "can_edit",
           "file_types"
         ],
@@ -85506,6 +85709,12 @@
           "clamd_address": {
             "type": "string",
             "description": "A clamd that checks every upload: host:port or a socket path; empty checks nothing."
+          },
+          "visitor_retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "description": "Website visitors of the live chat (their session, messages and the chat with them) are deleted this long after they were last seen."
           },
           "can_edit": {
             "type": "boolean",
@@ -86000,10 +86209,11 @@
           "agent_display": {
             "type": "string",
             "enum": [
+              "first",
               "real",
               "default"
             ],
-            "description": "real shows the agent's name, default shows agent_name."
+            "description": "first shows the first name of the agent who answers (new widgets), real the full name, default agent_name for everyone."
           },
           "agent_name": {
             "type": "string",
@@ -86084,7 +86294,9 @@
           "messages_per_minute",
           "calls_per_hour",
           "calls_at_once",
-          "max_call_seconds"
+          "max_call_seconds",
+          "waiting_chats",
+          "answer_minutes"
         ],
         "description": "What one address or the widget may do.",
         "properties": {
@@ -86117,6 +86329,18 @@
             "minimum": 60,
             "maximum": 14400,
             "description": "A visitor's call ends after this long."
+          },
+          "waiting_chats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Open chats nobody answered yet (no agent wrote in them or took them) that the widget holds at once, offline messages included (20 by default). Over it a new chat or offline message is refused with 429 widget_busy. The widget takes this many new chats at once, then this many every ten minutes. A change that leaves it out keeps 20."
+          },
+          "answer_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440,
+            "description": "A chat nobody answered ends after this long (30 by default): the visitor is offered the offline form and the conversation closes as missed. A change that leaves it out keeps 30."
           }
         }
       },
@@ -86408,7 +86632,7 @@
           "id",
           "widget_id",
           "address",
-          "user_agent",
+          "browser",
           "page_url",
           "page_title",
           "referrer",
@@ -86440,11 +86664,11 @@
           },
           "address": {
             "type": "string",
-            "description": "The visitor's network address."
+            "description": "The visitor's network address; empty unless the caller has chat.edit in the widget's department, which may block it."
           },
-          "user_agent": {
+          "browser": {
             "type": "string",
-            "description": "The browser as it named itself."
+            "description": "The visitor's browser and system in short (\"Firefox, Windows\"); the full User-Agent is not kept."
           },
           "page_url": {
             "type": "string",
@@ -86516,7 +86740,8 @@
             "enum": [
               "",
               "visitor",
-              "agent"
+              "agent",
+              "missed"
             ]
           },
           "widget_name": {
@@ -86531,6 +86756,52 @@
             "description": "The session did not end and the widget was seen within a minute."
           }
         }
+      },
+      "LiveChatBusyWidget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "widget_id",
+          "widget_name",
+          "waiting",
+          "waiting_chats"
+        ],
+        "description": "A live chat widget that holds as many chats nobody answered as it may.",
+        "properties": {
+          "widget_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "widget_name": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its open chats nobody answered yet (no agent wrote in them or took them), offline messages included."
+          },
+          "waiting_chats": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Its limit (limits.waiting_chats)."
+          }
+        }
+      },
+      "LiveChatBusyWidgetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatBusyWidget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "LiveChatVisitorPage": {
         "allOf": [
@@ -86626,6 +86897,7 @@
           "name",
           "language",
           "online",
+          "busy",
           "call_online",
           "texts",
           "look",
@@ -86647,7 +86919,11 @@
           },
           "online": {
             "type": "boolean",
-            "description": "Agents take chats now."
+            "description": "Agents take chats now: the office hours are open and an agent who would be offered the chat is signed in (an open console, web caller or app, or a session used in the last five minutes)."
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "The widget holds as many chats nobody answered as it may: it takes no new chat now, and shows a sentence that asks the visitor to try later. Its offline form still takes messages while they have room of their own."
           },
           "call_online": {
             "type": "boolean",
@@ -89872,6 +90148,45 @@
               ]
             },
             "description": "The permissions the bot lacks in the channel."
+          }
+        }
+      },
+      "MyDiscordChannelPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyDiscordChannel"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MyDiscordChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A Discord channel one may call: its number and name, without the bot's or the server's details.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number to dial."
+          },
+          "name": {
+            "type": "string"
           }
         }
       }

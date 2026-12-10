@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { ApiError, setCsrfToken } from '../../../src/lib/api/client.ts';
 import type { KeyInput } from '../../../src/lib/api/presence.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import KeySheet from '../../../src/lib/presence/KeySheet.svelte';
 import PresenceRules from '../../../src/lib/presence/PresenceRules.svelte';
 import { session } from '../../../src/lib/state/session.svelte.ts';

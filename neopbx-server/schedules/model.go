@@ -133,4 +133,7 @@ const (
 	UseDID         = "did"
 	UseInboundRule = "inbound_rule"
 	UseIVRMenu     = "ivr_menu"
+	// UseLiveChatWidget is a live chat widget that follows the hours
+	// (package widget): outside them it shows its offline form.
+	UseLiveChatWidget = "live_chat_widget"
 )

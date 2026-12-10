@@ -103,6 +103,9 @@ func (s *Service) checkOutbound(ctx context.Context, q store.Querier, c conversa
 	if ct.OptedOut {
 		return ErrOptedOut
 	}
+	if r, ok := ch.(channel.Reacher); ok && !r.Reachable(ctx, c.ID) {
+		return ErrNotReachable
+	}
 	if c.Channel == ChannelSMS {
 		if !numbering.ValidE164(ct.Address) {
 			return ErrNotReachable
@@ -301,6 +304,7 @@ func (s *Service) Transfer(ctx context.Context, v Viewer, act auditlog.Actor, id
 // lists and stays readable for its assignee and the supervisors.
 func (s *Service) Close(ctx context.Context, v Viewer, act auditlog.Actor, id int64) (Conversation, error) {
 	var evs []event
+	var closedNow conversationRow
 	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 		c, a, err := readable(ctx, tx, v, id)
 		if err != nil {
@@ -323,6 +327,7 @@ func (s *Service) Close(ctx context.Context, v Viewer, act auditlog.Actor, id in
 			return err
 		}
 		evs = append(evs, conversationEventTo(c, before))
+		closedNow = c
 		return auditlog.Write(ctx, tx, act, auditlog.Entry{Action: "chat.conversation_closed", TargetType: "chat_conversation",
 			TargetID: idText(c.ID), DepartmentID: c.DepartmentID.Int64})
 	})
@@ -330,6 +335,7 @@ func (s *Service) Close(ctx context.Context, v Viewer, act auditlog.Actor, id in
 		return Conversation{}, err
 	}
 	s.publish(ctx, evs)
+	s.channelClosed(ctx, closedNow)
 	return s.Get(ctx, v, id)
 }
 
@@ -729,21 +735,21 @@ func (s *Service) RunOutbox(ctx context.Context, interval time.Duration) {
 // SendQueued hands every queued message to its channel once and answers
 // how many went out.
 func (s *Service) SendQueued(ctx context.Context) (int, error) {
-	rows, err := s.o.DB.Query(ctx, `SELECT m.id, m.body, m.attempts, c.id, c.channel, c.channel_address, COALESCE(ct.address, ''), COALESCE(ct.name, '')
+	rows, err := s.o.DB.Query(ctx, `SELECT m.id, m.body, m.author_name, m.attempts, c.id, c.channel, c.channel_address, COALESCE(ct.address, ''), COALESCE(ct.name, '')
 		FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id LEFT JOIN chat_contacts ct ON ct.id = c.contact_id
 		WHERE m.delivery = 'queued' AND m.direction = 'out' AND m.deleted_at IS NULL ORDER BY m.id LIMIT 50`)
 	if err != nil {
 		return 0, err
 	}
 	type job struct {
-		id, conv                 int64
-		body, ch, from, to, name string
-		attempts                 int
+		id, conv                         int64
+		body, author, ch, from, to, name string
+		attempts                         int
 	}
 	var jobs []job
 	for rows.Next() {
 		var j job
-		if err := rows.Scan(&j.id, &j.body, &j.attempts, &j.conv, &j.ch, &j.from, &j.to, &j.name); err != nil {
+		if err := rows.Scan(&j.id, &j.body, &j.author, &j.attempts, &j.conv, &j.ch, &j.from, &j.to, &j.name); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -762,7 +768,7 @@ func (s *Service) SendQueued(ctx context.Context) (int, error) {
 		case !ok || !ch.Ready(ctx):
 			serr = channel.Permanent(errors.New("channel_off"))
 		default:
-			pid, serr = ch.Send(ctx, channel.Outbound{MessageID: j.id, Channel: j.ch, From: j.from,
+			pid, serr = ch.Send(ctx, channel.Outbound{MessageID: j.id, Channel: j.ch, ConversationID: j.conv, AuthorName: j.author, From: j.from,
 				To: channel.Identity{Channel: j.ch, Address: j.to, Name: j.name}, Text: j.body})
 		}
 		var state, reason string
@@ -828,6 +834,7 @@ func (s *Service) CloseIdle(ctx context.Context) (int, error) {
 	n := 0
 	for _, id := range ids {
 		var evs []event
+		var closedNow conversationRow
 		err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 			c, err := getConversationRow(ctx, tx, id)
 			if err != nil {
@@ -841,6 +848,7 @@ func (s *Service) CloseIdle(ctx context.Context) (int, error) {
 				return err
 			}
 			evs = append(evs, conversationEventTo(c, before))
+			closedNow = c
 			return auditlog.Write(ctx, tx, auditlog.Actor{Via: "system"}, auditlog.Entry{Action: "chat.conversation_closed", TargetType: "chat_conversation",
 				TargetID: idText(c.ID), DepartmentID: c.DepartmentID.Int64, Details: map[string]any{"reason": "idle", "days": st.CloseAfterDays}})
 		})
@@ -848,15 +856,32 @@ func (s *Service) CloseIdle(ctx context.Context) (int, error) {
 			return n, err
 		}
 		s.publish(ctx, evs)
+		s.channelClosed(ctx, closedNow)
 		n++
 	}
 	return n, nil
+}
+
+// channelClosed tells the channel of an external conversation that an
+// agent (or the idle rule) closed or deleted it.
+func (s *Service) channelClosed(ctx context.Context, c conversationRow) {
+	if c.ID == 0 || c.Kind != KindExternal || c.Channel == "" {
+		return
+	}
+	if ch, ok := s.o.Channels.Get(c.Channel); ok {
+		if cl, ok := ch.(channel.Closer); ok {
+			cl.Closed(ctx, c.ID)
+		}
+	}
 }
 
 // Contacts lists the contacts of the departments where the viewer
 // supervises conversations.
 func (s *Service) Contacts(ctx context.Context, v Viewer, search string, optedOut bool, limit, offset int) ([]Contact, int, error) {
 	cond, args := v.Grants.Scope(PermSupervisor).SQL("department_id")
+	// A website visitor is a contact of one session, not someone to
+	// keep in a list (docs/live-chat.md).
+	cond += ` AND channel <> 'web'`
 	if optedOut {
 		cond += ` AND opted_out_at IS NOT NULL`
 	}
@@ -902,7 +927,7 @@ func (s *Service) UpdateContact(ctx context.Context, v Viewer, act auditlog.Acto
 			return err
 		}
 		dept, _ := parseID(c.DepartmentID)
-		if !v.Grants.HasIn(PermSupervisor, dept) {
+		if !v.Grants.HasIn(PermSupervisor, dept) || c.Channel == ChannelWeb {
 			return ErrContactNotFound
 		}
 		now := s.now()

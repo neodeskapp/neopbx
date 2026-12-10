@@ -147,11 +147,7 @@ func (h *handlers) device(w http.ResponseWriter, r *http.Request, permission str
 // owns reports whether the device is on the signed-in account's own
 // extension.
 func (h *handlers) owns(r *http.Request, dev calling.Device) bool {
-	p := authn.From(r)
-	if p == nil {
-		return false
-	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	return err == nil && found && x.ID == dev.ExtensionID
 }
 
@@ -178,11 +174,28 @@ func (h *handlers) keys(w http.ResponseWriter, r *http.Request) {
 	h.answerKeys(w, r, dev)
 }
 
+// answerKeys answers the device's keys. A key whose target the reader may
+// not see (keyReach) keeps its extension id, so saving the list keeps it,
+// but shows neither number nor name (#351).
 func (h *handlers) answerKeys(w http.ResponseWriter, r *http.Request, dev calling.Device) {
 	keys, err := presence.Keys(r.Context(), h.d.Store, dev.ID)
 	if err != nil {
 		routeutil.Internal(w, r, "read", err)
 		return
+	}
+	world, err := h.s.World(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	reach := h.keyReach(r, world, dev)
+	for i, k := range keys {
+		if k.ExtensionID == nil {
+			continue
+		}
+		if x, ok := world.Extensions[*k.ExtensionID]; !ok || !reach(x.DepartmentID) {
+			keys[i].Number, keys[i].Name = "", ""
+		}
 	}
 	x, err := calling.GetExtension(r.Context(), h.d.Store, dev.ExtensionID)
 	if err != nil {

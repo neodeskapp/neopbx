@@ -8,7 +8,6 @@ import type { Visitor, Widget } from '../../../src/lib/api/livechat.ts';
 import {
 	DEFAULT_LIMITS,
 	bodyOf,
-	browserName,
 	changesOf,
 	cleanTexts,
 	formFromWidget,
@@ -122,22 +121,5 @@ describe('visitors', () => {
 		expect(visitorState({ ...v, active: false })).toBe('away');
 		expect(visitorState({ ...v, ended_at: '2026-12-06T10:00:00.000Z' })).toBe('ended');
 		expect(visitorState({ ...v, offline: true, ended_at: '2026-12-06T10:00:00.000Z' })).toBe('offline');
-	});
-
-	test('a browser by its user agent, and nothing for one it does not know', () => {
-		expect(
-			browserName(
-				'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0'
-			)
-		).toBe('Edge, Windows');
-		expect(browserName('Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0')).toBe(
-			'Firefox, Linux'
-		);
-		expect(
-			browserName(
-				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
-			)
-		).toBe('Safari, iOS');
-		expect(browserName('curl/8.5.0')).toBe('');
 	});
 });

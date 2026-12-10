@@ -1242,6 +1242,18 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Оператор завершив чат відвідувача.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Відвідувач вийшов із чату.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Ніхто не відповів вчасно. Відвідувачу запропонували залишити повідомлення.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Відвідувач залишив повідомлення, коли нікого не було на зв’язку.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2803,6 +2815,39 @@ class AppLocalizationsUk extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'до $time';
   }
+
+  @override
+  String get stepUpCode => 'Код із твого застосунку';
+
+  @override
+  String get stepUpCodeHint => 'Або один із твоїх кодів відновлення.';
+
+  @override
+  String get stepUpCodeRequired => 'Введи код.';
+
+  @override
+  String get stepUpConfirm => 'Підтвердити';
+
+  @override
+  String get stepUpFailed => 'Пароль або код неправильний.';
+
+  @override
+  String get stepUpMessage => 'Ця зміна знову потребує твого пароля.';
+
+  @override
+  String get stepUpPasskey => 'Використати ключ доступу';
+
+  @override
+  String get stepUpPasskeyFailed => 'Не вийшло. Ключу безпеки без PIN-коду потрібен і ваш пароль.';
+
+  @override
+  String get stepUpPassword => 'Твій пароль';
+
+  @override
+  String get stepUpPasswordRequired => 'Введи пароль.';
+
+  @override
+  String get stepUpTitle => 'Підтверди, що це ти';
 
   @override
   String get stop => 'Зупинити';

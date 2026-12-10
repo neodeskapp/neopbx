@@ -409,3 +409,61 @@ func TestARoleChangeThatChangesTheScopesTellsTheLink(t *testing.T) {
 		t.Errorf("the link was told %d times after a publish", l.changed)
 	}
 }
+
+// The engine's pickup rule answers from fresh data: right after a change
+// of extensions (Invalidate) it reads the store again instead of refusing
+// everyone, and a role that lost call.control picks up nothing from that
+// moment, not after the next refresh (#352). Departments of one company
+// and two companies in multi-company mode.
+func TestTheServicesPickupRuleIsNeverStale(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		o := newOffice(t, db)
+		svc := New(Options{DB: db, Refresh: time.Hour})
+		ext := func(id int64) engine.Extension { return engine.Extension{ID: strconv.FormatInt(id, 10)} }
+		may := func(picker, target int64) bool { return svc.MayPickUp(o.ctx, ext(picker), ext(target)) }
+		if _, err := svc.FreshWorld(o.ctx); err != nil {
+			t.Fatal(err)
+		}
+		if !may(o.ada, o.ben) || may(o.mira, o.ben) {
+			t.Fatal("the default rule: ada picks up ben, mira does not")
+		}
+
+		// A new extension in main right after Invalidate.
+		cleo := o.extension("202", o.main, nil, true)
+		svc.Invalidate()
+		if !may(cleo, o.ben) || !may(o.ada, o.ben) {
+			t.Error("pickups are refused after Invalidate until the next step")
+		}
+
+		// Mira becomes manager in main, then loses it: the rule follows at once.
+		if err := o.setRules(Rules{DepartmentID: o.main, Pickup: PickupPermission}); err != nil {
+			t.Fatal(err)
+		}
+		svc.Invalidate()
+		o.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(o.ctx, `INSERT INTO memberships (account_id, department_id, role, created_at) VALUES (?, ?, 'manager', ?)`,
+				o.miraAcct, o.main, store.TimeValue(time.Now()))
+			return err
+		})
+		if !may(o.mira, o.ben) {
+			t.Fatal("a manager of main may not pick up there")
+		}
+		o.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(o.ctx, `DELETE FROM memberships WHERE account_id = ? AND department_id = ?`, o.miraAcct, o.main)
+			return err
+		})
+		if may(o.mira, o.ben) {
+			t.Error("mira still picks up in main after losing call.control")
+		}
+
+		// Two companies: Support never picks up main, also on a stale world.
+		if err := o.setRules(Rules{DepartmentID: o.main, Pickup: PickupDepartment}); err != nil {
+			t.Fatal(err)
+		}
+		o.tx(func(tx *store.Tx) error { return access.SetMultiCompany(o.ctx, tx, true) })
+		svc.Invalidate()
+		if may(o.mira, o.ben) || !may(o.ada, o.ben) {
+			t.Error("in multi-company mode the pickup crosses companies or main refuses its own")
+		}
+	})
+}

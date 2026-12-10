@@ -50,6 +50,7 @@ type callGate struct {
 
 type handlers struct {
 	d        *kit.Deps
+	a        *authn.Service
 	sockets  Sockets
 	chat     *chat.Service
 	callMu   sync.Mutex
@@ -57,11 +58,11 @@ type handlers struct {
 }
 
 // Register adds the routes. sockets and chatSvc may be nil.
-func Register(d *kit.Deps, sockets Sockets, chatSvc *chat.Service) {
+func Register(d *kit.Deps, a *authn.Service, sockets Sockets, chatSvc *chat.Service) {
 	if d.Store == nil || d.Calling == nil {
 		return
 	}
-	h := &handlers{d: d, sockets: sockets, chat: chatSvc}
+	h := &handlers{d: d, a: a, sockets: sockets, chat: chatSvc}
 	d.Router.Get("/api/me/devices", h.list, d.RequireAuth)
 	d.Router.Patch("/api/me/devices/{id}", h.rename, d.RequireAuth, ownOnly)
 	d.Router.Delete("/api/me/devices/{id}", h.remove, d.RequireAuth, ownOnly)
@@ -85,8 +86,14 @@ func ownOnly(next http.Handler) http.Handler {
 	})
 }
 
+// errStepUp undoes a removal the phone app may make only after its step-up.
+var errStepUp = errors.New("step-up required")
+
+// accountOf is the account whose devices and calls the request reaches:
+// none for a scoped API token, which does not act for its account's own
+// extension (#354).
 func accountOf(r *http.Request) int64 {
-	if p := authn.From(r); p != nil {
+	if p := authn.From(r); p != nil && p.Grants.ActsForSelf() {
 		return p.Account.ID
 	}
 	return 0
@@ -202,6 +209,11 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		// Removing another install's device ends that install: from the
+		// phone app only after its step-up, as on Sessions (#1026)
+		if p := authn.From(r); p.App != nil && d.AppSessionID() != "" && d.AppSessionID() != p.App.ID && !h.a.SessionSteppedUp(r) {
+			return errStepUp
+		}
 		if d.AppSessionID() != "" {
 			if err := auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "app_session.removed",
 				TargetType: "app_session", TargetID: d.AppSessionID(), DepartmentID: d.DepartmentID,
@@ -212,6 +224,10 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.removed", TargetType: "device",
 			TargetID: routeutil.IDText(id), DepartmentID: d.DepartmentID, Details: map[string]any{"name": d.Name, "client_kind": d.ClientKind}})
 	})
+	if errors.Is(err, errStepUp) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+		return
+	}
 	if err != nil {
 		problem(w, r, "remove", err)
 		return
@@ -339,7 +355,7 @@ func (h *handlers) answerPending(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.move_target_missing", "move_target_missing")
 		return
 	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "answer", err)
 		return
@@ -412,7 +428,7 @@ func (h *handlers) start(w http.ResponseWriter, r *http.Request, take bool) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.move_target_missing", "move_target_missing")
 		return
 	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "move", err)
 		return
@@ -618,7 +634,7 @@ func (h *handlers) screenReplyNumber(ctx context.Context, raw, ext string) (stri
 // sendVoicemail diverts a call ringing at the person's own extension to
 // their own enabled voicemail box.
 func (h *handlers) sendVoicemail(w http.ResponseWriter, r *http.Request) {
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "voicemail", err)
 		return
@@ -705,7 +721,7 @@ func (h *handlers) replyCall(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.reply_body_invalid", "reply_body_invalid")
 		return
 	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "reply", err)
 		return

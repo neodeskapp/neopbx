@@ -49,6 +49,24 @@ neopbx live-chat blocks
 neopbx live-chat blocks --department 2
 ```
 
+### neopbx live-chat busy
+
+List the widgets that hold as many chats nobody answered as they may.
+
+New visitors of these widgets are asked to try later until an agent takes a chat or one ends.
+
+```sh
+neopbx live-chat busy [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs a signed-in account; only reads. Calls `GET /api/live-chat/busy`.
+
 ### neopbx live-chat conversation-visitor
 
 Show the visitor behind a chat conversation.

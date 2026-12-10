@@ -1236,6 +1236,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => '客服人员已结束访客的聊天。';
+
+  @override
+  String get chatSystemVisitorLeft => '访客已离开聊天。';
+
+  @override
+  String get chatSystemVisitorMissed => '无人及时回复。已请访客留言。';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '访客在无人值守时留下了消息。';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2765,6 +2777,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String statusUntilShort(String time) {
     return '至 $time';
   }
+
+  @override
+  String get stepUpCode => '应用中的验证码';
+
+  @override
+  String get stepUpCodeHint => '或你的某个恢复码。';
+
+  @override
+  String get stepUpCodeRequired => '输入验证码。';
+
+  @override
+  String get stepUpConfirm => '确认';
+
+  @override
+  String get stepUpFailed => '密码或验证码错误。';
+
+  @override
+  String get stepUpMessage => '此更改需要再次输入你的密码。';
+
+  @override
+  String get stepUpPasskey => '使用通行密钥';
+
+  @override
+  String get stepUpPasskeyFailed => '未成功。没有 PIN 的安全密钥还需要你的密码。';
+
+  @override
+  String get stepUpPassword => '你的密码';
+
+  @override
+  String get stepUpPasswordRequired => '输入你的密码。';
+
+  @override
+  String get stepUpTitle => '确认是你本人';
 
   @override
   String get stop => '停止';
@@ -4508,6 +4553,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get chatSystemVisitorEnded => '客服人員已結束訪客的聊天。';
+
+  @override
+  String get chatSystemVisitorLeft => '訪客已離開聊天。';
+
+  @override
+  String get chatSystemVisitorMissed => '無人及時回覆。已請訪客留言。';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '訪客在無人值守時留下了訊息。';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -6037,6 +6094,39 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String statusUntilShort(String time) {
     return '至 $time';
   }
+
+  @override
+  String get stepUpCode => '應用程式中的驗證碼';
+
+  @override
+  String get stepUpCodeHint => '或你的某個恢復碼。';
+
+  @override
+  String get stepUpCodeRequired => '輸入驗證碼。';
+
+  @override
+  String get stepUpConfirm => '確認';
+
+  @override
+  String get stepUpFailed => '密碼或驗證碼錯誤。';
+
+  @override
+  String get stepUpMessage => '此更改需要再次輸入你的密碼。';
+
+  @override
+  String get stepUpPasskey => '使用通行金鑰';
+
+  @override
+  String get stepUpPasskeyFailed => '未成功。沒有 PIN 的安全金鑰還需要您的密碼。';
+
+  @override
+  String get stepUpPassword => '你的密碼';
+
+  @override
+  String get stepUpPasswordRequired => '輸入你的密碼。';
+
+  @override
+  String get stepUpTitle => '確認是你本人';
 
   @override
   String get stop => '停止';

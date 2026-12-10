@@ -53,6 +53,7 @@ runs:
         # The man page index is rebuilt after every package otherwise
         sudo rm -f /var/lib/man-db/auto-update
         opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o "Dir::Cache::Archives=$dir")
+        bash "$GITHUB_ACTION_PATH/sources.sh"
         "$RETRY" 3 180 sudo apt-get "${opts[@]}" -q update
         # shellcheck disable=SC2046
         "$RETRY" 2 900 sudo DEBIAN_FRONTEND=noninteractive apt-get "${opts[@]}" -q install -y --no-install-recommends \

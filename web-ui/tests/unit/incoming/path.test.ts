@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { IncomingPath, IncomingStep } from '../../../src/lib/api/incoming.ts';
-import { setStrings, t } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings, t } from '#lib/i18n/i18n.svelte.ts';
 import { relevantEvent } from '../../../src/lib/incoming/live.ts';
 import { editHref, nextText, optionText, rows, sentence, stepText } from '../../../src/lib/incoming/path.ts';
 import { weekSummary } from '../../../src/lib/officehours/hours.ts';

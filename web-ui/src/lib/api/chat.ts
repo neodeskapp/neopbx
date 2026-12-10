@@ -240,6 +240,7 @@ export const ChatSettings = v.object({
 	max_file_bytes: v.number(),
 	digest_minutes: v.number(),
 	clamd_address: v.string(),
+	visitor_retention_days: v.number(),
 	can_edit: v.boolean(),
 	file_types: v.array(v.string())
 });

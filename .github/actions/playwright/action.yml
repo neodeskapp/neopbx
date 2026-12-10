@@ -33,6 +33,7 @@ runs:
         RETRY: ${{ github.action_path }}/../../retry.sh
       run: |
         version="$(node -p "require('@playwright/test/package.json').version")"
+        bash "$GITHUB_ACTION_PATH/../apt/sources.sh"
         # The dry run simulates apt-get install. It prints "All system
         # dependencies are installed." and exits 0, or the lines
         # "  <package>" under "Missing system dependencies (n):" and exits 1,
