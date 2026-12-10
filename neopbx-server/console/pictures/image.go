@@ -39,8 +39,16 @@ const (
 	// MaxSide and MaxPixels bound the decoded image, so a small file
 	// cannot unpack into a huge one.
 	MaxSide   = 10000
-	MaxPixels = 40_000_000
+	MaxPixels = 24_000_000
+	// MaxScans bounds the scans of a progressive JPEG. The decoder walks
+	// every block once per scan, so a small file of thousands of empty
+	// scans would keep a core busy for an hour. Encoders write about ten.
+	MaxScans = 64
 )
+
+// decoding holds one place for each picture being decoded: a large one
+// takes a few hundred MB while it is, so only a few are decoded at once.
+var decoding = make(chan struct{}, 2)
 
 // The refusals of a picture. Each is the end of a language key
 // (api_errors.avatar_<reason>).
@@ -94,15 +102,20 @@ func Make(data []byte, limit int) (Picture, error) {
 	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > MaxSide || cfg.Height > MaxSide || cfg.Width*cfg.Height > MaxPixels {
 		return Picture{}, ErrSize
 	}
-	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
+	if kind == "image/jpeg" && jpegScans(data) > MaxScans {
 		return Picture{}, ErrBroken
 	}
-	if kind == "image/jpeg" {
-		img = upright(img, orientation(data))
+	large, err := decodeSquare(data, LargeSide)
+	if err != nil {
+		return Picture{}, err
 	}
-	sq := square(img)
-	small, large := scale(sq, SmallSide), scale(sq, LargeSide)
+	small := scale(large, large.Bounds(), SmallSide)
+	if kind == "image/jpeg" {
+		// The middle square of a turned picture is the turned middle
+		// square, so the small squares are turned, not the whole photo
+		o := orientation(data)
+		large, small = upright(large, o), upright(small, o)
+	}
 	p := Picture{ContentType: "image/jpeg"}
 	if opaque(large) {
 		if p.Small, err = encodeJPEG(small); err == nil {
@@ -124,23 +137,64 @@ func Make(data []byte, limit int) (Picture, error) {
 	return p, nil
 }
 
-// square cuts the middle square out of an image.
-func square(img image.Image) image.Image {
-	b := img.Bounds()
+// decodeSquare decodes the picture and draws its middle square at side
+// pixels, waiting for a place in decoding.
+func decodeSquare(data []byte, side int) (*image.NRGBA, error) {
+	decoding <- struct{}{}
+	defer func() { <-decoding }()
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, ErrBroken
+	}
+	return scale(img, middle(img.Bounds()), side), nil
+}
+
+// middle is the middle square of a rectangle.
+func middle(b image.Rectangle) image.Rectangle {
 	side := min(b.Dx(), b.Dy())
 	x, y := b.Min.X+(b.Dx()-side)/2, b.Min.Y+(b.Dy()-side)/2
+	return image.Rect(x, y, x+side, y+side)
+}
+
+// scale draws the square src of img at side pixels, or at its own size
+// when it is smaller: a small picture is not blown up.
+func scale(img image.Image, src image.Rectangle, side int) *image.NRGBA {
+	side = min(side, src.Dx())
 	out := image.NewNRGBA(image.Rect(0, 0, side, side))
-	draw.Draw(out, out.Bounds(), img, image.Pt(x, y), draw.Src)
+	draw.CatmullRom.Scale(out, out.Bounds(), img, src, draw.Src, nil)
 	return out
 }
 
-// scale draws a square at side pixels, or at its own size when it is
-// smaller: a small picture is not blown up.
-func scale(sq image.Image, side int) *image.NRGBA {
-	side = min(side, sq.Bounds().Dx())
-	out := image.NewNRGBA(image.Rect(0, 0, side, side))
-	draw.CatmullRom.Scale(out, out.Bounds(), sq, sq.Bounds(), draw.Src, nil)
-	return out
+// jpegScans counts the scans of a JPEG, read the way the decoder reads
+// its markers.
+func jpegScans(data []byte) int {
+	n := 0
+	for i := 2; i+1 < len(data); {
+		if data[i] != 0xff {
+			// Entropy-coded data of a scan
+			i++
+			continue
+		}
+		m := data[i+1]
+		switch {
+		case m == 0xff:
+			i++
+			continue
+		case m == 0x00, m >= 0xd0 && m <= 0xd7:
+			i += 2
+			continue
+		case m == 0xd9:
+			return n
+		}
+		if i+3 >= len(data) {
+			return n
+		}
+		if m == 0xda {
+			n++
+		}
+		i += 2 + (int(data[i+2])<<8 | int(data[i+3]))
+	}
+	return n
 }
 
 func opaque(img *image.NRGBA) bool {
@@ -166,7 +220,7 @@ func encodePNG(img image.Image) ([]byte, error) {
 
 // upright turns a decoded JPEG the way its EXIF orientation (1 to 8) says,
 // since the tag is gone once the picture is encoded again.
-func upright(img image.Image, o int) image.Image {
+func upright(img *image.NRGBA, o int) *image.NRGBA {
 	if o < 2 || o > 8 {
 		return img
 	}
