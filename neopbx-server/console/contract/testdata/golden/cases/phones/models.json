@@ -105,6 +105,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 60,
@@ -138,6 +139,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 60,
@@ -171,6 +173,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 60,

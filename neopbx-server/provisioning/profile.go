@@ -81,6 +81,9 @@ type Line struct {
 	VoicemailNumber string
 	// AutoAnswer answers every call at once: door phones, paging stations.
 	AutoAnswer bool
+	// Handset is the DECT handset the line rings on, from 1; 0 on a
+	// phone that is no DECT base.
+	Handset int
 }
 
 // Transports a line can use.
@@ -317,8 +320,13 @@ func (p *Profile) Validate() error {
 	if len(p.Lines) == 0 {
 		return invalid("lines", "the phone has no line")
 	}
+	handsets := map[int]bool{}
 	for i, l := range p.Lines {
 		f := fmt.Sprintf("lines[%d]", i)
+		if l.Handset < 0 || l.Handset > 0 && handsets[l.Handset] {
+			return invalid(f+".handset", "is negative or taken by another line")
+		}
+		handsets[l.Handset] = l.Handset > 0
 		if !userPattern.MatchString(l.User) {
 			return invalid(f+".user", "is not a SIP user name NeoPBX makes")
 		}
