@@ -194,6 +194,18 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callJoin => 'Unește';
 
   @override
+  String get callKeyOffOnHold => 'Funcționează după ce reiei apelul';
+
+  @override
+  String get callKeyOffReconnecting => 'Funcționează din nou după ce apelul revine';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funcționează cu un singur apel: unește sau încheie mai întâi celălalt';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funcționează după ce apelul este preluat';
+
+  @override
   String get callMicOpen => 'Deschide setările telefonului';
 
   @override
@@ -1499,10 +1511,50 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Elimină de pe acest computer';
+
+  @override
+  String get desktopSameAsComputer => 'La fel ca computerul';
+
+  @override
   String get desktopStartAtSignIn => 'Pornește NeoPBX când te conectezi la acest calculator';
 
   @override
   String get desktopStartTitle => 'Pornire și linkuri de telefon';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Întreabă înainte de a suna din bară';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Suni pe $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Marginea ecranului';
+
+  @override
+  String get desktopStripEdgeLeft => 'Stânga';
+
+  @override
+  String get desktopStripEdgeRight => 'Dreapta';
+
+  @override
+  String get desktopStripFold => 'Restrânge';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS nu lasă liberă nicio margine a ecranului pentru aplicații, așa că alte ferestre pot ajunge sub NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Acest desktop nu le lasă aplicațiilor un loc la marginea ecranului, așa că NeoPBX se deschide ca fereastră obișnuită.';
+
+  @override
+  String get desktopStripOpen => 'Deschide';
+
+  @override
+  String get desktopStripSearch => 'Nume sau număr';
 
   @override
   String dialCallAgain(String name, String number) {

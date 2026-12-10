@@ -527,7 +527,8 @@ var dtmfModes = map[string]bool{"rfc4733": true, "inband": true, "info": true, "
 // Emergency is what the failsafe needs to pass emergency calls.
 type Emergency struct {
 	// Countries whose emergency numbers apply, ISO 3166-1 alpha-2 ("DE").
-	// The numbers come from emergency_numbers.json.
+	// The numbers, and the other forms people dial them in, come from the
+	// countries' number plans (package numbering).
 	Countries []string
 	// Numbers are more emergency numbers on top of the countries' lists.
 	Numbers []string
@@ -536,9 +537,10 @@ type Emergency struct {
 	// any failure. Empty means devices without their own route have no
 	// emergency route.
 	Route []EmergencyHop
-	// Aliases are other forms of the emergency numbers that people dial,
-	// mapped to the number that goes out: "0112" to "112" where an
-	// outside-line 0 is a habit. The country's number plan supplies them.
+	// Aliases are more forms of the emergency numbers, mapped to the
+	// number that goes out, on top of those of the countries' number
+	// plans ("0112", "+49112" and the rest of numbering.Plan.EmergencyForms
+	// for Germany).
 	Aliases map[string]string
 }
 
