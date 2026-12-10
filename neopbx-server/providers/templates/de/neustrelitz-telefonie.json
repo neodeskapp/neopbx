@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "id": "neustrelitz-telefonie",
+  "country": "DE",
+  "provider": "Stadtwerke Neustrelitz",
+  "product": "Telefonie (Glasfaser)",
+  "aliases": [
+    "Landwerke M-V Breitband",
+    "Regionales Netz"
+  ],
+  "sources": [
+    {
+      "url": "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "telefonie.stadtwerke-neustrelitz.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false
+      },
+      "quirks": [
+        "Fax goes as G.711; there is no T.38.",
+        "The telephony itself comes from enviaTEL; Stadtwerke Neustrelitz hands out the login or provisions a FRITZ!Box over TR-069."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf"
+        ],
+        "/media": [
+          "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf"
+        ],
+        "/mode": [
+          "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf"
+        ],
+        "/quirks": [
+          "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf"
+        ],
+        "/registrar": [
+          "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf"
+        ],
+        "/transports": [
+          "https://rene-mv.de/wp-content/uploads/2025/09/lwbb-02-00-schnittstellenbeschreibung.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/opus",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDuration } from '../../../src/lib/i18n/format.ts';
+import { formatDuration } from '#lib/i18n/format.ts';
 import type { Call, CallFilters } from '../../../src/lib/api/calls.ts';
 import {
 	EMPTY_SUPERVISOR_CALLS_VIEW,

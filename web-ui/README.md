@@ -2,8 +2,10 @@
 
 The web console's frontend: Svelte 5 (runes), SvelteKit 3 as a single-page app (adapter-static,
 `ssr = false`), Vite 8, TypeScript (strict). The Go server (`neopbx-server`) carries the build in
-its binary and serves it with the JSON API. It is a copy of NeoDesk's console kit (see
-[UPSTREAM.md](UPSTREAM.md)), so NeoPBX looks and works like NeoDesk.
+its binary and serves it with the JSON API. The components, the styles, the i18n runtime and the
+console's frame (rail, entry list, tabs, top bars, phone layout) come from the UI that NeoDesk and
+NeoPBX share, [neodeskapp/ui](https://github.com/neodeskapp/ui), loaded as the git submodule
+`web-ui/kit` (see [The shared UI kit](#the-shared-ui-kit)).
 
 The app lives at the root: its pages have per-area console addresses (`/admin/people`,
 `/admin/settings/mail`, `/supervisor/live`, `/phone`), while legacy addresses redirect cleanly.
@@ -18,6 +20,7 @@ Node 22.23.5 (`.node-version` at the repository root) and npm 11. npm 10 cannot 
 so use npm 11 through npx:
 
 ```sh
+git submodule update --init web-ui/kit   # the first Vite, vitest or svelte-kit sync also does it
 cd web-ui
 npx -y npm@11.6.2 ci
 npm run lint      # ESLint and Prettier
@@ -28,8 +31,9 @@ npm run dev       # Vite on :5173, the API and sockets go to NEOPBX_BACKEND (htt
 npx -y npm@11.6.2 audit --audit-level=high
 ```
 
-The component kit (`/kit`) shows every component in every state. It is in the dev server, and in a
-build made with `NEOPBX_KIT=1`; any other build answers 404 there.
+The component kit page (`/kit`) shows the components with NeoPBX's own parts (office hours, IVR
+paths, the web caller). It is in the dev server, and in a build made with `NEOPBX_KIT=1`; any other
+build answers 404 there. Every shared component in every state is in the kit's own playground.
 
 Without a server, the fixture server answers the console's requests from `tests/fixtures`, signed
 in as an owner, and the browser tests run against it:
@@ -57,23 +61,47 @@ src/
     (console)/           pages behind sign-in, inside the shell; +page.svelte is the start page
     (public)/            pages without a session (sign-in, setup, error pages)
   lib/
+    kit-host.ts          hands NeoPBX's session, navigation, logo and callbacks to the kit
+    brand/brand.css      NeoPBX's fonts and brand values for the kit's tokens
     api/                 client.ts (request, api, ApiError), console.ts (the bootstrap), one file per area
-    i18n/                i18n.svelte.ts (t, tf, tn), format.ts (dates, numbers, sizes, money)
-    shell/               the shell: sidebar, top bar, search, help, account menu, bell, session guard
-    state/               shared state as .svelte.ts modules with $state
-    settings/            the frame of settings pages and the settings search
+    i18n/                loading.ts (the start screen's texts); the rest is the kit's
+    shell/               Shell.svelte (the kit's Frame with NeoPBX's data), session guard, live
+                         events, the bell's feed, search actions, redirects, the "viewing as" bar
+    state/               session, live polling and sockets, Admin Home's count, pictures
+    settings/            the frame of settings pages, SettingsPage and the settings search
     public/              the error pages and the start of public pages
-    ui/                  components; ui/settings holds the parts of settings pages
-    util/                pure helpers (display.ts, storage.ts)
-    styles/              tokens.css, base.css, a11y.css (the only global CSS)
-    nav.ts               link() for hrefs (adds the base)
+    util/                links.ts, lazy.ts, picture.ts
+kit/                     the shared UI kit (submodule neodeskapp/ui): kit/src/lib holds ui/,
+                         styles/, i18n, the frame in shell/, theme and presence state, nav.ts
 static/                  fonts (IBM Plex, Material Symbols subset), flags, the NeoPBX logo files
 tests/unit/              Vitest; tests/fixtures holds the server's answers
 e2e/                     Playwright: fixtures (problems, axe), roles, global setup, the fixture server
 ```
 
 Imports inside the app use `#lib/...` with the file extension (`#lib/api/client.ts`,
-`#lib/ui/Button.svelte`). There is no barrel file.
+`#lib/ui/Button.svelte`). There is no barrel file. `#lib/ui/*`, `#lib/styles/*` and the kit's files
+in the other folders point into `kit/src/lib` through the `imports` map of `package.json`;
+`#kit/...` names a kit file directly.
+
+## The shared UI kit
+
+`web-ui/kit` is a git submodule of [neodeskapp/ui](https://github.com/neodeskapp/ui), pinned to a
+commit. The console compiles its source with its own Svelte and Vite; the kit has no packages of its
+own here.
+
+- A component, a token, the frame or a string the kit names changes in neodeskapp/ui first, in a
+  pull request there with its tests and screenshots. Then a pull request here moves the submodule
+  (Dependabot opens one each day the kit moved). A change to a file under `web-ui/kit` in this
+  repository is a change to the submodule's commit, nothing else.
+- To try a kit branch in the console before it is merged:
+  `git -C web-ui/kit fetch origin my-branch && git -C web-ui/kit checkout FETCH_HEAD`, run the
+  console, and `git submodule update web-ui/kit` puts it back.
+- The kit knows no product. NeoPBX hands it its data in `src/lib/kit-host.ts` (one `setupKit` call
+  from the root layout) and in the props of the kit's `Frame` in `src/lib/shell/Shell.svelte`.
+- The kit's strings are in NeoPBX's language files like any other; `kit/src/lib/kit/strings.json`
+  lists them and `tests/unit/lang-files.test.ts` checks every language has them.
+- `tests/unit/kit-boundary.test.ts` checks the `imports` map against the kit's files, the kit's
+  packages against `package.json`, and that the console and the kit load one copy of each module.
 
 ## Adding a page
 
@@ -89,9 +117,11 @@ Imports inside the app use `#lib/...` with the file extension (`#lib/api/client.
 4. Add every string to all 26 language files in `neopbx-server/console/static/files/lang` (two
    spaces, keys sorted). `tests/unit/lang-files.test.ts` fails on a key en.json lacks, a language
    missing a key, an empty text, a key nothing uses and a German "Sie".
-5. Settings go through `SettingsPageFrame` or `ui/settings/SettingsPage`, and each setting gets a
+5. Settings go through `SettingsPageFrame` or `settings/SettingsPage`, and each setting gets a
    row in `src/lib/settings/search-index.ts` so the searches find it.
-6. Show new components in the kit (`src/routes/(console)/kit/+page.svelte`) in every state.
+6. A component that more than this page needs goes into neodeskapp/ui with its playground page; a
+   component of NeoPBX's own lives in its feature folder and shows in `/kit`
+   (`src/routes/(console)/kit/+page.svelte`) in every state.
 7. Write unit tests in `tests/unit/` that fail when the behaviour breaks; check that they do.
 
 ## Rules a page follows

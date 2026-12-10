@@ -58,6 +58,9 @@
 
 	const httpNodes = $derived(doc.nodes.filter((n) => n.type === 'http_request'));
 	const hoursNodes = $derived(doc.nodes.filter((n) => n.type === 'office_hours'));
+	const records = $derived(doc.nodes.some((n) => n.type === 'record'));
+	// The made-up caller says something when the flow records, unless set silent
+	let silent = $state(false);
 	const name = (id: string) => {
 		const n = doc.nodes.find((x) => x.id === id);
 		return n ? n.label || typeName(n.type) : id;
@@ -78,6 +81,7 @@
 			did: did.trim() || undefined,
 			inputs: keys.split('\n').map((s) => s.trim()),
 			live_requests: live,
+			silent_caller: silent,
 			responses: live
 				? []
 				: httpNodes.map((n) => {
@@ -172,6 +176,13 @@
 				/>{/snippet}
 		</Field>
 	{/each}
+	{#if records}
+		<Checkbox
+			label={t('callflows.test_silent')}
+			hint={t('callflows.test_silent_hint')}
+			bind:checked={silent}
+		/>
+	{/if}
 	{#if httpNodes.length}
 		<Checkbox label={t('callflows.test_live')} hint={t('callflows.test_live_hint')} bind:checked={live} />
 		{#if !live}

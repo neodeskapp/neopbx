@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import Composer from '../../../src/lib/chat/Composer.svelte';
 import MessageItem from '../../../src/lib/chat/MessageItem.svelte';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import { msg } from './fixtures.ts';
 
 type Strings = Parameters<typeof setStrings>[2];

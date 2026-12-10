@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ICONS } from '../../src/lib/util/display.ts';
+import { ICONS } from '#lib/util/display.ts';
 import { collectCandidateIcons, iconNamesIn, readMeanings } from '../../scripts/icon-names.ts';
 
 const root = path.resolve(__dirname, '../..');
@@ -184,8 +184,8 @@ describe('icon font subset', () => {
 
 	test('the scan covers the shell and the components', () => {
 		const files = new Set([...scanned.values()].flatMap((f) => [...f]));
-		expect(files).toContain('src/lib/shell/AccountMenu.svelte');
-		expect(files).toContain('src/lib/ui/Notice.svelte');
+		expect(files).toContain('kit/src/lib/shell/AccountMenu.svelte');
+		expect(files).toContain('kit/src/lib/ui/Notice.svelte');
 	});
 
 	test('has a glyph for every icon the console draws', () => {

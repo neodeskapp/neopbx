@@ -1,0 +1,345 @@
+{
+  "format": 1,
+  "id": "htp-business-flex-smart",
+  "country": "DE",
+  "provider": "htp",
+  "product": "Business FleX SIP-Trunk smart",
+  "aliases": [
+    "htp Hannover"
+  ],
+  "sources": [
+    {
+      "url": "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "encrypted",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "siptrunk.htp.net",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "preferred"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Emergency numbers go out without any prefix."
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "method": "rfc3261",
+        "expiry_seconds": 300
+      },
+      "keep_alive": {
+        "method": "options"
+      },
+      "quirks": [
+        "SIP-Trunk smart works only from an address of htp's own internet access.",
+        "Each trunk needs its own source port, and the address and port must not change while registered; keep the audio on the same public address.",
+        "CLIP no screening is always on: From may carry any number while P-Asserted-Identity carries one of the trunk's.",
+        "Fax goes in the audio; htp has no T.38. Turn ECM off on fax machines."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/caller_id": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/clir": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/dial_formats": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/emergency": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/inbound": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/keep_alive": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/media": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/mode": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/quirks": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/registrar": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/registration": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/transports": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ]
+      },
+      "unknown": [
+        "/media/opus",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "registration",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "siptrunk.htp.net",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "preferred"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Emergency numbers go out without any prefix."
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "method": "rfc3261",
+        "expiry_seconds": 300
+      },
+      "keep_alive": {
+        "method": "options"
+      },
+      "quirks": [
+        "SIP-Trunk smart works only from an address of htp's own internet access.",
+        "Each trunk needs its own source port, and the address and port must not change while registered; keep the audio on the same public address.",
+        "CLIP no screening is always on: From may carry any number while P-Asserted-Identity carries one of the trunk's.",
+        "Fax goes in the audio; htp has no T.38. Turn ECM off on fax machines."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/caller_id": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/clir": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/dial_formats": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/emergency": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/inbound": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/keep_alive": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/media": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/mode": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/quirks": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/registrar": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/registration": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ],
+        "/transports": [
+          "https://business.htp.net/fileadmin/Downloads/Downloadpool/Installations_und_Bedienungsanleitung/GK_Anleitungen/Technische_Spezifikationen_htp_Business_FleX_SIP-Trunk_Services.pdf"
+        ]
+      },
+      "unknown": [
+        "/media/opus",
+        "/recommended_transport",
+        "/session_timers"
+      ]
+    }
+  ]
+}

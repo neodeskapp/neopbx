@@ -21,6 +21,8 @@ export const FIELD_LABEL_KEYS = [
 	'providers.fields.account_proxy',
 	'providers.fields.account_registrar',
 	'providers.fields.account_sip_domain',
+	'providers.fields.contract_password',
+	'providers.fields.customer_number',
 	'providers.fields.numbers',
 	'providers.fields.pilot_number',
 	'providers.fields.registration_id',

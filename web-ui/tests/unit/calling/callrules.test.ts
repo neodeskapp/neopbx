@@ -21,7 +21,7 @@ import {
 	ruleConditions,
 	skippedKey
 } from '../../../src/lib/callrules/callrules.ts';
-import { setStrings, t } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings, t } from '#lib/i18n/i18n.svelte.ts';
 import outbound from '../../fixtures/calling/outbound-rules.json';
 
 type Strings = Parameters<typeof setStrings>[2];
