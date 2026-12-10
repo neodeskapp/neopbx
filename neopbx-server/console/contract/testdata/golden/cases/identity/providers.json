@@ -121,6 +121,7 @@
         "default_role": "user",
         "enabled": true,
         "end_session_url": "",
+        "fresh_sign_in_days": 0,
         "group_map": [
          {
           "department_id": "<id>",

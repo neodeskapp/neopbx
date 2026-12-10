@@ -70,6 +70,7 @@ export const OidcProvider = v.object({
 	default_role: v.string(),
 	group_map: v.array(GroupRule),
 	sign_out_at_provider: v.boolean(),
+	fresh_sign_in_days: v.number(),
 	linked_accounts: v.number(),
 	/** The callback to register at the provider */
 	redirect_url: v.string(),
@@ -172,6 +173,9 @@ export const LdapSettings = v.object({
 	group_base_dn: v.string(),
 	group_filter: v.string(),
 	attr_group_name: v.string(),
+	attr_entry_id: v.string(),
+	hold_back_percent: v.number(),
+	unchecked_alert_hours: v.number(),
 	timeout_seconds: v.number(),
 	allowed_networks: v.array(v.string()),
 	auto_create: v.boolean(),
@@ -201,7 +205,9 @@ export const LdapTest = v.object({
 	display_name: v.string(),
 	email: v.string(),
 	dn: v.string(),
-	groups: v.array(v.string())
+	groups: v.array(v.string()),
+	/** entryUUID or objectGUID; '' when the entry has no id, so accounts follow its DN */
+	entry_id_attribute: v.string()
 });
 export type LdapTest = v.InferOutput<typeof LdapTest>;
 

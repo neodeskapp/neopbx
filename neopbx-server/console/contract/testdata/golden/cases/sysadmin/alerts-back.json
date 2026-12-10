@@ -117,6 +117,7 @@
         "codes": [
          "accounts.directory_disabled",
          "accounts.directory_check_held",
+         "accounts.directory_unchecked",
          "accounts.linked_phones_kept"
         ],
         "key": "accounts",

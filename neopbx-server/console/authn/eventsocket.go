@@ -118,7 +118,7 @@ func (s *Service) checkConsoleSocket(ctx context.Context, cs *ConsoleSocket, ope
 		if err != nil {
 			return SocketRefusedNoAnswer, false
 		}
-		if !active {
+		if !active || !s.appAccountUsable(ctx, cs.App.AccountID) {
 			return SocketRefusedSignedOut, false
 		}
 		return "", true
@@ -152,7 +152,7 @@ func (s *Service) checkConsoleSocket(ctx context.Context, cs *ConsoleSocket, ope
 		logging.Logf("authn", "ERROR: read account %d: %v", sess.AccountID, err)
 		return SocketRefusedNoAnswer, false
 	}
-	if !found || own.Status != "active" {
+	if !found || !s.Usable(ctx, own) {
 		return SocketRefusedNoAccount, false
 	}
 	// A session that must enrol a second factor first keeps its socket

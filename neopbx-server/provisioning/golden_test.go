@@ -81,13 +81,15 @@ func macFor(vendor string) string {
 		return "00005e005301"
 	case "grandstream":
 		return "00005e005302"
+	case "auerswald":
+		return "00005e005304"
 	default:
 		return "001565aabb01"
 	}
 }
 
 // everyModelGolden are the vendors whose every model has golden files.
-var everyModelGolden = []string{"fanvil", "grandstream", "snom"}
+var everyModelGolden = []string{"auerswald", "fanvil", "grandstream", "snom"}
 
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)

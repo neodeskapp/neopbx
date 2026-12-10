@@ -73,7 +73,7 @@
       ],
       "media": {},
       "quirks": [
-        "outbox reaches its registrars through a proxy at 3.126.4.79 or 3.125.254.164; this template uses the first and takes calls from both.",
+        "outbox publishes the proxy addresses 3.126.4.79 and 3.125.254.164 on its SIP Connect 2.0 profile page for siplogin.de; this template uses the first and takes calls from both. They are bare addresses and may change; check that page if the line stops registering.",
         "outbox drops P-Preferred-Identity; numbers in other forms (+, 0, 00) are normalised best effort.",
         "The access data with user, password and registrar comes with the order."
       ],

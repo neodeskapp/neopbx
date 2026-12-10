@@ -299,7 +299,7 @@ neopbx users reach [flags]
 | `--department-id DEPARTMENT_ID` | only members of this department |
 | `--status active\|disabled` | only active or disabled accounts |
 | `--reach reachable\|unreachable\|no_device` | only people with this reach |
-| `--flag email_unconfirmed\|email_duplicate\|directory_entry_gone` | only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, or a directory account disabled because its entry is gone |
+| `--flag email_unconfirmed\|email_duplicate\|directory_entry_gone\|directory_unchecked` | only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, a directory account disabled because its entry is gone, or one whose entry could not be checked for a while |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |
