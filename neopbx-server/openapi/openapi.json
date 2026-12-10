@@ -6640,6 +6640,34 @@
         }
       }
     },
+    "/api/health/beta": {
+      "get": {
+        "operationId": "getHealthBeta",
+        "tags": ["system"],
+        "summary": "Answer the name beta",
+        "description": "A scratch route of the generated-files proof. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/HealthBeta" }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "operationId": "getOpenAPI",
@@ -64191,6 +64219,14 @@
         "additionalProperties": false,
         "properties": {
           "name": { "type": "string", "description": "Always alpha." }
+        }
+      },
+      "HealthBeta": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "description": "Always beta." }
         }
       },
       "Health": {

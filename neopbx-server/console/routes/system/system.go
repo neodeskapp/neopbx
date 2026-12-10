@@ -34,6 +34,7 @@ func Register(d *kit.Deps) {
 	if d.Metrics != nil {
 		d.Router.Get(MetricsPath, h.metrics, h.metricsGate, d.RequirePermission("metrics.view"))
 	}
+	d.Router.Get("/api/health/beta", h.beta)
 }
 
 type health struct {
