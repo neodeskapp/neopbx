@@ -31,9 +31,9 @@ import {
 	type ViewContext
 } from '../../../src/lib/caller/views.ts';
 import type { OwnCall } from '../../../src/lib/api/owndevices.ts';
-import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
-import { t } from '../../../src/lib/i18n/i18n.svelte.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { formatClock, formatPhone } from '#lib/i18n/format.ts';
+import { t } from '#lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import type { CallMove, OwnDevice } from '../../../src/lib/api/owndevices.ts';
 import type { CallSnapshot, Quality } from '../../../src/lib/softphone/types.ts';
 import {

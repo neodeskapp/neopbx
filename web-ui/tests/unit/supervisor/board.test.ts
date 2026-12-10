@@ -8,7 +8,7 @@ import { render, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { WallboardBoard, WallboardNumbers } from '../../../src/lib/api/supervisor.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import Board from '../../../src/lib/supervisor/Board.svelte';
 
 type Strings = Parameters<typeof setStrings>[2];

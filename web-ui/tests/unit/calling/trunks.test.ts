@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { Provider, Trunk } from '../../../src/lib/api/trunks.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import {
 	FIELD_LABEL_KEYS,
 	defaultTransport,
