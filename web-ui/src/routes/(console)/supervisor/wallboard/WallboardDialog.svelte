@@ -139,7 +139,7 @@
 	}
 	.field-label {
 		margin: 0 0 var(--space-2);
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.field-error {
 		margin: var(--space-2) 0 0;

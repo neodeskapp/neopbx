@@ -504,7 +504,7 @@
 		min-inline-size: 0;
 	}
 	legend {
-		font-weight: 600;
+		font-weight: var(--strong);
 		margin-block-end: var(--space-2);
 		padding: 0;
 	}

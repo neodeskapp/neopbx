@@ -450,7 +450,7 @@
 	.node-title {
 		fill: var(--text);
 		font-size: 14px;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.node-type {
 		fill: var(--text-muted);

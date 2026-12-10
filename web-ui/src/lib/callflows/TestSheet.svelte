@@ -257,13 +257,13 @@
 	}
 	.answer {
 		border: 1px solid var(--rule);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 		padding: var(--space-3);
 		margin: 0 0 var(--space-3);
 	}
 	.answer legend {
 		padding: 0 var(--space-1);
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.test-run {
 		display: flex;
