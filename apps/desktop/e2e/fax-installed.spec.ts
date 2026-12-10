@@ -377,10 +377,15 @@ test('a standard account gets its printer from an administrator once, prints, an
 		expect(admin).toContain('"state":"ready"');
 		expect(printers()).toContain(path.join(dir, 'spool', 'printout.pdf'));
 		const name = printers().split('\n').find((l) => l.includes(path.join(dir, 'spool')))!.split(' | ')[0]!.trim();
-		// The account prints to it: the spooler takes the job as the account's
-		const printed = await asAccount('faxstd', pw, `'Standard account test page' | Out-Printer -Name '${name}'; 'printed'; (Get-PrintJob -PrinterName '${name}' | ForEach-Object { 'job of ' + $_.UserName }) -join ', '`);
+		// The account prints to it, and the spooler writes the printout into its folder as the account
+		// (its own app would take it from there; none runs for it here)
+		const printed = await asAccount('faxstd', pw, `'Standard account test page' | Out-Printer -Name '${name}'; 'printed'`);
 		console.log(printed);
-		expect(printed).toMatch(/job of faxstd/i);
+		const file = path.join(dir, 'spool', 'printout.pdf');
+		await expect.poll(() => fs.existsSync(file), { timeout: 60_000 }).toBe(true);
+		const owner = ps(`(Get-Acl '${file}').Owner`).trim();
+		console.log(`printout owner: ${owner}`);
+		expect(owner).toMatch(/faxstd$/i);
 		// And takes it out with its own rights, as at sign-out and on uninstalling
 		const removed = await asAccount('faxstd', pw, `& '${program}' remove --dir '${dir}'; 'exit ' + $LASTEXITCODE`);
 		console.log(removed);
