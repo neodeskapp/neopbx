@@ -51,6 +51,12 @@ export const ALLOW: FlatAllow[] = [
 		selector: '.chart',
 		kinds: ['box'],
 		reason: "a chart's plot area is drawn, not a container"
+	},
+	{
+		selector: '.search-trigger',
+		kinds: ['outlined'],
+		reason:
+			"the top bar's search opens the search dialog; it is drawn as the search field it stands for, outlined like every field"
 	}
 ];
 

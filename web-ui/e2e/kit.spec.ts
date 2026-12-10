@@ -8,6 +8,7 @@
  */
 import { test, expect, expectNoAxeViolations } from './fixtures.ts';
 import { UI } from './roles.ts';
+import { areaRail } from './shell/frame.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES !== '1', 'runs against the fixture server only');
 
@@ -43,7 +44,7 @@ test('the component kit draws its sections', async ({ page }) => {
 test('the far-left rail is 76 px wide and area links have generous hit targets', async ({ page }) => {
 	await page.setViewportSize({ width: 1400, height: 900 });
 	await page.goto(`${UI}/`);
-	const rail = page.locator('aside.rail');
+	const rail = areaRail(page);
 	await expect(rail).toBeVisible();
 	const railBox = await rail.boundingBox();
 	expect(Math.round(railBox?.width ?? 0)).toBe(76);
