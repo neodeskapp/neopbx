@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -264,5 +265,19 @@ void main() {
     await tester.tap(find.byType(CallButton));
     await tester.pumpAndSettle();
     expect(dialer.openedNumbers, ['112']);
+  });
+
+  testWidgets('only a phone hands emergency numbers to its own dialer, a computer calls them (#1098)', (tester) async {
+    final container = await pumpApp(tester);
+    try {
+      for (final platform in TargetPlatform.values) {
+        debugDefaultTargetPlatformOverride = platform;
+        container.invalidate(mobileCallServiceProvider);
+        final computer = {TargetPlatform.linux, TargetPlatform.macOS, TargetPlatform.windows}.contains(platform);
+        expect(container.read(mobileCallServiceProvider).emergencyToPhoneDialer, !computer, reason: '$platform');
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }
