@@ -429,10 +429,14 @@ func (h *handlers) finishStepUp(w http.ResponseWriter, r *http.Request, f identi
 			routeutil.Internal(w, r, "provider step-up", err)
 			return
 		}
-		if p != nil && p.Session != nil {
-			_ = auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.step_up_failed", TargetType: "session",
-				TargetID: routeutil.IDText(p.Session.ID), Details: map[string]any{"identity_source": authn.SourceOIDC, "reason": answer}})
+		// Written against the session that asked; a browser that signed
+		// in anew (perhaps as someone else) is not the one that failed
+		actor, target := auditlog.Actor{Via: auditlog.ViaSession, IP: kit.ClientIP(r)}, idOrEmpty(f.SessionID)
+		if p != nil && p.Session != nil && p.Session.ID == f.SessionID {
+			actor = authn.Actor(r)
 		}
+		_ = auditlog.Write(r.Context(), h.d.Store, actor, auditlog.Entry{Action: "auth.step_up_failed", TargetType: "session",
+			TargetID: target, Details: map[string]any{"identity_source": authn.SourceOIDC, "reason": answer}})
 		http.Redirect(w, r, withQuery(back, "step_up", answer), http.StatusFound)
 		return
 	}

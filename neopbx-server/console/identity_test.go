@@ -743,6 +743,15 @@ func TestAnEndedSessionsProviderStepUpStepsUpNobody(t *testing.T) {
 			if n := steppedUp(); n != 0 {
 				t.Fatalf("%d sessions stepped up by another session's step-up", n)
 			}
+			// The audit log does not pin the failure on ben, who did not ask
+			var actor *int64
+			var reason string
+			if err := db.QueryRow(ctx, `SELECT actor_id, details FROM audit_log WHERE action = 'auth.step_up_failed' ORDER BY id DESC LIMIT 1`).Scan(&actor, &reason); err != nil {
+				t.Fatal(err)
+			}
+			if actor != nil || !strings.Contains(reason, "signed_out") {
+				t.Errorf("audit of the ended session's step-up: actor %v, %s", actor, reason)
+			}
 			if all, _ := held(); all != 0 {
 				t.Errorf("%d stored step-ups left after the callback", all)
 			}
