@@ -4123,10 +4123,12 @@ jobs:
           xcrun simctl bootstatus "$sim" -b > /dev/null
           echo "id=$sim" >> "$GITHUB_OUTPUT"
 
-      # Built for the booted simulator's architecture only (arm64)
+      # Built for the booted simulator's architecture only (arm64). Most
+      # runs take under 4 minutes; the slowest that passed took 13 minutes
+      # 23 seconds (Xcode alone 7 minutes on a busy runner).
       - name: The example app's call in the simulator
         working-directory: apps/mobile/packages/sip_core/example
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
 
       # The command line tool of the hook's simulator build, run inside the
