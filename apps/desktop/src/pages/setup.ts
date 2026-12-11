@@ -4,6 +4,7 @@
  */
 
 import type { HotkeyAction, HotkeyError } from '../hotkey.ts';
+import type { FaxPrinterStatus } from '../fax/fax-view.ts';
 import { appApi, setUpTexts, type AppSettings, type CheckResult } from './app-api.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -195,6 +196,34 @@ async function main(): Promise<void> {
 		select.value = s.defaultLinkSystemId;
 	};
 
+	/** The fax printer's state in one sentence, and the one action that fixes it */
+	const FAX_STATE_KEY = {
+		missing: 'desktop.fax_state_missing',
+		'needs-admin': 'desktop.fax_state_needs_admin',
+		'no-spooler': 'desktop.fax_state_no_spooler',
+		'signed-out': 'desktop.fax_state_signed_out',
+		'policy-off': 'desktop.fax_state_policy_off',
+		busy: 'desktop.fax_state_busy'
+	} as const;
+	const renderFax = (st: FaxPrinterStatus) => {
+		const box = $<HTMLInputElement>('fax-printer');
+		box.disabled = st.state === 'policy-off';
+		if (st.state === 'policy-off') box.checked = false;
+		const text =
+			st.state === 'ready'
+				? tr('desktop.fax_state_ready', { name: st.name })
+				: st.state === 'stuck'
+					? tr('desktop.fax_state_stuck', { name: st.name })
+					: st.state === 'failed'
+						? tr('desktop.fax_state_failed', { reason: st.message || '-' })
+						: st.state === 'off'
+							? ''
+							: tr(FAX_STATE_KEY[st.state]);
+		$('fax-state').textContent = text;
+		$('fax-setup').hidden = !(st.state === 'missing' || st.state === 'needs-admin' || st.state === 'failed' || st.state === 'stuck');
+		$('fax-setup').textContent = st.state === 'stuck' ? tr('desktop.fax_remove') : tr('desktop.fax_setup');
+	};
+
 	const loadSettings = async () => {
 		const s = await appApi.settings();
 		$('first').hidden = true;
@@ -215,6 +244,8 @@ async function main(): Promise<void> {
 		renderConflicts(s.hotkeyConflicts);
 		$<HTMLInputElement>('call-page').value = s.callPage;
 		$<HTMLSelectElement>('call-page-trigger').value = s.callPageTrigger;
+		$<HTMLInputElement>('fax-printer').checked = s.faxPrinter;
+		renderFax(s.faxPrinterStatus);
 	};
 
 	const connect = async (address: string, name: string) => {
@@ -280,6 +311,20 @@ async function main(): Promise<void> {
 		void saved({ protocols: (e.target as HTMLInputElement).checked }, true);
 	$<HTMLInputElement>('confirm-links').onchange = (e) =>
 		void saved({ confirmLinks: (e.target as HTMLInputElement).checked }, true);
+	$<HTMLInputElement>('fax-printer').onchange = async (e) => {
+		const r = await saved({ faxPrinter: (e.target as HTMLInputElement).checked }, true);
+		if (r.faxPrinterStatus) renderFax(r.faxPrinterStatus);
+	};
+	$<HTMLButtonElement>('fax-setup').onclick = async (e) => {
+		const b = e.target as HTMLButtonElement;
+		b.disabled = true;
+		renderFax({ state: 'busy' });
+		try {
+			renderFax(await appApi.faxPrinterSetup());
+		} finally {
+			b.disabled = false;
+		}
+	};
 	$<HTMLSelectElement>('default-link-system').onchange = (e) =>
 		void saved({ defaultLinkSystemId: (e.target as HTMLSelectElement).value }, true);
 

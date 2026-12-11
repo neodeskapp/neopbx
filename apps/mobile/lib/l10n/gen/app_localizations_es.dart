@@ -1508,6 +1508,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configura primero Windows Hello o Touch ID en este ordenador.';
 
   @override
+  String get desktopIncomingTitle => 'Llamada entrante';
+
+  @override
   String get desktopLinkEmergency => 'Es un número de emergencia. Compruébalo antes de llamar.';
 
   @override

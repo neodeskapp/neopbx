@@ -1506,6 +1506,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Konfigurera Windows Hello eller Touch ID på den här datorn först.';
 
   @override
+  String get desktopIncomingTitle => 'Inkommande samtal';
+
+  @override
   String get desktopLinkEmergency => 'Det här är ett nödnummer. Kontrollera det innan du ringer.';
 
   @override

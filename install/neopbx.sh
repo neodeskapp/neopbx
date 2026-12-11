@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.226"
+VERSION="0.0.231"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -1418,6 +1418,16 @@ console_url() {
 
 # ---- Checks before an install ----
 
+# port_holder PROTO PORT: " (name)" of the programs that listen on the port,
+# for the refusal of a port another program holds; nothing when ss cannot
+# say (it names other users' programs to root only)
+port_holder() {
+	local flags=-Hltnp names
+	[ "$1" = UDP ] && flags=-Hlunp
+	names=$(ss "$flags" "sport = :$2" 2>/dev/null | grep -o 'users:(("[^"]*' | sed 's/^users:(("//' | sort -u | paste -sd, -)
+	[ -z "$names" ] || printf ' (%s)' "$names"
+}
+
 # check_ports refuses ports another program listens on
 check_ports() {
 	if ! command -v ss >/dev/null 2>&1; then
@@ -1448,7 +1458,12 @@ check_ports() {
 		fi
 	done <<<"$udp"
 	if [ ${#busy[@]} -gt 0 ]; then
-		die "Another program uses ports NeoPBX needs: ${busy[*]}." \
+		local named=() b
+		for b in "${busy[@]}"; do
+			# shellcheck disable=SC2086
+			named+=("$b$(port_holder $b)")
+		done
+		die "Another program uses ports NeoPBX needs: ${named[*]}." \
 			"See which: ss -ltnup" \
 			"Or give NeoPBX other ports in $ENV_FILE and run the install again."
 	fi

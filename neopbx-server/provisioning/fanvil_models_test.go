@@ -20,6 +20,10 @@ func TestEveryFanvilFamilyFetchesThroughTheGuard(t *testing.T) {
 		{"fanvil-v62pro", "Fanvil V62 Pro 2.12.24.11 00:00:5E:00:53:01"},
 		{"fanvil-v66", "Fanvil V66 2.12.20.74 00:00:5E:00:53:01"},
 		{"fanvil-h602w", "Fanvil H602W 2.12.24.4 00:00:5E:00:53:01"},
+		{"fanvil-i63", "Fanvil i63 2.12.56 00:00:5E:00:53:01"},
+		{"fanvil-i64", "Fanvil i64 2.12.56 00:00:5E:00:53:01"},
+		{"fanvil-i10sd", "Fanvil i10SD 2.12.24 00:00:5E:00:53:01"},
+		{"fanvil-i12", "Fanvil i12 2.12.24 00:00:5E:00:53:01"},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
 			e := newTestEnv(t)

@@ -112,6 +112,18 @@ type Detection struct {
 	UpdatedAt    httpx.Time `json:"updated_at"`
 }
 
+// LineDetection is a trunk whose calls for a number no DID of it knows
+// listen for fax machines.
+type LineDetection struct {
+	TrunkID   int64  `json:"trunk_id,string"`
+	TrunkName string `json:"trunk_name"`
+	// DepartmentID is the box's department.
+	DepartmentID int64      `json:"department_id,string"`
+	BoxID        int64      `json:"box_id,string"`
+	BoxName      string     `json:"box_name"`
+	UpdatedAt    httpx.Time `json:"updated_at"`
+}
+
 // Problem is a refusal with the HTTP status and the code of the answer.
 // The text is the language key api_errors.<code>.
 type Problem struct {
@@ -155,6 +167,9 @@ var (
 	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
 	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
 	ErrDIDNotFound       = problem(http.StatusNotFound, "did_not_found")
+	// ErrLineNotCovered refuses a change of a line's detection to an
+	// account whose number.edit misses a department of the line.
+	ErrLineNotCovered = problem(http.StatusForbidden, "fax_line_not_covered")
 
 	ErrMailSettingsInvalid  = problem(http.StatusUnprocessableEntity, "fax_mail_settings_invalid")
 	ErrMailProofRequired    = problem(http.StatusUnprocessableEntity, "fax_mail_proof_required")
