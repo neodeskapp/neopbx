@@ -58,3 +58,13 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | i16S | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | i16SV | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | i63 | i | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | no | no |
+| i61 | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | no | no |
+| i62 | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | no | no |
+| i64 | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i10 | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i10V | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i10D | i | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i10S | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i10SV | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i10SD | i | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i12 | i | 2.4 and later | 2 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |

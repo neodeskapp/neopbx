@@ -4,7 +4,7 @@
  * takes. Unit tested in tests/unit/fax.
  */
 
-import type { Fax, FaxBox, FaxLimits } from '#lib/api/fax.ts';
+import type { Fax, FaxBox, FaxDetection, FaxLimits, FaxLineDetection } from '#lib/api/fax.ts';
 
 export const FAX_TABS = ['received', 'sent', 'boxes'] as const;
 export type FaxTab = (typeof FAX_TABS)[number];
@@ -190,4 +190,53 @@ export function mailList(text: string): string[] {
 /** The boxes one may send from, by name */
 export function sendableBoxes(boxes: FaxBox[]): FaxBox[] {
 	return [...boxes].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * A row of the fax detection table: a number, or a line whose calls for no
+ * entered number listen. key is unique across both, as is a choice of the
+ * dialog ('did:<id>', 'line:<id>').
+ */
+export interface DetectionRow {
+	key: string;
+	kind: 'number' | 'line';
+	id: string;
+	/** The number in E.164, or the line's name */
+	name: string;
+	box_id: string;
+	box_name: string;
+}
+
+/** The numbers first, by number, then the lines, by name, as the server sorts each */
+export function detectionRows(
+	numbers: readonly FaxDetection[],
+	lines: readonly FaxLineDetection[]
+): DetectionRow[] {
+	return [
+		...numbers.map((d) => ({
+			key: `did:${d.did_id}`,
+			kind: 'number' as const,
+			id: d.did_id,
+			name: d.did_number,
+			box_id: d.box_id,
+			box_name: d.box_name
+		})),
+		...lines.map((l) => ({
+			key: `line:${l.trunk_id}`,
+			kind: 'line' as const,
+			id: l.trunk_id,
+			name: l.trunk_name,
+			box_id: l.box_id,
+			box_name: l.box_name
+		}))
+	];
+}
+
+/** Splits a choice of the detection dialog ('did:4', 'line:2'); null for anything else */
+export function parseDetectionChoice(v: string): { kind: 'number' | 'line'; id: string } | null {
+	const [kind, id] = v.split(':', 2);
+	if (!id) return null;
+	if (kind === 'did') return { kind: 'number', id };
+	if (kind === 'line') return { kind: 'line', id };
+	return null;
 }

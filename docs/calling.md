@@ -387,6 +387,9 @@ A call from a trunk:
 6. Otherwise the DID's destination, or the destination of the state of the DID's office hours
    while they are not open; a DID without one, or a number nobody owns, goes to the trunk's
    default destination, or is refused with cause 1 (Asterisk sends 404).
+7. A DID with fax detection, or a number no DID knows on a trunk with fax detection, is answered
+   and listened to first; a fax machine goes to the fax box, every other call where step 5 or 6
+   sends it ([fax.md](fax.md#fax-detection)).
 
 A trunk brings calls only for its own DIDs. A call on one trunk for a DID of another is a number
 this trunk does not know: it goes to the trunk's default destination or is refused, and counts

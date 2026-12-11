@@ -113,6 +113,21 @@ ON_MAIN_IF = {
     "desktop-app-macos": [APP, "design/**", "neopbx-server/openapi/openapi.json",
                           "neopbx-server/console/static/files/lang/**"],
     "apps-macos": ["apps/desktop/**", WEB],
+    # The phone app's checks (format, analyzer, unit and golden tests, its
+    # checks part alone on main) for what its pull request rule names and the
+    # files its client and texts are made from: two pull requests that were
+    # each green can meet in a test of the app (#1239 and #1265)
+    "mobile": ["@job:mobile", OPENAPI, LANG + "**", "design/**"],
+}
+
+# Jobs that only the nightly run and a run by hand run, never a pull request
+# or a merge, each with the reason. A failed nightly run opens an issue.
+NIGHTLY = {
+    # The callee in the Electron app hears the caller quietly with its own
+    # tone mixed in, one run in ten (#785); the app is being replaced by the
+    # Flutter desktop app (job desktop-app). Until it is gone, a pull request
+    # does not wait for this check.
+    "desktop-calls": "#785",
 }
 
 # The paths of files no test reads: they run the repo checks alone.
@@ -213,6 +228,17 @@ JOBS = {
     "mobile-car-android": ["!", "apps/mobile/packages/car/**"],
     "mobile-car-ios": ["!", "apps/mobile/packages/car/**"],
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
+    # The fax printer on Windows and macOS: the desktop app, its printer
+    # program and the server's fax code and routes it sends through (the
+    # apps job runs its Linux part)
+    "desktop-fax": [
+        "!",
+        "apps/desktop/**",
+        "neopbx-server/faxprinter/**",
+        "neopbx-server/cmd/neopbx-fax-printer/**",
+        "neopbx-server/fax/**",
+        "neopbx-server/console/routes/fax/**",
+    ],
     "mobile-telecom-android": ["!", "apps/mobile/packages/telecom/**"],
     "mobile-telecom-ios": ["!", "apps/mobile/packages/telecom/**"],
     # The app's tests read the server's country plans (emergency forms) and
@@ -367,6 +393,14 @@ def lang_jobs(keys, root="."):
     return out
 
 
+def on_main_patterns(job):
+    """The paths of ON_MAIN_IF[job]; "@job:<id>" takes that job's patterns."""
+    out = []
+    for p in ON_MAIN_IF[job]:
+        out += patterns(p[len("@job:"):]) if p.startswith("@job:") else [p]
+    return out
+
+
 def own_paths_only(job):
     return JOBS[job][:1] == ["!"]
 
@@ -389,7 +423,7 @@ def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
     if event == "push":
         # No list of the merged files: every job of ON_MAIN_IF
         return list(ON_MAIN) + [
-            j for j, ps in ON_MAIN_IF.items() if not files or any(matches(f, p) for f in files for p in ps)
+            j for j in ON_MAIN_IF if not files or any(matches(f, p) for f in files for p in on_main_patterns(j))
         ]
     if event != "pull_request" or not files:
         return list(JOBS)
@@ -409,7 +443,11 @@ def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
             everything = True
         else:
             picked.update(j for j in JOBS if any(matches(f, p) for p in patterns(j)))
-    return [j for j in JOBS if j in picked or j == "checks" or (everything and not own_paths_only(j))]
+    return [
+        j
+        for j in JOBS
+        if j not in NIGHTLY and (j in picked or j == "checks" or (everything and not own_paths_only(j)))
+    ]
 
 
 def _names(ps):
@@ -461,11 +499,13 @@ def table():
     out += _rows("", width, _names(SHARED))
     out.append("#   These run the repo checks alone:")
     out += _rows("", width, DOCS_ONLY)
+    out.append("#   Only the nightly run and a run by hand run:")
+    out += _rows("", width, ["%s (%s)" % (j, why) for j, why in NIGHTLY.items()])
     out.append("#   A merge to main runs:")
     out += _rows("", width, ON_MAIN)
     out.append("#   and, when the merged commits touch their paths:")
     for job, ps in ON_MAIN_IF.items():
-        out += _rows(job, width, _names(ps))
+        out += _rows(job, width, _names([("its pull request paths" if p.startswith("@job:") else p) for p in ps]))
     return out
 
 

@@ -1,0 +1,445 @@
+package faxprinter
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base32"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Server is the printer's HTTP side on 127.0.0.1, and the app's channel:
+//
+//   - POST /ipp/print/<secret> or /ipp/print with the secret as the password of
+//     HTTP Basic: IPP. Without the secret a request may only ask what the
+//     printer is.
+//   - /app/...: the app shell's channel, with the token handed to the app
+//     at start (Authorization: Bearer). Events, the printouts, their pages
+//     and TIFF, join and delete, and the printer's state in the system.
+//
+// The Host header must name the loopback address, so no web page reaches
+// either through a name that points there.
+type Server struct {
+	Printer  *Printer
+	Jobs     *Jobs
+	Secret   string
+	AppToken string
+	User     string
+	// MaxBody is the largest request body.
+	MaxBody int64
+	Icons   map[int][]byte
+	// Control is the printer's place in the system, nil where the app may not change it.
+	Control *Control
+	// Log gets a line for every refused request, never with the secret.
+	Log func(string)
+	// Debug logs every request, for finding out what a system's IPP client sends.
+	Debug bool
+
+	port     int
+	srv      *http.Server
+	ln       net.Listener
+	mu       sync.Mutex
+	closed   bool
+	secretMu sync.RWMutex
+}
+
+// SetSecret changes the secret a job must carry while the printer runs; ""
+// lets no job in (the printer is out of the system).
+func (s *Server) SetSecret(v string) {
+	s.secretMu.Lock()
+	s.Secret = v
+	s.secretMu.Unlock()
+}
+
+func (s *Server) secret() string {
+	s.secretMu.RLock()
+	defer s.secretMu.RUnlock()
+	return s.Secret
+}
+
+// SecretOK reports whether a secret has the form the printer uses.
+func SecretOK(s string) bool { return regexp.MustCompile(`^[A-Za-z0-9_-]{32,128}$`).MatchString(s) }
+
+// NewSecret makes 32 random bytes as 52 lowercase letters and digits:
+// Windows lowercases the printer's address in what it sends, so the
+// secret has no case to lose.
+func NewSecret() string {
+	b := make([]byte, 32)
+	_, _ = rand.Read(b)
+	return strings.ToLower(strings.TrimRight(base32.StdEncoding.EncodeToString(b), "="))
+}
+
+// redact takes the secret out of a line, in any case.
+func redact(line, secret string) string {
+	if secret == "" {
+		return line
+	}
+	return regexp.MustCompile(`(?i)`+regexp.QuoteMeta(secret)).ReplaceAllString(line, "<secret>")
+}
+
+func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+
+// LoopbackHost reports whether a Host header names the loopback address,
+// on the port or without one (some IPP clients leave it out).
+func LoopbackHost(host string, port int) bool {
+	p := strconv.Itoa(port)
+	switch host {
+	case "127.0.0.1:" + p, "localhost:" + p, "[::1]:" + p, "127.0.0.1", "localhost", "[::1]":
+		return true
+	}
+	return false
+}
+
+// Where says what a path is: the printer with or without its secret, a wrong secret, or else.
+func Where(path, secret string) string {
+	if path == "/ipp/print" || path == "/ipp/print/" {
+		return "printer"
+	}
+	rest, ok := strings.CutPrefix(path, "/ipp/print/")
+	if !ok || strings.Contains(strings.TrimSuffix(rest, "/"), "/") {
+		return "other"
+	}
+	if secret != "" && same(strings.TrimSuffix(rest, "/"), secret) {
+		return "printer-secret"
+	}
+	return "wrong-secret"
+}
+
+// BasicAuthorized reports whether HTTP Basic carries the secret as its password.
+func BasicAuthorized(header, secret string) bool {
+	v, ok := strings.CutPrefix(header, "Basic ")
+	if !ok {
+		return false
+	}
+	plain, err := base64.StdEncoding.DecodeString(strings.TrimSpace(v))
+	if err != nil {
+		return false
+	}
+	_, pw, found := strings.Cut(string(plain), ":")
+	return found && secret != "" && same(pw, secret)
+}
+
+// Listen starts on 127.0.0.1:port (0 for a free one) and serves until Close.
+func (s *Server) Listen(port int) (int, error) {
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return 0, err
+	}
+	s.ln = ln
+	s.port = ln.Addr().(*net.TCPAddr).Port
+	s.srv = &http.Server{Handler: s, ReadHeaderTimeout: 20 * time.Second, ReadTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
+	go func() { _ = s.srv.Serve(ln) }()
+	go func() {
+		for {
+			time.Sleep(15 * time.Second)
+			s.mu.Lock()
+			closed := s.closed
+			s.mu.Unlock()
+			if closed {
+				return
+			}
+			s.Printer.ExpireOpenJobs()
+		}
+	}()
+	return s.port, nil
+}
+
+// Port is the port the server listens on.
+func (s *Server) Port() int { return s.port }
+
+// Close stops the server.
+func (s *Server) Close() {
+	s.mu.Lock()
+	s.closed = true
+	s.mu.Unlock()
+	if s.srv != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = s.srv.Shutdown(ctx)
+	}
+}
+
+func plain(w http.ResponseWriter, status int, text string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_, _ = io.WriteString(w, text)
+}
+
+func (s *Server) refused(r *http.Request, why string) {
+	if s.Log == nil {
+		return
+	}
+	path := r.URL.Path
+	if strings.HasPrefix(path, "/ipp/print/") {
+		path = "/ipp/print/<secret>"
+	}
+	s.Log(redact(fmt.Sprintf("refused %s %s: %s (host %q, client %q)", r.Method, path, why, r.Host, r.UserAgent()), s.secret()))
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.Debug && s.Log != nil && !strings.HasPrefix(r.URL.Path, "/app/") {
+		path := r.URL.Path
+		if strings.HasPrefix(path, "/ipp/print/") {
+			path = "/ipp/print/<secret>"
+		}
+		s.Log(fmt.Sprintf("request %s %s %s (host %q, client %q, length %d, auth %t)", r.Proto, r.Method, path, r.Host, r.UserAgent(), r.ContentLength, r.Header.Get("Authorization") != ""))
+	}
+	if !LoopbackHost(r.Host, s.port) {
+		s.refused(r, "not the loopback address")
+		plain(w, 400, "Use the loopback address.")
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/app/") {
+		s.app(w, r)
+		return
+	}
+	if r.Method == http.MethodGet {
+		if m := regexp.MustCompile(`^/icon-(\d+)\.png$`).FindStringSubmatch(r.URL.Path); m != nil {
+			size, _ := strconv.Atoi(m[1])
+			if data := s.Icons[size]; data != nil {
+				w.Header().Set("Content-Type", "image/png")
+				_, _ = w.Write(data)
+				return
+			}
+		}
+		if r.URL.Path == "/" {
+			plain(w, 200, "NeoPBX Fax: print to send a fax from the NeoPBX app.")
+			return
+		}
+		plain(w, 404, "Not found.")
+		return
+	}
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "GET, POST")
+		plain(w, 405, "Not allowed.")
+		return
+	}
+	where := Where(r.URL.Path, s.secret())
+	if where == "other" || where == "wrong-secret" {
+		s.refused(r, where)
+		plain(w, 404, "Not found.")
+		return
+	}
+	if ct, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";"); strings.TrimSpace(strings.ToLower(ct)) != "application/ipp" {
+		s.refused(r, "content type "+r.Header.Get("Content-Type"))
+		plain(w, 415, "IPP only.")
+		return
+	}
+	if r.ContentLength > s.MaxBody {
+		w.Header().Set("Connection", "close")
+		plain(w, 413, "The document is larger than a fax may be.")
+		return
+	}
+	authorized := where == "printer-secret" || BasicAuthorized(r.Header.Get("Authorization"), s.secret())
+	body := http.MaxBytesReader(w, r.Body, s.MaxBody)
+	// The operation is in the first four bytes: a job without the secret is
+	// refused before its document arrives, so CUPS sends the password
+	head := make([]byte, 4)
+	if _, err := io.ReadFull(body, head); err != nil {
+		plain(w, 400, "The request does not read.")
+		return
+	}
+	if !authorized && !anonymousOp(binary.BigEndian.Uint16(head[2:])) {
+		s.refused(r, fmt.Sprintf("operation 0x%04x without the secret", binary.BigEndian.Uint16(head[2:])))
+		w.Header().Set("WWW-Authenticate", `Basic realm="NeoPBX Fax", charset="UTF-8"`)
+		w.Header().Set("Connection", "close")
+		plain(w, 401, "This printer needs its password.")
+		return
+	}
+	rest, err := io.ReadAll(body)
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			plain(w, 413, "The document is larger than a fax may be.")
+		} else {
+			plain(w, 400, "The request does not read.")
+		}
+		return
+	}
+	uri := fmt.Sprintf("ipp://127.0.0.1:%d/ipp/print", s.port)
+	if where == "printer-secret" {
+		uri += "/" + s.secret()
+	}
+	answer := s.Printer.Handle(append(head, rest...), RequestContext{PrinterURI: uri, User: s.User, Authorized: authorized})
+	if s.Debug && s.Log != nil {
+		detail := ""
+		if m, err := Decode(append(head, rest...)); err == nil {
+			for _, n := range []string{"requested-attributes", "document-format", "printer-uri", "which-jobs"} {
+				if a := m.Find(tagOperation, n); a != nil {
+					var vs []string
+					for _, v := range a.Values {
+						vs = append(vs, fmt.Sprint(v))
+					}
+					detail += fmt.Sprintf(" %s=%s", n, redact(strings.Join(vs, ","), s.secret()))
+				}
+			}
+		}
+		s.Log(fmt.Sprintf("operation 0x%04x answered 0x%04x%s", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:]), detail))
+	}
+	if len(answer) >= 4 && binary.BigEndian.Uint16(answer[2:]) >= 0x0400 {
+		s.refused(r, fmt.Sprintf("operation 0x%04x answered 0x%04x", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:])))
+	}
+	w.Header().Set("Content-Type", "application/ipp")
+	w.Header().Set("Content-Length", strconv.Itoa(len(answer)))
+	_, _ = w.Write(answer)
+}
+
+// ---- the app's channel
+
+type printoutView struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Pages    int    `json:"pages"`
+	Bytes    int    `json:"bytes"`
+	Received string `json:"received_at"`
+}
+
+func viewOf(p *Printout) printoutView {
+	return printoutView{ID: p.ID, Name: p.Name, Pages: len(p.Pages), Bytes: len(p.tiff), Received: p.Received.UTC().Format("2006-01-02T15:04:05.000Z")}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func (s *Server) app(w http.ResponseWriter, r *http.Request) {
+	tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || !same(tok, s.AppToken) {
+		plain(w, 401, "Not the app.")
+		return
+	}
+	path := strings.TrimPrefix(r.URL.Path, "/app")
+	switch {
+	case path == "/events" && r.Method == http.MethodGet:
+		s.events(w, r)
+	case path == "/printouts" && r.Method == http.MethodGet:
+		out := []printoutView{}
+		for _, p := range s.Jobs.List() {
+			out = append(out, viewOf(p))
+		}
+		writeJSON(w, 200, out)
+	case path == "/printer" && r.Method == http.MethodGet:
+		writeJSON(w, 200, s.Control.Status())
+	case path == "/printer" && r.Method == http.MethodPost:
+		var in struct {
+			Want  bool `json:"want"`
+			Admin bool `json:"admin"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in); err != nil {
+			plain(w, 400, "Bad request.")
+			return
+		}
+		writeJSON(w, 200, s.Control.Apply(in.Want, in.Admin))
+	default:
+		s.printout(w, r, path)
+	}
+}
+
+var printoutPath = regexp.MustCompile(`^/printouts/([a-f0-9]{16})(/pages/(\d+)\.png|/fax\.tif|/join)?$`)
+
+func (s *Server) printout(w http.ResponseWriter, r *http.Request, path string) {
+	m := printoutPath.FindStringSubmatch(path)
+	if m == nil {
+		plain(w, 404, "Not found.")
+		return
+	}
+	p := s.Jobs.Get(m[1])
+	if p == nil {
+		plain(w, 404, "No such printout.")
+		return
+	}
+	switch {
+	case m[2] == "" && r.Method == http.MethodDelete:
+		s.Jobs.Delete(p.ID)
+		w.WriteHeader(204)
+	case m[2] == "" && r.Method == http.MethodGet:
+		writeJSON(w, 200, viewOf(p))
+	case m[3] != "" && r.Method == http.MethodGet:
+		n, _ := strconv.Atoi(m[3])
+		png := s.Jobs.PagePNG(p, n)
+		if png == nil {
+			plain(w, 404, "No such page.")
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(png)
+	case m[2] == "/fax.tif" && r.Method == http.MethodGet:
+		tif := p.TIFF()
+		w.Header().Set("Content-Type", "image/tiff")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(tif)
+	case m[2] == "/join" && r.Method == http.MethodPost:
+		max, err := strconv.Atoi(r.URL.Query().Get("max_pages"))
+		if err != nil || max < 1 {
+			max = MaxPages
+		}
+		switch err := s.Jobs.JoinNext(p.ID, max); {
+		case errors.Is(err, ErrJoinTooLarge):
+			writeJSON(w, 409, map[string]any{"code": "too_many_pages", "max": max})
+		case err != nil:
+			writeJSON(w, 409, map[string]any{"code": "nothing_to_join"})
+		default:
+			writeJSON(w, 200, viewOf(s.Jobs.Get(p.ID)))
+		}
+	default:
+		plain(w, 405, "Not allowed.")
+	}
+}
+
+// events streams the app's events (server-sent events) until the app goes.
+func (s *Server) events(w http.ResponseWriter, r *http.Request) {
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		plain(w, 500, "No streaming.")
+		return
+	}
+	ch, done := s.Jobs.Subscribe()
+	defer done()
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(200)
+	send := func(e Event) bool {
+		b, _ := json.Marshal(e)
+		_, err := fmt.Fprintf(w, "data: %s\n\n", b)
+		fl.Flush()
+		return err == nil
+	}
+	// What is there already
+	if !send(Event{Type: "printouts"}) {
+		return
+	}
+	tick := time.NewTicker(25 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case e := <-ch:
+			if !send(e) {
+				return
+			}
+		case <-tick.C:
+			if _, err := io.WriteString(w, ": keep-alive\n\n"); err != nil {
+				return
+			}
+			fl.Flush()
+		}
+	}
+}

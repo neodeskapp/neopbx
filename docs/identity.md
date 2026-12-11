@@ -243,9 +243,50 @@ A refusal sends the browser to `/login?error=<code>`: `sign_in_ended`, `provider
 second factor here; the provider asks for one.
 
 **Step-up**: a provider account has no password to prove. `GET /api/auth/oidc/step-up` sends it to
-its provider with `prompt=login` and `max_age=0`; the callback sets the session's step-up when the
-same person (`sub`) signed in again within five minutes, and comes back with `?step_up=done` or
-`?step_up=failed`.
+its provider with `prompt=login` and `max_age=300` (`identity.StepUpMaxAge`, five minutes). The
+callback sets the session's step-up only when the ID token names the same person (`sub`) and an
+`auth_time` inside those five minutes (plus the minute of clock leeway); a token without
+`auth_time` is refused. It comes back to the page with `?step_up=<answer>`:
+
+| Answer | When |
+| --- | --- |
+| `done` | the step-up counts |
+| `not_signed_in_again` | `auth_time` is missing or older: the provider let the person through on an earlier sign-in |
+| `other_person` | someone else signed in at the provider |
+| `too_late` | the step-up took longer than the sign-in waits (ten minutes) |
+| `refused` | the provider answered with an error (also when the person cancelled there) or its token failed a check |
+| `unavailable` | the provider could not be reached or is switched off |
+
+Each failure writes `auth.step_up_failed` with the answer as `reason`.
+
+The two parameters together work with the providers we know of. One that honours `prompt=login`
+asks every time. authentik honours `prompt=login` only once per session (its authorize view keeps
+the last sign-in it forced and lets every later `prompt=login` through on the old one) and ignores
+`max_age=0`, but asks again whenever its sign-in is older than a `max_age` above 0. A step-up
+inside five minutes of a sign-in at the provider therefore passes without a new password, which is
+the window the server accepts anyway. A provider that ignores both never re-authenticates: its
+step-up is refused with `not_signed_in_again` once its sign-in is older than five minutes, and the
+person gets in by signing out at the provider and signing in there again. In those five minutes
+they can add a passkey, which steps up without the provider from then on. The server never accepts
+the provider's word without `auth_time`.
+
+The console opens the step-up in a window of its own (`lib/identity/provider-step-up.ts`): the
+callback brings that window back to `/step-up?attempt=<id>&step_up=<answer>`, which hands the
+answer to the page on a `BroadcastChannel` and closes. The page keeps what the person typed and
+sends the request again after `done`; any other answer shows why in the dialog, with Try again.
+Where no window opens (a blocked pop-up, a desktop app without the step-up window) the page goes to
+the provider itself and comes back with `?step_up=<answer>`, which it says once.
+
+`.github/authentik` holds a real authentik (the version pinned in `up.sh`) for the nightly test
+`web-ui/e2e/identity/authentik-step-up.spec.ts`, which runs two step-ups in one authentik session
+with the window in between:
+
+```sh
+.github/authentik/up.sh start stepup                 # prints the issuer, waits until it answers
+AUTHENTIK_ENV="$(.github/authentik/up.sh env-file stepup)" NEOPBX_URL=... E2E_SECRETS_DIR=... \
+  npx playwright test identity/authentik-step-up
+.github/authentik/up.sh stop stepup
+```
 
 **When a person leaves the provider.** The server cannot ask a provider whether a person is still
 there: OpenID Connect has no lookup by `sub` like the directory's search. A provider account signs in

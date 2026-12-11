@@ -52,6 +52,7 @@ Environment of `start`:
 | `STACK_SEED=0`            | No seed: a new server, for the first-run setup                                          |
 | `STACK_SESSION_LIMIT=off` | 1000 sessions per account instead of 10, for suites that sign one account in many times |
 | `FAKEIDP_BROWSER_URL`     | The address browsers reach the fake provider at when a proxy is in front of it, such as a dev instance on a tailnet |
+| `FAKEIDP_BEHAVIOUR`       | How the fake provider answers a request for a fresh sign-in: empty asks every time, `authentik` follows authentik's rules (`prompt=login` once per session, `max_age` above 0 when its sign-in is older), `never_again` never asks again. A browser test switches it with `POST <provider>/test/behaviour` and `behaviour=<value>`, which also ends its sessions |
 
 Every instance runs with the rate limits and the per-address failure limit raised, because the
 suites send everything from one address. The account lockout keeps its default (10 failures).

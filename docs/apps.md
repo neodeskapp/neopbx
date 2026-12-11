@@ -44,6 +44,7 @@ files merged with `apps/desktop/locales/*.json` at build time.
 | Devices and power | Microphone, camera, notifications, speaker selection, sanitised clipboard write, screen capture (`desktopCapturer` with a Quiet screen and window picker) and WebHID (with a Quiet headset chooser) are allowed only for each system's own origin. While any call is live or ringing, `powerSaveBlocker` keeps the computer from going to sleep. Sleep/wake, lock/unlock, network changes and Do Not Disturb changes are forwarded to the web caller over the bridge. |
 | Unreachable server and certificates | When a server cannot be reached, that system's window shows an unreachable page with exponential backoff (2 s up to 30 s) and a manual Try again button while other configured systems stay live. TLS certificate errors are never clicked through: the app rejects the certificate and shows an error page until the certificate is fixed. |
 | Start at sign-in | A setting: Windows and macOS through the login item, Linux through `~/.config/autostart/neopbx.desktop`. The app starts hidden in the tray. |
+| Print to fax | A printer named NeoPBX Fax on Windows, macOS and Linux, with no driver to install: a print from any program opens a window with the pages, the number and the box to send from, and the fax goes out through the phone system's send route ([desktop-fax.md](desktop-fax.md)). |
 | Diagnostics | Settings include Save diagnostics, which writes a plain-text report (app version, Electron/Chromium/Node versions, OS, system states, recent events) with phone numbers, bearer tokens, passwords, cookies and secret URL parameters redacted. |
 
 Settings migrate automatically from v1 (`server`, `hotkey` and `mini`) to v2 (`systems[]`, `hotkeys`,
@@ -59,7 +60,26 @@ Command line, for deployment and tests:
 | `--hidden` | Starts in the tray, as the autostart entry does. |
 | `--profile=DIR` | Keeps the app's data and single-instance lock in `DIR` instead of the system's app data folder. |
 | `--lang=LOCALE` | Overrides the UI language for testing (for example `--lang=en-US`). |
+| `--manage-printer` | With `--profile`, lets the fax printer program put the printer into the system all the same (the tests); a profile run leaves the system's printers alone otherwise. |
 | a `tel:`, `callto:` or `sip:` link | Passes the link to the running instance (or opens confirmation after startup). |
+
+### Policy for administrators
+
+An administrator rolls out one JSON file that the app reads at start and never writes, in a folder
+only administrators may change:
+
+| System | File |
+|---|---|
+| Windows | `%ProgramData%\NeoPBX\policy.json` |
+| macOS | `/Library/Application Support/NeoPBX/policy.json` |
+| Linux | `/etc/neopbx/desktop-policy.json` |
+
+| Member | Effect |
+|---|---|
+| `fax_printer` | `false` turns the fax printer off and takes it out of the system; the setting shows as set by the administrator. `true` or missing leaves the choice to the person. |
+
+Unknown members are ignored, so a newer file works with an older app. More settings follow with
+the MSI (#529).
 
 ### Security and threat model
 
@@ -126,6 +146,9 @@ node build.ts                      # dist/: main process, preloads, Quiet pages,
 npx electron .                     # runs the app
 npx playwright test e2e/multi-system.spec.ts
 NEOPBX_URL=... E2E_SECRETS_DIR=... xvfb-run -a npx playwright test e2e/desktop.spec.ts
+node build-fax-printer.ts          # the fax printer program into build/fax-printer/<os>-<arch> (needs Go)
+NEOPBX_URL=... E2E_SECRETS_DIR=... FAX_E2E=cups xvfb-run -a npx playwright test e2e/fax-printer.spec.ts
+FAX_INSTALLED_APP=<installed app> npx playwright test e2e/fax-installed.spec.ts
 DESKTOP_CALL_URL=... DESKTOP_CALL_SECRETS_DIR=... xvfb-run -a npx playwright test e2e/asterisk-call.spec.ts
 npx electron-builder --publish never -c.extraMetadata.version="$(cat ../../VERSION)"
 ```

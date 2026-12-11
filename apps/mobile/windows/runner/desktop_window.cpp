@@ -161,6 +161,14 @@ void RegisterDesktopWindowChannel(flutter::BinaryMessenger* messenger, HWND wind
     } else if (method == "undock") {
       Undock();
       result->Success();
+    } else if (method == "flash" || method == "stopFlash") {
+      // A ringing call flashes the taskbar button until the person looks.
+      FLASHWINFO info{};
+      info.cbSize = sizeof(info);
+      info.hwnd = g_state.window;
+      info.dwFlags = method == "flash" ? (FLASHW_ALL | FLASHW_TIMERNOFG) : FLASHW_STOP;
+      FlashWindowEx(&info);
+      result->Success();
     } else {
       result->NotImplemented();
     }

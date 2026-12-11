@@ -33,11 +33,17 @@ var (
 )
 
 var yealinkGuide = map[string]yealinkGuideModel{
-	"T57W": {16, 29, 3, 60, ylCodecsFull, false},
-	"T54W": {16, 27, 3, 60, ylCodecsFull, false},
-	"T53W": {12, 21, 3, 60, ylCodecsFull, false},
-	"T53":  {12, 21, 3, 60, ylCodecsFull, false},
-	"T53C": {12, 21, 3, 60, ylCodecsFull, false},
+	// The conference phones: one account; line keys on the CP925 and
+	// CP935W only (V86.60, "X is the line key ID"); the CP920's codecs
+	// include G.722.1C, which NeoPBX does not write
+	"CP920":  {1, 0, 0, 0, ylCodecsFull, false},
+	"CP925":  {1, 30, 0, 0, ylCodecsFull, false},
+	"CP935W": {1, 30, 0, 0, ylCodecsFull, false},
+	"T57W":   {16, 29, 3, 60, ylCodecsFull, false},
+	"T54W":   {16, 27, 3, 60, ylCodecsFull, false},
+	"T53W":   {12, 21, 3, 60, ylCodecsFull, false},
+	"T53":    {12, 21, 3, 60, ylCodecsFull, false},
+	"T53C":   {12, 21, 3, 60, ylCodecsFull, false},
 	// The datasheets of the T44U, T44W and T34W: no Opus
 	"T44U": {12, 21, 3, 60, ylCodecsG, false},
 	"T44W": {12, 21, 3, 60, ylCodecsG, false},
@@ -255,6 +261,7 @@ func TestYealinkUserAgentsOfTheOlderModels(t *testing.T) {
 		"Yealink SIP-T21P_E2 52.84.0.15 00:15:65:aa:bb:02": {Model: "T21P_E2", Firmware: "52.84.0.15", MAC: "001565aabb02"},
 		"Yealink SIP-T19P_E2 53.84.0.15":                   {Model: "T19P_E2", Firmware: "53.84.0.15"},
 		"Yealink SIP-T23G 44.84.0.140":                     {Model: "T23G", Firmware: "44.84.0.140"},
+		"Yealink CP920 78.86.0.15":                         {Model: "CP920", Firmware: "78.86.0.15"},
 	} {
 		got, ok := d.ParseUserAgent(ua)
 		if !ok || got != want {

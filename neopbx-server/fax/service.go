@@ -91,6 +91,9 @@ type cache struct {
 	boxes    map[int64]Box
 	// detect maps a DID's number to the box its fax machines go to.
 	detect map[string]int64
+	// lines maps a trunk's id to the box the fax machines go to that call
+	// it for a number no DID knows.
+	lines map[string]int64
 }
 
 type jobKind int
@@ -125,7 +128,7 @@ func New(o Options) *Service {
 		o.Zone = time.UTC
 	}
 	s := &Service{o: o, wake: make(chan struct{}, 1), mailWake: make(chan struct{}, 1)}
-	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}})
+	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}, lines: map[string]int64{}})
 	return s
 }
 
@@ -187,7 +190,7 @@ func (s *Service) Reload(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	c := &cache{settings: set, boxes: map[int64]Box{}, detect: map[string]int64{}}
+	c := &cache{settings: set, boxes: map[int64]Box{}, detect: map[string]int64{}, lines: map[string]int64{}}
 	rows, err := s.o.DB.Query(ctx, `SELECT `+boxColumns+` FROM fax_boxes b`)
 	if err != nil {
 		return err
@@ -219,6 +222,22 @@ func (s *Service) Reload(ctx context.Context) error {
 	}
 	drows.Close()
 	if err := drows.Err(); err != nil {
+		return err
+	}
+	lrows, err := s.o.DB.Query(ctx, `SELECT trunk_id, box_id FROM fax_line_detection`)
+	if err != nil {
+		return err
+	}
+	for lrows.Next() {
+		var trunk, box int64
+		if err := lrows.Scan(&trunk, &box); err != nil {
+			lrows.Close()
+			return err
+		}
+		c.lines[idText(trunk)] = box
+	}
+	lrows.Close()
+	if err := lrows.Err(); err != nil {
 		return err
 	}
 	s.cache.Store(c)
@@ -303,7 +322,7 @@ func (s *Service) DetectNumbers() map[string]bool {
 }
 
 // Routing gives the engine the routing data of inner with fax detection
-// on the DIDs that listen for fax machines.
+// on the DIDs and trunks that listen for fax machines.
 func (s *Service) Routing(inner engine.RoutingSource) engine.RoutingSource {
 	return &detectRouting{s: s, inner: inner}
 }
@@ -324,7 +343,7 @@ func (d *detectRouting) Routing(ctx context.Context) (*engine.Routing, error) {
 		return r, err
 	}
 	c := d.s.cache.Load()
-	if len(c.detect) == 0 {
+	if len(c.detect) == 0 && len(c.lines) == 0 {
 		return r, nil
 	}
 	d.mu.Lock()
@@ -341,8 +360,34 @@ func (d *detectRouting) Routing(ctx context.Context) (*engine.Routing, error) {
 		}
 		out.DIDs[k] = v
 	}
+	if len(c.lines) > 0 {
+		out.Trunks = make(map[string]engine.Trunk, len(r.Trunks))
+		for k, v := range r.Trunks {
+			if box, ok := c.lines[k]; ok && lineMayUse(r, v, c.boxes[box]) {
+				v.FaxDetect = engine.Ref{Kind: engine.DestinationFax, ID: idText(box)}
+				v.FaxDetectSeconds = c.settings.DetectSeconds
+			}
+			out.Trunks[k] = v
+		}
+	}
 	d.lastIn, d.lastC, d.lastDone = r, c, &out
 	return &out, nil
+}
+
+// lineMayUse reports whether a trunk's calls may go into a box by fax
+// detection. In multi-company mode the box must be of a department the
+// trunk is assigned to now: one assigned when detection was set up may
+// have been taken off the trunk since, and its box must not take the
+// calls of the departments that remain.
+func lineMayUse(r *engine.Routing, t engine.Trunk, b Box) bool {
+	if b.ID == 0 {
+		return false
+	}
+	if !r.MultiCompany {
+		return true
+	}
+	_, ok := t.Departments[idText(b.DepartmentID)]
+	return ok
 }
 
 // Run works the queue until ctx ends: received faxes, results of faxes

@@ -1,0 +1,337 @@
+//go:build windows
+
+package faxprinter
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+// The Windows print spooler's own interface (winspool.drv), for what
+// PowerShell's print cmdlets cannot do with an account's own rights: pause
+// and resume the account's jobs, and delete its printer.
+
+var (
+	winspool          = windows.NewLazySystemDLL("winspool.drv")
+	procOpenPrinter   = winspool.NewProc("OpenPrinterW")
+	procClosePrinter  = winspool.NewProc("ClosePrinter")
+	procDeletePrinter = winspool.NewProc("DeletePrinter")
+	procEnumJobs      = winspool.NewProc("EnumJobsW")
+	procSetJob        = winspool.NewProc("SetJobW")
+)
+
+// The access rights of a printer handle.
+const (
+	printerAccessUse = 0x8
+	accessDelete     = 0x10000
+)
+
+// The commands of SetJob without a structure.
+const (
+	jobControlPause   = 1
+	jobControlResume  = 2
+	jobControlRestart = 4
+	jobControlDelete  = 5
+)
+
+// The job states the queue needs.
+const (
+	jobStatusPaused   = 0x1
+	jobStatusError    = 0x2
+	jobStatusDeleting = 0x4
+	jobStatusPrinting = 0x10
+	jobStatusPrinted  = 0x80
+	jobStatusDeleted  = 0x100
+	jobStatusComplete = 0x1000
+	// done is a job that will not print again
+	jobDone = jobStatusDeleting | jobStatusPrinted | jobStatusDeleted | jobStatusComplete
+)
+
+type printerDefaults struct {
+	Datatype      *uint16
+	DevMode       uintptr
+	DesiredAccess uint32
+}
+
+// jobInfo2 is JOB_INFO_2W.
+type jobInfo2 struct {
+	JobID              uint32
+	PrinterName        *uint16
+	MachineName        *uint16
+	UserName           *uint16
+	Document           *uint16
+	NotifyName         *uint16
+	Datatype           *uint16
+	PrintProcessor     *uint16
+	Parameters         *uint16
+	DriverName         *uint16
+	DevMode            uintptr
+	StatusText         *uint16
+	SecurityDescriptor uintptr
+	Status             uint32
+	Priority           uint32
+	Position           uint32
+	StartTime          uint32
+	UntilTime          uint32
+	TotalPages         uint32
+	Size               uint32
+	Submitted          windows.Systemtime
+	Time               uint32
+	PagesPrinted       uint32
+}
+
+// SpoolJob is a job in a printer's queue.
+type SpoolJob struct {
+	ID        uint32 `json:"id"`
+	Document  string `json:"document"`
+	User      string `json:"user"`
+	Status    uint32 `json:"status"`
+	StartTime uint32 `json:"start"`
+	UntilTime uint32 `json:"until"`
+	Position  uint32 `json:"position"`
+	Pages     uint32 `json:"pages"`
+	Size      uint32 `json:"size"`
+}
+
+// spoolPrinter is an open printer handle.
+type spoolPrinter struct{ h windows.Handle }
+
+func openSpoolPrinter(name string, access uint32) (*spoolPrinter, error) {
+	n, err := windows.UTF16PtrFromString(name)
+	if err != nil {
+		return nil, err
+	}
+	d := printerDefaults{DesiredAccess: access}
+	var h windows.Handle
+	r, _, e := procOpenPrinter.Call(uintptr(unsafe.Pointer(n)), uintptr(unsafe.Pointer(&h)), uintptr(unsafe.Pointer(&d)))
+	if r == 0 {
+		return nil, fmt.Errorf("faxprinter: open %q: %w", name, e)
+	}
+	return &spoolPrinter{h}, nil
+}
+
+func (p *spoolPrinter) Close() { procClosePrinter.Call(uintptr(p.h)) }
+
+// call runs a winspool function that fills a buffer it sizes itself.
+func sized(f func(buf *byte, size uint32, needed *uint32) (uintptr, error)) ([]byte, error) {
+	var needed uint32
+	buf := make([]byte, 4096)
+	for range 4 {
+		r, err := f(&buf[0], uint32(len(buf)), &needed)
+		if r != 0 {
+			return buf, nil
+		}
+		if !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) {
+			return nil, err
+		}
+		buf = make([]byte, needed+256)
+	}
+	return nil, errors.New("faxprinter: the spooler's answer keeps growing")
+}
+
+// Jobs lists the printer's jobs in the order they print.
+func (p *spoolPrinter) Jobs() ([]SpoolJob, error) {
+	var count uint32
+	buf, err := sized(func(b *byte, size uint32, needed *uint32) (uintptr, error) {
+		r, _, e := procEnumJobs.Call(uintptr(p.h), 0, 0xFFFF, 2, uintptr(unsafe.Pointer(b)), uintptr(size), uintptr(unsafe.Pointer(needed)), uintptr(unsafe.Pointer(&count)))
+		return r, e
+	})
+	if err != nil {
+		return nil, fmt.Errorf("faxprinter: the jobs: %w", err)
+	}
+	infos := unsafe.Slice((*jobInfo2)(unsafe.Pointer(&buf[0])), count)
+	out := make([]SpoolJob, 0, count)
+	for _, j := range infos {
+		out = append(out, SpoolJob{ID: j.JobID, Document: windows.UTF16PtrToString(j.Document), User: windows.UTF16PtrToString(j.UserName),
+			Status: j.Status, StartTime: j.StartTime, UntilTime: j.UntilTime, Position: j.Position, Pages: j.TotalPages, Size: j.Size})
+	}
+	return out, nil
+}
+
+// ControlJob pauses, resumes or restarts a job.
+func (p *spoolPrinter) ControlJob(id, command uint32) error {
+	r, _, e := procSetJob.Call(uintptr(p.h), uintptr(id), 0, 0, uintptr(command))
+	if r == 0 {
+		return fmt.Errorf("faxprinter: job %d: %w", id, e)
+	}
+	return nil
+}
+
+// deletePrinter deletes a printer with nothing but the right to delete it.
+func deletePrinter(name string) error {
+	p, err := openSpoolPrinter(name, accessDelete)
+	if err != nil {
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+			return ErrNeedsAdmin
+		}
+		return err
+	}
+	defer p.Close()
+	if r, _, e := procDeletePrinter.Call(uintptr(p.h)); r == 0 {
+		if errors.Is(e, windows.ERROR_ACCESS_DENIED) {
+			return ErrNeedsAdmin
+		}
+		return fmt.Errorf("faxprinter: delete %q: %w", name, e)
+	}
+	return nil
+}
+
+// WindowsQueue is the spooler's queue of the account's printer for the
+// spool. The account may pause and resume its own jobs: each job is paused
+// as it comes (Hold), and the spool resumes one at a time. A job printed
+// while the program is not running finds no spool folder, waits in the
+// spooler with an error, and is restarted once the program runs.
+func WindowsQueue(printer func() string) SpoolQueue {
+	return &winQueue{printer: printer, restarted: map[uint32]time.Time{}}
+}
+
+type winQueue struct {
+	printer   func() string
+	restarted map[uint32]time.Time
+}
+
+func (q *winQueue) jobs() (*spoolPrinter, []SpoolJob, error) {
+	p, err := openSpoolPrinter(q.printer(), printerAccessUse)
+	if err != nil {
+		return nil, nil, err
+	}
+	jobs, err := p.Jobs()
+	if err != nil {
+		p.Close()
+		return nil, nil, err
+	}
+	sort.Slice(jobs, func(a, b int) bool { return jobs[a].Position < jobs[b].Position })
+	return p, jobs, nil
+}
+
+// HoldAll pauses every job, also one the spooler failed to write while the
+// program was away (it shows as printing, with an error).
+func (q *winQueue) HoldAll() error {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.Status&(jobStatusPaused|jobDone) != 0 {
+			continue
+		}
+		if err := p.ControlJob(j.ID, jobControlPause); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Hold pauses every job that came since, but the one released and one
+// that is being written.
+func (q *winQueue) Hold(except uint32) error {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		// A job that found no spool folder shows as printing with an error: it writes nothing, and is held too
+		writing := j.Status&jobStatusPrinting != 0 && j.Status&jobStatusError == 0
+		if j.ID == except || writing || j.Status&(jobStatusPaused|jobDone) != 0 {
+			continue
+		}
+		if err := p.ControlJob(j.ID, jobControlPause); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Waiting lists the paused jobs in order, or none while a job prints: one
+// that failed while the program was away is restarted now.
+func (q *winQueue) Waiting() ([]uint32, error) {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return nil, err
+	}
+	defer p.Close()
+	var out []uint32
+	for _, j := range jobs {
+		switch {
+		case j.Status&jobDone != 0:
+		case j.Status&jobStatusPrinting != 0 && j.Status&jobStatusPaused == 0:
+			if j.Status&jobStatusError != 0 && time.Since(q.restarted[j.ID]) > 10*time.Second {
+				q.restarted[j.ID] = time.Now()
+				_ = p.ControlJob(j.ID, jobControlRestart)
+			}
+			return nil, nil
+		case j.Status&jobStatusPaused != 0:
+			out = append(out, j.ID)
+		}
+	}
+	return out, nil
+}
+
+// Release resumes a job, and restarts one that failed while it was away.
+func (q *winQueue) Release(id uint32) error {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	if err := p.ControlJob(id, jobControlResume); err != nil {
+		return err
+	}
+	for _, j := range jobs {
+		if j.ID == id && j.Status&jobStatusError != 0 {
+			return p.ControlJob(id, jobControlRestart)
+		}
+	}
+	return nil
+}
+
+// Done deletes a job whose printout the spool took: the spooler may keep a
+// restarted job a while, and it must not print again.
+func (q *winQueue) Done(id uint32) error {
+	p, err := openSpoolPrinter(q.printer(), printerAccessUse)
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	if err := p.ControlJob(id, jobControlDelete); err != nil && !errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+		return err
+	}
+	return nil
+}
+
+// Printed reports whether the spooler is done with a job: gone from the
+// queue, or marked printed or complete and no longer printing.
+func (q *winQueue) Printed(id uint32) (bool, error) {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return false, err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.ID == id {
+			return j.Status&jobStatusPrinting == 0 && j.Status&(jobStatusPrinted|jobStatusComplete|jobStatusDeleted) != 0, nil
+		}
+	}
+	return true, nil
+}
+
+func (q *winQueue) Has(id uint32) (bool, error) {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return false, err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.ID == id && j.Status&jobStatusDeleted == 0 {
+			return true, nil
+		}
+	}
+	return false, nil
+}
