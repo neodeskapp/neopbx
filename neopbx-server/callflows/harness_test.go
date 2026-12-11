@@ -186,7 +186,7 @@ func newHarness(t *testing.T, docs ...Document) *harness {
 	numbers := map[string]int64{}
 	for i, d := range docs {
 		id := int64(i + 1)
-		prog, fs := Check(d, Env{Secrets: []string{"api_key"}, Providers: []string{"phonebook"}, TextToSpeech: true, SpeechToText: true})
+		prog, fs := Check(d, Env{Secrets: []string{"api_key"}, Providers: Providers, TextToSpeech: true, SpeechToText: true})
 		if HasErrors(fs) {
 			t.Fatalf("flow %d has problems: %s", id, show(fs))
 		}

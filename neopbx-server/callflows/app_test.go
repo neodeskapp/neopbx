@@ -1100,3 +1100,33 @@ func TestATransferWithoutAfterTheCallEndsWhenTheOtherSideHangsUp(t *testing.T) {
 	}
 	h.clean()
 }
+
+// The lookup providers outside the server are asked only for a number in
+// E.164: any other text a flow passes, such as what the caller said, takes
+// "not found" without a request.
+func TestTheLookupProvidersAreAskedOnlyForANumber(t *testing.T) {
+	for _, tc := range []struct {
+		number string
+		want   string
+	}{{"caller.number", "who.found"}, {"'+49 30 23125017'", "who.not_found"}, {"'+4930/../admin'", "who.not_found"}} {
+		d := newFlow().variable("name", "string", "").node("start", TypeStart, StartConfig{}).
+			node("who", TypeLookup, LookupConfig{Provider: ProvidersName, Number: tc.number, NameVariable: "name"}).
+			node("a", TypeDisconnect, DisconnectConfig{}).node("b", TypeDisconnect, DisconnectConfig{}).
+			edge("start", "next", "who").edge("who", "found", "a").edge("who", "not_found", "b")
+		h := newHarness(t, d.Document)
+		asked := anyNumber{}
+		h.rt.Lookups[ProvidersName] = asked
+		h.callIn()
+		if !strings.HasSuffix(h.ports(), tc.want) {
+			t.Errorf("%s: ports %s", tc.number, h.ports())
+		}
+		h.clean()
+	}
+}
+
+// anyNumber knows every number it is asked for.
+type anyNumber struct{}
+
+func (anyNumber) Lookup(_ context.Context, _ int64, number string) (LookupResult, bool, error) {
+	return LookupResult{Name: "Known"}, true, nil
+}

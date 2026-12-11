@@ -1389,6 +1389,12 @@ func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
 		a.leave(c, "not_found", "")
 		return
 	}
+	if cfg.Provider == ProvidersName && !reE164.MatchString(v.Text()) {
+		// Only a number goes to the providers outside, never other text
+		// the caller said or keyed
+		a.leave(c, "not_found", clip(v.Text()))
+		return
+	}
 	number, dept := v.Text(), a.run.Flow.DepartmentID
 	type result struct {
 		r     LookupResult
