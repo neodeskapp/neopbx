@@ -23065,6 +23065,38 @@
         }
       }
     },
+    "/api/emergency/numbers": {
+      "get": {
+        "operationId": "getEmergencyNumbers",
+        "tags": ["call_rules"],
+        "summary": "Read the server's emergency numbers",
+        "description": "The server's country, the emergency numbers of its number plan and every form in which the server places one as an emergency call (keys without separators, each mapped to the number sent). The apps decide by them which calls go out with the microphone off and which links say they may be an emergency number. Needs no permission; the routes behind the numbers are at GET /api/emergency. The browser extension's click-to-call token reaches it too.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/EmergencyNumbers" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/emergency/dry-run": {
       "post": {
         "operationId": "dryRunEmergency",
@@ -56632,7 +56664,7 @@
           "clicktocall"
         ],
         "summary": "Ask whether a pairing was approved",
-        "description": "The extension asks with the pairing's id and its poll secret as `Authorization: Bearer <secret>`, at most every `interval_seconds`. `status` is `pending` while the person has not decided, `denied` or `expired` at the end, and `delivered` once: that answer holds the API token, made for the one purpose of placing calls from the account's own extension (it reaches only `/api/clicktocall/me`, `/api/clicktocall/calls`, `/api/clicktocall/call`, `/api/tokens/current` and revoking itself) and working for 365 days. Every later poll answers `expired`. An unknown id and a wrong secret are both 404 `pairing_not_found`. The token's delivery writes the audit entry `clicktocall.token_issued`.",
+        "description": "The extension asks with the pairing's id and its poll secret as `Authorization: Bearer <secret>`, at most every `interval_seconds`. `status` is `pending` while the person has not decided, `denied` or `expired` at the end, and `delivered` once: that answer holds the API token, made for the one purpose of placing calls from the account's own extension (it reaches only `/api/clicktocall/me`, `/api/clicktocall/calls`, `/api/clicktocall/call`, `/api/emergency/numbers`, `/api/tokens/current` and revoking itself) and working for 365 days. Every later poll answers `expired`. An unknown id and a wrong secret are both 404 `pairing_not_found`. The token's delivery writes the audit entry `clicktocall.token_issued`.",
         "security": [],
         "parameters": [
           {
@@ -71567,6 +71599,20 @@
           "department_id": { "type": "string", "description": "An id: digits as text." },
           "trunk_id": { "type": "string" },
           "caller_id": { "type": "string" }
+        }
+      },
+      "EmergencyNumbers": {
+        "type": "object",
+        "required": ["country", "numbers", "forms"],
+        "additionalProperties": false,
+        "properties": {
+          "country": { "type": "string", "description": "ISO 3166-1 alpha-2 code of the server's country" },
+          "numbers": { "type": "array", "items": { "type": "string" } },
+          "forms": {
+            "type": "object",
+            "description": "Every form of an emergency number the server takes, without separators, mapped to the number it sends",
+            "additionalProperties": { "type": "string" }
+          }
         }
       },
       "Emergency": {
