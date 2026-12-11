@@ -274,12 +274,18 @@ func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 			t.Fatalf("%s makes a folder elevated", what)
 		}
 	}
+	// A name the account's state file holds is not the elevated step's to give
+	if spoofed, _ := WindowsAddScript("Office printer", "NeoPBX Fax (o'brien)", spool, Registration{SID: "S-1-5-21-1"}); !strings.Contains(spoofed,
+		"if ($name -ne 'NeoPBX Fax' -and $name -ne $alt) { $name = 'NeoPBX Fax' }") {
+		t.Fatal(spoofed)
+	}
 	// Another account's printer of the same name is never replaced: the account's gets the other name
 	if !strings.Contains(script, "if ($old -and $old.PortName -ne $port) { $name = $alt;") {
 		t.Fatal(script)
 	}
 	// Removal goes by the account's port and its own security descriptor, never by a name
-	if !strings.Contains(remove, "$_.PortName -eq $port") || !strings.Contains(remove, "'(A;;SWRCSD;;;S-1-5-21-1)'") || strings.Contains(remove, "Get-Printer -Name") {
+	if !strings.Contains(remove, "$_.PortName -eq $port") || !strings.Contains(remove, "$_.SecurityIdentifier.Value -eq 'S-1-5-21-1'") ||
+		!strings.Contains(remove, "($_.AccessMask -band 0x10008) -eq 0x10008") || strings.Contains(remove, "Get-Printer -Name") {
 		t.Fatal(remove)
 	}
 	if _, err := windowsRemoveScript(spool, Registration{SID: "S-1-5; rm"}); err == nil {

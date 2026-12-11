@@ -93,6 +93,8 @@ func WindowsAddScript(name, alt, spool string, r Registration) (string, error) {
 		"try {",
 		"  $port = SpoolOf "+PSQuote(r.SID),
 		"  if ($port -ne "+PSQuote(spool)+") { throw ('the app writes elsewhere than the account''s profile: ' + $port) }",
+		// The name is the plain one or the account's: never one from the account's state file
+		"  if ($name -ne "+PSQuote(PrinterName)+" -and $name -ne $alt) { $name = "+PSQuote(PrinterName)+" }",
 		"  $old = Get-Printer -Name $name -ErrorAction SilentlyContinue",
 		// Only this account's own printer, the one writing into its folder, is replaced
 		"  if ($old -and $old.PortName -ne $port) { $name = $alt; $old = Get-Printer -Name $name -ErrorAction SilentlyContinue }",
@@ -120,9 +122,12 @@ func windowsRemoveScript(spool string, r Registration) (string, error) {
 		"try {",
 		"  $port = SpoolOf "+PSQuote(r.SID),
 		"  if ($port -ne "+PSQuote(spool)+") { throw ('the app writes elsewhere than the account''s profile: ' + $port) }",
-		"  $ace = "+PSQuote("(A;;SWRCSD;;;"+r.SID+")"),
 		"  foreach ($p in @(Get-Printer -Full | Where-Object { $_.PortName -eq $port -and $_.Name -like 'NeoPBX Fax*' })) {",
-		"    if (-not $p.PermissionSDDL.Contains($ace)) { throw ('the printer ' + $p.Name + ' is not the account''s') }",
+		// Windows writes a descriptor's rights in its own order, so the ACE is read, not matched as text:
+		// the account may print (0x8) and delete (0x10000) it
+		"    $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor($p.PermissionSDDL)",
+		"    $mine = @($sd.DiscretionaryAcl | Where-Object { $_.AceType -eq 'AccessAllowed' -and $_.SecurityIdentifier.Value -eq "+PSQuote(r.SID)+" -and -not ($_.AceFlags -band [System.Security.AccessControl.AceFlags]::InheritOnly) -and ($_.AccessMask -band 0x10008) -eq 0x10008 })",
+		"    if ($mine.Count -eq 0) { throw ('the printer ' + $p.Name + ' is not the account''s') }",
 		"    Remove-Printer -Name $p.Name",
 		"  }",
 		"  if (Get-PrinterPort -Name $port -ErrorAction SilentlyContinue) { Remove-PrinterPort -Name $port }",
