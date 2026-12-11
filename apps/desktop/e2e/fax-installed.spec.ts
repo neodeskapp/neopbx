@@ -518,7 +518,7 @@ test("the elevated step removes the account's own printer", async () => {
 					`$port = '${port}'`,
 					'$sid = ([System.Security.Principal.WindowsIdentity]::GetCurrent()).User.Value',
 					"foreach ($p in @(Get-Printer -Full | Where-Object { $_.PortName -eq $port -and $_.Name -like 'NeoPBX Fax*' })) {",
-					"  try { $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor($p.PermissionSDDL); 'acl: ' + @($sd.DiscretionaryAcl | Where-Object { $_.AceType -eq 'AccessAllowed' -and $_.SecurityIdentifier.Value -eq $sid -and -not ($_.AceFlags -band [System.Security.AccessControl.AceFlags]::InheritOnly) -and ($_.AccessMask -band 0x10008) -eq 0x10008 }).Count } catch { 'acl failed: ' + $_.Exception.Message }",
+					"  try { $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor($p.PermissionSDDL); 'acl: ' + @($sd.DiscretionaryAcl | Where-Object { [int]$_.AceType -eq 0 -and $_.SecurityIdentifier.Value -eq $sid -and ([int]$_.AceFlags -band 8) -eq 0 -and ([int64]$_.AccessMask -band 0x10008) -eq 0x10008 }).Count } catch { 'acl failed: ' + $_.Exception.Message }",
 					"  try { Remove-Printer -Name $p.Name; 'printer removed' } catch { 'Remove-Printer failed: ' + $_.Exception.Message }",
 					'}',
 					"try { Remove-PrinterPort -Name $port; 'port removed' } catch { 'Remove-PrinterPort failed: ' + $_.Exception.Message }"

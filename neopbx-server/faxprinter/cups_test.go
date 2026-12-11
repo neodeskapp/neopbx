@@ -285,7 +285,7 @@ func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 	}
 	// Removal goes by the account's port and its own security descriptor, never by a name
 	if !strings.Contains(remove, "$_.PortName -eq $port") || !strings.Contains(remove, "$_.SecurityIdentifier.Value -eq 'S-1-5-21-1'") ||
-		!strings.Contains(remove, "($_.AccessMask -band 0x10008) -eq 0x10008") || strings.Contains(remove, "Get-Printer -Name") {
+		!strings.Contains(remove, "([int64]$_.AccessMask -band 0x10008) -eq 0x10008") || strings.Contains(remove, "Get-Printer -Name") {
 		t.Fatal(remove)
 	}
 	if _, err := windowsRemoveScript(spool, Registration{SID: "S-1-5; rm"}); err == nil {

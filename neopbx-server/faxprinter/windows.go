@@ -126,7 +126,9 @@ func windowsRemoveScript(spool string, r Registration) (string, error) {
 		// Windows writes a descriptor's rights in its own order, so the ACE is read, not matched as text:
 		// the account may print (0x8) and delete (0x10000) it
 		"    $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor($p.PermissionSDDL)",
-		"    $mine = @($sd.DiscretionaryAcl | Where-Object { $_.AceType -eq 'AccessAllowed' -and $_.SecurityIdentifier.Value -eq "+PSQuote(r.SID)+" -and -not ($_.AceFlags -band [System.Security.AccessControl.AceFlags]::InheritOnly) -and ($_.AccessMask -band 0x10008) -eq 0x10008 })",
+		// (as numbers: -band on AceFlags, an enum of bytes, fails with "Specified cast is not valid";
+		// AccessAllowed is 0, InheritOnly 8)
+		"    $mine = @($sd.DiscretionaryAcl | Where-Object { [int]$_.AceType -eq 0 -and $_.SecurityIdentifier.Value -eq "+PSQuote(r.SID)+" -and ([int]$_.AceFlags -band 8) -eq 0 -and ([int64]$_.AccessMask -band 0x10008) -eq 0x10008 })",
 		"    if ($mine.Count -eq 0) { throw ('the printer ' + $p.Name + ' is not the account''s') }",
 		"    Remove-Printer -Name $p.Name",
 		"  }",
