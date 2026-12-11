@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"time"
+	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -463,12 +464,14 @@ func (h *handlers) mayReadMonitor(r *http.Request, c engine.CallSnapshot) bool {
 	return ok && c.From.ExtensionID == idText(x.ID)
 }
 
-// maxNumber is the longest number a call or a transfer takes as it was
+// maxNumber is the most characters a call or a transfer takes as it was
 // typed, separators and all: every emergency form of the number plans
-// written with a space between all its characters ("3 6 5 1 + 3 3 1 7")
-// fits, so the engine, not this check, decides about it (P84).
+// written with a space or a no-break space between all its characters
+// ("3 6 5 1 + 3 3 1 7") fits, so the engine, not this check, decides about
+// it (P84).
 const maxNumber = 40
 
 // numberFits reports whether a dialled string is short enough for
-// POST /api/calls and a blind transfer.
-func numberFits(s string) bool { return len(s) <= maxNumber }
+// POST /api/calls and a blind transfer. It counts characters, not bytes:
+// a no-break space is two bytes.
+func numberFits(s string) bool { return utf8.RuneCountInString(s) <= maxNumber }
