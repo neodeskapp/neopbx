@@ -59,6 +59,17 @@ func (d *snomDriver) Files(m *Model, mac string) []FileSpec {
 
 func (d *snomDriver) PhoneURL(folder string) string { return folder + "snom-{mac}.xml" }
 
+// PhoneFileURL: the C520 takes no MAC macro in its server address; it
+// fetches only the file a URL names (C520 WiMi Administrator and
+// Provisioning Manual, "The Provisioning Process"), so its URL names its
+// own file with the MAC address written in.
+func (d *snomDriver) PhoneFileURL(folder string, m *Model, mac string) (string, bool) {
+	if m == nil || m.Vars["file_url"] != "own" {
+		return "", false
+	}
+	return folder + snomFileName(mac), true
+}
+
 var (
 	// Without a file name in the setting URL (DHCP option 66), a phone
 	// asks for <phone type>.htm and <phone type>-<MAC>.htm, such as
@@ -66,10 +77,12 @@ var (
 	// DECT base snomM900.htm and snomM900-<MAC>.htm ("DECT M-Series
 	// Provisioning"); a C620 snomC620.htm and snomC620-<MAC>.htm, or
 	// C620.cfg and C620_<MAC>.cfg (C620 Administrator and Provisioning
-	// Manual, provisioning.server_address and "The Provisioning Process").
+	// Manual, provisioning.server_address and "The Provisioning Process");
+	// a C520 C520-WiMi.cfg and C520-WiMi_<MAC>.cfg (C520 WiMi manual, the
+	// same section).
 	snomTypeFile    = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3}|C[0-9]{3})\.htm$`)
 	snomTypeMACFile = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3}|C[0-9]{3})-([0-9A-Fa-f]{12})\.htm$`)
-	snomCfgFile     = regexp.MustCompile(`^(C[0-9]{3})(?:_([0-9A-Fa-f]{12}))?\.cfg$`)
+	snomCfgFile     = regexp.MustCompile(`^(C[0-9]{3}(?:-WiMi)?)(?:_([0-9A-Fa-f]{12}))?\.cfg$`)
 	snomOwnFile     = regexp.MustCompile(`^snom-([0-9A-Fa-f]{12})\.xml$`)
 	// The phone's User-Agent is "Mozilla/4.0 (compatible; $(firmware_version)
 	// $(uboot_version) $(mac) ...)" (setting http_user_agent_string); the
