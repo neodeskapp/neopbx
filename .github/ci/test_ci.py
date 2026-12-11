@@ -68,6 +68,17 @@ class Rules(unittest.TestCase):
         )
         self.assertIn("mobile-call-engine", run("apps/mobile/packages/call_engine/lib/a.dart"))
 
+    def test_the_native_sip_engine_runs_on_every_system(self):
+        sip = {"sip-core-linux", "sip-core-macos", "sip-core-windows", "sip-core-android", "sip-core-ios"}
+        got = run("apps/mobile/packages/sip_core/native/src/sipcore.c")
+        self.assertTrue(sip <= got, got)
+        self.assertNotIn("calls", got)
+        # Its calls through Asterisk use the server's call test harness.
+        got = run("neopbx-server/calls/pbx.go")
+        self.assertIn("sip-core-linux", got)
+        self.assertNotIn("sip-core-ios", got)
+        self.assertNotIn("sip-core-linux", run("apps/mobile/packages/car/lib/car.dart"))
+
     def test_the_desktop_app_runs_for_the_app_and_the_calling_stack(self):
         self.assertIn("desktop-app", run("apps/mobile/lib/main.dart"))
         self.assertIn("desktop-app", run("apps/mobile/windows/runner/install_key.cpp"))
@@ -313,7 +324,7 @@ class Rules(unittest.TestCase):
         self.assertTrue({"mobile-ios", "desktop-app-macos", "mobile-car-ios", "mobile-telecom-ios"} <= flutter)
         self.assertNotIn("apps-macos", flutter)
         gradle = run(".github/actions/gradle/mirror.gradle", workflow=(head, head)) & OWN
-        self.assertEqual(gradle, {"mobile-car-android", "mobile-telecom-android"})
+        self.assertEqual(gradle, {"mobile-car-android", "mobile-telecom-android", "sip-core-android"})
         self.assertEqual(run(".github/actions/apt/action.yml", workflow=(head, head)) & APPLE, set())
         # One action through another: playwright installs its packages with apt
         self.assertIn("apt", jobs.actions_used("uses: ./.github/actions/playwright", root=ROOT))

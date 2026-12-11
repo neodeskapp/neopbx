@@ -69,6 +69,16 @@
 #   desktop-app             apps/mobile, @calls
 #   desktop-app-macos       @macos, (not for shared files)
 #   mobile-car-e2e-android  apps/mobile, @calls
+#   sip-core-linux          apps/mobile/packages/sip_core,
+#                           neopbx-server/calls, neopbx-server/phonefarm
+#   sip-core-macos          apps/mobile/packages/sip_core,
+#                           (not for shared files)
+#   sip-core-windows        apps/mobile/packages/sip_core,
+#                           (not for shared files)
+#   sip-core-android        apps/mobile/packages/sip_core,
+#                           (not for shared files)
+#   sip-core-ios            apps/mobile/packages/sip_core,
+#                           (not for shared files)
 #   mobile-push-android     apps/mobile, relay, neopbx-server/mobilepush,
 #                           neopbx-server/notifications,
 #                           neopbx-server/console/routes/mobilepush, @calls
@@ -3796,8 +3806,303 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The apps' native SIP engine (apps/mobile/packages/sip_core): on Linux
+  # its calls through NeoPBX's Asterisk with the phone farm
+  # (neopbx-server/calls/sipcore), the tests of its baresip patches, its
+  # self-test, Dart through FFI, and the example app's call over the
+  # loopback with the engine the build hook built and bundled.
+  sip-core-linux:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'sip-core-linux')
+    name: sip core on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NATIVE: apps/mobile/packages/sip_core/native
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: The Asterisk image of this checkout
+        run: docker/asterisk/get.sh
+
+      # Built on the Asterisk image's Debian with the test audio only: the
+      # call tests run it in that image.
+      - name: Build the engine for Debian trixie
+        run: |
+          mkdir -p "$RUNNER_TEMP/trixie"
+          docker run --rm -e TEST_AUDIO_ONLY=1 -e JOBS=4 \
+            -v "$PWD:/w" -v "$RUNNER_TEMP/trixie:/out" debian:trixie bash -c '
+              apt-get update -qq &&
+              apt-get install -y -qq --no-install-recommends build-essential cmake git ca-certificates \
+                libssl-dev pkg-config > /dev/null &&
+              git config --global --add safe.directory "*" &&
+              /w/'"$NATIVE"'/build.sh linux-x64 /out
+              rc=$?; chown -R '"$(id -u):$(id -g)"' /out; exit $rc'
+
+      - name: Self-test and the patches' tests in the Asterisk image
+        run: |
+          bin="$RUNNER_TEMP/trixie/prefix/bin"
+          $NATIVE/selftest.sh docker run --rm --network none --entrypoint /b/sipcore-cli -v "$bin:/b:ro" neopbx-asterisk:dev
+          docker run --rm --network none --entrypoint /b/sipcore-patches-test -v "$bin:/b:ro" neopbx-asterisk:dev mwi
+
+      - name: Calls through Asterisk with the phone farm
+        working-directory: neopbx-server
+        env:
+          NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
+        run: |
+          export NEOPBX_SIPCORE_DIR="$RUNNER_TEMP/trixie/prefix/bin"
+          go test -tags calls -count=1 -v ./calls/sipcore/
+
+      - name: Install the build and desktop tools
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            clang cmake ninja-build pkg-config libssl-dev libasound2-dev
+            libgtk-3-dev libpulse-dev libblkid-dev liblzma-dev xvfb
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+
+      - name: Dart through FFI, the engine built by the build hook
+        working-directory: apps/mobile/packages/sip_core
+        run: |
+          dart pub get
+          dart format --output=none --set-exit-if-changed lib test hook
+          dart analyze --fatal-infos
+          dart test --reporter expanded
+
+      - name: The example app's call on Linux
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          xvfb-run -a flutter test integration_test -d linux
+
+  sip-core-macos:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'sip-core-macos')
+    name: sip core on macOS
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      NATIVE: apps/mobile/packages/sip_core/native
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+
+      - name: Dart through FFI, the engine built by the build hook
+        working-directory: apps/mobile/packages/sip_core
+        run: |
+          dart pub get
+          dart test --reporter expanded
+
+      # Without the echo variants: macOS runners stall ordinary threads for
+      # up to 300 ms (SIPCORE_AEC_DEBUG shows it), so the test audio of the
+      # two parties drifts apart and no echo canceller could follow. The
+      # Linux and Windows jobs run them; real devices play on real-time
+      # threads.
+      - name: Self-test, with the command line tool of that build
+        env:
+          SIPCORE_SELFTEST_NO_AEC: '1'
+        run: |
+          cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-macos-*/prefix/bin/sipcore-cli' | head -1)
+          $NATIVE/selftest.sh "$cli"
+          "$cli" --devices
+
+      - name: The example app's call on macOS
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          flutter pub get
+          flutter test integration_test -d macos
+
+  sip-core-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'sip-core-windows')
+    name: sip core on Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      NATIVE: apps/mobile/packages/sip_core/native
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: OpenSSL 3
+        run: |
+          if [ ! -f "/c/Program Files/OpenSSL/include/openssl/ssl.h" ]; then
+            choco install openssl --no-progress -y > /dev/null
+          fi
+          ls "/c/Program Files/OpenSSL/bin"
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+
+      - name: Dart through FFI, the engine built by the build hook
+        working-directory: apps/mobile/packages/sip_core
+        run: |
+          dart pub get
+          dart test --reporter expanded
+
+      - name: Self-test, with the command line tool of that build
+        env:
+          # The echo canceller's alignment, shown when a test fails
+          SIPCORE_AEC_DEBUG: '1'
+        run: |
+          cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-windows-*/prefix/bin/sipcore-cli.exe' | head -1)
+          $NATIVE/selftest.sh "$cli"
+          "$cli" --devices
+
+      - name: The example app's call on Windows
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          flutter pub get
+          flutter test integration_test -d windows
+
+  sip-core-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'sip-core-android')
+    name: sip core on Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
+        with:
+          project: apps/mobile/packages/sip_core/example
+
+      # The hook builds the engine for each of the three ABIs a release
+      # carries.
+      - name: Build the example app for arm, arm64 and x86_64
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          flutter pub get
+          flutter build apk --debug
+          unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep libsipcore.so
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The emulator and its system image
+        run: .github/emulator/sdk.sh 34 default x86_64
+
+      - name: The example app's call in the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: cd apps/mobile/packages/sip_core/example && ../../../../../.github/emulator/bounded.sh 900 flutter test integration_test -d emulator-5554
+
+  sip-core-ios:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'sip-core-ios')
+    name: sip core on iOS
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version: '3.50.2'
+          cache: true
+
+      - name: Build the example app for devices, unsigned
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          flutter pub get
+          flutter build ios --debug --no-codesign
+          find build/ios -maxdepth 6 -name 'sipcore*' | head
+
+      - name: The simulator
+        id: sim
+        run: |
+          sim=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          for runtime, devices in sorted(data.get('devices', {}).items(), reverse=True):
+              if 'SimRuntime.iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(d['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          xcrun simctl boot "$sim" || true
+          xcrun simctl bootstatus "$sim" -b > /dev/null
+          echo "id=$sim" >> "$GITHUB_OUTPUT"
+
+      # Built for the booted simulator's architecture only (arm64)
+      - name: The example app's call in the simulator
+        working-directory: apps/mobile/packages/sip_core/example
+        timeout-minutes: 15
+        run: flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
+
+      # The command line tool of the hook's simulator build, run inside the
+      # simulator; without the echo variants (see the macOS job).
+      - name: Self-test in the simulator
+        env:
+          SIPCORE_SELFTEST_NO_AEC: '1'
+        run: |
+          cli=$(find apps/mobile/packages/sip_core/example/.dart_tool -path '*sipcore-ios-sim-*/prefix/bin/sipcore-cli' | head -1)
+          apps/mobile/packages/sip_core/native/selftest.sh xcrun simctl spawn "${{ steps.sim.outputs.id }}" "$PWD/$cli"
+
   passed:
-    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, desktop-fax, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos]
+    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, desktop-fax, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
