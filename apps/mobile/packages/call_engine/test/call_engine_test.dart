@@ -840,13 +840,21 @@ void main() {
         // The flow dies without the phone noticing: the state still says
         // registered, the registrar gets nothing
         h.server.halfOpen.add(h.server.activeSocket!);
+        h.server.activeSocket!.closeDelay = const Duration(seconds: 5);
         alive = null;
-        unawaited(h.engine.confirmRegistered().then((v) => alive = v));
+        RegistrationState? registrationWhenAnswered;
+        unawaited(h.engine.confirmRegistered().then((v) {
+          alive = v;
+          registrationWhenAnswered = h.engine.state.registration;
+        }));
         async.elapse(const Duration(milliseconds: 1900));
         expect(alive, isNull);
         async.elapse(const Duration(milliseconds: 200));
         expect(alive, isFalse);
-        async.elapse(const Duration(seconds: 2));
+        // The dead socket may take seconds to close: a waiter must not see
+        // registered in the meantime and send the call to it
+        expect(registrationWhenAnswered, isNot(RegistrationState.registered));
+        async.elapse(const Duration(seconds: 7));
         expect(h.server.connectCount, 2);
         expect(h.engine.state.registration, RegistrationState.registered);
         expect(h.server.sockets.where((s) => s.isOpen && !h.server.halfOpen.contains(s)), hasLength(1));

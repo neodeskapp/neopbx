@@ -242,6 +242,12 @@ class SipClient implements SipUserAgent {
       // No answer in time: the socket is half-open
     }
     if (identical(_socket, socket)) {
+      // Closing a dead socket can take seconds: say at once that this
+      // registration is gone, so no waiter takes it for the new one
+      if (_registered) {
+        _registered = false;
+        onUnregistered?.call();
+      }
       reconnectNow();
     }
     return false;
