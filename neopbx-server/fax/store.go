@@ -538,6 +538,12 @@ func MarkRead(ctx context.Context, q store.Querier, id int64, now time.Time) err
 	return err
 }
 
+// MarkUnread makes a received fax unread again.
+func MarkUnread(ctx context.Context, q store.Querier, id int64) error {
+	_, err := q.Exec(ctx, `UPDATE faxes SET read_at = NULL WHERE id = ? AND direction = 'in'`, id)
+	return err
+}
+
 // DeleteFax removes a fax that is not being sent or received and returns
 // its folder.
 func DeleteFax(ctx context.Context, tx *store.Tx, id int64) (string, error) {

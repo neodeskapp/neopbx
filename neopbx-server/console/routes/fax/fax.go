@@ -65,6 +65,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	r.Get("/api/faxes/{id}/document", h.document, d.RequireAuth)
 	r.Get("/api/faxes/{id}/pages/{page}", h.page, d.RequireAuth)
 	r.Post("/api/faxes/{id}/read", h.markRead, d.RequireAuth)
+	r.Post("/api/faxes/{id}/unread", h.markUnread, d.RequireAuth)
 	r.Post("/api/faxes/{id}/retry", h.retry, d.RequireAuth)
 	r.Post("/api/faxes/{id}/cancel", h.cancel, d.RequireAuth)
 
@@ -679,6 +680,27 @@ func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 	if f.Direction == fax.DirectionIn && f.ReadAt.IsZero() {
 		if err := fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now()); err != nil {
 			routeutil.Internal(w, r, "mark read", err)
+			return
+		}
+	}
+	got, err := fax.GetFax(r.Context(), h.d.Store, f.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read fax", err)
+		return
+	}
+	kit.OK(w, r, got)
+}
+
+// markUnread makes a received fax unread again, for everyone who reads
+// its box.
+func (h *handlers) markUnread(w http.ResponseWriter, r *http.Request) {
+	f, _, ok := h.pathFax(w, r)
+	if !ok {
+		return
+	}
+	if f.Direction == fax.DirectionIn && !f.ReadAt.IsZero() {
+		if err := fax.MarkUnread(r.Context(), h.d.Store, f.ID); err != nil {
+			routeutil.Internal(w, r, "mark unread", err)
 			return
 		}
 	}
