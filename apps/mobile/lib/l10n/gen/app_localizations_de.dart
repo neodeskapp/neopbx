@@ -1568,7 +1568,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String desktopPopupOn(String line) {
-    return 'Auf $line';
+    return 'Über $line';
   }
 
   @override
