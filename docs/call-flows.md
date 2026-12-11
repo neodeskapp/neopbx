@@ -57,6 +57,11 @@ whose way on can send the call back (`transfer_round`): another flow's published
 group's no-answer destination, a queue's overflow, a voice menu's keys and office hours, a route
 point's fallback, a voicemail box's operator, an extension's forwarding, and so on from there.
 
+A call's time in flows ends too: each flow's `max_seconds` counts from the call's first entry
+into a flow, so a call that goes round flows that wait gets the longest of them once, not each
+of them anew. At that limit only a fallback that is not a call flow takes the call; otherwise the
+caller hears that the service is not available.
+
 ## Components
 
 `GET /api/call-flows/components` lists each type with its category, fields, ports and whether it

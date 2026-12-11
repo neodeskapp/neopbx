@@ -37,10 +37,13 @@ const (
 
 // app is one call in one flow.
 type app struct {
-	r   *Runtime
-	run *Running
-	ref engine.Ref
-	p   *Program
+	// callLimited says the flow's time ends at the call's deadline over all
+	// its flows rather than at the flow's own max_seconds.
+	callLimited bool
+	r           *Runtime
+	run         *Running
+	ref         engine.Ref
+	p           *Program
 
 	vars      map[string]expr.Value
 	languages []string
@@ -127,7 +130,33 @@ func (a *app) Enter(c *engine.Call) {
 	}
 	a.loops = map[string]int{}
 	a.languages = a.chooseLanguages(c)
-	c.After("limit", time.Duration(a.p.Limits.MaxSeconds)*time.Second)
+	// One time limit over all the call's flows (#1268): each flow's own
+	// max_seconds starts at its entry, so a call sent round flows that wait
+	// would get each of them anew; counted from the first entry, the call
+	// gets the longest max_seconds of the flows it entered, no more
+	own := time.Duration(a.p.Limits.MaxSeconds) * time.Second
+	now := c.Now()
+	first, ok := c.Value(valueFirstEntry).(time.Time)
+	if !ok {
+		first = now
+		c.SetValue(valueFirstEntry, now)
+	}
+	deadline := first.Add(own)
+	if d, ok := c.Value(valueDeadline).(time.Time); ok && d.After(deadline) {
+		deadline = d
+	}
+	c.SetValue(valueDeadline, deadline)
+	left := deadline.Sub(now)
+	if left <= 0 {
+		c.Logger().Warn("call flow reached a limit", "flow", a.ref.ID, "limit", "call_seconds")
+		a.st = stDone
+		a.trace(c, "end", "", ResultLimit+": call_seconds")
+		a.closeSegment(c, ResultLimit)
+		a.sayThenEnd(c, "flow.not_available")
+		return
+	}
+	a.callLimited = left < own
+	c.After("limit", min(own, left))
 	a.goTo(c, a.p.Start)
 }
 
@@ -792,7 +821,11 @@ func (a *app) Timer(c *engine.Call, name string) {
 	}
 	switch name {
 	case "limit":
-		a.limit(c, "max_seconds")
+		if a.callLimited {
+			a.limit(c, "call_seconds")
+		} else {
+			a.limit(c, "max_seconds")
+		}
 	case "input":
 		a.waited()
 		switch cfg := a.node.Config.(type) {
@@ -943,7 +976,9 @@ func (a *app) stop(c *engine.Call, result, detail string) {
 		// The caller is gone: nobody to send to the fallback or to tell
 		return
 	}
-	if f := a.p.Doc.Fallback; f != nil {
+	// At the call's time over all its flows another flow has no time left
+	// either: only a fallback that is not a call flow takes the call
+	if f := a.p.Doc.Fallback; f != nil && !(detail == "call_seconds" && f.Kind == Kind) {
 		c.SendTo(engine.Ref{Kind: engine.DestinationKind(f.Kind), ID: f.ID})
 		return
 	}
