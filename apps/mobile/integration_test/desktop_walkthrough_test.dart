@@ -156,6 +156,22 @@ void main() {
       return;
     }
 
+    // Another program in front (Notepad): the window keeps showing the app,
+    // no logo cover and no lock (#1282), a short series a second apart.
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      strip.show(StripSection.recent);
+      await settle(tester);
+      final notepad = await pumpWhile(tester, Process.start('notepad.exe', const []));
+      for (var i = 1; i <= 3; i++) {
+        await pumpWhile(tester, Future<void>.delayed(const Duration(seconds: 1)));
+        debugPrint('walkthrough: lifecycle with Notepad in front: ${WidgetsBinding.instance.lifecycleState}');
+        expect(find.byKey(const ValueKey('strip')), findsOneWidget, reason: 'the app still shows');
+        await shot(tester, 'en-other-program-in-front-$i');
+      }
+      notepad.kill();
+      await settle(tester);
+    }
+
     for (final language in const ['en', 'de']) {
       await pumpWhile(tester, container.read(localeProvider.notifier).set(Locale(language)));
       await settle(tester);
