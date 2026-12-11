@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Open again",
     "step_up_other_person": "You signed in at {name} as someone else. Sign in there as yourself and try again.",
     "step_up_provider": "Confirm at {name} that it is you. It opens in a new window, and your change stays on this page.",
+    "step_up_provider_page": "Confirm at {name} that it is you. You come back to this page afterwards.",
     "step_up_refused": "{name} did not confirm it is you. The sign-in there was cancelled or refused.",
     "step_up_too_late": "The confirmation took too long. Try again.",
     "step_up_unavailable": "{name} cannot be reached right now. Try again in a moment.",

@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Buka lagi",
     "step_up_other_person": "Kamu masuk ke {name} sebagai orang lain. Masuk di sana dengan akunmu sendiri, lalu coba lagi.",
     "step_up_provider": "Konfirmasikan di {name} bahwa ini kamu. Ini terbuka di jendela baru, dan perubahanmu tetap ada di halaman ini.",
+    "step_up_provider_page": "Konfirmasikan di {name} bahwa ini kamu. Setelah itu kamu kembali ke halaman ini.",
     "step_up_refused": "{name} tidak mengonfirmasi bahwa ini kamu. Proses masuk di sana dibatalkan atau ditolak.",
     "step_up_too_late": "Konfirmasi terlalu lama. Coba lagi.",
     "step_up_unavailable": "{name} tidak dapat dihubungi saat ini. Coba lagi sebentar lagi.",

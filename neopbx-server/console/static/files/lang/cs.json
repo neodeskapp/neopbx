@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Otevřít znovu",
     "step_up_other_person": "U {name} jste se přihlásili jako někdo jiný. Přihlaste se tam svým účtem a zkuste to znovu.",
     "step_up_provider": "Potvrďte u {name}, že jste to vy. Otevře se to v novém okně a vaše změna zůstane na této stránce.",
+    "step_up_provider_page": "Potvrďte u {name}, že jste to vy. Potom se vrátíte na tuto stránku.",
     "step_up_refused": "{name} nepotvrdil, že jste to vy. Přihlášení tam bylo zrušeno nebo odmítnuto.",
     "step_up_too_late": "Potvrzení trvalo příliš dlouho. Zkuste to znovu.",
     "step_up_unavailable": "{name} teď není dostupný. Zkuste to za chvíli znovu.",

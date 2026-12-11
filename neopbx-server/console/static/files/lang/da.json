@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Åbn igen",
     "step_up_other_person": "Du loggede ind hos {name} som en anden. Log ind der som dig selv, og prøv igen.",
     "step_up_provider": "Bekræft hos {name}, at det er dig. Det åbner i et nyt vindue, og din ændring bliver på denne side.",
+    "step_up_provider_page": "Bekræft hos {name}, at det er dig. Bagefter kommer du tilbage til denne side.",
     "step_up_refused": "{name} bekræftede ikke, at det er dig. Login der blev annulleret eller afvist.",
     "step_up_too_late": "Bekræftelsen tog for lang tid. Prøv igen.",
     "step_up_unavailable": "{name} kan ikke nås lige nu. Prøv igen om lidt.",

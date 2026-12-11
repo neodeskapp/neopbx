@@ -4781,6 +4781,7 @@
     "step_up_open_again": "重新打开",
     "step_up_other_person": "你在 {name} 以其他人的身份登录。请在那里用你自己的账号登录，然后再试一次。",
     "step_up_provider": "请在 {name} 确认是你本人。这会在新窗口中打开，你的更改会留在此页面上。",
+    "step_up_provider_page": "请在 {name} 确认是你本人。之后你会回到此页面。",
     "step_up_refused": "{name} 没有确认是你本人。那里的登录已被取消或拒绝。",
     "step_up_too_late": "确认花了太长时间。请再试一次。",
     "step_up_unavailable": "目前无法连接到 {name}。请稍后再试。",

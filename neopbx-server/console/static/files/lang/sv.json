@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Öppna igen",
     "step_up_other_person": "Du loggade in hos {name} som någon annan. Logga in där som dig själv och försök igen.",
     "step_up_provider": "Bekräfta hos {name} att det är du. Det öppnas i ett nytt fönster, och din ändring stannar på den här sidan.",
+    "step_up_provider_page": "Bekräfta hos {name} att det är du. Sedan kommer du tillbaka till den här sidan.",
     "step_up_refused": "{name} bekräftade inte att det är du. Inloggningen där avbröts eller nekades.",
     "step_up_too_late": "Bekräftelsen tog för lång tid. Försök igen.",
     "step_up_unavailable": "{name} går inte att nå just nu. Försök igen om en stund.",

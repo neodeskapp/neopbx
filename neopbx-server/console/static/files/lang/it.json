@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Apri di nuovo",
     "step_up_other_person": "Hai effettuato l'accesso a {name} come un'altra persona. Accedi con il tuo account e riprova.",
     "step_up_provider": "Conferma presso {name} che sei tu. Si apre in una nuova finestra e la tua modifica resta su questa pagina.",
+    "step_up_provider_page": "Conferma presso {name} che sei tu. Poi torni a questa pagina.",
     "step_up_refused": "{name} non ha confermato che sei tu. L'accesso è stato annullato o rifiutato.",
     "step_up_too_late": "La conferma ha richiesto troppo tempo. Riprova.",
     "step_up_unavailable": "{name} non è raggiungibile in questo momento. Riprova tra poco.",

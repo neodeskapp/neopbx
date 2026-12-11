@@ -191,6 +191,12 @@ describe('StepUpHost for a provider account', () => {
 		vi.stubGlobal('location', { ...window.location, pathname: '/account', search: '', assign });
 		render(StepUpHost);
 		void stepUpRequest.ask();
+		// It is not told that a window opens and the change stays on the page
+		expect(
+			await screen.findByText(
+				'Confirm at Fernhill Login that it is you. You come back to this page afterwards.'
+			)
+		).toBeTruthy();
 		await fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
 		expect(opened).toEqual([]);
 		expect(assign).toHaveBeenCalledWith('/api/auth/oidc/step-up?return_to=%2Faccount');

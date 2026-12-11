@@ -4781,6 +4781,7 @@
     "step_up_open_again": "重新開啟",
     "step_up_other_person": "你在 {name} 以其他人的身分登入。請在那裡用你自己的帳號登入，然後再試一次。",
     "step_up_provider": "請在 {name} 確認是你本人。這會在新視窗中開啟，你的變更會留在此頁面上。",
+    "step_up_provider_page": "請在 {name} 確認是你本人。之後你會回到此頁面。",
     "step_up_refused": "{name} 沒有確認是你本人。那裡的登入已被取消或拒絕。",
     "step_up_too_late": "確認花了太久時間。請再試一次。",
     "step_up_unavailable": "目前無法連線到 {name}。請稍後再試。",

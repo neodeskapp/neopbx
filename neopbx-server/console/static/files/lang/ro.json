@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Deschide din nou",
     "step_up_other_person": "Te-ai conectat la {name} ca altă persoană. Conectează-te acolo cu contul tău și încearcă din nou.",
     "step_up_provider": "Confirmă la {name} că ești tu. Se deschide într-o fereastră nouă, iar modificarea ta rămâne pe această pagină.",
+    "step_up_provider_page": "Confirmă la {name} că ești tu. Apoi revii la această pagină.",
     "step_up_refused": "{name} nu a confirmat că ești tu. Conectarea de acolo a fost anulată sau refuzată.",
     "step_up_too_late": "Confirmarea a durat prea mult. Încearcă din nou.",
     "step_up_unavailable": "{name} nu poate fi contactat acum. Încearcă din nou peste puțin timp.",

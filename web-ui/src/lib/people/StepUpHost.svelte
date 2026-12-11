@@ -37,6 +37,7 @@
 		newAttempt,
 		openWindow,
 		readAnswer,
+		windowsWork,
 		type StepUpAnswer
 	} from '#lib/identity/provider-step-up.ts';
 	import { DOCS_URL } from '#lib/util/links.ts';
@@ -213,7 +214,12 @@
 			{:else if waiting}
 				<p class="step-up-provider" role="status">{t('identity.step_up_waiting', { name: provider })}</p>
 			{:else}
-				<p class="step-up-provider">{t('identity.step_up_provider', { name: provider })}</p>
+				<!-- Where no window can open (a desktop app without one) the page itself goes -->
+				<p class="step-up-provider">
+					{t(windowsWork() ? 'identity.step_up_provider' : 'identity.step_up_provider_page', {
+						name: provider
+					})}
+				</p>
 			{/if}
 			{#if passkey}
 				<div class="passkey">

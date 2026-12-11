@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Avaa uudelleen",
     "step_up_other_person": "Kirjauduit palveluun {name} jonkun toisen tunnuksilla. Kirjaudu sinne omilla tunnuksillasi ja yritä uudelleen.",
     "step_up_provider": "Vahvista palvelussa {name}, että olet sinä. Se avautuu uuteen ikkunaan, ja muutoksesi pysyy tällä sivulla.",
+    "step_up_provider_page": "Vahvista palvelussa {name}, että olet sinä. Sen jälkeen palaat tälle sivulle.",
     "step_up_refused": "{name} ei vahvistanut, että olet sinä. Kirjautuminen siellä peruttiin tai hylättiin.",
     "step_up_too_late": "Vahvistus kesti liian kauan. Yritä uudelleen.",
     "step_up_unavailable": "Palveluun {name} ei saada juuri nyt yhteyttä. Yritä hetken kuluttua uudelleen.",

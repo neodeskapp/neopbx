@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Opnieuw openen",
     "step_up_other_person": "Je hebt je bij {name} aangemeld als iemand anders. Meld je daar aan met je eigen account en probeer het opnieuw.",
     "step_up_provider": "Bevestig bij {name} dat jij het bent. Dit opent in een nieuw venster, en je wijziging blijft op deze pagina staan.",
+    "step_up_provider_page": "Bevestig bij {name} dat jij het bent. Daarna kom je terug op deze pagina.",
     "step_up_refused": "{name} heeft niet bevestigd dat jij het bent. De aanmelding daar is geannuleerd of geweigerd.",
     "step_up_too_late": "De bevestiging duurde te lang. Probeer het opnieuw.",
     "step_up_unavailable": "{name} is nu niet bereikbaar. Probeer het zo opnieuw.",

@@ -4781,6 +4781,7 @@
     "step_up_open_again": "Abrir de novo",
     "step_up_other_person": "Iniciou sessão em {name} como outra pessoa. Inicie sessão lá com a sua conta e tente de novo.",
     "step_up_provider": "Confirme em {name} que é você. Isso abre numa nova janela, e a sua alteração fica nesta página.",
+    "step_up_provider_page": "Confirme em {name} que é você. Depois volta a esta página.",
     "step_up_refused": "{name} não confirmou que é você. O início de sessão lá foi cancelado ou recusado.",
     "step_up_too_late": "A confirmação demorou demasiado. Tente de novo.",
     "step_up_unavailable": "Não é possível contactar {name} neste momento. Tente de novo daqui a pouco.",
