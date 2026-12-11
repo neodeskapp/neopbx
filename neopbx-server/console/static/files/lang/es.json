@@ -4786,6 +4786,7 @@
     "step_up_provider": "Confirma en {name} que eres tú. Se abre en una ventana nueva y tu cambio se queda en esta página.",
     "step_up_provider_page": "Confirma en {name} que eres tú. Después vuelves a esta página.",
     "step_up_refused": "{name} no confirmó que eres tú. El inicio de sesión allí se canceló o se rechazó.",
+    "step_up_signed_out": "Se cerró tu sesión mientras tanto. Vuelve a iniciar sesión y haz el cambio otra vez.",
     "step_up_too_late": "La confirmación tardó demasiado. Inténtalo de nuevo.",
     "step_up_unavailable": "No se puede contactar con {name} ahora mismo. Inténtalo de nuevo en un momento.",
     "step_up_waiting": "Inicia sesión en {name} en la ventana nueva. Tu cambio se guarda en cuanto llegue la confirmación.",
@@ -6369,6 +6370,7 @@
       "setup_save_password": "Guardar contraseña",
       "setup_text": "A partir de ahora inicias sesión con esto. Nadie más lo sabrá, tampoco tu administrador.",
       "setup_title": "Elige cómo inicias sesión",
+      "step_up_provider": "Confirma en {name} que eres tú. Se abre en tu navegador y después vuelves a la app.",
       "title": "Iniciar sesión en {name}",
       "use_app_code": "Usar el código de la app",
       "use_recovery": "Usar un código de recuperación"

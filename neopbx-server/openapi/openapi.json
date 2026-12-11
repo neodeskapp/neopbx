@@ -2111,7 +2111,7 @@
           "apps"
         ],
         "summary": "Confirm an app session",
-        "description": "Use a password with the account’s second factor, or a passkey that verified the person. The proof lasts five minutes.",
+        "description": "Use a password with the account’s second factor, a passkey that verified the person, or the code of a confirmation at the identity provider (startAppStepUpAtProvider) with its PKCE verifier, state and return URL; that code works once, for one minute, for the app session that started it. The proof lasts five minutes.",
         "security": [
           {
             "appAccess": [],
@@ -2146,6 +2146,9 @@
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/AppPasskeyProof"
+                  },
+                  "provider": {
+                    "$ref": "#/components/schemas/AppProviderStepUpProof"
                   }
                 }
               }
@@ -2200,6 +2203,156 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/provider/browser": {
+      "get": {
+        "operationId": "openAppStepUpAtProvider",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Open the provider for an app confirmation",
+        "description": "Uses the launch ticket of startAppStepUpAtProvider and redirects the system browser to the provider. The ticket works once and lasts two minutes.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The one-time launch ticket in the browser URL."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the provider, back to the app with an error, or to the local sign-in page.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/provider/start": {
+      "post": {
+        "operationId": "startAppStepUpAtProvider",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start an app confirmation at the identity provider",
+        "description": "For an account that signs in through a provider. Returns a URL for the system browser, which signs the person in again at the provider (prompt=login, max_age=300; the ID token's auth_time must be at most five minutes old). The browser comes back to the registered return URL with a one-time code and the state in the fragment, or with error and the state: not_signed_in_again, other_person, too_late, refused, unavailable or signed_out. The app hands the code in with POST /api/app/step-up. The return URL must be registered; the app supplies an S256 PKCE challenge and random state.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "return_url": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "return_url",
+                  "state",
+                  "code_challenge"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "browser_url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "browser_url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -63278,6 +63431,31 @@
           "second_factor_required",
           "challenge",
           "methods"
+        ]
+      },
+      "AppProviderStepUpProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The answer of a confirmation at the identity provider (startAppStepUpAtProvider).",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "return_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier",
+          "state",
+          "return_url"
         ]
       },
       "AppPasskeyProof": {

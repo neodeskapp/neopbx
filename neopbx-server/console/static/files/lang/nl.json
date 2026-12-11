@@ -4786,6 +4786,7 @@
     "step_up_provider": "Bevestig bij {name} dat jij het bent. Dit opent in een nieuw venster, en je wijziging blijft op deze pagina staan.",
     "step_up_provider_page": "Bevestig bij {name} dat jij het bent. Daarna kom je terug op deze pagina.",
     "step_up_refused": "{name} heeft niet bevestigd dat jij het bent. De aanmelding daar is geannuleerd of geweigerd.",
+    "step_up_signed_out": "Je bent intussen afgemeld. Meld je opnieuw aan en voer de wijziging nog een keer uit.",
     "step_up_too_late": "De bevestiging duurde te lang. Probeer het opnieuw.",
     "step_up_unavailable": "{name} is nu niet bereikbaar. Probeer het zo opnieuw.",
     "step_up_waiting": "Meld je in het nieuwe venster aan bij {name}. Je wijziging wordt opgeslagen zodra de bevestiging binnen is.",
@@ -6369,6 +6370,7 @@
       "setup_save_password": "Wachtwoord opslaan",
       "setup_text": "Hiermee meld je je vanaf nu aan. Niemand anders komt het te weten, ook je beheerder niet.",
       "setup_title": "Kies hoe je je aanmeldt",
+      "step_up_provider": "Bevestig bij {name} dat jij het bent. Dit opent in je browser, daarna kom je terug in de app.",
       "title": "Aanmelden bij {name}",
       "use_app_code": "Code uit de app gebruiken",
       "use_recovery": "Herstelcode gebruiken"

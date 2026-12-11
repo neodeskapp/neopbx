@@ -4786,6 +4786,7 @@
     "step_up_provider": "Konfirmasikan di {name} bahwa ini kamu. Ini terbuka di jendela baru, dan perubahanmu tetap ada di halaman ini.",
     "step_up_provider_page": "Konfirmasikan di {name} bahwa ini kamu. Setelah itu kamu kembali ke halaman ini.",
     "step_up_refused": "{name} tidak mengonfirmasi bahwa ini kamu. Proses masuk di sana dibatalkan atau ditolak.",
+    "step_up_signed_out": "Kamu keluar dari akun sementara itu. Masuk lagi dan lakukan perubahannya sekali lagi.",
     "step_up_too_late": "Konfirmasi terlalu lama. Coba lagi.",
     "step_up_unavailable": "{name} tidak dapat dihubungi saat ini. Coba lagi sebentar lagi.",
     "step_up_waiting": "Masuk ke {name} di jendela baru. Perubahanmu disimpan begitu konfirmasi diterima.",
@@ -6369,6 +6370,7 @@
       "setup_save_password": "Simpan kata sandi",
       "setup_text": "Mulai sekarang Anda masuk dengan ini. Tidak ada orang lain yang mengetahuinya, administrator Anda juga tidak.",
       "setup_title": "Pilih cara Anda masuk",
+      "step_up_provider": "Konfirmasikan di {name} bahwa ini kamu. Ini terbuka di browsermu, lalu kamu kembali ke aplikasi.",
       "title": "Masuk ke {name}",
       "use_app_code": "Gunakan kode dari aplikasi",
       "use_recovery": "Gunakan kode pemulihan"

@@ -4786,6 +4786,7 @@
     "step_up_provider": "Erősítsd meg itt: {name}, hogy te vagy az. Új ablakban nyílik meg, a módosításod pedig ezen az oldalon marad.",
     "step_up_provider_page": "Erősítsd meg itt: {name}, hogy te vagy az. Utána visszakerülsz erre az oldalra.",
     "step_up_refused": "{name} nem erősítette meg, hogy te vagy az. Az ottani bejelentkezést megszakították vagy elutasították.",
+    "step_up_signed_out": "Közben kijelentkeztettünk. Jelentkezz be újra, és végezd el még egyszer a módosítást.",
     "step_up_too_late": "A megerősítés túl sokáig tartott. Próbáld újra.",
     "step_up_unavailable": "{name} most nem érhető el. Próbáld újra egy kicsit később.",
     "step_up_waiting": "Jelentkezz be itt: {name}, az új ablakban. A módosításod a megerősítés után azonnal mentésre kerül.",
@@ -6369,6 +6370,7 @@
       "setup_save_password": "Jelszó mentése",
       "setup_text": "Mostantól ezzel jelentkezel be. Senki más nem tudja meg, a rendszergazdád sem.",
       "setup_title": "Válaszd ki, hogyan jelentkezel be",
+      "step_up_provider": "Erősítsd meg itt: {name}, hogy te vagy az. A böngésződben nyílik meg, utána visszatérsz az alkalmazásba.",
       "title": "Bejelentkezés: {name}",
       "use_app_code": "Az alkalmazás kódjának használata",
       "use_recovery": "Helyreállító kód használata"

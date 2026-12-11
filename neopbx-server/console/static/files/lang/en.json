@@ -4786,6 +4786,7 @@
     "step_up_provider": "Confirm at {name} that it is you. It opens in a new window, and your change stays on this page.",
     "step_up_provider_page": "Confirm at {name} that it is you. You come back to this page afterwards.",
     "step_up_refused": "{name} did not confirm it is you. The sign-in there was cancelled or refused.",
+    "step_up_signed_out": "You were signed out meanwhile. Sign in again and make the change once more.",
     "step_up_too_late": "The confirmation took too long. Try again.",
     "step_up_unavailable": "{name} cannot be reached right now. Try again in a moment.",
     "step_up_waiting": "Sign in at {name} in the new window. Your change is saved as soon as it confirms.",
@@ -6369,6 +6370,7 @@
       "setup_save_password": "Save password",
       "setup_text": "From now on you sign in with this. Nobody else learns it, not your administrator either.",
       "setup_title": "Choose how you sign in",
+      "step_up_provider": "Confirm at {name} that it is you. It opens in your browser, and you come back to the app afterwards.",
       "title": "Sign in to {name}",
       "use_app_code": "Use the code from the app",
       "use_recovery": "Use a recovery code"

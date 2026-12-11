@@ -4786,6 +4786,7 @@
     "step_up_provider": "Potvrďte u {name}, že jste to vy. Otevře se to v novém okně a vaše změna zůstane na této stránce.",
     "step_up_provider_page": "Potvrďte u {name}, že jste to vy. Potom se vrátíte na tuto stránku.",
     "step_up_refused": "{name} nepotvrdil, že jste to vy. Přihlášení tam bylo zrušeno nebo odmítnuto.",
+    "step_up_signed_out": "Mezitím jste byli odhlášeni. Přihlaste se znovu a proveďte změnu ještě jednou.",
     "step_up_too_late": "Potvrzení trvalo příliš dlouho. Zkuste to znovu.",
     "step_up_unavailable": "{name} teď není dostupný. Zkuste to za chvíli znovu.",
     "step_up_waiting": "Přihlaste se u {name} v novém okně. Vaše změna se uloží, jakmile přijde potvrzení.",
@@ -6369,6 +6370,7 @@
       "setup_save_password": "Uložit heslo",
       "setup_text": "Od teď se budete přihlašovat tímto. Nikdo jiný to nezjistí, ani váš správce.",
       "setup_title": "Zvolte, jak se budete přihlašovat",
+      "step_up_provider": "Potvrďte u {name}, že jste to vy. Otevře se to v prohlížeči a potom se vrátíte do aplikace.",
       "title": "Přihlásit se k {name}",
       "use_app_code": "Použít kód z aplikace",
       "use_recovery": "Použít obnovovací kód"
