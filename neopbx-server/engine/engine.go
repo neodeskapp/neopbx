@@ -198,6 +198,10 @@ type Engine struct {
 	conf *confState
 	dc   *discordState
 	seq  int
+
+	// places holds what the places of the called number carried on each
+	// trunk's last inbound calls (CalledPlaces); the console reads it.
+	places calledLog
 }
 
 // mediaRef ties a playback or recording to its call and target leg.

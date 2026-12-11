@@ -1502,6 +1502,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.';
 
   @override
+  String get desktopIncomingTitle => 'Příchozí hovor';
+
+  @override
   String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override

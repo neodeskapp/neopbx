@@ -1502,6 +1502,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Sett opp Windows Hello eller Touch ID på denne datamaskinen først.';
 
   @override
+  String get desktopIncomingTitle => 'Innkommende anrop';
+
+  @override
   String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
 
   @override

@@ -446,6 +446,7 @@
   "deleteLabel": "ลบ",
   "desktopAppLockHint": "ล็อกการเปิดแอปด้วย Windows Hello, Touch ID หรือรหัสผ่านของคอมพิวเตอร์ สายเรียกเข้าและการแจ้งเตือนยังแสดงอยู่",
   "desktopAppLockUnavailable": "ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน",
+  "desktopIncomingTitle": "สายเรียกเข้า",
   "desktopLinkEmergency": "นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร",
   "desktopLinkFrom": "จากลิงก์ {scheme}",
   "desktopLinkNoSystem": "เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง",

@@ -1325,6 +1325,91 @@ void main() {
       );
     }
 
+    test('on a computer the app rings itself while a call rings and nothing else runs', () async {
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final localTones = FakeCallTonePlayer();
+      var doNotDisturb = false;
+      final desktop = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        connectivity: connectivity,
+        tonePlayer: localTones,
+        ringsItself: true,
+        mayRing: () async => !doNotDisturb,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await desktop.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await desktop.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()),
+      );
+      await _pumpMicrotasks();
+
+      final first = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNotNull, reason: 'a computer has no call system that rings');
+      first.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNull, reason: 'the caller gave up');
+
+      localUas['fernhill']!.simulateIncoming(number: '203', displayName: 'Lukas');
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNotNull);
+      desktop.answer();
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNull, reason: 'answered');
+
+      // A second call while talking does not ring over the call.
+      final starts = localTones.ringtoneStarts;
+      final second = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      expect(localTones.ringtoneStarts, starts);
+      desktop.hangUp();
+      second.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+
+      // Do not disturb: the call shows, silently.
+      doNotDisturb = true;
+      localUas['fernhill']!.simulateIncoming(number: '204', displayName: 'Aylin');
+      await _pumpMicrotasks();
+      expect(desktop.current?.phase, CallPhase.incoming);
+      expect(localTones.ringtonePlaying, isNull);
+    });
+
+    test('on a phone the call system rings, not the app', () async {
+      final s1 = _system('fernhill');
+      callers['fernhill'] = _FakeApiCaller();
+      await sync([s1]);
+      uas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      expect(tones.ringtoneStarts, 0);
+    });
+
     test('cold-start countryIso is awaited before emergency check and car outgoing call binds existing callId', () async {
       final isoCompleter = Completer<String?>();
       final delayedDialer = _DelayedCountryPhoneDialer(isoCompleter.future);

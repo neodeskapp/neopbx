@@ -27,6 +27,7 @@ import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
 
 import '../tool/src/ecdsa_p256.dart';
@@ -184,6 +185,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(container.read(stripProvider).query, '+493023125417', reason: 'the number waits in the strip\'s field');
     debugPrint('desktop smoke: a second start handed its tel: link to the running app');
+
+    // The rest needs no phone system: stop the call service now, so that a
+    // registration ending in the app's teardown cannot ask the test server,
+    // stopped by then, for new credentials (#1352).
+    await pumpWhileWaiting(tester, container.read(mobileCallServiceProvider).dispose());
 
     // 5. Microphone audio from one peer connection to another.
     const engine = FlutterWebRtcMediaEngine();

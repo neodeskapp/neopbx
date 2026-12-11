@@ -2,8 +2,8 @@
  * Fax (docs/fax.md): /api/fax/boxes (FaxBox, FaxBoxPage), /api/faxes (Fax,
  * FaxPage; POST takes a form with the file), /api/faxes/{id}/document (the
  * PDF), /api/fax/limits (FaxLimits), /api/fax/detection (FaxDetection,
- * FaxDetectionPage) and /api/fax/settings (FaxSettings). Shapes as in
- * openapi.json.
+ * FaxDetectionPage), /api/fax/detection/lines (FaxLineDetection) and
+ * /api/fax/settings (FaxSettings). Shapes as in openapi.json.
  */
 
 import * as v from 'valibot';
@@ -91,10 +91,30 @@ export const FaxDetection = v.object({
 	department_id: v.string(),
 	box_id: v.string(),
 	box_name: v.string(),
-	updated_at: v.string()
+	updated_at: v.string(),
+	/** The line's last inbound calls looked at, and how many were for this (an entered) number or none */
+	last_calls: v.number(),
+	last_calls_matched: v.number(),
+	last_calls_unmatched: v.number()
 });
 export type FaxDetection = v.InferOutput<typeof FaxDetection>;
 export const FaxDetectionPage = pageOf(FaxDetection);
+
+/** A line whose calls for no entered number listen for fax machines */
+export const FaxLineDetection = v.object({
+	trunk_id: v.string(),
+	trunk_name: v.string(),
+	department_id: v.string(),
+	box_id: v.string(),
+	box_name: v.string(),
+	updated_at: v.string(),
+	/** The line's last inbound calls looked at, and how many were for this (an entered) number or none */
+	last_calls: v.number(),
+	last_calls_matched: v.number(),
+	last_calls_unmatched: v.number()
+});
+export type FaxLineDetection = v.InferOutput<typeof FaxLineDetection>;
+export const FaxLineDetectionPage = pageOf(FaxLineDetection);
 
 export const FaxSettings = v.object({
 	ecm: v.boolean(),
@@ -236,6 +256,24 @@ export function setDetection(didId: string, boxId: string): Promise<FaxDetection
 
 export function removeDetection(didId: string): Promise<unknown> {
 	return api(Ok, `/api/fax/detection/${encodeURIComponent(didId)}`, { method: 'DELETE' });
+}
+
+export function listLineDetection(signal?: AbortSignal): Promise<FaxLineDetection[]> {
+	return api(wrapped(FaxLineDetectionPage), '/api/fax/detection/lines', {
+		query: { limit: 500, offset: 0 },
+		signal
+	}).then((p) => p.items);
+}
+
+export function setLineDetection(trunkId: string, boxId: string): Promise<FaxLineDetection> {
+	return api(wrapped(FaxLineDetection), `/api/fax/detection/lines/${encodeURIComponent(trunkId)}`, {
+		method: 'PUT',
+		body: { box_id: boxId }
+	});
+}
+
+export function removeLineDetection(trunkId: string): Promise<unknown> {
+	return api(Ok, `/api/fax/detection/lines/${encodeURIComponent(trunkId)}`, { method: 'DELETE' });
 }
 
 export function getFaxSettings(signal?: AbortSignal): Promise<FaxSettings> {

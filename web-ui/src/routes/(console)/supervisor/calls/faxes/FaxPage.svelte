@@ -5,8 +5,8 @@
   newest first with a link to each PDF, filtered by box and state (the view
   is in the address: ?tab=&box=&status=&unread=1&page=). Send a fax opens
   the sheet. Boxes lists the boxes; with fax.edit they are added and
-  changed there, and with number.view the voice numbers that listen for
-  fax machines show below them. The fax settings are a tab of Settings.
+  changed there, and with number.view the voice numbers and the lines
+  that listen for fax machines show below them. The fax settings are a tab of Settings.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -24,16 +24,18 @@
 		getLimits,
 		listDetection,
 		listFaxes,
+		listLineDetection,
 		markRead,
 		removeDetection,
+		removeLineDetection,
 		retryFax,
 		type Fax,
 		type FaxBox,
-		type FaxDetection,
 		type FaxLimits
 	} from '#lib/api/fax.ts';
 	import { allExtensions, type ExtensionChoice } from '#lib/api/ringgroups.ts';
 	import { listDIDs, type DID } from '#lib/api/schedules.ts';
+	import { listTrunks } from '#lib/api/trunks.ts';
 	import { listUsers, type User } from '#lib/api/users.ts';
 	import {
 		KIND_KEY,
@@ -41,11 +43,13 @@
 		canCancel,
 		canDelete,
 		canRetry,
+		detectionRows,
 		errorKey,
 		faxState,
 		faxViewFromParams,
 		faxViewQuery,
 		tabStatuses,
+		type DetectionRow,
 		type FaxTab,
 		type FaxView
 	} from '#lib/fax/fax.ts';
@@ -176,17 +180,19 @@
 		untrack(() => void loadFaxes());
 	});
 
-	// Detection on voice numbers, on the Boxes tab.
-	let detection = $state.raw<FaxDetection[]>([]);
+	// Detection on voice numbers and on lines, on the Boxes tab.
+	let detection = $state.raw<DetectionRow[]>([]);
 	let detectionLoading = $state(false);
 	let detectionError = $state<string | null>(null);
 	let dids = $state.raw<DID[]>([]);
+	let lines = $state.raw<{ id: string; name: string }[]>([]);
 
 	async function loadDetection() {
 		if (!canSeeDetection) return;
 		detectionLoading = true;
 		try {
-			detection = await listDetection();
+			const [numbers, onLines] = await Promise.all([listDetection(), listLineDetection()]);
+			detection = detectionRows(numbers, onLines);
 			detectionError = null;
 		} catch (err) {
 			detectionError =
@@ -205,16 +211,18 @@
 	async function loadExtras() {
 		if (extrasLoaded) return;
 		extrasLoaded = true;
-		const [d, x, p, n] = await Promise.allSettled([
+		const [d, x, p, n, l] = await Promise.allSettled([
 			allDepartments(),
 			allExtensions(),
 			listUsers({ status: 'active', limit: 500, offset: 0 }),
-			canEditDetection ? listDIDs() : Promise.resolve({ items: [] as DID[] })
+			canEditDetection ? listDIDs() : Promise.resolve({ items: [] as DID[] }),
+			canEditDetection && can('trunk.view') ? listTrunks() : Promise.resolve({ items: [] })
 		]);
 		departments = d.status === 'fulfilled' ? d.value : [];
 		extensions = x.status === 'fulfilled' ? x.value : [];
 		people = p.status === 'fulfilled' ? p.value.items : [];
 		dids = n.status === 'fulfilled' ? n.value.items : [];
+		lines = l.status === 'fulfilled' ? l.value.items.map((t) => ({ id: t.id, name: t.name })) : [];
 	}
 
 	$effect(() => {
@@ -333,18 +341,23 @@
 		}
 	}
 
-	async function removeDetectionRow(d: FaxDetection) {
+	/** A number as people read it, a line by its name */
+	function detectionName(d: DetectionRow): string {
+		return d.kind === 'line' ? d.name : formatPhone(d.name);
+	}
+
+	async function removeDetectionRow(d: DetectionRow) {
 		const ok = await confirm({
 			title: t('fax.detection_remove_title'),
-			message: t('fax.detection_remove_confirm', { number: formatPhone(d.did_number) }),
+			message: t('fax.detection_remove_confirm', { number: detectionName(d) }),
 			confirmLabel: t('fax.detection_remove_button'),
 			confirmIcon: ICONS.delete,
 			danger: true
 		});
 		if (!ok) return;
 		try {
-			await removeDetection(d.did_id);
-			toast.success(t('fax.detection_removed', { number: formatPhone(d.did_number) }));
+			await (d.kind === 'line' ? removeLineDetection(d.id) : removeDetection(d.id));
+			toast.success(t('fax.detection_removed', { number: detectionName(d) }));
 			void loadDetection();
 		} catch (err) {
 			failed(err);
@@ -414,7 +427,7 @@
 				]
 			: [])
 	]);
-	const detectionColumns = $derived<Column<FaxDetection>[]>([
+	const detectionColumns = $derived<Column<DetectionRow>[]>([
 		{ id: 'did', label: t('fax.col_did'), cell: didCell, primary: true },
 		{ id: 'box', label: t('fax.col_box'), cell: detectionBoxCell },
 		...(canEditDetection
@@ -521,10 +534,19 @@
 		>
 	</MenuButton>
 {/snippet}
-{#snippet didCell(d: FaxDetection)}{formatPhone(d.did_number)}{/snippet}
-{#snippet detectionBoxCell(d: FaxDetection)}{boxName.get(d.box_id) ?? d.box_name}{/snippet}
-{#snippet detectionActionsCell(d: FaxDetection)}
-	<MenuButton kebab label={t('fax.detection_actions_for', { number: formatPhone(d.did_number) })}>
+{#snippet didCell(d: DetectionRow)}
+	{d.kind === 'line' ? t('fax.detection_line', { line: d.name }) : formatPhone(d.name)}
+	{#if d.missed === 'unmatched'}
+		<span class="detection-missed"
+			>{t('fax.detection_missed_number', { count: String(d.count), unmatched: String(d.unmatched) })}</span
+		>
+	{:else if d.missed === 'matched'}
+		<span class="detection-missed">{t('fax.detection_missed_line', { count: String(d.count) })}</span>
+	{/if}
+{/snippet}
+{#snippet detectionBoxCell(d: DetectionRow)}{boxName.get(d.box_id) ?? d.box_name}{/snippet}
+{#snippet detectionActionsCell(d: DetectionRow)}
+	<MenuButton kebab label={t('fax.detection_actions_for', { number: detectionName(d) })}>
 		<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void removeDetectionRow(d)}
 			>{t('fax.detection_remove_menu')}</MenuItem
 		>
@@ -660,7 +682,7 @@
 				<Table
 					rows={detection}
 					columns={detectionColumns}
-					key={(d) => d.did_id}
+					key={(d) => d.key}
 					label={t('fax.detection_title')}
 					loading={detectionLoading && !detection.length}
 					loadingText={t('fax.detection_loading')}
@@ -697,7 +719,8 @@
 {/if}
 {#if addingDetection}
 	<DetectionDialog
-		dids={dids.filter((d) => !detection.some((x) => x.did_id === d.id))}
+		dids={dids.filter((d) => !detection.some((x) => x.kind === 'number' && x.id === d.id))}
+		lines={lines.filter((l) => !detection.some((x) => x.kind === 'line' && x.id === l.id))}
 		{boxes}
 		onclose={() => (addingDetection = false)}
 		onsaved={() => void loadDetection()}
@@ -705,6 +728,11 @@
 {/if}
 
 <style>
+	.detection-missed {
+		display: block;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
 	.list-count {
 		margin: 0;
 	}

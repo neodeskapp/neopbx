@@ -6,7 +6,9 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeoidc"
 )
@@ -425,7 +427,7 @@ func TestProviderSignOutAndStepUp(t *testing.T) {
 		p.Next(mira)
 		back := browse(t, a.header.Get("Location"))
 		reqs := p.Requests()
-		if q := reqs[len(reqs)-1].Query; q.Get("prompt") != "login" || q.Get("max_age") != "0" {
+		if q := reqs[len(reqs)-1].Query; q.Get("prompt") != "login" || q.Get("max_age") != "300" {
 			t.Errorf("step-up request: %v", q)
 		}
 		if a := c.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/account?step_up=done" {
@@ -442,7 +444,7 @@ func TestProviderSignOutAndStepUp(t *testing.T) {
 		a = c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
 		p.Next(ben)
 		back = browse(t, a.header.Get("Location"))
-		if a := c.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/account?step_up=failed" {
+		if a := c.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/account?step_up=other_person" {
 			t.Errorf("step-up as another person: %s", a.header.Get("Location"))
 		}
 		out := c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout").data()
@@ -453,6 +455,137 @@ func TestProviderSignOutAndStepUp(t *testing.T) {
 		// A local account's sign-out names no provider
 		if out := owner.do("POST", "/api/auth/logout", nil).data(); out["provider_sign_out_url"] != "" {
 			t.Errorf("local sign-out: %v", out)
+		}
+	})
+}
+
+// providerStepUp runs a step-up of c's session through the provider as
+// person and answers where the callback sends the browser.
+func providerStepUp(t *testing.T, c *client, p *fakeoidc.Provider, person fakeoidc.Person) string {
+	t.Helper()
+	a := c.do("GET", "/api/auth/oidc/step-up?return_to=/admin/settings/server", nil)
+	if a.status != http.StatusFound {
+		t.Fatalf("step-up start: %d %s", a.status, a.raw)
+	}
+	p.Next(person)
+	back := browse(t, a.header.Get("Location"))
+	return c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location")
+}
+
+// stepUpAt is when mira's session stepped up last, "" for never.
+func stepUpAt(t *testing.T, db *store.DB) string {
+	t.Helper()
+	var at *string
+	if err := db.QueryRow(context.Background(), `SELECT CAST(step_up_at AS TEXT) FROM sessions
+		WHERE account_id = (SELECT id FROM accounts WHERE username = 'mira.novak')`).Scan(&at); err != nil {
+		t.Fatal(err)
+	}
+	if at == nil {
+		return ""
+	}
+	return *at
+}
+
+// A step-up through the provider asks for a sign-in no older than the
+// server's window (max_age=300 with prompt=login) and works every time:
+// with a provider that asks every time, and with one that follows
+// authentik's rules, which honour prompt=login once per session and
+// max_age=0 never. The second step-up, past the window, failed with
+// max_age=0. The token's auth_time must lie inside the window all the
+// same: a provider that never asks again does not step the session up,
+// and the page hears why.
+func TestProviderStepUpWorksEveryTimeAndStaysStrict(t *testing.T) {
+	for _, b := range []fakeoidc.Behaviour{fakeoidc.AlwaysAgain, fakeoidc.LikeAuthentik} {
+		t.Run("behaviour "+string(b), func(t *testing.T) {
+			eachDB(t, func(t *testing.T, db *store.DB) {
+				s := newServer(t, db, nil)
+				owner := s.setup()
+				owner.stepUp(ownerPassword)
+				p := idp(t, s)
+				p.SetBehaviour(b)
+				id := addProvider(t, owner, p, map[string]any{"group_map": []map[string]any{}, "default_role": "user"})
+				c := s.client("192.0.2.92")
+				providerSignIn(t, c, p, id, mira)
+				for i, wait := range []time.Duration{time.Minute, 10 * time.Minute, 2 * time.Minute, 20 * time.Minute} {
+					s.clock.Add(wait)
+					signIns := p.SignIns()
+					if got := providerStepUp(t, c, p, mira); got != "/admin/settings/server?step_up=done" {
+						t.Fatalf("step-up %d after %v: %s", i+1, wait, got)
+					}
+					// Past the window the provider had to ask again
+					if wait > identity.StepUpMaxAge && p.SignIns() == signIns {
+						t.Errorf("step-up %d: the provider let the person through on the old sign-in", i+1)
+					}
+					reqs := p.Requests()
+					if q := reqs[len(reqs)-1].Query; q.Get("prompt") != "login" || q.Get("max_age") != "300" {
+						t.Errorf("step-up %d asked: %v", i+1, q)
+					}
+				}
+			})
+		})
+	}
+	t.Run("a provider that never asks again", func(t *testing.T) {
+		eachDB(t, func(t *testing.T, db *store.DB) {
+			s := newServer(t, db, nil)
+			owner := s.setup()
+			owner.stepUp(ownerPassword)
+			p := idp(t, s)
+			p.SetBehaviour(fakeoidc.NeverAgain)
+			id := addProvider(t, owner, p, nil)
+			c := s.client("192.0.2.93")
+			providerSignIn(t, c, p, id, mira)
+			s.clock.Add(4 * time.Minute)
+			// Inside the window the earlier sign-in counts
+			if got := providerStepUp(t, c, p, mira); got != "/admin/settings/server?step_up=done" {
+				t.Fatalf("inside the window: %s", got)
+			}
+			s.clock.Add(10 * time.Minute)
+			before := stepUpAt(t, db)
+			if got := providerStepUp(t, c, p, mira); got != "/admin/settings/server?step_up=not_signed_in_again" {
+				t.Errorf("past the window: %s", got)
+			}
+			if before == "" || stepUpAt(t, db) != before {
+				t.Error("a step-up on an old sign-in counted")
+			}
+			var reason string
+			_ = db.QueryRow(context.Background(), `SELECT details FROM audit_log WHERE action = 'auth.step_up_failed' ORDER BY id DESC LIMIT 1`).Scan(&reason)
+			if !strings.Contains(reason, "not_signed_in_again") {
+				t.Errorf("audit: %q", reason)
+			}
+		})
+	})
+}
+
+// A step-up that ends at the provider without a sign-in, or takes too
+// long, goes back to the page it started on with why, never to the
+// sign-in page: the page still holds the change.
+func TestAProviderStepUpThatFailsGoesBackToItsPage(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		c := s.client("192.0.2.94")
+		providerSignIn(t, c, p, id, mira)
+
+		// Cancelled at the provider
+		a := c.do("GET", "/api/auth/oidc/step-up?return_to=/admin/settings/server", nil)
+		state, _ := url.Parse(a.header.Get("Location"))
+		back := c.do("GET", "/api/auth/oidc/callback?error=access_denied&state="+url.QueryEscape(state.Query().Get("state")), nil)
+		if got := back.header.Get("Location"); got != "/admin/settings/server?step_up=refused" {
+			t.Errorf("cancelled: %s", got)
+		}
+		// Back after the sign-in stopped waiting
+		a = c.do("GET", "/api/auth/oidc/step-up?return_to=/admin/settings/server", nil)
+		p.Next(mira)
+		cb := browse(t, a.header.Get("Location"))
+		s.clock.Add(identity.SignInLifetime + time.Second)
+		if got := c.do("GET", cb.Path+"?"+cb.RawQuery, nil).header.Get("Location"); got != "/admin/settings/server?step_up=too_late" {
+			t.Errorf("too late: %s", got)
+		}
+		if stepUpAt(t, db) != "" {
+			t.Error("a failed step-up counted")
 		}
 	})
 }
