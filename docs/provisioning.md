@@ -119,7 +119,7 @@ set of that line (`yealinkSettingSets`):
 |---|---|---|---|---|
 | 83 | T48G, T46G, T42G, T41P, T29G | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
 | 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
-| 86 | the T4S, T5S, T27G, T3 and the current models | `lang.gui`, `lang.wui` | none | all |
+| 86 | the T4S, T5S, T27G, T3, the CP920, CP925 and CP935W conference phones and the current models | `lang.gui`, `lang.wui` | none | all |
 | 86 without Opus (`86-noopus`) | T44U, T44W, T34W | `lang.gui`, `lang.wui` | none | no Opus (their datasheets) |
 
 `TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
