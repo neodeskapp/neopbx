@@ -47,7 +47,13 @@ The defaults and maximums of the limits:
 | Calls placed | 2 | 5 |
 
 A call also stops after 100 steps in a row without waiting for the caller, and after it entered
-flows 20 times (a flow that sends the call to itself).
+flows 20 times (a flow that sends the call to itself, or flows that send it to each other): then
+the flow's fallback takes the call, once per call and only when it is not a call flow, so two
+flows that are each other's fallback cannot send the call between them without end. Otherwise
+the caller hears that the service is not available and the call ends. A call also stops after
+5000 steps in all its flows together, without a fallback. The check warns at a transfer or a
+fallback that sends the call into the flow itself (`transfer_to_itself`), or into another flow
+whose published version, or a flow after it, sends the call back (`transfer_round`).
 
 ## Components
 
@@ -63,6 +69,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `record` | call | `recorded`, `empty` | Records the caller after an optional beep (the catalogue's `tone.beep`), stops on silence, a key, the maximum length or the caller hanging up. The recording counts only when the caller was heard: at least `heard_ms` (500 by default) of it louder than `quiet_level` dBFS (-45 by default, which hears a soft voice on a mobile and not line noise). Else the step takes `empty` and the file is deleted, so a caller who says nothing until the silence limit, or waits and hangs up, leaves no message. A message the caller ends by hanging up is kept when it lasted a second and was heard: the flow takes `recorded` and runs on through every step that needs no caller (mail, HTTP requests, lookups, set, conditions, office hours, log), each once, to its end, and the call log's path shows them. It stops at a step that would talk to the caller, send them on or place a call; a limit or an error then sends nobody to the fallback. At a server stop, work a flow still has out finishes first, for at most the stop's timeout |
 | `transfer` | call | | Sends the call to a destination or a number; the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
+| `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues, voicemail boxes and flows the call goes on to; the caller's choice wins over a queue's or box's own language. A language the server has no sound pack for (English it always has) is refused at the step (`language_no_sounds`) |
 | `speech_input` | call | `recognized`, `no_match`, `error` | Records what the caller says and turns it into text with the speech-to-text engine of Settings › Speech ([speech.md](speech.md)); without a ready engine it takes `error` at once |
 | `condition` | logic | its branch ids, `else` | Takes the first branch whose expression is true |
 | `date_time` | logic | `match`, `no_match` | Checks weekdays and times, dates and the number dialled in the flow's zone |
@@ -93,7 +100,8 @@ the server's state, and it cannot loop.
 - Operators: `+` (adds numbers, joins strings), `-`, `*`, `/`, `%`, comparisons, `&&`, `||`, `!`
   with the usual precedence and short-circuiting.
 - Names: the flow's variables and the built-in `caller.number`, `caller.name`, `call.id`,
-  `call.did`, `call.language`, `flow.id`, `flow.version`.
+  `call.did`, `call.language`, `call.seconds` (how long the call has been going, waits included),
+  `flow.id`, `flow.version`.
 - Functions: `len`, `upper`, `lower`, `trim`, `digits`, `contains`, `starts_with`, `ends_with`,
   `substr`, `replace`, `number`, `is_number`, `string`, `round`, `floor`, `ceil`, `abs`, `min`,
   `max`, `if`, and for the call's time in the flow's zone `hour`, `minute`, `weekday`, `day`,
@@ -286,7 +294,9 @@ lead to the same step head one branch together.
   the debugger and the ready-made flows.
 - `console`: the routes, department scope and a text for every refusal and finding; contract cases
   for every route.
-- `calls`: two calls through the real Asterisk ([call-tests.md](call-tests.md)).
+- `calls`: calls through the real Asterisk ([call-tests.md](call-tests.md)): the order line, and a
+  flow that speaks English, switches to German (heard by its own tone; the test speaker plays
+  `language:prompt` tones) and goes on by `call.seconds`.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

@@ -203,6 +203,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funguje, jakmile je hovor přijat';
 
   @override
+  String get callMicMissing => 'Mikrofon je vypnutý: druhá strana vás neslyší.';
+
+  @override
   String get callMicOpen => 'Otevřít nastavení telefonu';
 
   @override
@@ -211,6 +214,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Povolit mikrofon';
+
+  @override
+  String get callMicTurnOn => 'Zapnout mikrofon';
 
   @override
   String get callMove => 'Přesunout tento hovor';
@@ -1489,6 +1495,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String get deleteLabel => 'Smazat';
 
   @override
+  String get desktopAppLockHint =>
+      'Zamkne otevírání aplikace pomocí Windows Hello, Touch ID nebo hesla počítače. Příchozí hovory a oznámení se zobrazují dál.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.';
+
+  @override
+  String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Z odkazu $scheme';
   }
@@ -1503,13 +1519,40 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopLinkTitle => 'Volat z telefonního odkazu';
 
   @override
+  String get desktopNameOnComputer => 'Název na tomto počítači';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Oznámení jsou v nastavení počítače vypnutá.';
+
+  @override
   String get desktopOpenLinks => 'Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Otevřít nastavení systému';
 
   @override
   String get desktopRemoveFromComputer => 'Odebrat z tohoto počítače';
 
   @override
+  String get desktopRingToneSystem => 'Výchozí';
+
+  @override
   String get desktopSameAsComputer => 'Podle počítače';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Tímto se tento počítač odhlásí z této telefonní ústředny. Později se můžete znovu přihlásit.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Tento počítač';
+
+  @override
+  String get desktopSignOutComputer => 'Odhlásit z tohoto počítače';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Na tomto počítači přestanete dostávat hovory z $name, dokud se znovu nepřihlásíte.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Spouštět NeoPBX po přihlášení k tomuto počítači';

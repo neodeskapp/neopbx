@@ -1,0 +1,13 @@
+# NeoPBX sends this Mediatrix unit ({{.MACColons}}) on to its own folder over HTTPS. It holds no login.
+# The unit then fetches mediatrix-<its MAC>.cfg there when it starts and every 10 minutes until that
+# file sets its own interval, and names its MAC address in its User-Agent.
+Conf.ScriptsTransferProtocol = "Https"
+Conf.ScriptsTransferSrvHostname = {{q .Host}}
+Conf.ScriptsLocation = {{q .Location}}
+Conf.ScriptGenericFileName = ""
+Conf.ScriptSpecificFileName = {{q .File}}
+Conf.ScriptsTransferOnRestartEnable = "Enable"
+Conf.ScriptsTransferPeriodicEnable = "Enable"
+Conf.ScriptsTransferPeriodicTimeUnit = "Minutes"
+Conf.ScriptsTransferInterval = "10"
+Hoc.HttpUaHeaderFormat = "%product%/v%version% %profile% %mac%"

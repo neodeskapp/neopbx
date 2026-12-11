@@ -114,6 +114,8 @@ type yealinkSettingSet struct {
 var yealinkSettingSets = map[string]yealinkSettingSet{
 	// The current models, the T4S, T5S, T3 and the T27G
 	"86": {Codecs: yealinkCodec},
+	// T44U, T44W, T34W: firmware 86 without Opus (their datasheets)
+	"86-noopus": {Codecs: []string{"g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},
 	// T48G, T46G, T42G, T41P, T29G: last firmware 83, no Opus
 	"83": {LangPrefix: "static.", NoLanguages: []string{"Arabic", "Czech"},
 		Codecs: []string{"g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},

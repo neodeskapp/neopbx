@@ -60,6 +60,16 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 		Hours: func(ctx context.Context, id string, at time.Time) (engine.HoursState, error) {
 			return schedules.New(d.Store).HoursState(ctx, id, at)
 		}}
+	// The prompts play as long as on a call: call.seconds and time-outs
+	// come out the same in a try
+	if d.Media != nil && d.Media.Library() != nil {
+		lib := d.Media.Library()
+		h.dbg.Speaker = callflows.PromptSpeaker{Library: lib}
+		h.dbg.Length = func(media string) time.Duration {
+			l, _ := lib.Length(media)
+			return l
+		}
+	}
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)
@@ -146,6 +156,34 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 			}
 			x, err := calling.GetExtension(ctx, q, n)
 			return err == nil && (!multi || x.DepartmentID == dept)
+		},
+		Self: func() string {
+			if flowID == 0 {
+				return ""
+			}
+			return strconv.FormatInt(flowID, 10)
+		}(),
+		SendsTo: func(id string) []string {
+			n, err := strconv.ParseInt(id, 10, 64)
+			if err != nil {
+				return nil
+			}
+			f, err := callflows.Get(ctx, q, n)
+			if err != nil || f.PublishedVersion == 0 {
+				return nil
+			}
+			d, _, err := callflows.GetVersion(ctx, q, n, f.PublishedVersion)
+			if err != nil {
+				return nil
+			}
+			return callflows.FlowTargets(d)
+		},
+		Language: func(code string) bool {
+			base, _, _ := strings.Cut(code, "-")
+			if base == "en" || h.d.Media == nil || h.d.Media.Library() == nil {
+				return true
+			}
+			return h.d.Media.Library().Pack(base) != nil
 		},
 		Providers: Providers,
 		Secrets:   names,

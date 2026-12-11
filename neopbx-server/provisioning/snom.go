@@ -14,7 +14,9 @@ import (
 // https://.../snom-{mac}.xml: with {mac} in the setting URL the phone
 // fetches that one file, with its MAC in place of {mac} (Snom Service Hub,
 // "Auto Provisioning", step 2). The settings and their values follow the
-// Service Hub's setting pages (vendor.json, sources).
+// Service Hub's setting pages (vendor.json, sources). The M300, M400, M700
+// and M900 DECT bases take the same file names in another format
+// (snom_dect.go).
 
 func init() { driverMakers["snom"] = newSnomDriver }
 
@@ -43,7 +45,11 @@ func xmlText(s string) (string, error) {
 func snomFileName(mac string) string { return "snom-" + strings.ToUpper(mac) + ".xml" }
 
 func (d *snomDriver) Files(m *Model, mac string) []FileSpec {
-	return []FileSpec{{Name: snomFileName(mac), Kind: FileConfig, Template: "settings.xml.tmpl", Secret: true, ContentType: "application/xml; charset=utf-8"}}
+	tmpl := "settings.xml.tmpl"
+	if snomDECT(m) {
+		tmpl = "dect.xml.tmpl"
+	}
+	return []FileSpec{{Name: snomFileName(mac), Kind: FileConfig, Template: tmpl, Secret: true, ContentType: "application/xml; charset=utf-8"}}
 }
 
 func (d *snomDriver) PhoneURL(folder string) string { return folder + "snom-{mac}.xml" }
@@ -51,15 +57,19 @@ func (d *snomDriver) PhoneURL(folder string) string { return folder + "snom-{mac
 var (
 	// Without a file name in the setting URL (DHCP option 66), a phone
 	// asks for <phone type>.htm and <phone type>-<MAC>.htm, such as
-	// snomD345.htm and snomD345-000413A11FA7.htm ("Auto Provisioning").
-	snomTypeFile    = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*)\.htm$`)
-	snomTypeMACFile = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*)-([0-9A-Fa-f]{12})\.htm$`)
+	// snomD345.htm and snomD345-000413A11FA7.htm ("Auto Provisioning"); a
+	// DECT base snomM900.htm and snomM900-<MAC>.htm ("DECT M-Series
+	// Provisioning").
+	snomTypeFile    = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3})\.htm$`)
+	snomTypeMACFile = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3})-([0-9A-Fa-f]{12})\.htm$`)
 	snomOwnFile     = regexp.MustCompile(`^snom-([0-9A-Fa-f]{12})\.xml$`)
 	// The phone's User-Agent is "Mozilla/4.0 (compatible; $(firmware_version)
 	// $(uboot_version) $(mac) ...)" (setting http_user_agent_string); the
 	// firmware_version setting starts with the phone type, and SIP
 	// answers carry "snomD345/10.1.39.11" (setting challenge_checksync).
-	snomUA = regexp.MustCompile(`(?i)\bsnom(D[0-9]{3}[A-Z]*)(?:-SIP)?[/ ]+([0-9]+(?:\.[0-9]+)+)`)
+	// A DECT base sends "Mozilla/69.0 (compatible; Snom M900 4.50.0005
+	// <MAC>)" (Provisioning Guide M900, M700, M300, "User Agent").
+	snomUA = regexp.MustCompile(`(?i)\bsnom ?(D[0-9]{3}[A-Z]*|M[0-9]{3})(?:-SIP)?[/ ]+([0-9]+(?:\.[0-9]+)+)`)
 )
 
 // BootstrapFile: the MAC path takes the names a phone asks for after DHCP
@@ -74,8 +84,12 @@ func (d *snomDriver) BootstrapFile(name string) (FileSpec, string, bool) {
 		mac, _ := NormalizeMAC(m[1])
 		return boot, mac, true
 	}
-	if snomTypeFile.MatchString(name) {
-		return FileSpec{Name: name, Kind: FilePlaceholder, Template: "placeholder.xml.tmpl", ContentType: "application/xml; charset=utf-8"}, "", true
+	if m := snomTypeFile.FindStringSubmatch(name); m != nil {
+		tmpl := "placeholder.xml.tmpl"
+		if strings.HasPrefix(m[1], "M") {
+			tmpl = "placeholder-dect.xml.tmpl"
+		}
+		return FileSpec{Name: name, Kind: FilePlaceholder, Template: tmpl, ContentType: "application/xml; charset=utf-8"}, "", true
 	}
 	return FileSpec{}, "", false
 }
@@ -128,6 +142,9 @@ func snomView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...any
 	}
 	if spec.Kind != FileConfig {
 		return d, nil
+	}
+	if snomDECT(m) {
+		return snomDECTView(v, d, in, warn)
 	}
 	p := in.Profile
 	d.Profile = p

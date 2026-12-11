@@ -202,6 +202,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callKeyOffUntilAnswered => '接通后可用';
 
   @override
+  String get callMicMissing => '麦克风已关闭：对方听不到你的声音。';
+
+  @override
   String get callMicOpen => '打开手机设置';
 
   @override
@@ -209,6 +212,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get callMicTitle => '允许使用麦克风';
+
+  @override
+  String get callMicTurnOn => '打开麦克风';
 
   @override
   String get callMove => '转移此通话';
@@ -1484,6 +1490,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteLabel => '删除';
 
   @override
+  String get desktopAppLockHint => '使用 Windows Hello、Touch ID 或电脑密码锁定应用的打开。来电和通知仍会显示。';
+
+  @override
+  String get desktopAppLockUnavailable => '请先在此电脑上设置 Windows Hello 或 Touch ID。';
+
+  @override
+  String get desktopLinkEmergency => '这是紧急号码。拨打前请核对。';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '来自 $scheme 链接';
   }
@@ -1498,13 +1513,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopLinkTitle => '通过电话链接拨号';
 
   @override
+  String get desktopNameOnComputer => '在此电脑上的名称';
+
+  @override
+  String get desktopNotifyPermissionOff => '电脑设置中的通知已关闭。';
+
+  @override
   String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopOpenSystemSettings => '打开系统设置';
 
   @override
   String get desktopRemoveFromComputer => '从此电脑移除';
 
   @override
+  String get desktopRingToneSystem => '默认';
+
+  @override
   String get desktopSameAsComputer => '跟随电脑';
+
+  @override
+  String get desktopSessionsEndThisComputer => '这会让此电脑退出此电话系统。之后可以重新登录。';
+
+  @override
+  String get desktopSessionsThisComputer => '此电脑';
+
+  @override
+  String get desktopSignOutComputer => '在此电脑上退出登录';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return '在重新登录前，此电脑将不再接收来自 $name 的来电。';
+  }
 
   @override
   String get desktopStartAtSignIn => '登录这台电脑时启动 NeoPBX';
@@ -3595,6 +3636,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callKeyOffUntilAnswered => '接通後可用';
 
   @override
+  String get callMicMissing => '麥克風已關閉：對方聽不到你的聲音。';
+
+  @override
   String get callMicOpen => '開啟手機設定';
 
   @override
@@ -3602,6 +3646,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callMicTitle => '允許使用麥克風';
+
+  @override
+  String get callMicTurnOn => '開啟麥克風';
 
   @override
   String get callMove => '移動這通電話';
@@ -4877,6 +4924,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get deleteLabel => '刪除';
 
   @override
+  String get desktopAppLockHint => '使用 Windows Hello、Touch ID 或電腦密碼鎖定 App 的開啟。來電和通知仍會顯示。';
+
+  @override
+  String get desktopAppLockUnavailable => '請先在此電腦上設定 Windows Hello 或 Touch ID。';
+
+  @override
+  String get desktopLinkEmergency => '這是緊急號碼。撥打前請核對。';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '來自 $scheme 連結';
   }
@@ -4891,13 +4947,39 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopLinkTitle => '透過電話連結撥號';
 
   @override
+  String get desktopNameOnComputer => '在此電腦上的名稱';
+
+  @override
+  String get desktopNotifyPermissionOff => '電腦設定中的通知已關閉。';
+
+  @override
   String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopOpenSystemSettings => '開啟系統設定';
 
   @override
   String get desktopRemoveFromComputer => '從這台電腦移除';
 
   @override
+  String get desktopRingToneSystem => '預設';
+
+  @override
   String get desktopSameAsComputer => '跟隨電腦';
+
+  @override
+  String get desktopSessionsEndThisComputer => '這會讓此電腦登出此電話系統。之後可以重新登入。';
+
+  @override
+  String get desktopSessionsThisComputer => '此電腦';
+
+  @override
+  String get desktopSignOutComputer => '在此電腦上登出';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return '在重新登入前，此電腦將不再接收來自 $name 的來電。';
+  }
 
   @override
   String get desktopStartAtSignIn => '登入這台電腦時啟動 NeoPBX';
