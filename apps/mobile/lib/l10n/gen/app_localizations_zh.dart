@@ -2191,26 +2191,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentIncoming => '来电';
 
   @override
-  String recentKindIncoming(String number) {
-    return '来电，$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '经由 $line 来电';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '未接，$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '去电，$number';
-  }
-
-  @override
   String get recentLoadFailed => '无法加载通话。';
 
   @override
@@ -5646,26 +5626,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get recentIncoming => '來電';
-
-  @override
-  String recentKindIncoming(String number) {
-    return '來電，$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '經由 $line 來電';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '未接，$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '去電，$number';
-  }
 
   @override
   String get recentLoadFailed => '無法載入通話。';

@@ -4129,30 +4129,6 @@ abstract class AppLocalizations {
   /// **'Incoming'**
   String get recentIncoming;
 
-  /// Product key mobile.recent.kind_incoming
-  ///
-  /// In en, this message translates to:
-  /// **'Incoming, {number}'**
-  String recentKindIncoming(String number);
-
-  /// Product key mobile.recent.kind_incoming_line
-  ///
-  /// In en, this message translates to:
-  /// **'Incoming on {line}'**
-  String recentKindIncomingLine(String line);
-
-  /// Product key mobile.recent.kind_missed
-  ///
-  /// In en, this message translates to:
-  /// **'Missed, {number}'**
-  String recentKindMissed(String number);
-
-  /// Product key mobile.recent.kind_outgoing
-  ///
-  /// In en, this message translates to:
-  /// **'Outgoing, {number}'**
-  String recentKindOutgoing(String number);
-
   /// Product key webcaller.history.load_failed
   ///
   /// In en, this message translates to:

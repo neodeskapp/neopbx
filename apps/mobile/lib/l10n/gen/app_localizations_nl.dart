@@ -2223,26 +2223,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recentIncoming => 'Inkomend';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Inkomend, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Inkomend op $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Gemist, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Uitgaand, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'De gesprekken konden niet worden geladen.';
 
   @override

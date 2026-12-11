@@ -2191,26 +2191,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentIncoming => '수신';
 
   @override
-  String recentKindIncoming(String number) {
-    return '수신, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line 수신';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '부재중, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '발신, $number';
-  }
-
-  @override
   String get recentLoadFailed => '통화를 불러올 수 없습니다.';
 
   @override

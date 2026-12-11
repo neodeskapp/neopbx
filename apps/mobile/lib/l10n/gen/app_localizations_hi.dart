@@ -2213,26 +2213,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentIncoming => 'आने वाली';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'इनकमिंग, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line पर इनकमिंग';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'मिस्ड, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'आउटगोइंग, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'कॉल लोड नहीं हो सकीं।';
 
   @override

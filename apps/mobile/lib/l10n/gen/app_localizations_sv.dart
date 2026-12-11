@@ -2218,26 +2218,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recentIncoming => 'Inkommande';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Inkommande, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Inkommande på $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Missat, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Utgående, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Samtalen kunde inte läsas in.';
 
   @override

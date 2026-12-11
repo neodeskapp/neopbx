@@ -2215,26 +2215,6 @@ class AppLocalizationsDa extends AppLocalizations {
   String get recentIncoming => 'Indgående';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Indgående, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Indgående på $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Ubesvaret, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Udgående, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Opkaldene kunne ikke indlæses.';
 
   @override

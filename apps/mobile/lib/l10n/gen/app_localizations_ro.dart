@@ -2224,26 +2224,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get recentIncoming => 'Primit';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Primit, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Primit pe $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Pierdut, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Efectuat, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Apelurile nu au putut fi încărcate.';
 
   @override

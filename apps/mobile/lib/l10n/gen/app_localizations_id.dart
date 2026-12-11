@@ -2219,26 +2219,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get recentIncoming => 'Masuk';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Masuk, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Masuk di $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Tak terjawab, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Keluar, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Panggilan tidak dapat dimuat.';
 
   @override

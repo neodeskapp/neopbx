@@ -2216,26 +2216,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recentIncoming => 'Вхідний';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Вхідний, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Вхідний на $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Пропущений, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Вихідний, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Не вдалося завантажити дзвінки.';
 
   @override

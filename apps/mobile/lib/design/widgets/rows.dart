@@ -35,6 +35,55 @@ class GroupLabel extends StatelessWidget {
   );
 }
 
+/// A second line that holds a phone number: the number whole or not at all,
+/// and the words before or after it (a company, a line) cut at their end
+/// where the room ends.
+class NumberLine extends StatelessWidget {
+  const NumberLine({required this.number, this.before = '', this.after = '', this.style, super.key});
+
+  final String number;
+  final String before;
+  final String after;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = style ?? NeoText.body.copyWith(color: context.neo.ink2);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: before.isEmpty ? number : '$before, $number', style: textStyle),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final numberPainter = TextPainter(
+          text: TextSpan(text: number, style: textStyle),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final fits = numberPainter.width <= constraints.maxWidth;
+        painter.dispose();
+        numberPainter.dispose();
+        Widget cut(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle);
+        if (!fits || number.isEmpty) {
+          final rest = [before, after].where((t) => t.isNotEmpty).join(', ');
+          return rest.isEmpty ? const SizedBox.shrink() : cut(rest);
+        }
+        final whole = Text(number, maxLines: 1, softWrap: false, style: textStyle, textDirection: TextDirection.ltr);
+        return Row(
+          children: [
+            if (before.isNotEmpty) Flexible(child: cut('$before, ')),
+            whole,
+            if (after.isNotEmpty) Flexible(child: cut(', $after')),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// A list row, at least 56 high, with a hairline under it: a leading mark,
 /// a title and a second line, and something at the end (a time, a presence).
 class NeoRow extends StatelessWidget {
@@ -50,6 +99,7 @@ class NeoRow extends StatelessWidget {
     this.emphasized = false,
     this.semanticLabel,
     this.wrap = false,
+    this.tooltip,
   });
 
   final String title;
@@ -71,8 +121,19 @@ class NeoRow extends StatelessWidget {
   /// and numbers keep one line.
   final bool wrap;
 
+  /// Shown on hover (a computer): the whole title where it may be cut.
+  final String? tooltip;
+
   @override
   Widget build(BuildContext context) {
+    final row = _row(context);
+    final tip = tooltip;
+    return tip == null || tip.isEmpty
+        ? row
+        : Tooltip(message: tip, waitDuration: const Duration(milliseconds: 600), child: row);
+  }
+
+  Widget _row(BuildContext context) {
     final c = context.neo;
     return NeoPressable(
       onPressed: onPressed,

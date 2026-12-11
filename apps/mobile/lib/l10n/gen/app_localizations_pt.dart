@@ -2224,26 +2224,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recentIncoming => 'Recebida';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Recebida, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Recebida em $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Perdida, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Efetuada, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Não foi possível carregar as chamadas.';
 
   @override

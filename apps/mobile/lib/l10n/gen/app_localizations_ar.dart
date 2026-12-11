@@ -2205,26 +2205,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recentIncoming => 'واردة';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'واردة، $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'واردة على $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'فائتة، $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'صادرة، $number';
-  }
-
-  @override
   String get recentLoadFailed => 'تعذر تحميل المكالمات.';
 
   @override

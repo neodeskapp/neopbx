@@ -2218,26 +2218,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recentIncoming => 'Saapuva';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Saapunut, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Saapunut linjalla $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Vastaamaton, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Soitettu, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Puheluita ei voitu ladata.';
 
   @override

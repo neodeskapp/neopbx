@@ -2224,26 +2224,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recentIncoming => 'Entrante';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Entrante, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Entrante en $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Perdida, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Saliente, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'No se pudieron cargar las llamadas.';
 
   @override

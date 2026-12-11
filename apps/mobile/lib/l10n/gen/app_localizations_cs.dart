@@ -2214,26 +2214,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recentIncoming => 'Příchozí';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Příchozí, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Příchozí na $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Zmeškaný, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Odchozí, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Hovory se nepodařilo načíst.';
 
   @override
