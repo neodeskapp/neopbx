@@ -4799,6 +4799,7 @@
     "step_up_provider": "Bestätige bei {name}, dass du es bist. Das öffnet sich in einem neuen Fenster, und deine Änderung bleibt auf dieser Seite.",
     "step_up_provider_page": "Bestätige bei {name}, dass du es bist. Danach kommst du auf diese Seite zurück.",
     "step_up_refused": "{name} hat nicht bestätigt, dass du es bist. Die Anmeldung dort wurde abgebrochen oder abgelehnt.",
+    "step_up_signed_out": "Du wurdest in der Zwischenzeit abgemeldet. Melde dich wieder an und nimm die Änderung noch einmal vor.",
     "step_up_too_late": "Die Bestätigung hat zu lange gedauert. Versuche es noch einmal.",
     "step_up_unavailable": "{name} ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
     "step_up_waiting": "Melde dich im neuen Fenster bei {name} an. Deine Änderung wird gespeichert, sobald die Bestätigung da ist.",

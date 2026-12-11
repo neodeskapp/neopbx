@@ -4799,6 +4799,7 @@
     "step_up_provider": "Vahvista palvelussa {name}, että olet sinä. Se avautuu uuteen ikkunaan, ja muutoksesi pysyy tällä sivulla.",
     "step_up_provider_page": "Vahvista palvelussa {name}, että olet sinä. Sen jälkeen palaat tälle sivulle.",
     "step_up_refused": "{name} ei vahvistanut, että olet sinä. Kirjautuminen siellä peruttiin tai hylättiin.",
+    "step_up_signed_out": "Sinut kirjattiin sillä välin ulos. Kirjaudu uudelleen ja tee muutos vielä kerran.",
     "step_up_too_late": "Vahvistus kesti liian kauan. Yritä uudelleen.",
     "step_up_unavailable": "Palveluun {name} ei saada juuri nyt yhteyttä. Yritä hetken kuluttua uudelleen.",
     "step_up_waiting": "Kirjaudu palveluun {name} uudessa ikkunassa. Muutoksesi tallennetaan heti, kun vahvistus tulee.",

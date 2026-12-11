@@ -4799,6 +4799,7 @@
     "step_up_provider": "Bekreft hos {name} at det er deg. Det åpnes i et nytt vindu, og endringen din blir værende på denne siden.",
     "step_up_provider_page": "Bekreft hos {name} at det er deg. Etterpå kommer du tilbake til denne siden.",
     "step_up_refused": "{name} bekreftet ikke at det er deg. Innloggingen der ble avbrutt eller avvist.",
+    "step_up_signed_out": "Du ble logget ut i mellomtiden. Logg inn igjen og gjør endringen en gang til.",
     "step_up_too_late": "Bekreftelsen tok for lang tid. Prøv igjen.",
     "step_up_unavailable": "{name} kan ikke nås akkurat nå. Prøv igjen om litt.",
     "step_up_waiting": "Logg inn hos {name} i det nye vinduet. Endringen din lagres så snart bekreftelsen er kommet.",

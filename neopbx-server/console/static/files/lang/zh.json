@@ -4799,6 +4799,7 @@
     "step_up_provider": "请在 {name} 确认是你本人。这会在新窗口中打开，你的更改会留在此页面上。",
     "step_up_provider_page": "请在 {name} 确认是你本人。之后你会回到此页面。",
     "step_up_refused": "{name} 没有确认是你本人。那里的登录已被取消或拒绝。",
+    "step_up_signed_out": "在此期间你已被退出登录。请重新登录，再进行一次更改。",
     "step_up_too_late": "确认花了太长时间。请再试一次。",
     "step_up_unavailable": "目前无法连接到 {name}。请稍后再试。",
     "step_up_waiting": "请在新窗口中登录 {name}。确认完成后，你的更改会立即保存。",

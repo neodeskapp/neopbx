@@ -4799,6 +4799,7 @@
     "step_up_provider": "Confirma en {name} que eres tú. Se abre en una ventana nueva y tu cambio se queda en esta página.",
     "step_up_provider_page": "Confirma en {name} que eres tú. Después vuelves a esta página.",
     "step_up_refused": "{name} no confirmó que eres tú. El inicio de sesión allí se canceló o se rechazó.",
+    "step_up_signed_out": "Se cerró tu sesión mientras tanto. Vuelve a iniciar sesión y haz el cambio otra vez.",
     "step_up_too_late": "La confirmación tardó demasiado. Inténtalo de nuevo.",
     "step_up_unavailable": "No se puede contactar con {name} ahora mismo. Inténtalo de nuevo en un momento.",
     "step_up_waiting": "Inicia sesión en {name} en la ventana nueva. Tu cambio se guarda en cuanto llegue la confirmación.",

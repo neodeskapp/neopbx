@@ -753,6 +753,14 @@ notification's small icon from its alpha only, so it is the one-colour mark
 `TelecomRuntime.notificationSmallIcon` and `notificationAccentColor`, which `NeoPbxApplication`
 sets. `test/app_icon_test.dart` fails when a notification uses another small icon.
 
+The desktop app's icon on Windows is the mark alone on a transparent ground, with no tile behind
+it: `desktop-icon.ico` (16 to 256 px) from neodeskapp/branding (`neopbx/png/`, made by
+`tools/make_png.mjs` and `tools/make_icons.py`), unchanged, as
+`windows/runner/resources/app_icon.ico`. The receiver is cut out, so it takes the colour of the
+taskbar behind it. macOS 26 draws its own light tile behind such an icon in the Dock, so the Mac
+keeps the mark on the dark tile. The tray keeps the one-colour mark.
+`test/desktop_icon_test.dart` fails when the Windows icon has a tile again.
+
 ### The call screens
 
 `lib/features/calls/call_screens.dart` draws the ringing screen and the call by the same rules as
@@ -931,7 +939,9 @@ Who else can use the install key and the session on the same computer:
   system's toasts on Windows need the app's id on a Start menu shortcut, which the installer
   makes. In front, the app's window shows the call and nothing else does. When another call rings in
   place of the first, the notification is replaced and names it, so Answer answers the call it
-  names; a click on a notification the call outran does nothing.
+  names; a click on a notification the call outran does nothing. A call that began ringing with the window in
+  front gets its notification (or the flash) once the window leaves the front, and it goes when the
+  window is back (`appFrontChangesProvider`, #1290).
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
