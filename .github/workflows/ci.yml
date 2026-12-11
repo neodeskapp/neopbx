@@ -21,7 +21,12 @@
 #   go                      neopbx-server, web-ui, docs, install
 #   go-foundation           neopbx-server, web-ui, docs
 #   asterisk                shared files only
-#   web                     web-ui
+#   web                     web-ui, neopbx-server/console,
+#                           neopbx-server/auth/permissions.go,
+#                           neopbx-server/providers/templates,
+#                           neopbx-server/provisioning/catalog.go,
+#                           neopbx-server/widget/assets, apps/desktop/src,
+#                           apps/browser-extension, apps/mobile/l10n/keys.json
 #   calls                   neopbx-server
 #   browser-calls           neopbx-server, web-ui
 #   e2e                     neopbx-server, web-ui
@@ -48,7 +53,8 @@
 #                           (not for shared files)
 #   mobile                  apps/mobile,
 #                           neopbx-server/console/contract/testdata/golden/cases,
-#                           @sign-in
+#                           neopbx-server/numbering/countries,
+#                           web-ui/tests/fixtures/smart-paste.json, @sign-in
 #   mobile-ios              @ios, (not for shared files)
 #   mobile-calling-android  apps/mobile, @calls
 #   desktop-app             apps/mobile, @calls
