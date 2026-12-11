@@ -42,37 +42,43 @@ func TestSignInAsCountsAgainstTheAdmin(t *testing.T) {
 	}
 }
 
-// TestAPhoneCountsItsLinesOnceAnHour (P98): a phone's URL or window counts
-// once per line its file holds, a second look at the same phone in the
-// hour is free, a phone with more lines than are left is refused without
-// using any, and the refusal says when the person can go on.
-func TestAPhoneCountsItsLinesOnceAnHour(t *testing.T) {
+// TestAPhoneCountsItsDevicesOnceAnHour (P98): a phone's URL or window
+// counts once per device its file can hold, a second look at the same
+// devices in the hour is free, a device the phone gained since counts, a
+// phone with more devices than are left is refused without using any, and
+// the refusal says when the person can go on.
+func TestAPhoneCountsItsDevicesOnceAnHour(t *testing.T) {
 	now := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
 	l := New()
 	l.Now = func() time.Time { return now }
 	anna := &authn.Principal{Account: authn.Account{ID: 5}}
-	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, "base", 6); !ok || n != 6 {
-		t.Fatalf("a base with six lines: %v %d", ok, n)
+	base := []string{"1", "2", "3", "4", "5", "6"}
+	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, base); !ok || n != 6 {
+		t.Fatalf("a base with six devices: %v %d", ok, n)
 	}
-	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneWindow, "base", 6); !ok || n != 0 {
+	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneWindow, base); !ok || n != 0 {
 		t.Errorf("the same base again in the hour: %v %d", ok, n)
 	}
-	for i := 0; i < LoginsPerHour-6-2; i++ {
+	// Another device on the phone (someone else changed it) counts
+	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, []string{"1", "2", "3", "4", "5", "7"}); !ok || n != 1 {
+		t.Errorf("the base with another device: %v %d", ok, n)
+	}
+	for i := 0; i < LoginsPerHour-7-2; i++ {
 		l.Logins(httptest.NewRecorder(), ask(anna), ShowPassword, 1)
 	}
 	now = now.Add(20 * time.Minute)
 	w := httptest.NewRecorder()
-	if ok, _ := l.Phone(w, ask(anna), PhoneURL, "other base", 3); ok || w.Code != http.StatusTooManyRequests {
-		t.Fatalf("three lines with two left: %d", w.Code)
+	if ok, _ := l.Phone(w, ask(anna), PhoneURL, []string{"8", "9", "10"}); ok || w.Code != http.StatusTooManyRequests {
+		t.Fatalf("three devices with two left: %d", w.Code)
 	}
 	if got, _ := strconv.Atoi(w.Header().Get("Retry-After")); got != 40*60 {
 		t.Errorf("Retry-After %q, want the 40 minutes left of the hour", w.Header().Get("Retry-After"))
 	}
-	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, "desk", 2); !ok || n != 2 {
-		t.Errorf("a refusal used up lines: %v %d", ok, n)
+	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, []string{"11", "12"}); !ok || n != 2 {
+		t.Errorf("a refusal used up logins: %v %d", ok, n)
 	}
 	now = now.Add(40 * time.Minute)
-	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, "base", 6); !ok || n != 6 {
+	if ok, n := l.Phone(httptest.NewRecorder(), ask(anna), PhoneURL, base); !ok || n != 6 {
 		t.Errorf("the base in the next hour: %v %d", ok, n)
 	}
 }

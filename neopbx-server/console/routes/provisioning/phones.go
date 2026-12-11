@@ -348,7 +348,9 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 	if newDevice != 0 && h.d.Calling != nil {
 		h.d.Calling.Changed()
 	}
-	h.logins.Added(r, created.ID, lines)
+	if lines > 0 {
+		h.logins.Added(r, created.DeviceID)
+	}
 	h.audit(r, "phone.created", created, map[string]any{"mac": prov.FormatMAC(created.MAC), "model": created.Model, "device_id": created.DeviceID,
 		"lines": lines})
 	kit.Created(w, r, h.viewOf(created))
@@ -364,10 +366,12 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Another device puts its SIP password into the phone's files (#579)
+	added := ""
 	if in.DeviceID != nil && *in.DeviceID != "" && *in.DeviceID != ph.DeviceID {
 		if !h.steppedUp(w, r) || !h.countLine(w, r, ph) {
 			return
 		}
+		added = *in.DeviceID
 	}
 	before := ph
 	if !h.apply(w, r, in, &ph) {
@@ -398,6 +402,9 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		routeutil.Internal(w, r, "phone", err)
 		return
+	}
+	if added != "" {
+		h.logins.Added(r, added)
 	}
 	h.audit(r, "phone.updated", updated, map[string]any{"mac": prov.FormatMAC(updated.MAC), "model": updated.Model,
 		"device_id": updated.DeviceID, "model_before": before.Model, "device_id_before": before.DeviceID})
@@ -988,7 +995,8 @@ func lineDevice(l prov.Line) string {
 }
 
 // countLine counts one login a change puts into the phone's file: a
-// handset on a base, another device on the phone. Past the limit it
+// handset on a base, another device on the phone. The caller notes the
+// device with logins.Added once the change stands. Past the limit it
 // answers 429, writes the refusal to the audit log and returns false.
 func (h *handlers) countLine(w http.ResponseWriter, r *http.Request, ph prov.Phone) bool {
 	if !h.logins.Logins(w, r, siplogins.PhoneLine, 1) {
@@ -996,40 +1004,23 @@ func (h *handlers) countLine(w http.ResponseWriter, r *http.Request, ph prov.Pho
 			"lines": 1, "per_hour": siplogins.LoginsPerHour})
 		return false
 	}
-	h.logins.Added(r, ph.ID, 1)
 	return true
 }
 
 // countLogins counts the SIP logins of the phone's file for the account
-// that acts, once per line, when the request hands out a way to the file:
-// its URL, its QR code or its window (decision P98). lines is how many it
-// counted, 0 for a phone whose logins the account got this hour or whose
-// file holds none. Past the limit it answers 429, writes the refusal to the
-// audit log and returns false.
+// that acts, once per device the file can hold, when the request hands out
+// a way to the file: its URL, its QR code or its window (decision P98).
+// The devices are the phone's own and its handsets', also one that is
+// switched off or that the file leaves out for now, since the file writes
+// it as soon as that changes. lines is how many it counted, 0 for a phone
+// whose devices the account got this hour or that has none. Past the limit
+// it answers 429, writes the refusal to the audit log and returns false.
 func (h *handlers) countLogins(w http.ResponseWriter, r *http.Request, ph prov.Phone, a siplogins.Action) (int, bool) {
-	n := h.linesOf(r, ph)
-	if n == 0 {
-		return 0, true
-	}
-	ok, counted := h.logins.Phone(w, r, a, ph.ID, n)
+	devices := ph.Devices()
+	ok, counted := h.logins.Phone(w, r, a, devices)
 	if !ok {
-		h.audit(r, "phone.secrets_refused", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "what": string(a), "lines": n,
+		h.audit(r, "phone.secrets_refused", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "what": string(a), "lines": len(devices),
 			"per_hour": siplogins.LoginsPerHour})
 	}
 	return counted, ok
-}
-
-// linesOf is how many SIP logins the phone's file holds now: its own line
-// and a DECT base's handsets. A phone whose file cannot be written holds
-// none.
-func (h *handlers) linesOf(r *http.Request, ph prov.Phone) int {
-	set, err := h.svc.Settings(r.Context())
-	if err != nil {
-		return 0
-	}
-	p, err := h.svc.Profile(r.Context(), set, ph)
-	if err != nil {
-		return 0
-	}
-	return len(p.Lines)
 }

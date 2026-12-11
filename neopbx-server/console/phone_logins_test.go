@@ -177,3 +177,61 @@ func deviceIn(t *testing.T, owner *client, dept, number string) (string, string)
 	dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk phone", "kind": "desk_phone"}).want(t, 201, "device").data()
 	return dev["id"].(string), dev["sip_password"].(string)
 }
+
+// TestAPhonesDevicesCountWhateverTheFileWrites (decision P98): a phone's
+// URL and window count every device its file can hold, also one that is
+// switched off for the moment or a handset the file leaves out, since the
+// file writes them again as soon as that changes. An account past its
+// limit gets neither by switching the phone's device off first.
+func TestAPhonesDevicesCountWhateverTheFileWrites(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "mia", sales, "manager")
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://pbx.example/"}).want(t, 200, "settings")
+		baseDev, _ := deviceIn(t, owner, sales, "201")
+		base := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005302", "model": "grandstream-dp752", "device_id": baseDev}).
+			want(t, 201, "base").data()["id"].(string)
+		var handsets []string
+		for slot, number := range map[string]string{"2": "202", "3": "203"} {
+			dev, _ := deviceIn(t, owner, sales, number)
+			handsets = append(handsets, dev)
+			owner.do("PUT", "/api/phones/"+base+"/handsets/"+slot, map[string]any{"device_id": dev}).want(t, 200, "handset "+slot)
+		}
+
+		mia := s.login("mia", "mia-password", "192.0.2.61")
+		mia.stepUp("mia-password")
+		tok := mia.do("POST", "/api/tokens", map[string]any{"name": "rollout", "permissions": []string{"device.edit", "device.view"}}).
+			want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.62")
+		script.bearer = tok
+
+		// A handset switched off still counts
+		script.do("PATCH", "/api/devices/"+handsets[0], map[string]any{"enabled": false}).want(t, 200, "a handset off")
+		script.do("GET", "/api/phones/"+base+"/provisioning", nil).want(t, 200, "the base's URL")
+		viewed := owner.do("GET", "/api/audit-log?action=phone.secrets_viewed&limit=50", nil).want(t, 200, "audit")
+		if !strings.Contains(string(viewed.raw), `"lines":3`) {
+			t.Errorf("the base's URL with a handset off does not count three: %s", viewed.raw)
+		}
+		for i := 0; i < siplogins.LoginsPerHour-3; i++ {
+			mia.do("POST", "/api/devices/"+baseDev+"/password/reveal", nil).want(t, 200, "a reveal")
+		}
+
+		// Past the limit, a desk phone whose device is off gives neither
+		desk, _ := deviceIn(t, owner, sales, "211")
+		deskPhone := owner.do("POST", "/api/phones", map[string]any{"mac": "001565aabb11", "model": "yealink-t54w", "device_id": desk}).
+			want(t, 201, "desk phone").data()["id"].(string)
+		script.do("PATCH", "/api/devices/"+desk, map[string]any{"enabled": false}).want(t, 200, "the desk phone's device off")
+		for _, a := range []answer{
+			script.do("GET", "/api/phones/"+deskPhone+"/provisioning", nil),
+			script.do("GET", "/api/phones/"+deskPhone+"/provisioning/qr", nil),
+			script.do("POST", "/api/phones/"+deskPhone+"/provisioning/window", nil),
+		} {
+			if a.status != 429 || a.code() != siplogins.CodeLogins {
+				t.Errorf("a way to a phone whose device is off past the limit: %d %s", a.status, a.raw)
+			}
+		}
+	})
+}

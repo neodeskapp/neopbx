@@ -16820,7 +16820,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. The URL opens the phone's file, so it counts against the account's hourly SIP login limit once per line the file holds, once an hour per phone (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. The URL opens the phone's file, so it counts against the account's hourly SIP login limit once per device the phone's file can hold, once an hour per device (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16947,7 +16947,7 @@
         "operationId": "openPhoneWindow",
         "tags": ["phones"],
         "summary": "Open the phone's provisioning window",
-        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. Opening it counts against the account's hourly SIP login limit once per line the phone's file holds, once an hour per phone (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
+        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. Opening it counts against the account's hourly SIP login limit once per device the phone's file can hold, once an hour per device (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },

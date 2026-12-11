@@ -2,8 +2,8 @@
 // console (decisions P91 and P98). A login leaves the server through Show
 // password, New password, a phone's provisioning URL (and its QR code), and
 // the opening of a phone's fetch window; all of these count against one
-// limit of the account that acts, a phone's URL and window once per line its
-// file holds. Adding a device answers a new login too and has its own,
+// limit of the account that acts, a phone's URL and window once per device
+// its file can hold. Adding a device answers a new login too and has its own,
 // higher limit. A phone's own fetch of its file is no such login.
 //
 // The account that acts is the request's account, a token's owner for an
@@ -14,6 +14,7 @@ package siplogins
 import (
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -70,15 +71,10 @@ type Limits struct {
 	mu      sync.Mutex
 	logins  map[string]*bucket
 	devices map[string]*bucket
-	// phones are the phones whose logins an account got in its current
-	// window, by account and phone, with how many: those are not counted
-	// twice, only lines the file gained since
-	phones map[string]seenPhone
-}
-
-type seenPhone struct {
-	until time.Time
-	lines int
+	// seen are the devices whose logins an account got through a phone in
+	// its current window, by account and device, with the window's end:
+	// those are not counted twice, a device the phone gained since is
+	seen map[string]time.Time
 }
 
 type bucket struct {
@@ -89,7 +85,7 @@ type bucket struct {
 
 // New returns empty limits.
 func New() *Limits {
-	return &Limits{logins: map[string]*bucket{}, devices: map[string]*bucket{}, phones: map[string]seenPhone{}}
+	return &Limits{logins: map[string]*bucket{}, devices: map[string]*bucket{}, seen: map[string]time.Time{}}
 }
 
 func (l *Limits) now() time.Time {
@@ -131,7 +127,7 @@ func take(m map[string]*bucket, key string, n, max int, now time.Time) (ok bool,
 
 // prune drops the buckets and phones of past windows once the maps grow.
 func (l *Limits) prune(now time.Time) {
-	if len(l.logins)+len(l.devices)+len(l.phones) < 10000 {
+	if len(l.logins)+len(l.devices)+len(l.seen) < 10000 {
 		return
 	}
 	for k, b := range l.logins {
@@ -144,9 +140,9 @@ func (l *Limits) prune(now time.Time) {
 			delete(l.devices, k)
 		}
 	}
-	for k, p := range l.phones {
-		if !now.Before(p.until) {
-			delete(l.phones, k)
+	for k, until := range l.seen {
+		if !now.Before(until) {
+			delete(l.seen, k)
 		}
 	}
 }
@@ -166,34 +162,40 @@ func (l *Limits) Logins(w http.ResponseWriter, r *http.Request, a Action, n int)
 	return ok
 }
 
-// Phone counts the n logins of a phone's file for the account that acts,
-// once an hour: of a phone whose logins the account got in its current
-// window, only the lines its file gained since count. counted is how many
-// it counted. Past the limit it answers 429 and returns false.
-func (l *Limits) Phone(w http.ResponseWriter, r *http.Request, a Action, phoneID string, n int) (ok bool, counted int) {
+// Phone counts the logins of a phone's file for the account that acts,
+// one per device the file can hold (its own and a DECT base's handsets,
+// whether the file writes it now or not: a device that is switched off
+// can be switched on again), once an hour: a device the account got in its
+// current window does not count again. counted is how many it counted.
+// Past the limit it answers 429 and returns false.
+func (l *Limits) Phone(w http.ResponseWriter, r *http.Request, a Action, devices []string) (ok bool, counted int) {
 	l.mu.Lock()
 	now := l.now()
 	l.prune(now)
 	key := Actor(r)
-	seen := key + "|" + phoneID
-	had := 0
-	if p, ok := l.phones[seen]; ok && now.Before(p.until) {
-		had = p.lines
+	var fresh []string
+	for _, d := range devices {
+		if until, ok := l.seen[key+"|"+d]; (!ok || !now.Before(until)) && !slices.Contains(fresh, d) {
+			fresh = append(fresh, d)
+		}
 	}
-	if n <= had {
+	if len(fresh) == 0 {
 		l.mu.Unlock()
 		return true, 0
 	}
-	ok, wait, warn := take(l.logins, key, n-had, LoginsPerHour, now)
+	ok, wait, warn := take(l.logins, key, len(fresh), LoginsPerHour, now)
 	if ok {
-		l.phones[seen] = seenPhone{until: l.logins[key].start.Add(Window), lines: n}
+		until := l.logins[key].start.Add(Window)
+		for _, d := range fresh {
+			l.seen[key+"|"+d] = until
+		}
 	}
 	l.mu.Unlock()
 	if !ok {
-		refuse(w, r, a, CodeLogins, LoginsPerHour, n-had, wait, warn, key)
+		refuse(w, r, a, CodeLogins, LoginsPerHour, len(fresh), wait, warn, key)
 		return false, 0
 	}
-	return true, n - had
+	return true, len(fresh)
 }
 
 // Device counts one new device for the account that acts. Past the limit
@@ -243,10 +245,10 @@ func For(d *kit.Deps) *Limits {
 	return l.(*Limits)
 }
 
-// Added notes n logins the account put into a phone's file and that
+// Added notes a device the account put into a phone's file and that
 // Logins counted already, so a later look at the phone's URL or window in
-// the same hour does not count them again.
-func (l *Limits) Added(r *http.Request, phoneID string, n int) {
+// the same hour does not count it again.
+func (l *Limits) Added(r *http.Request, device string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -255,11 +257,5 @@ func (l *Limits) Added(r *http.Request, phoneID string, n int) {
 	if b == nil || now.Sub(b.start) >= Window {
 		return
 	}
-	seen := key + "|" + phoneID
-	p := l.phones[seen]
-	if !now.Before(p.until) {
-		p = seenPhone{}
-	}
-	p.until, p.lines = b.start.Add(Window), p.lines+n
-	l.phones[seen] = p
+	l.seen[key+"|"+device] = b.start.Add(Window)
 }
