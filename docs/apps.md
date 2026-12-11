@@ -204,10 +204,10 @@ The device flow of RFC 8628, with a code the person types:
 
 The token is an API token with the purpose `click_to_call`: it holds no permission and reaches only
 `GET /api/clicktocall/me`, `GET /api/clicktocall/calls`, `POST /api/clicktocall/call`,
-`GET /api/tokens/current` and revoking itself; every other route answers 403 `token_purpose`. It
-works 365 days. The page Click to call lists the paired browsers with End access…; they also show
-under API tokens. Unpair in the extension's settings revokes the token and drops the server's host
-permission.
+`GET /api/emergency/numbers`, `GET /api/tokens/current` and revoking itself; every other route
+answers 403 `token_purpose`. It works 365 days. The page Click to call lists the paired browsers
+with End access…; they also show under API tokens. Unpair in the extension's settings revokes the
+token and drops the server's host permission.
 
 ### Numbers on pages
 
