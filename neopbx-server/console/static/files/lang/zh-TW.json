@@ -6160,6 +6160,12 @@
     "desktop": {
       "app_lock_hint": "使用 Windows Hello、Touch ID 或電腦密碼鎖定 App 的開啟。來電和通知仍會顯示。",
       "app_lock_unavailable": "請先在此電腦上設定 Windows Hello 或 Touch ID。",
+      "dock": "停靠",
+      "dock_main_screen": "主螢幕",
+      "dock_screen": "螢幕 {number}",
+      "dock_to_edge": "停靠在螢幕邊緣",
+      "dock_where": "NeoPBX 要停靠在哪裡？",
+      "dock_where_text": "此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。",
       "link_emergency": "這是緊急號碼。撥打前請核對。",
       "link_from": "來自 {scheme} 連結",
       "link_no_system": "請先新增電話系統，再重新開啟連結。",

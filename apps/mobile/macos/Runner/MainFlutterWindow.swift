@@ -10,8 +10,9 @@ class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
-    // A narrow, tall window like a phone standing on the screen.
-    self.setContentSize(NSSize(width: 400, height: 760))
+    // A narrow, tall window: the strip and the content beside it (P87).
+    self.setContentSize(NSSize(width: 416, height: 720))
+    self.contentMinSize = NSSize(width: 416, height: 480)
     self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)

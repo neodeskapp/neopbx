@@ -1500,6 +1500,26 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopAppLockUnavailable => 'ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน';
 
   @override
+  String get desktopDock => 'ยึด';
+
+  @override
+  String get desktopDockMainScreen => 'จอหลัก';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'จอ $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'ยึดไว้ที่ขอบจอ';
+
+  @override
+  String get desktopDockWhere => 'จะให้ NeoPBX ยึดไว้ที่ใด';
+
+  @override
+  String get desktopDockWhereText => 'มีจอภาพอื่นอยู่ทั้งสองข้างของจอนี้ เลือกจอและขอบ';
+
+  @override
   String get desktopIncomingTitle => 'สายเรียกเข้า';
 
   @override

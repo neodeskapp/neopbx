@@ -6160,6 +6160,12 @@
     "desktop": {
       "app_lock_hint": "Windows Hello、Touch ID またはコンピューターのパスワードでアプリを開くことをロックします。着信と通知は引き続き表示されます。",
       "app_lock_unavailable": "まずこのコンピューターで Windows Hello または Touch ID を設定してください。",
+      "dock": "ドッキング",
+      "dock_main_screen": "メイン画面",
+      "dock_screen": "画面 {number}",
+      "dock_to_edge": "画面の端にドッキング",
+      "dock_where": "NeoPBX をどこにドッキングしますか？",
+      "dock_where_text": "この画面の両側に別のモニターがあります。画面と端を選んでください。",
       "link_emergency": "これは緊急番号です。発信する前に確認してください。",
       "link_from": "{scheme} リンクから",
       "link_no_system": "先に電話システムを追加してから、もう一度リンクを開いてください。",
