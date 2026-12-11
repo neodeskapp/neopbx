@@ -57,6 +57,14 @@ APP_KEYS = "apps/mobile/l10n/keys.json"
 # every emergency form from them and fail when a client refuses or misses
 # one, so a change to a plan runs them in its own pull request.
 PLANS = "neopbx-server/numbering/countries/**"
+# The contract's golden cases the phone app's fake server answers with
+# (apps/mobile/tool/src/fake_server.dart, _answer): sign-in, the console's
+# start, the app's own answers. The other cases are the console's.
+GOLDEN_CASES = "neopbx-server/console/contract/testdata/golden/cases/"
+APP_CASES = [GOLDEN_CASES + p for p in (
+    "auth/**", "system/health.json", "identity/options.json", "console/bootstrap.json",
+    "webcallerapp/me.json", "statuses/mine.json",
+)]
 # Server parts a pull request tests where they are read. The jobs that
 # install, package or start the whole server (the docker and native
 # installs, the chart, the meetings, the Electron app and extension, the web
@@ -275,11 +283,12 @@ JOBS = {
     ],
     "mobile-telecom-android": ["!", "apps/mobile/packages/telecom/**"],
     "mobile-telecom-ios": ["!", "apps/mobile/packages/telecom/**"],
-    # The app's tests read the server's country plans (emergency forms) and
-    # the console's number fixtures (smart paste) beside the golden cases
+    # The app's tests read the server's country plans (emergency forms), the
+    # console's number fixtures (smart paste) and the golden cases its fake
+    # server answers with (APP_CASES)
     "mobile": [
         APP,
-        "neopbx-server/console/contract/testdata/golden/cases/**",
+        *APP_CASES,
         PLANS,
         "web-ui/tests/fixtures/smart-paste.json",
         "@sign-in",

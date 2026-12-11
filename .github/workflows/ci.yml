@@ -61,7 +61,12 @@
 #   mobile-telecom-ios      apps/mobile/packages/telecom,
 #                           (not for shared files)
 #   mobile                  apps/mobile,
-#                           neopbx-server/console/contract/testdata/golden/cases,
+#                           neopbx-server/console/contract/testdata/golden/cases/auth,
+#                           neopbx-server/console/contract/testdata/golden/cases/system/health.json,
+#                           neopbx-server/console/contract/testdata/golden/cases/identity/options.json,
+#                           neopbx-server/console/contract/testdata/golden/cases/console/bootstrap.json,
+#                           neopbx-server/console/contract/testdata/golden/cases/webcallerapp/me.json,
+#                           neopbx-server/console/contract/testdata/golden/cases/statuses/mine.json,
 #                           neopbx-server/numbering/countries,
 #                           web-ui/tests/fixtures/smart-paste.json, @sign-in
 #   mobile-ios              @ios, (not for shared files)
