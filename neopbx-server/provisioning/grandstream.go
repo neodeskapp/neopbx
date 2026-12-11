@@ -418,7 +418,10 @@ func (c *grandstreamConfig) firmware(m *Model, fw *Firmware, warn func(string, .
 		}
 		c.integer(6767, protocol)
 		c.number(192, folder)
-		c.integer(238, 0)
+		if m.Family != "GDS37xx" {
+			// The GDS37xx templates have no such switch
+			c.integer(238, 0)
+		}
 		return
 	}
 	c.set("provisioning.firmware.protocol", strings.ToUpper(u.Scheme))

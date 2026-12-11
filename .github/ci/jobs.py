@@ -177,7 +177,21 @@ JOBS = {
     "go": [SERVER, WEB, DOCS, INSTALL],
     "go-foundation": [SERVER, WEB, DOCS],
     "asterisk": [],
-    "web": [WEB],
+    # The web unit tests read the server's sources and data beside their own:
+    # the audit actions of the console's Go code, the permissions, the
+    # provider templates, the phone catalog, the chat widget, and the texts
+    # the desktop app, the extension and the phone app take
+    "web": [
+        WEB,
+        "neopbx-server/console/**",
+        "neopbx-server/auth/permissions.go",
+        "neopbx-server/providers/templates/**",
+        "neopbx-server/provisioning/catalog.go",
+        "neopbx-server/widget/assets/**",
+        "apps/desktop/src/**",
+        "apps/browser-extension/**",
+        "apps/mobile/l10n/keys.json",
+    ],
     "calls": [SERVER],
     "browser-calls": [SERVER, WEB],
     "e2e": [SERVER, WEB],
@@ -196,7 +210,15 @@ JOBS = {
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
     "mobile-telecom-android": ["!", "apps/mobile/packages/telecom/**"],
     "mobile-telecom-ios": ["!", "apps/mobile/packages/telecom/**"],
-    "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**", "@sign-in"],
+    # The app's tests read the server's country plans (emergency forms) and
+    # the console's number fixtures (smart paste) beside the golden cases
+    "mobile": [
+        APP,
+        "neopbx-server/console/contract/testdata/golden/cases/**",
+        "neopbx-server/numbering/countries/**",
+        "web-ui/tests/fixtures/smart-paste.json",
+        "@sign-in",
+    ],
     "mobile-ios": ["!", "@ios"],
     "mobile-calling-android": [APP, "@calls"],
     # The desktop app is the phone app on Windows, macOS and Linux: its calls

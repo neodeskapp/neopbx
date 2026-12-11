@@ -23,7 +23,7 @@ func init() { driverMakers["snom"] = newSnomDriver }
 type snomDriver struct{ *templateDriver }
 
 func newSnomDriver(v *Vendor) (Driver, error) {
-	td, err := newTemplateDriver(v, template.FuncMap{"x": xmlText}, snomView)
+	td, err := newTemplateDriver(v, template.FuncMap{"x": xmlText, "t": noLineBreak, "inc": func(i int) int { return i + 1 }}, snomView)
 	if err != nil {
 		return nil, err
 	}
@@ -46,8 +46,13 @@ func snomFileName(mac string) string { return "snom-" + strings.ToUpper(mac) + "
 
 func (d *snomDriver) Files(m *Model, mac string) []FileSpec {
 	tmpl := "settings.xml.tmpl"
-	if snomDECT(m) {
+	switch {
+	case snomDECT(m):
 		tmpl = "dect.xml.tmpl"
+	case snomVtech(m):
+		// The C620 reads the file named in its URL whatever its extension
+		// (provisioning.server_address)
+		return []FileSpec{{Name: snomFileName(mac), Kind: FileConfig, Template: "vtech.cfg.tmpl", Secret: true, ContentType: "text/plain; charset=utf-8"}}
 	}
 	return []FileSpec{{Name: snomFileName(mac), Kind: FileConfig, Template: tmpl, Secret: true, ContentType: "application/xml; charset=utf-8"}}
 }
@@ -59,25 +64,42 @@ var (
 	// asks for <phone type>.htm and <phone type>-<MAC>.htm, such as
 	// snomD345.htm and snomD345-000413A11FA7.htm ("Auto Provisioning"); a
 	// DECT base snomM900.htm and snomM900-<MAC>.htm ("DECT M-Series
-	// Provisioning").
-	snomTypeFile    = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3})\.htm$`)
-	snomTypeMACFile = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3})-([0-9A-Fa-f]{12})\.htm$`)
+	// Provisioning"); a C620 snomC620.htm and snomC620-<MAC>.htm, or
+	// C620.cfg and C620_<MAC>.cfg (C620 Administrator and Provisioning
+	// Manual, provisioning.server_address and "The Provisioning Process").
+	snomTypeFile    = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3}|C[0-9]{3})\.htm$`)
+	snomTypeMACFile = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*|M[0-9]{3}|C[0-9]{3})-([0-9A-Fa-f]{12})\.htm$`)
+	snomCfgFile     = regexp.MustCompile(`^(C[0-9]{3})(?:_([0-9A-Fa-f]{12}))?\.cfg$`)
 	snomOwnFile     = regexp.MustCompile(`^snom-([0-9A-Fa-f]{12})\.xml$`)
 	// The phone's User-Agent is "Mozilla/4.0 (compatible; $(firmware_version)
 	// $(uboot_version) $(mac) ...)" (setting http_user_agent_string); the
 	// firmware_version setting starts with the phone type, and SIP
 	// answers carry "snomD345/10.1.39.11" (setting challenge_checksync).
 	// A DECT base sends "Mozilla/69.0 (compatible; Snom M900 4.50.0005
-	// <MAC>)" (Provisioning Guide M900, M700, M300, "User Agent").
-	snomUA = regexp.MustCompile(`(?i)\bsnom ?(D[0-9]{3}[A-Z]*|M[0-9]{3})(?:-SIP)?[/ ]+([0-9]+(?:\.[0-9]+)+)`)
+	// <MAC>)" (Provisioning Guide M900, M700, M300, "User Agent"), a C620
+	// "snomC620/1.0.5.17 (MAC=000413BB0634)" in SIP (setting
+	// sip_account.mac_info_in_every_sip_message).
+	snomUA = regexp.MustCompile(`(?i)\bsnom ?(D[0-9]{3}[A-Z]*|M[0-9]{3}|C[0-9]{3})(?:-SIP)?[/ ]+([0-9]+(?:\.[0-9]+)+)`)
 )
 
 // BootstrapFile: the MAC path takes the names a phone asks for after DHCP
 // option 66 and snom-<MAC>.xml, the name NeoPBX hands out over SIP PnP.
 func (d *snomDriver) BootstrapFile(name string) (FileSpec, string, bool) {
 	boot := FileSpec{Name: name, Kind: FileBootstrap, Template: "bootstrap.xml.tmpl", Secret: true, ContentType: "application/xml; charset=utf-8"}
+	vtechBoot := FileSpec{Name: name, Kind: FileBootstrap, Template: "bootstrap-vtech.cfg.tmpl", Secret: true, ContentType: "text/plain; charset=utf-8"}
+	vtechEmpty := FileSpec{Name: name, Kind: FilePlaceholder, Template: "placeholder-vtech.cfg.tmpl", ContentType: "text/plain; charset=utf-8"}
+	if m := snomCfgFile.FindStringSubmatch(name); m != nil {
+		if m[2] == "" {
+			return vtechEmpty, "", true
+		}
+		mac, _ := NormalizeMAC(m[2])
+		return vtechBoot, mac, true
+	}
 	if m := snomTypeMACFile.FindStringSubmatch(name); m != nil {
 		mac, _ := NormalizeMAC(m[2])
+		if strings.HasPrefix(m[1], "C") {
+			return vtechBoot, mac, true
+		}
 		return boot, mac, true
 	}
 	if m := snomOwnFile.FindStringSubmatch(name); m != nil {
@@ -86,8 +108,11 @@ func (d *snomDriver) BootstrapFile(name string) (FileSpec, string, bool) {
 	}
 	if m := snomTypeFile.FindStringSubmatch(name); m != nil {
 		tmpl := "placeholder.xml.tmpl"
-		if strings.HasPrefix(m[1], "M") {
+		switch m[1][0] {
+		case 'M':
 			tmpl = "placeholder-dect.xml.tmpl"
+		case 'C':
+			return vtechEmpty, "", true
 		}
 		return FileSpec{Name: name, Kind: FilePlaceholder, Template: tmpl, ContentType: "application/xml; charset=utf-8"}, "", true
 	}
@@ -145,6 +170,9 @@ func snomView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...any
 	}
 	if snomDECT(m) {
 		return snomDECTView(v, d, in, warn)
+	}
+	if snomVtech(m) {
+		return snomVtechView(v, d, in, warn)
 	}
 	p := in.Profile
 	d.Profile = p
