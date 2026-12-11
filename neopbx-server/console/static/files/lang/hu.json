@@ -7451,6 +7451,7 @@
     "reason_not_ready": "A telefon fájlja még nem írható meg: bekapcsolt eszköz és a telefonok címe kell hozzá.",
     "reason_placeholder": "Egy üres fájl, amelyet a telefon útközben kér.",
     "reason_rate_limited": "Túl sok kérés erről a címről.",
+    "reason_tls_refused": "A biztonságos kapcsolat még a kérés előtt meghiúsult: a telefon firmware-e túl régi a TLS 1.2-höz, vagy a telefon nem bízik a szerver tanúsítványában.",
     "reason_unknown_file": "A telefon olyan fájlt kért, amelyet nem kap meg.",
     "reason_unknown_phone": "Egy telefonnak sincs ilyen URL-je vagy MAC-címe.",
     "reason_untrusted_proxy": "A kérés nem megbízható proxyn át jött, így a címe semmit sem mond.",

@@ -7451,6 +7451,7 @@
     "reason_not_ready": "Puhelimen tiedostoa ei voi vielä kirjoittaa: se tarvitsee käytössä olevan laitteen ja osoitteen puhelimille.",
     "reason_placeholder": "Tyhjä tiedosto, jota puhelin pyytää matkalla.",
     "reason_rate_limited": "Liian monta pyyntöä tästä osoitteesta.",
+    "reason_tls_refused": "Suojattu yhteys epäonnistui ennen yhtään pyyntöä: puhelimen laiteohjelmisto on liian vanha TLS 1.2:lle, tai puhelin ei luota palvelimen varmenteeseen.",
     "reason_unknown_file": "Puhelin pyysi tiedostoa, jota se ei saa.",
     "reason_unknown_phone": "Millään puhelimella ei ole tätä URL- tai MAC-osoitetta.",
     "reason_untrusted_proxy": "Pyyntö tuli epäluotettavan välityspalvelimen kautta, joten sen osoite ei kerro mitään.",

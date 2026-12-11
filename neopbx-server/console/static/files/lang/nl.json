@@ -7451,6 +7451,7 @@
     "reason_not_ready": "Het bestand van de telefoon kan nog niet worden geschreven: hij heeft een ingeschakeld apparaat en het adres voor telefoons nodig.",
     "reason_placeholder": "Een leeg bestand dat de telefoon onderweg opvraagt.",
     "reason_rate_limited": "Te veel verzoeken van dit adres.",
+    "reason_tls_refused": "De beveiligde verbinding mislukte vóór elk verzoek: de firmware van de telefoon is te oud voor TLS 1.2, of de telefoon vertrouwt het certificaat van de server niet.",
     "reason_unknown_file": "De telefoon vroeg een bestand dat hij niet krijgt.",
     "reason_unknown_phone": "Geen telefoon heeft deze URL of dit MAC-adres.",
     "reason_untrusted_proxy": "Het verzoek kwam via een niet-vertrouwde proxy, dus het adres zegt niets.",

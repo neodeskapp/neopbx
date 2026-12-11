@@ -68642,7 +68642,8 @@
               "first_contact",
               "not_ready",
               "untrusted_proxy",
-              "error"
+              "error",
+              "tls_refused"
             ]
           },
           "secure": { "type": "boolean" },
