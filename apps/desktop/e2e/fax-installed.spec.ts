@@ -371,6 +371,22 @@ test('a standard account gets its printer from an administrator once, prints, an
 		console.log(self);
 		expect(self).toContain('"state":"needs-admin"');
 		expect(printers()).not.toContain('NeoPBX Fax (faxstd)');
+		// A junction the account puts in its folder does not lead the administrator's step elsewhere
+		const elsewhere = 'C:\\neopbx-elsewhere';
+		const spoolDir = path.join(dir, 'spool');
+		console.log(await asAccount('faxstd', pw, `Remove-Item -Recurse -Force '${spoolDir}' -ErrorAction SilentlyContinue; cmd /c mklink /J "${spoolDir}" "${elsewhere}"`));
+		const led = (() => {
+			try {
+				return execFileSync(program, ['add', '--dir', dir, '--account', 'faxstd'], { encoding: 'utf8' });
+			} catch (e) {
+				return String((e as { stdout?: string }).stdout ?? e);
+			}
+		})();
+		console.log(led);
+		expect(led).toContain('not a plain folder');
+		expect(printers()).not.toContain('NeoPBX Fax (faxstd)');
+		expect(fs.existsSync(elsewhere)).toBe(false);
+		console.log(await asAccount('faxstd', pw, `cmd /c rmdir "${spoolDir}"; New-Item -ItemType Directory -Force '${spoolDir}' | Out-Null; 'back'`));
 		// What the admin prompt does: an administrator sets it up for the account
 		const admin = execFileSync(program, ['add', '--dir', dir, '--account', 'faxstd'], { encoding: 'utf8' });
 		console.log(admin);
@@ -386,6 +402,19 @@ test('a standard account gets its printer from an administrator once, prints, an
 		const owner = ps(`(Get-Acl '${file}').Owner`).trim();
 		console.log(`printout owner: ${owner}`);
 		expect(owner).toMatch(/faxstd$/i);
+		// An administrator's own app aimed at this account's folder removes nothing: the elevated step acts
+		// only on the asking account's own printer
+		const aimed = (() => {
+			try {
+				return execFileSync(program, ['remove', '--dir', dir, '--admin'], { encoding: 'utf8' });
+			} catch (e) {
+				return String((e as { stdout?: string }).stdout ?? e);
+			}
+		})();
+		console.log(aimed);
+		expect(aimed).toContain('"state":"stuck"');
+		expect(printers()).toContain(name);
+		expect(printers()).toContain(path.join(userData(), 'fax-printer', 'spool', 'printout.pdf'));
 		// And takes it out with its own rights, as at sign-out and on uninstalling
 		const removed = await asAccount('faxstd', pw, `& '${program}' remove --dir '${dir}'; 'exit ' + $LASTEXITCODE`);
 		console.log(removed);
