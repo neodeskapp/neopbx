@@ -2,6 +2,7 @@ package calling
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"slices"
 	"strings"
@@ -341,7 +342,12 @@ type Call struct {
 	Emergency           bool   `json:"emergency"`
 	// HelpLine marks a call to a help line (decision P86): ToNumber and
 	// ToName are empty, people see "Help line".
-	HelpLine        bool          `json:"help_line"`
+	HelpLine bool `json:"help_line"`
+	// Kind is "fax" for a call that became a fax (received, detected,
+	// taken as a fax, sent from a fax box) and "voice" for every other;
+	// FaxBoxID names the box of a fax call.
+	Kind            string        `json:"kind"`
+	FaxBoxID        string        `json:"fax_box_id"`
 	StartedAt       httpx.Time    `json:"started_at"`
 	AnsweredAt      *httpx.Time   `json:"answered_at"`
 	EndedAt         *httpx.Time   `json:"ended_at"`
@@ -495,17 +501,28 @@ type CallFilter struct {
 const callColumns = `c.id, c.department_id, c.direction, c.from_number, c.from_name, c.from_extension_id, c.from_device_id,
 	c.to_number, c.to_name, c.to_extension_id, c.answered_extension_id, c.answered_device_id, c.trunk_id, c.did,
 	c.outbound_rule_id, c.caller_id_received, c.caller_id_presented, c.anonymous, c.emergency, c.started_at,
-	c.answered_at, c.ended_at, c.ring_ms, c.talk_ms, c.outcome, c.ended_by, c.cause, c.help_line`
+	c.answered_at, c.ended_at, c.ring_ms, c.talk_ms, c.outcome, c.ended_by, c.cause, c.help_line,
+	(SELECT s.target_id FROM call_segments s WHERE s.call_id = c.id AND s.kind = 'fax' ORDER BY s.position LIMIT 1)`
+
+// FaxCallCond is the condition on calls c of a call that became a fax:
+// one with a segment of the kind fax (docs/fax.md). Reports and counts of
+// voice calls leave such calls out.
+const FaxCallCond = `EXISTS (SELECT 1 FROM call_segments fs WHERE fs.call_id = c.id AND fs.kind = 'fax')`
 
 func scanCall(s interface{ Scan(...any) error }) (Call, error) {
 	var c Call
 	var dept int64
 	var anon, emerg, help int
 	var answered, ended httpx.Time
+	var faxBox sql.NullString
 	err := s.Scan(&c.ID, &dept, &c.Direction, &c.FromNumber, &c.FromName, &c.FromExtensionID, &c.FromDeviceID,
 		&c.ToNumber, &c.ToName, &c.ToExtensionID, &c.AnsweredExtensionID, &c.AnsweredDeviceID, &c.TrunkID, &c.DID,
 		&c.OutboundRuleID, &c.CallerIDReceived, &c.CallerIDPresented, &anon, &emerg, &c.StartedAt, &answered, &ended,
-		&c.RingMS, &c.TalkMS, &c.Outcome, &c.EndedBy, &c.Cause, &help)
+		&c.RingMS, &c.TalkMS, &c.Outcome, &c.EndedBy, &c.Cause, &help, &faxBox)
+	c.Kind, c.FaxBoxID = "voice", ""
+	if faxBox.Valid {
+		c.Kind, c.FaxBoxID = "fax", faxBox.String
+	}
 	c.DepartmentID = idText(dept)
 	if dept == 0 {
 		c.DepartmentID = ""
