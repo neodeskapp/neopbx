@@ -8795,8 +8795,8 @@
       "fax_footer": "Được gửi bởi máy chủ fax của NeoPBX của bạn.",
       "fax_forwarded": {
         "lead": "{name} đã chuyển tiếp fax này cho bạn.",
-        "subject_in": "Fax từ {number}",
-        "subject_out": "Fax tới {number}"
+        "subject_in": "Fax từ {from}",
+        "subject_out": "Fax tới {to}"
       },
       "fax_mail_refused": {
         "how_address": "Để gửi fax, hãy viết tới {address} với số fax thay cho <number> và đính kèm tài liệu dạng PDF hoặc hình ảnh.",

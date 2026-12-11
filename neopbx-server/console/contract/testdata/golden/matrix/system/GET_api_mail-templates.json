@@ -143,7 +143,7 @@
         "changed": 0,
         "keys": 3,
         "name": "fax_forwarded",
-        "subject": "Fax from {number}"
+        "subject": "Fax from {from}"
        },
        {
         "changed": 0,

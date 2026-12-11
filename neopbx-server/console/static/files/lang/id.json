@@ -8795,8 +8795,8 @@
       "fax_footer": "Dikirim oleh server faks NeoPBX-mu.",
       "fax_forwarded": {
         "lead": "{name} meneruskan faks ini kepadamu.",
-        "subject_in": "Faks dari {number}",
-        "subject_out": "Faks ke {number}"
+        "subject_in": "Faks dari {from}",
+        "subject_out": "Faks ke {to}"
       },
       "fax_mail_refused": {
         "how_address": "Untuk mengirim faks, tulis ke {address} dengan nomor faks menggantikan <number> dan lampirkan dokumen sebagai PDF atau gambar.",

@@ -8798,8 +8798,8 @@
       "fax_footer": "Надіслано факс-сервером твого NeoPBX.",
       "fax_forwarded": {
         "lead": "{name} переслав(ла) тобі цей факс.",
-        "subject_in": "Факс від {number}",
-        "subject_out": "Факс на {number}"
+        "subject_in": "Факс від {from}",
+        "subject_out": "Факс на {to}"
       },
       "fax_mail_refused": {
         "how_address": "Щоб надіслати факс, напишіть на {address} з номером факсу замість <number> і додайте документ як PDF або зображення.",

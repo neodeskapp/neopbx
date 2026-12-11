@@ -8795,8 +8795,8 @@
       "fax_footer": "由你的 NeoPBX 传真服务器发送。",
       "fax_forwarded": {
         "lead": "{name} 向你转发了这份传真。",
-        "subject_in": "来自 {number} 的传真",
-        "subject_out": "发往 {number} 的传真"
+        "subject_in": "来自 {from} 的传真",
+        "subject_out": "发往 {to} 的传真"
       },
       "fax_mail_refused": {
         "how_address": "要发送传真，请写信到 {address}，把 <number> 换成传真号码，并以 PDF 或图片附上文档。",

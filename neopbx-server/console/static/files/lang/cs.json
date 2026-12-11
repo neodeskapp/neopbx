@@ -8796,8 +8796,8 @@
       "fax_footer": "Odesláno faxovým serverem tvé NeoPBX.",
       "fax_forwarded": {
         "lead": "{name} ti přeposlal(a) tento fax.",
-        "subject_in": "Fax od {number}",
-        "subject_out": "Fax pro {number}"
+        "subject_in": "Fax od {from}",
+        "subject_out": "Fax pro {to}"
       },
       "fax_mail_refused": {
         "how_address": "Fax odešlete tak, že napíšete na {address} s faxovým číslem místo <number> a přiložíte dokument jako PDF nebo obrázek.",

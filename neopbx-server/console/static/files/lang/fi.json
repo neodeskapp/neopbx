@@ -8795,8 +8795,8 @@
       "fax_footer": "Lähettänyt NeoPBX:si faksipalvelin.",
       "fax_forwarded": {
         "lead": "{name} välitti tämän faksin sinulle.",
-        "subject_in": "Faksi numerosta {number}",
-        "subject_out": "Faksi numeroon {number}"
+        "subject_in": "Faksi numerosta {from}",
+        "subject_out": "Faksi numeroon {to}"
       },
       "fax_mail_refused": {
         "how_address": "Lähetä faksi kirjoittamalla osoitteeseen {address} niin, että faksinumero on kohdan <number> paikalla, ja liitä asiakirja PDF:nä tai kuvana.",

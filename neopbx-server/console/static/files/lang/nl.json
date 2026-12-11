@@ -8795,8 +8795,8 @@
       "fax_footer": "Verstuurd door de faxserver van je NeoPBX.",
       "fax_forwarded": {
         "lead": "{name} heeft deze fax naar je doorgestuurd.",
-        "subject_in": "Fax van {number}",
-        "subject_out": "Fax aan {number}"
+        "subject_in": "Fax van {from}",
+        "subject_out": "Fax aan {to}"
       },
       "fax_mail_refused": {
         "how_address": "Schrijf voor een fax naar {address} met het faxnummer in plaats van <number> en voeg het document toe als pdf of afbeelding.",

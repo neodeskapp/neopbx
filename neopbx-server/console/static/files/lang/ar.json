@@ -8798,8 +8798,8 @@
       "fax_footer": "أرسله خادم الفاكس في NeoPBX الخاص بك.",
       "fax_forwarded": {
         "lead": "أعاد {name} توجيه هذا الفاكس إليك.",
-        "subject_in": "فاكس من {number}",
-        "subject_out": "فاكس إلى {number}"
+        "subject_in": "فاكس من {from}",
+        "subject_out": "فاكس إلى {to}"
       },
       "fax_mail_refused": {
         "how_address": "لإرسال فاكس، اكتب إلى {address} مع رقم الفاكس مكان <number> وأرفق المستند بصيغة PDF أو صورة.",

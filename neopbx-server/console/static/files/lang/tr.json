@@ -8795,8 +8795,8 @@
       "fax_footer": "NeoPBX'inin faks sunucusu tarafından gönderildi.",
       "fax_forwarded": {
         "lead": "{name} bu faksı sana iletti.",
-        "subject_in": "{number} numarasından faks",
-        "subject_out": "{number} numarasına faks"
+        "subject_in": "{from} numarasından faks",
+        "subject_out": "{to} numarasına faks"
       },
       "fax_mail_refused": {
         "how_address": "Faks göndermek için {address} adresine, <number> yerine faks numarasıyla yaz ve belgeyi PDF ya da görsel olarak ekle.",

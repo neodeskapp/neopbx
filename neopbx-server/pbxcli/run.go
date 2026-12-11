@@ -17,10 +17,10 @@ type kv struct{ key, value string }
 type options struct {
 	url, token, tokenFile, config, output, caCert, data string
 	// files are the --file paths in order; a multipart command sends them all
-	files []string
-	json, insecure, allowHTTP, verbose, yes, help, version    bool
-	timeout                                                   time.Duration
-	queries, fields, rawFields                                []kv
+	files                                                  []string
+	json, insecure, allowHTTP, verbose, yes, help, version bool
+	timeout                                                time.Duration
+	queries, fields, rawFields                             []kv
 	// values are the fields --value prints, plain, for scripts.
 	values []string
 	// limit, offset and all page through a list.

@@ -8795,8 +8795,8 @@
       "fax_footer": "NeoPBX 팩스 서버에서 보냈습니다.",
       "fax_forwarded": {
         "lead": "{name} 님이 이 팩스를 전달했습니다.",
-        "subject_in": "{number}에서 온 팩스",
-        "subject_out": "{number}(으)로 보낸 팩스"
+        "subject_in": "{from}에서 온 팩스",
+        "subject_out": "{to}(으)로 보낸 팩스"
       },
       "fax_mail_refused": {
         "how_address": "팩스를 보내려면 <number> 자리에 팩스 번호를 넣어 {address}로 메일을 쓰고 문서를 PDF나 이미지로 첨부하세요.",

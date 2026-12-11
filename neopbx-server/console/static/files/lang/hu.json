@@ -8795,8 +8795,8 @@
       "fax_footer": "A NeoPBX-ed faxszervere küldte.",
       "fax_forwarded": {
         "lead": "{name} továbbította neked ezt a faxot.",
-        "subject_in": "Fax innen: {number}",
-        "subject_out": "Fax ide: {number}"
+        "subject_in": "Fax innen: {from}",
+        "subject_out": "Fax ide: {to}"
       },
       "fax_mail_refused": {
         "how_address": "Fax küldéséhez írj a(z) {address} címre úgy, hogy a <number> helyén a faxszám áll, és csatold a dokumentumot PDF-ként vagy képként.",

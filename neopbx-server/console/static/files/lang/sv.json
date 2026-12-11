@@ -8795,8 +8795,8 @@
       "fax_footer": "Skickat av faxservern i din NeoPBX.",
       "fax_forwarded": {
         "lead": "{name} har vidarebefordrat det här faxet till dig.",
-        "subject_in": "Fax från {number}",
-        "subject_out": "Fax till {number}"
+        "subject_in": "Fax från {from}",
+        "subject_out": "Fax till {to}"
       },
       "fax_mail_refused": {
         "how_address": "Skicka ett fax genom att skriva till {address} med faxnumret i stället för <number> och bifoga dokumentet som PDF eller bild.",

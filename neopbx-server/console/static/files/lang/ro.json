@@ -8796,8 +8796,8 @@
       "fax_footer": "Trimis de serverul de fax al NeoPBX-ului tău.",
       "fax_forwarded": {
         "lead": "{name} ți-a redirecționat acest fax.",
-        "subject_in": "Fax de la {number}",
-        "subject_out": "Fax către {number}"
+        "subject_in": "Fax de la {from}",
+        "subject_out": "Fax către {to}"
       },
       "fax_mail_refused": {
         "how_address": "Ca să trimiți un fax, scrie la {address} cu numărul de fax în locul lui <number> și atașează documentul ca PDF sau imagine.",

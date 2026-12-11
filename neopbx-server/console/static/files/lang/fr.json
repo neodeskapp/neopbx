@@ -8795,8 +8795,8 @@
       "fax_footer": "Envoyé par le serveur de fax de votre NeoPBX.",
       "fax_forwarded": {
         "lead": "{name} vous a transféré ce fax.",
-        "subject_in": "Fax de {number}",
-        "subject_out": "Fax à {number}"
+        "subject_in": "Fax de {from}",
+        "subject_out": "Fax à {to}"
       },
       "fax_mail_refused": {
         "how_address": "Pour envoyer un fax, écrivez à {address} avec le numéro de fax à la place de <number> et joignez le document en PDF ou en image.",

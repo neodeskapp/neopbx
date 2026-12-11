@@ -8795,8 +8795,8 @@
       "fax_footer": "NeoPBX のファクスサーバーから送信されました。",
       "fax_forwarded": {
         "lead": "{name} さんがこのファクスを転送しました。",
-        "subject_in": "{number} からのファクス",
-        "subject_out": "{number} へのファクス"
+        "subject_in": "{from} からのファクス",
+        "subject_out": "{to} へのファクス"
       },
       "fax_mail_refused": {
         "how_address": "FAXを送るには、<number> の部分をFAX番号にして {address} 宛てに書き、文書をPDFまたは画像で添付してください。",

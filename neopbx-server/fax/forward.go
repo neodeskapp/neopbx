@@ -145,11 +145,10 @@ func (s *Service) forwardMail(in ForwardInput, pdf []byte, address string) (mail
 	if other == "" {
 		other = s.t(lang, "fax.unknown_number", nil)
 	}
-	key := "server.mail.fax_forwarded.subject_in"
+	subject := s.t(lang, "server.mail.fax_forwarded.subject_in", i18n.Vars{"from": other})
 	if f.Direction == DirectionOut {
-		key = "server.mail.fax_forwarded.subject_out"
+		subject = s.t(lang, "server.mail.fax_forwarded.subject_out", i18n.Vars{"to": other})
 	}
-	subject := s.t(lang, key, i18n.Vars{"number": other})
 	c := brandmail.Content{Lang: lang, RTL: rtl(lang), Heading: subject,
 		Paragraphs: []string{s.t(lang, "server.mail.fax_forwarded.lead", i18n.Vars{"name": in.By})},
 		Facts: []brandmail.Fact{

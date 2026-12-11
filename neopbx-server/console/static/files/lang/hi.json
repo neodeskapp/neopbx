@@ -8795,8 +8795,8 @@
       "fax_footer": "आपके NeoPBX के फ़ैक्स सर्वर से भेजा गया।",
       "fax_forwarded": {
         "lead": "{name} ने यह फ़ैक्स आपको फ़ॉरवर्ड किया।",
-        "subject_in": "{number} से फ़ैक्स",
-        "subject_out": "{number} को फ़ैक्स"
+        "subject_in": "{from} से फ़ैक्स",
+        "subject_out": "{to} को फ़ैक्स"
       },
       "fax_mail_refused": {
         "how_address": "फ़ैक्स भेजने के लिए {address} पर लिखें, <number> की जगह फ़ैक्स नंबर रखें और दस्तावेज़ PDF या इमेज के रूप में जोड़ें।",
