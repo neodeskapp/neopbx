@@ -392,6 +392,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         OptionRow(title: label, selected: m == mode, onPressed: () => ref.read(themeModeProvider.notifier).set(m)),
       Builder(
         builder: (anchor) => NeoRow(
+          wrap: true,
           leading: const Icon(NeoIcons.language),
           title: l10n.settingsLanguage,
           subtitle: locale == null
@@ -408,6 +409,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const Hairline(),
       Builder(
         builder: (anchor) => NeoRow(
+          wrap: true,
           leading: PresenceMark(kind: status?.currentKind ?? PresenceKind.offline),
           title: l10n.statusTitle,
           subtitle: status == null
@@ -418,6 +420,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.transfer),
         title: l10n.settingsForwarding,
         trailing: const Icon(NeoIcons.next),
@@ -430,6 +433,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const Hairline(),
       Builder(
         builder: (anchor) => NeoRow(
+          wrap: true,
           leading: const Icon(NeoIcons.audio),
           title: l10n.settingsRingTone,
           subtitle: _ringToneLabel(l10n, callSettings.ringTone),
@@ -450,6 +454,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!isDesktopPlatform)
         Builder(
           builder: (anchor) => NeoRow(
+            wrap: true,
             leading: const Icon(NeoIcons.audio),
             title: l10n.settingsDefaultRoute,
             subtitle: _routeLabel(l10n, callSettings.defaultRoute),
@@ -500,6 +505,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Text(l10n.settingsSmartPasteHint, style: NeoText.caption.copyWith(color: c.ink2)),
       ),
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.call),
         title: l10n.pushChecksTitle,
         trailing: const Icon(NeoIcons.next),
@@ -510,6 +516,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       const SizedBox(height: NeoSpace.s2),
       const Hairline(),
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.settings),
         title: l10n.settingsRunSetup,
         trailing: const Icon(NeoIcons.next),
@@ -522,6 +529,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       GroupLabel(l10n.settingsNotifications),
       const Hairline(),
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.notifications),
         title: l10n.settingsNotifications,
         subtitle: _permissionLabel(l10n, notifyPermission),
@@ -614,6 +622,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (appLock.enabled)
           Builder(
             builder: (anchor) => NeoRow(
+              wrap: true,
               leading: const Icon(NeoIcons.lock),
               title: l10n.settingsAppLockAfter,
               subtitle: _lockTimeoutLabel(l10n, appLock.timeoutSeconds),
@@ -623,6 +632,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
       ],
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.move),
         title: l10n.settingsSessionsAndDevices,
         trailing: const Icon(NeoIcons.next),
@@ -647,17 +657,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       NeoRow(leading: const Icon(NeoIcons.about), title: 'NeoPBX', subtitle: l10n.settingsVersion(appVersion)),
       for (final s in systems.systems)
         NeoRow(
+          wrap: true,
           leading: const Icon(NeoIcons.system),
           title: s.name,
           subtitle: _serverVersionLine(l10n, s.name, versions[s.id] ?? s.version),
         ),
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.about),
         title: l10n.settingsLicences,
         trailing: const Icon(NeoIcons.next),
         onPressed: () => context.push('/settings/licences'),
       ),
       NeoRow(
+        wrap: true,
         leading: const Icon(NeoIcons.send),
         title: l10n.settingsDiagnostics,
         subtitle: '${l10n.settingsDiagnosticsHint} ${l10n.settingsDiagnosticsSend}',
@@ -679,6 +692,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       if (config.showGallery)
         NeoRow(
+          wrap: true,
           title: l10n.settingsGallery,
           trailing: const Icon(NeoIcons.next),
           onPressed: () => context.push('/gallery'),

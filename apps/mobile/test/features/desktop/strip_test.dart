@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -492,6 +493,32 @@ void main() {
   });
 
   group('the strip\'s words fit', () {
+    testWidgets('Settings in German at 125 % in the narrowest window cut no words off', (tester) async {
+      final (container, _) = await _pump(
+        tester,
+        docked: false,
+        locale: const Locale('de'),
+        pixelRatio: 1.25,
+        size: const Size(416, 720),
+      );
+      container.read(stripProvider.notifier).show(StripSection.settings);
+      await _settle(tester);
+      final list = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first;
+      final cut = <String>{};
+      for (var page = 0; page < 40; page++) {
+        for (final p in tester.renderObjectList<RenderParagraph>(
+          find.descendant(of: find.byType(SettingsScreen), matching: find.byType(RichText)),
+        )) {
+          if (p.didExceedMaxLines) cut.add(p.text.toPlainText());
+        }
+        final position = tester.state<ScrollableState>(list).position;
+        if (position.pixels >= position.maxScrollExtent) break;
+        position.jumpTo((position.pixels + 300).clamp(0, position.maxScrollExtent));
+        await tester.pump();
+      }
+      expect(cut, isEmpty, reason: 'cut off with an ellipsis');
+    }, variant: _desktop);
+
     for (final locale in AppLocalizations.supportedLocales) {
       for (final scale in [1.0, 2.0]) {
         testWidgets('in ${locale.toLanguageTag()} at text ${scale}x', (tester) async {

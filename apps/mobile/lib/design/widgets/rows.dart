@@ -49,6 +49,7 @@ class NeoRow extends StatelessWidget {
     this.selected = false,
     this.emphasized = false,
     this.semanticLabel,
+    this.wrap = false,
   });
 
   final String title;
@@ -64,6 +65,11 @@ class NeoRow extends StatelessWidget {
   /// A missed call or a new message: the title in 600.
   final bool emphasized;
   final String? semanticLabel;
+
+  /// Title and subtitle wrap onto more lines instead of being cut off: rows
+  /// of settings, whose words are longer in some languages. Lists of names
+  /// and numbers keep one line.
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -100,8 +106,8 @@ class NeoRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: wrap ? null : 1,
+                    overflow: wrap ? null : TextOverflow.ellipsis,
                     style: NeoText.rowTitle.copyWith(
                       color: c.ink,
                       fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
@@ -112,8 +118,8 @@ class NeoRow extends StatelessWidget {
                   else if (subtitle != null)
                     Text(
                       subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: wrap ? null : 1,
+                      overflow: wrap ? null : TextOverflow.ellipsis,
                       style: NeoText.body.copyWith(color: c.ink2),
                     ),
                 ],
