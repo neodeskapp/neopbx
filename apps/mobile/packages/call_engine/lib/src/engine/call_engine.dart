@@ -16,6 +16,7 @@ import '../models/errors.dart';
 import '../models/ice_server.dart';
 import '../models/network_status.dart';
 import '../sip/io_sip_socket.dart';
+import '../sip/late_sockets.dart';
 import '../sip/sip_client.dart';
 import '../sip/sip_socket.dart';
 import '../sip/sip_ua.dart';
@@ -157,6 +158,8 @@ class CallEngine {
 
   bool _started = false;
   bool _disposed = false;
+  // The handshakes this engine's SIP clients left behind (#1295)
+  final LateSockets _lateSockets = LateSockets();
   bool _everConnected = false;
   bool _refetchingCredentials = false;
   int _generation = 0;
@@ -852,6 +855,7 @@ class CallEngine {
     return SipClient(
       config: config,
       connectSocket: _config.socketConnector ?? IoSipSocket.connect,
+      lateSockets: _lateSockets,
     );
   }
 
@@ -1036,6 +1040,20 @@ class CallEngine {
 
   // ---- Connectivity & ICE restart recovery ---------------------------------
 
+  /// Whether the registration still holds: the registrar answers over the
+  /// socket within [timeout]. A socket can be half-open (a network change
+  /// the phone did not report, a NAT that dropped the flow) while the state
+  /// says registered; then a new one opens and this answers false (#1296).
+  Future<bool> confirmRegistered({
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    final ua = _ua;
+    if (_disposed || !_started || ua == null || _registration != RegistrationState.registered) {
+      return false;
+    }
+    return ua.checkAlive(timeout);
+  }
+
   /// Forces an immediate reconnect or retries startup after connectivity returns
   /// or the app resumes from background.
   Future<void> reconnectNow() async {
@@ -1054,7 +1072,9 @@ class CallEngine {
     }
     if (_registration == RegistrationState.connecting) {
       // The first socket of this start is still opening: it is new already,
-      // and a second one would only delay the registration (#1061).
+      // and closing it would only delay the registration (#1061). A handshake
+      // that hangs is left after a short wait (#1294).
+      ua.reconnectIfStuck();
       return;
     }
     if (_liveCalls().isNotEmpty) {

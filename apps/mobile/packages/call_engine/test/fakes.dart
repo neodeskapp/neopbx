@@ -70,6 +70,10 @@ class FakeSipSocket implements SipSocket {
 
   bool _open = true;
 
+  /// How long the client's close takes: a socket whose peer is gone waits
+  /// for a close frame that never comes (dart:io gives up after 5 seconds).
+  Duration closeDelay = Duration.zero;
+
   final List<String> sentFrames = <String>[];
 
   @override
@@ -113,6 +117,12 @@ class FakeSipSocket implements SipSocket {
   Future<void> close([int code = 1000, String reason = '']) async {
     if (!_open) {
       return;
+    }
+    if (closeDelay > Duration.zero) {
+      await Future<void>.delayed(closeDelay);
+      if (!_open) {
+        return;
+      }
     }
     _open = false;
     _onClientClose?.call(this, code, reason);
@@ -202,6 +212,10 @@ class FakeSipServer {
 
   /// Most sockets of the device open at once, as the server saw them.
   int maxOpenSockets = 0;
+
+  /// Sockets whose frames from the client get lost (a NAT that dropped the
+  /// flow): the client still sees them open.
+  final Set<FakeSipSocket> halfOpen = <FakeSipSocket>{};
 
   /// Whether outgoing INVITEs auto-respond with 180 + 200 (or custom status).
   bool autoAnswerOutgoing = true;
@@ -643,6 +657,10 @@ class FakeSipServer {
   }
 
   void _handleClientFrame(FakeSipSocket socket, String payload) {
+    // A half-open socket: what the client sends reaches nobody
+    if (halfOpen.contains(socket)) {
+      return;
+    }
     // RFC 5626 CRLF keep-alive.
     if (payload.trim().isEmpty && payload.length <= 4) {
       keepAliveCount++;

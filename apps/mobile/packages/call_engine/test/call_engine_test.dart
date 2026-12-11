@@ -680,6 +680,267 @@ void main() {
         async.flushMicrotasks();
       });
     });
+
+    test(
+        'a wake or the app coming to the front during a hung first handshake '
+        'opens a new socket after 3 seconds (#1294)', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.connecting);
+
+        // No network change is reported: the access point's uplink is gone
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(milliseconds: 2900));
+        expect(h.server.connectCount, 1);
+        async.elapse(const Duration(milliseconds: 100));
+        expect(h.server.connectCount, 2);
+
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a first handshake that opens in time is kept after a wake', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 1));
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        async.elapse(const Duration(seconds: 5));
+        expect(h.server.connectCount, 1);
+        expect(h.server.sockets.single.isOpen, isTrue);
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+        'a handshake left after 3 seconds that still opens does not end '
+        'the registration (#1295)', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        expect(h.server.connectCount, 2);
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // The left handshake opens now: the server keeps it and closes the
+        // app's current socket as replaced; the app closes the late one
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        expect(h.server.connectCount, 3);
+        h.server.releaseConnect(2);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.error, isNull);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+        'an engine started again while its old handshake is open keeps '
+        'its registration when that handshake opens', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        // The slot falls asleep and a wake starts it again at once
+        unawaited(h.engine.stop());
+        async.flushMicrotasks();
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 2);
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        h.server.releaseConnect(2);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('every late handshake of a long-running app is forgiven once', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        h.server.releaseConnect(2);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Later the network changes twice while the next socket opens: that
+        // handshake is left too and opens late
+        async.elapse(const Duration(minutes: 10));
+        unawaited(h.engine.reconnectNow());
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 4);
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        expect(h.server.connectCount, 5);
+        h.server.releaseConnect(4);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        h.server.releaseConnect(3);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        expect(h.server.connectCount, 6);
+        h.server.releaseConnect(5);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.error, isNull);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a late handshake forgives one replacement, not a second one', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 1));
+        h.server.releaseConnect(2);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Within the late handshake's window another app takes the device
+        h.server.activeSocket!.closeFromServer(4000, 'replaced');
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 30));
+        expect(h.engine.state.registration, RegistrationState.failed);
+        expect(h.engine.state.error, CallEngineErrorCode.replaced);
+        expect(h.server.connectCount, 3);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a replaced socket with no late handshake of the app stays final', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        // Another app took the device over
+        h.server.activeSocket!.closeFromServer(4000, 'replaced');
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 30));
+        expect(h.engine.state.registration, RegistrationState.failed);
+        expect(h.engine.state.error, CallEngineErrorCode.replaced);
+        expect(h.server.connectCount, 1);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a wake confirms a registered socket before it trusts it (#1296)', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        bool? alive;
+        unawaited(h.engine.confirmRegistered().then((v) => alive = v));
+        async.flushMicrotasks();
+        expect(alive, isTrue);
+        expect(h.server.connectCount, 1);
+
+        // The flow dies without the phone noticing: the state still says
+        // registered, the registrar gets nothing
+        h.server.halfOpen.add(h.server.activeSocket!);
+        h.server.activeSocket!.closeDelay = const Duration(seconds: 5);
+        alive = null;
+        RegistrationState? registrationWhenAnswered;
+        unawaited(h.engine.confirmRegistered().then((v) {
+          alive = v;
+          registrationWhenAnswered = h.engine.state.registration;
+        }));
+        async.elapse(const Duration(milliseconds: 1900));
+        expect(alive, isNull);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(alive, isFalse);
+        // The dead socket may take seconds to close: a waiter must not see
+        // registered in the meantime and send the call to it
+        expect(registrationWhenAnswered, isNot(RegistrationState.registered));
+        async.elapse(const Duration(seconds: 7));
+        expect(h.server.connectCount, 2);
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen && !h.server.halfOpen.contains(s)), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
   });
 
   group('Hold, resume, remote hold and multiple calls', () {
