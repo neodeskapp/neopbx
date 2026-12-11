@@ -84,6 +84,12 @@ class NumberLine extends StatelessWidget {
   }
 }
 
+/// True when [text] is a phone number and nothing else ("030 23125 234",
+/// "+49 30 23125 000"): six digits or more with spaces, dashes, slashes or
+/// brackets between them.
+bool isPhoneNumberText(String text) =>
+    RegExp(r'^\+?[\d ()/-]+$').hasMatch(text.trim()) && RegExp(r'\d').allMatches(text).length >= 6;
+
 /// A list row, at least 56 high, with a hairline under it: a leading mark,
 /// a title and a second line, and something at the end (a time, a presence).
 class NeoRow extends StatelessWidget {
@@ -133,6 +139,20 @@ class NeoRow extends StatelessWidget {
         : Tooltip(message: tip, waitDuration: const Duration(milliseconds: 600), child: row);
   }
 
+  /// A title or second line: a phone number alone is drawn whole, smaller
+  /// where the room ends, never cut in the middle; words wrap or are cut at
+  /// their end.
+  Widget _line(String text, TextStyle style) {
+    if (isPhoneNumberText(text)) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(text, maxLines: 1, softWrap: false, style: style, textDirection: TextDirection.ltr),
+      );
+    }
+    return Text(text, maxLines: wrap ? null : 1, overflow: wrap ? null : TextOverflow.ellipsis, style: style);
+  }
+
   Widget _row(BuildContext context) {
     final c = context.neo;
     return NeoPressable(
@@ -165,24 +185,14 @@ class NeoRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  _line(
                     title,
-                    maxLines: wrap ? null : 1,
-                    overflow: wrap ? null : TextOverflow.ellipsis,
-                    style: NeoText.rowTitle.copyWith(
-                      color: c.ink,
-                      fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
-                    ),
+                    NeoText.rowTitle.copyWith(color: c.ink, fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500),
                   ),
                   if (subtitleWidget != null)
                     subtitleWidget!
                   else if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      maxLines: wrap ? null : 1,
-                      overflow: wrap ? null : TextOverflow.ellipsis,
-                      style: NeoText.body.copyWith(color: c.ink2),
-                    ),
+                    _line(subtitle!, NeoText.body.copyWith(color: c.ink2)),
                 ],
               ),
             ),
