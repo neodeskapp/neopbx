@@ -60,6 +60,7 @@ const T = (key: string, vars?: Record<string, string>) => {
 		'supervisor.path_caller_hung_up': 'Caller hung up',
 		'supervisor.path_fax_detect': 'Listened for a fax machine',
 		'supervisor.path_fax_heard': 'fax machine heard',
+		'supervisor.path_fax_answered': 'a person answered first',
 		'supervisor.path_fax_hung_up': 'caller hung up',
 		'supervisor.path_fax_none': 'no fax machine heard',
 		'supervisor.path_callee_hung_up': 'Callee hung up',
@@ -333,6 +334,7 @@ describe('buildCallPath', () => {
 		expect(step('none', 5000)?.detail).toBe(`${formatDuration(5)}, no fax machine heard`);
 		expect(step('fax', 2000)?.detail).toBe(`${formatDuration(2)}, fax machine heard`);
 		expect(step('hung_up', 1000)?.detail).toBe(`${formatDuration(1)}, caller hung up`);
+		expect(step('answered', 3000)?.detail).toBe(`${formatDuration(3)}, a person answered first`);
 	});
 
 	test('keeps ring step on missed calls with no talk segment', () => {
