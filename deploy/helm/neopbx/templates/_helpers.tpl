@@ -22,12 +22,30 @@ moves to 10082 by itself: browsers never send to port 10080. */}}
 {{- end -}}
 {{- end -}}
 
+{{/* "true" when the RTP range holds port 10080, which browsers never send
+to. A new install refuses it; an upgrade keeps a range set before, warns in
+the notes, and Admin Home names it. */}}
+{{- define "neopbx.rtpHoldsBlockedPort" -}}
+{{- $rtpStart := int (include "neopbx.rtpStart" .) -}}
+{{- and (le $rtpStart 10080) (ge (int .Values.sip.rtpEnd) 10080) -}}
+{{- end -}}
+
+{{/* The notes' warning about a kept RTP range that holds 10080. */}}
+{{- define "neopbx.rtpWarning" -}}
+{{- if eq (include "neopbx.rtpHoldsBlockedPort" .) "true" }}
+
+Warning: the audio ports {{ include "neopbx.rtpStart" . }}-{{ .Values.sip.rtpEnd }} hold port 10080, which browsers never
+send to: a browser call that gets it has no sound. Set sip.rtpStart to 10082 or higher, or
+start the range above it in the console (Settings, Network).
+{{- end -}}
+{{- end -}}
+
 {{- define "neopbx.validate" -}}
 {{- $rtpStart := int (include "neopbx.rtpStart" .) -}}
 {{- if ge $rtpStart (int .Values.sip.rtpEnd) -}}
   {{- fail "sip.rtpStart must be below sip.rtpEnd" -}}
 {{- end -}}
-{{- if and (le $rtpStart 10080) (ge (int .Values.sip.rtpEnd) 10080) -}}
+{{- if and .Release.IsInstall (eq (include "neopbx.rtpHoldsBlockedPort" .) "true") -}}
   {{- fail "sip.rtpStart to sip.rtpEnd hold port 10080. Browsers never send to port 10080: start the range above it." -}}
 {{- end -}}
 {{- $tcp := list .Values.console.port .Values.sip.port .Values.sip.tlsPort 8088 -}}
