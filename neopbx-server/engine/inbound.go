@@ -9,13 +9,32 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-var reSIPUser = regexp.MustCompile(`sips?:([^@;>]+)@`)
+var (
+	reSIPUser = regexp.MustCompile(`(?i)sips?:([^@;>]+)@`)
+	reTel     = regexp.MustCompile(`(?i)tel:([^;>,\s]+)((?:;[^>,\s]*)?)`)
+	reContext = regexp.MustCompile(`(?i);phone-context=([^;>,\s]+)`)
+)
 
 // headerNumber reads the user part of a SIP URI in a header value, such as
-// "<sip:+493023125000@example.net>;tag=1".
+// "<sip:+493023125000@example.net>;tag=1", or the number of a tel URI
+// (RFC 3966), such as "<tel:+49-30-23125000;phone-context=example.net>",
+// without its parameters and its visual separators. A local number whose
+// phone-context is a global number prefix is that prefix and the number
+// ("tel:417;phone-context=+493023125" is +493023125417). RFC 3455 lets
+// P-Called-Party-ID carry either (#1346).
 func headerNumber(v string) string {
 	if m := reSIPUser.FindStringSubmatch(v); m != nil {
 		return m[1]
+	}
+	if m := reTel.FindStringSubmatch(v); m != nil {
+		plain := strings.NewReplacer("-", "", ".", "", "(", "", ")", "")
+		n := plain.Replace(m[1])
+		if c := reContext.FindStringSubmatch(m[2]); c != nil && !strings.HasPrefix(n, "+") {
+			if prefix := plain.Replace(c[1]); strings.HasPrefix(prefix, "+") && digitsOnly(prefix) {
+				n = prefix + n
+			}
+		}
+		return n
 	}
 	return strings.TrimSpace(v)
 }
