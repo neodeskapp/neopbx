@@ -143,3 +143,19 @@ func TestTheListeningIsAStepOfTheCall(t *testing.T) {
 	}
 	h.assertClean()
 }
+
+func TestADeletedLineForgetsWhatItsCallsCarried(t *testing.T) {
+	h := newRoutingHarness(t)
+	h.carrierA.CallIn("s", asterisk.Party{Number: "03023125950"}, contactCall("150", "+493023125001"))
+	h.settle()
+	h.carrierA.HangUp()
+	h.settle()
+	if got := h.eng.CalledPlaces("1"); len(got) != 1 {
+		t.Fatalf("places %+v", got)
+	}
+	h.eng.ForgetCalledPlaces("1")
+	if got := h.eng.CalledPlaces("1"); len(got) != 0 {
+		t.Fatalf("places after the line was deleted %+v", got)
+	}
+	h.assertClean()
+}

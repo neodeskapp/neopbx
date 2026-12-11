@@ -63,8 +63,8 @@ func (e *Engine) CalledPlaces(trunkID string) []CalledPlaces {
 	return append([]CalledPlaces(nil), e.places.calls[trunkID]...)
 }
 
-// forgetCalledPlaces drops what a trunk's calls carried, when the trunk is
-// gone or its place changed.
+// ForgetCalledPlaces drops what a trunk's calls carried, once the trunk
+// is deleted: To may hold the provider account's name.
 func (e *Engine) ForgetCalledPlaces(trunkID string) {
 	e.places.mu.Lock()
 	defer e.places.mu.Unlock()
