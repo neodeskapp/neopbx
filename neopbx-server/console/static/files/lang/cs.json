@@ -6160,6 +6160,12 @@
     "desktop": {
       "app_lock_hint": "Zamkne otevírání aplikace pomocí Windows Hello, Touch ID nebo hesla počítače. Příchozí hovory a oznámení se zobrazují dál.",
       "app_lock_unavailable": "Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.",
+      "dock": "Ukotvit",
+      "dock_main_screen": "Hlavní obrazovka",
+      "dock_screen": "Obrazovka {number}",
+      "dock_to_edge": "Ukotvit k okraji obrazovky",
+      "dock_where": "Kde se má NeoPBX ukotvit?",
+      "dock_where_text": "Na obou stranách této obrazovky začínají další monitory. Vyberte obrazovku a okraj.",
       "link_emergency": "Toto je tísňové číslo. Před voláním ho zkontrolujte.",
       "link_from": "Z odkazu {scheme}",
       "link_no_system": "Nejdřív přidej telefonní systém a pak odkaz otevři znovu.",

@@ -6160,6 +6160,12 @@
     "desktop": {
       "app_lock_hint": "Vergrendelt het openen van de app met Windows Hello, Touch ID of het wachtwoord van de computer. Inkomende gesprekken en meldingen verschijnen nog steeds.",
       "app_lock_unavailable": "Stel eerst Windows Hello of Touch ID in op deze computer.",
+      "dock": "Vastzetten",
+      "dock_main_screen": "Hoofdscherm",
+      "dock_screen": "Scherm {number}",
+      "dock_to_edge": "Aan de schermrand vastzetten",
+      "dock_where": "Waar moet NeoPBX vastzitten?",
+      "dock_where_text": "Aan beide kanten van dit scherm beginnen andere monitoren. Kies een scherm en een rand.",
       "link_emergency": "Dit is een alarmnummer. Controleer het voordat je belt.",
       "link_from": "Van een {scheme}-link",
       "link_no_system": "Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.",

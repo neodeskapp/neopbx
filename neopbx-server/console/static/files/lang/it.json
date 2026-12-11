@@ -6160,6 +6160,12 @@
     "desktop": {
       "app_lock_hint": "Blocca l'apertura dell'app con Windows Hello, Touch ID o la password del computer. Chiamate in arrivo e notifiche appaiono comunque.",
       "app_lock_unavailable": "Configura prima Windows Hello o Touch ID su questo computer.",
+      "dock": "Aggancia",
+      "dock_main_screen": "Schermo principale",
+      "dock_screen": "Schermo {number}",
+      "dock_to_edge": "Aggancia al bordo dello schermo",
+      "dock_where": "Dove agganciare NeoPBX?",
+      "dock_where_text": "Ai due lati di questo schermo iniziano altri monitor. Scegli uno schermo e un bordo.",
       "link_emergency": "Questo è un numero di emergenza. Controllalo prima di chiamare.",
       "link_from": "Da un link {scheme}",
       "link_no_system": "Aggiungi prima un centralino, poi apri di nuovo il link.",

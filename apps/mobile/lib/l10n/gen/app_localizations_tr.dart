@@ -1504,6 +1504,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
 
   @override
+  String get desktopDock => 'Sabitle';
+
+  @override
+  String get desktopDockMainScreen => 'Ana ekran';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ekran $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ekran kenarına sabitle';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX nereye sabitlensin?';
+
+  @override
+  String get desktopDockWhereText => 'Bu ekranın iki yanında da başka monitörler başlıyor. Bir ekran ve bir kenar seç.';
+
+  @override
   String get desktopIncomingTitle => 'Gelen arama';
 
   @override

@@ -6160,6 +6160,12 @@
     "desktop": {
       "app_lock_hint": "Windows Hellóval, Touch ID-val vagy a számítógép jelszavával zárja az alkalmazás megnyitását. A bejövő hívások és értesítések továbbra is megjelennek.",
       "app_lock_unavailable": "Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.",
+      "dock": "Rögzítés",
+      "dock_main_screen": "Fő képernyő",
+      "dock_screen": "{number}. képernyő",
+      "dock_to_edge": "Rögzítés a képernyő széléhez",
+      "dock_where": "Hova rögzüljön a NeoPBX?",
+      "dock_where_text": "Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.",
       "link_emergency": "Ez egy segélyhívó szám. Hívás előtt ellenőrizd.",
       "link_from": "Ebből: {scheme} hivatkozás",
       "link_no_system": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",

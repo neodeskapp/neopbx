@@ -1496,6 +1496,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
 
   @override
+  String get desktopDock => 'ドッキング';
+
+  @override
+  String get desktopDockMainScreen => 'メイン画面';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '画面 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '画面の端にドッキング';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX をどこにドッキングしますか？';
+
+  @override
+  String get desktopDockWhereText => 'この画面の両側に別のモニターがあります。画面と端を選んでください。';
+
+  @override
   String get desktopIncomingTitle => '着信';
 
   @override
