@@ -200,16 +200,22 @@ static int start(int *port)
 {
 	sipcore_config cfg;
 	char listen[64];
-	int err;
+	int err, tries;
 
 	srand((unsigned)time(NULL) ^ (unsigned)pid());
-	*port = 20000 + rand() % 20000;
-	snprintf(listen, sizeof(listen), "127.0.0.1:%d", *port);
-	memset(&cfg, 0, sizeof(cfg));
-	cfg.verify_server = 0;
-	cfg.listen = listen;
-	cfg.loopback = 1;
-	err = sipcore_start(&cfg);
+	/* A port (or the one above it, for TLS) another program holds:
+	 * another pair. */
+	for (tries = 0; tries < 8; tries++) {
+		*port = 20000 + rand() % 20000;
+		snprintf(listen, sizeof(listen), "127.0.0.1:%d", *port);
+		memset(&cfg, 0, sizeof(cfg));
+		cfg.verify_server = 0;
+		cfg.listen = listen;
+		cfg.loopback = 1;
+		err = sipcore_start(&cfg);
+		if (!err)
+			break;
+	}
 	if (err)
 		return err;
 	seen = calloc(HISTORY, sizeof(*seen));
