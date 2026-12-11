@@ -1221,8 +1221,13 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     };
     // Without route.view the server's list is refused (403): then every
     // country a server can be in, so no emergency call is held back because
-    // the app was unsure (P84, P90).
-    final countries = extraEmergency.isEmpty
+    // the app was unsure (P84, P90). One phone system without its list is
+    // enough: another system's list says nothing about its country.
+    final unknown =
+        extraEmergency.isEmpty ||
+        _slots.values.any((s) => s.emergencyNumbers.isEmpty) ||
+        (checkSlot != null && checkSlot.emergencyNumbers.isEmpty);
+    final countries = unknown
         ? EmergencyNumbers.serverCountries
         : {for (final s in _slots.values) ?s.emergencyCountry, if (checkSlot != null) ?checkSlot.emergencyCountry};
     return EmergencyNumbers.match(trimmed, countryIso: _countryIso, countries: countries, extraNumbers: extraEmergency);

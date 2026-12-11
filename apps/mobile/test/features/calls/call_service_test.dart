@@ -1205,6 +1205,29 @@ void main() {
       });
     }
 
+    // Two phone systems, the list of one refused (403): the other's list
+    // says nothing about the country of the first, so every country's
+    // numbers count (P90).
+    test('a phone on two systems, one without its list, places that country\'s emergency number with the microphone off (P84, P90)', () async {
+      final s1 = _system('fernhill', host: 'pbx1.fernhill.example', ext: '200');
+      final s2 = _system('branch', host: 'pbx2.fernhill.example', ext: '300');
+      callers['fernhill'] = _FakeApiCaller()..emergencyRefused = true;
+      callers['branch'] = _FakeApiCaller()..emergencyNumbers = const ['110', '112'];
+      await sync([s1, s2], activeId: 'fernhill');
+      permissions.microphone = PermissionState.denied;
+      permissions.requestMicrophoneResult = PermissionState.denied;
+      media.failMicWith = ce.CallEngineErrorCode.microphoneDenied;
+
+      // Austria's police on a German phone: not the phone's own, so placed
+      // through the phone system, never refused.
+      await service.call('133');
+      await _pumpMicrotasks();
+
+      expect(dialer.openedNumbers, isEmpty);
+      expect(uas['fernhill']!.dialedTargets, hasLength(1));
+      expect(notices.where((n) => n.kind == CallNoticeKind.microphoneDenied), isEmpty);
+    });
+
     // The server's list readable, and a computer as it is: no country of
     // its own, and the list refused (403) to a person without route.view.
     for (final (label, readable, number) in [
