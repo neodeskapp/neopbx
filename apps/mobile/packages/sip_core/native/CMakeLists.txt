@@ -56,11 +56,17 @@ target_include_directories(sipcore PRIVATE include ${CMAKE_INSTALL_PREFIX}/inclu
 	${RE_INCLUDE} ${RE_INCLUDE}/../rem)
 target_compile_definitions(sipcore PRIVATE ${defs} SIPCORE_BUILD)
 target_link_libraries(sipcore PRIVATE ${libs})
+# Only the sipcore_ functions leave the library: baresip, libre, Opus,
+# speexdsp and a static OpenSSL keep their symbols (list_, mem_, tls_,
+# SSL_ ...) to themselves, so they cannot clash with another library of
+# the app.
 if(APPLE)
 	set_target_properties(sipcore PROPERTIES INSTALL_RPATH "@loader_path"
 		INSTALL_NAME_DIR "@rpath")
+	target_link_options(sipcore PRIVATE "LINKER:-exported_symbol,_sipcore_*")
 elseif(UNIX)
 	set_target_properties(sipcore PROPERTIES INSTALL_RPATH "$ORIGIN")
+	target_link_options(sipcore PRIVATE "LINKER:--exclude-libs,ALL")
 endif()
 
 add_executable(sipcore-cli cli/main.c cli/selftest.c)
