@@ -159,6 +159,11 @@ void main() {
     );
     expect(find.text("Your microphone is off: the other side can't hear you."), findsOneWidget);
     expect(
+      tester.getSemantics(find.text("Your microphone is off: the other side can't hear you.")),
+      isSemantics(isLiveRegion: true),
+      reason: 'a screen reader says it when it appears',
+    );
+    expect(
       tester.getSemantics(find.bySemanticsLabel('Mute')),
       isSemantics(label: 'Mute', hint: "Your microphone is off: the other side can't hear you."),
       reason: 'nothing to mute without a microphone',

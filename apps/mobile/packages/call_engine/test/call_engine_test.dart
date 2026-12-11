@@ -510,7 +510,14 @@ void main() {
         final callId = h.server.sendIncomingInvite(callId: 'in-race-cancel');
         async.flushMicrotasks();
 
-        unawaited(h.engine.answer(callId));
+        Object? answerError;
+        var answered = false;
+        unawaited(
+          h.engine.answer(callId).then(
+                (_) => answered = true,
+                onError: (Object e) => answerError = e,
+              ),
+        );
         async.flushMicrotasks();
         expect(h.media.createdPeers, hasLength(1));
 
@@ -539,6 +546,135 @@ void main() {
         expect(h.media.createdPeers.single.closed, isTrue);
         expect(h.media.openedTracks.single.disposed, isTrue);
         expect(h.audioRoute.deactivatedCount, 1);
+        // The answer of a call that is gone ends quietly (#1061).
+        expect(answerError, isNull);
+        expect(answered, isTrue);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('One SIP socket at a time (#1061)', () {
+    test('a reconnect while the first socket is opening opens no second one',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        // A wake starts the engine, then the app comes to the front and
+        // asks for a reconnect while the handshake is still in flight.
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.connecting);
+        expect(h.server.heldConnectCount, 1);
+
+        unawaited(h.engine.reconnectNow());
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 1);
+
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.maxOpenSockets, 1);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a network change while the first socket is opening waits for it',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.heldConnectCount, 1);
+
+        // The network drops and comes back before the handshake ends: the
+        // socket being opened may be on the old network, so a new one
+        // follows, but only after the first has opened and closed.
+        h.connectivity.setStatus(const NetworkStatus.offline());
+        async.flushMicrotasks();
+        h.connectivity.setStatus(const NetworkStatus.online(NetworkType.wifi));
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 1);
+
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 2);
+        expect(h.server.sockets.single.isOpen, isFalse);
+
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.maxOpenSockets, 1);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a reconnect waits at most 3 seconds for a stuck handshake', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.heldConnectCount, 1);
+
+        // The network goes away and comes back while the handshake is in
+        // flight, and that handshake never ends: a wake must not wait for
+        // its 15 second connect timeout.
+        h.connectivity.setStatus(const NetworkStatus.offline());
+        async.flushMicrotasks();
+        h.connectivity.setStatus(const NetworkStatus.online(NetworkType.wifi));
+        async.flushMicrotasks();
+        async.elapse(const Duration(milliseconds: 2900));
+        expect(h.server.connectCount, 1);
+
+        async.elapse(const Duration(milliseconds: 100));
+        expect(h.server.connectCount, 2);
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+        'a switch from Wi-Fi to mobile data during the first handshake '
+        'opens a socket on the new network', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.heldConnectCount, 1);
+
+        h.connectivity.setStatus(const NetworkStatus.online(NetworkType.mobile));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 3));
+        expect(h.server.connectCount, 2);
+
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
 
         unawaited(h.dispose());
         async.flushMicrotasks();
@@ -988,6 +1124,44 @@ void main() {
       snap = h.engine.state.callById(id)!;
       expect(snap.microphoneMissing, isFalse);
       expect(pc.attachedTrack, isNotNull);
+
+      unawaited(h.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
+  test('a microphone that opens only after the emergency call ended is closed again', () {
+    fakeAsync((async) {
+      final h = _TestHarness(
+        clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+      );
+      unawaited(h.engine.start());
+      async.flushMicrotasks();
+      h.server.outgoingInviteStatus = 200;
+      h.server.outgoingInviteReason = 'OK';
+      h.media.failMicrophone = true;
+
+      late String id;
+      unawaited(h.engine.dial('112', microphoneOptional: true).then((v) => id = v));
+      async.flushMicrotasks();
+      expect(h.engine.state.callById(id)!.microphoneMissing, isTrue);
+
+      // The person turns it on; the system takes its time, and the call
+      // ends meanwhile.
+      h.media.failMicrophone = false;
+      final gate = Completer<void>();
+      h.media.microphoneGate = gate;
+      late bool took;
+      unawaited(h.engine.retryMicrophone(id).then((v) => took = v));
+      async.flushMicrotasks();
+      unawaited(h.engine.hangup(id));
+      async.flushMicrotasks();
+      gate.complete();
+      async.flushMicrotasks();
+
+      expect(took, isFalse);
+      expect(h.media.openedTracks.single.disposed, isTrue,
+          reason: 'no microphone stays open after the call');
 
       unawaited(h.dispose());
       async.flushMicrotasks();
