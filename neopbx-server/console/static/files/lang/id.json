@@ -8596,7 +8596,7 @@
         "time_zone_invalid": "\"{value}\" bukan zona waktu.",
         "too_many_nodes": "Satu alur memiliki paling banyak {max} komponen.",
         "too_many_variables": "Satu alur memiliki paling banyak {max} variabel.",
-        "transfer_round": "Ini mengirim panggilan ke alur lain yang dapat mengirimnya kembali ke sini. Setelah 20 putaran, tujuan cadangan mengambil panggilan, kecuali itu alur; maka penelepon mendengar bahwa layanan tidak tersedia.",
+        "transfer_round": "Ini mengirim panggilan ke tujuan yang dapat mengirimnya kembali ke sini. Setelah 20 putaran, tujuan cadangan mengambil panggilan, kecuali itu alur; maka penelepon mendengar bahwa layanan tidak tersedia.",
         "transfer_to_itself": "Ini mengirim panggilan kembali ke alur ini, yang mulai lagi dari atas. Setelah 20 putaran, tujuan cadangan mengambil panggilan, kecuali itu alur; maka penelepon mendengar bahwa layanan tidak tersedia.",
         "type_unknown": "Tidak ada komponen \"{type}\".",
         "unreachable": "Tidak ada panggilan yang dapat mencapai komponen ini.",

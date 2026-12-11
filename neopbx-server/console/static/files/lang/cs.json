@@ -8597,7 +8597,7 @@
         "time_zone_invalid": "„{value}“ není časové pásmo.",
         "too_many_nodes": "Tok má nejvýše {max} prvků.",
         "too_many_variables": "Tok má nejvýše {max} proměnných.",
-        "transfer_round": "Tím se hovor pošle do jiného toku, který ho může poslat zpět sem. Po 20 kolech převezme hovor záložní cíl, pokud to není tok; pak volající uslyší, že služba není dostupná.",
+        "transfer_round": "Tím se hovor pošle do cíle, který ho může poslat zpět sem. Po 20 kolech převezme hovor záložní cíl, pokud to není tok; pak volající uslyší, že služba není dostupná.",
         "transfer_to_itself": "Tím se hovor pošle zpět do tohoto toku, který začne znovu od začátku. Po 20 kolech převezme hovor záložní cíl, pokud to není tok; pak volající uslyší, že služba není dostupná.",
         "type_unknown": "Prvek „{type}“ neexistuje.",
         "unreachable": "Žádný hovor se k tomuto prvku nedostane.",

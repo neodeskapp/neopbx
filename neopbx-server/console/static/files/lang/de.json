@@ -8596,7 +8596,7 @@
         "time_zone_invalid": "„{value}“ ist keine Zeitzone.",
         "too_many_nodes": "Ein Ablauf hat höchstens {max} Bausteine.",
         "too_many_variables": "Ein Ablauf hat höchstens {max} Variablen.",
-        "transfer_round": "Das schickt den Anruf in einen anderen Call Flow, der ihn hierher zurückschicken kann. Nach 20 Runden übernimmt das Ersatzziel den Anruf, außer es ist ein Call Flow; dann hört der Anrufer, dass der Dienst nicht erreichbar ist.",
+        "transfer_round": "Das schickt den Anruf an ein Ziel, das ihn hierher zurückschicken kann. Nach 20 Runden übernimmt das Ersatzziel den Anruf, außer es ist ein Call Flow; dann hört der Anrufer, dass der Dienst nicht erreichbar ist.",
         "transfer_to_itself": "Das schickt den Anruf zurück in diesen Call Flow, der dann von vorn beginnt. Nach 20 Runden übernimmt das Ersatzziel den Anruf, außer es ist ein Call Flow; dann hört der Anrufer, dass der Dienst nicht erreichbar ist.",
         "type_unknown": "Es gibt keinen Baustein „{type}“.",
         "unreachable": "Kein Anruf erreicht diesen Baustein.",

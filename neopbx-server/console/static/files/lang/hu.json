@@ -8596,7 +8596,7 @@
         "time_zone_invalid": "A(z) „{value}” nem időzóna.",
         "too_many_nodes": "Egy folyamban legfeljebb {max} elem lehet.",
         "too_many_variables": "Egy folyamban legfeljebb {max} változó lehet.",
-        "transfer_round": "Ez egy másik folyamba küldi a hívást, amely visszaküldheti ide. 20 kör után a tartalék cél veszi át a hívást, kivéve ha az folyam; ekkor a hívó azt hallja, hogy a szolgáltatás nem érhető el.",
+        "transfer_round": "Ez olyan célhoz küldi a hívást, amely visszaküldheti ide. 20 kör után a tartalék cél veszi át a hívást, kivéve ha az folyam; ekkor a hívó azt hallja, hogy a szolgáltatás nem érhető el.",
         "transfer_to_itself": "Ez visszaküldi a hívást ebbe a folyamba, amely elölről kezdődik. 20 kör után a tartalék cél veszi át a hívást, kivéve ha az folyam; ekkor a hívó azt hallja, hogy a szolgáltatás nem érhető el.",
         "type_unknown": "Nincs „{type}” elem.",
         "unreachable": "Egyetlen hívás sem éri el ezt az elemet.",

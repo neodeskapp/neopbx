@@ -8596,7 +8596,7 @@
         "time_zone_invalid": "\"{value}\" is no time zone.",
         "too_many_nodes": "A flow has at most {max} components.",
         "too_many_variables": "A flow has at most {max} variables.",
-        "transfer_round": "This sends the call to another call flow that can send it back here. After 20 rounds the fallback takes the call, unless it is a call flow; then the caller hears that the service is not available.",
+        "transfer_round": "This sends the call somewhere that can send it back here. After 20 rounds the fallback takes the call, unless it is a call flow; then the caller hears that the service is not available.",
         "transfer_to_itself": "This sends the call back into this flow, which starts again from the top. After 20 rounds the fallback takes the call, unless it is a call flow; then the caller hears that the service is not available.",
         "type_unknown": "There is no component \"{type}\".",
         "unreachable": "No call can reach this component.",

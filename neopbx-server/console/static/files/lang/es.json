@@ -8596,7 +8596,7 @@
         "time_zone_invalid": "«{value}» no es una zona horaria.",
         "too_many_nodes": "Un flujo tiene como máximo {max} componentes.",
         "too_many_variables": "Un flujo tiene como máximo {max} variables.",
-        "transfer_round": "Esto envía la llamada a otro flujo que puede devolverla aquí. Tras 20 vueltas, el destino de respaldo toma la llamada, salvo que sea un flujo; entonces quien llama oye que el servicio no está disponible.",
+        "transfer_round": "Esto envía la llamada a un destino que puede devolverla aquí. Tras 20 vueltas, el destino de respaldo toma la llamada, salvo que sea un flujo; entonces quien llama oye que el servicio no está disponible.",
         "transfer_to_itself": "Esto devuelve la llamada a este flujo, que empieza otra vez desde arriba. Tras 20 vueltas, el destino de respaldo toma la llamada, salvo que sea un flujo; entonces quien llama oye que el servicio no está disponible.",
         "type_unknown": "No hay ningún componente «{type}».",
         "unreachable": "Ninguna llamada llega a este componente.",

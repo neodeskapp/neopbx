@@ -8596,7 +8596,7 @@
         "time_zone_invalid": "\"{value}\" bir saat dilimi değil.",
         "too_many_nodes": "Bir akışta en fazla {max} bileşen olur.",
         "too_many_variables": "Bir akışta en fazla {max} değişken olur.",
-        "transfer_round": "Bu, aramayı onu buraya geri gönderebilen başka bir akışa gönderir. 20 turdan sonra aramayı yedek hedef alır, o bir akış değilse; öyleyse arayan hizmetin kullanılamadığını duyar.",
+        "transfer_round": "Bu, aramayı onu buraya geri gönderebilen bir hedefe gönderir. 20 turdan sonra aramayı yedek hedef alır, o bir akış değilse; öyleyse arayan hizmetin kullanılamadığını duyar.",
         "transfer_to_itself": "Bu, aramayı bu akışa geri gönderir ve akış baştan başlar. 20 turdan sonra aramayı yedek hedef alır, o bir akış değilse; öyleyse arayan hizmetin kullanılamadığını duyar.",
         "type_unknown": "\"{type}\" diye bir bileşen yok.",
         "unreachable": "Hiçbir çağrı bu bileşene ulaşamaz.",
