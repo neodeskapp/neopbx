@@ -115,6 +115,10 @@ written as `pa1_nr_to_dial`, the one number the button dials. A speed dial to an
 group goes in, a button left out or emptied keeps the number set on the unit, and any other key kind
 is refused. The old PA1 (firmware 8, end of life) is not in the catalog.
 
+The SP800 desk phone terminal (no display or keypad) runs the same firmware as phone type `SP800`
+and gets the same file with its eight accounts and no keys. Its firmware ships as `.swu` like the
+D8xx's, so it takes the D8xx line with `webserver_admin_name` and `webserver_admin_password`.
+
 ### Older Yealink phones
 
 The T4G (T48G, T46G, T42G, T41P), T4S, T40, T2 (T29G, T27G, T23P/G, T21P E2, T19P E2) and T5S (T54S,
@@ -416,6 +420,8 @@ owner's acceptance run):
   `#Model Number = C620` is enough without `#SW Version`. TLS versions. Over SIP PnP NeoPBX hands a
   Snom phone `snom-<MAC>.xml` on the MAC path, which is the desk phones' XML: set a C620 up through
   DHCP option 66 or by hand.
+- Snom SP800: that its admin login is the D8xx's `webserver_admin_*` (the setting pages name the
+  D8xx only), and the User-Agent (taken in the desk phones' form with `snomSP800`).
 - Snom PA1+: how many accounts it holds (the data sheet names none; the old PA1 had four, NeoPBX
   writes one), that its admin login is `http_user` and `http_pass` like the other models with `.bin`
   firmware, and the User-Agent (taken in the desk phones' form with `snomPA1P`).
