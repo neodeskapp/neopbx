@@ -99,6 +99,11 @@ type Deps struct {
 	// tests without a web app.
 	HasPage func(path string) (has, known bool)
 
+	// TellPhones tells phones, by id, to fetch their files again (the
+	// check-sync NOTIFY) and logs what failed; set by the provisioning
+	// routes, nil without them.
+	TellPhones func(ctx context.Context, phoneIDs []string)
+
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.
 	Certs *certs.Manager

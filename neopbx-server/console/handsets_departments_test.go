@@ -146,6 +146,37 @@ func TestAPhoneThatLetsGoOfALoginEndsIt(t *testing.T) {
 	})
 }
 
+// TestAnExtensionMoveTellsTheBase (#1382): an extension that moves to
+// another department takes its handset off the base, and the base is told
+// to fetch its file again, which no longer carries the account.
+func TestAnExtensionMoveTellsTheBase(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		n := &notified{}
+		s := newServerWith(t, db, nil, func(o *Options) { o.PhoneNotifier = n })
+		owner := s.setup()
+		head := defaultDepartment(t, owner)
+		support := s.department(owner, "Support")
+		baseDev, _ := storeDevice(t, owner, head, "201")
+		h2, _ := storeDevice(t, owner, head, "202")
+		owner.stepUp(ownerPassword)
+		base := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005302", "model": "grandstream-dp752", "device_id": baseDev}).want(t, 201, "base").data()["id"].(string)
+		owner.do("PUT", "/api/phones/"+base+"/handsets/2", map[string]any{"device_id": h2}).want(t, 200, "handset 2")
+		user := owner.do("GET", "/api/devices/"+baseDev+"/sip", nil).want(t, 200, "sip").data()["sip_username"].(string)
+		n.take()
+
+		// A change that keeps the department tells nobody
+		ext := owner.do("GET", "/api/devices/"+h2, nil).want(t, 200, "device 2").data()["extension_id"].(string)
+		owner.do("PATCH", "/api/extensions/"+ext, map[string]any{"name": "Renamed"}).want(t, 200, "rename")
+		if got := n.take(); len(got) != 0 {
+			t.Errorf("NOTIFYs after a rename: %v", got)
+		}
+		owner.do("PATCH", "/api/extensions/"+ext, map[string]any{"department_id": support, "number": "302"}).want(t, 200, "move 202 to Support")
+		if got := n.take(); len(got) != 1 || got[0] != provisioning.NotifyCheckSync+" "+user {
+			t.Errorf("NOTIFYs after the move: %v, want check-sync to %s", got, user)
+		}
+	})
+}
+
 // TestAHandsetsExtensionMovesToAnotherDepartment (#1118, #1121): two
 // departments, and the same as two companies. The extension of handset 2
 // moves from Sales to Support: the base's manager no longer sees it or
