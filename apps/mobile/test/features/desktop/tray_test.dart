@@ -117,7 +117,7 @@ void main() {
           _recent('1', 'Lea Brandt', '+49 30 23125 202'),
           _recent('2', 'Lea Brandt', '+49 30 23125 202'),
           _recent('3', '', '', anonymous: true),
-          _recent('4', '', '+49 30 23125 417'),
+          _recent('4', '', '+493023125417'),
           _recent('5', 'Aylin Kaya', '+49 30 23125 204'),
           _recent('6', 'Jonas Weber', '+49 30 23125 205'),
         ],
@@ -137,7 +137,7 @@ void main() {
         'status:dnd "Do not disturb" (checked)',
         '---',
         'call:+49 30 23125 202 "Call Lea Brandt"',
-        'call:+49 30 23125 417 "Call +49 30 23125 417"',
+        'call:+493023125417 "Call +49 30 23125 417"',
         'call:+49 30 23125 204 "Call Aylin Kaya"',
         '---',
         'show "Show NeoPBX"',
@@ -212,6 +212,15 @@ void main() {
         mark.dispose();
       });
     });
+  });
+
+  test('the Linux mark follows the panel: GNOME dark, then the colour scheme, then the GTK theme, else light', () {
+    expect(linuxTrayTone(desktop: 'ubuntu:GNOME', colorScheme: 2), TrayMarkTone.onDark);
+    expect(linuxTrayTone(desktop: 'KDE', colorScheme: 1), TrayMarkTone.onDark);
+    expect(linuxTrayTone(desktop: 'KDE', colorScheme: 2, gtkTheme: "'Breeze-Dark'"), TrayMarkTone.onLight);
+    expect(linuxTrayTone(desktop: 'XFCE', colorScheme: 0, gtkTheme: "'Greybird-dark'"), TrayMarkTone.onDark);
+    expect(linuxTrayTone(desktop: 'XFCE', gtkTheme: "'Greybird'"), TrayMarkTone.onLight);
+    expect(linuxTrayTone(desktop: ''), TrayMarkTone.onLight);
   });
 
   test('rgbaToArgb puts alpha first, as StatusNotifierItem wants', () {

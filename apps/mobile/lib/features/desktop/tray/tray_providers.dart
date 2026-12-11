@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' as ui;
 
+import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,8 +45,8 @@ final systemTrayProvider = Provider<SystemTray>((ref) {
 });
 
 /// The mark that fits the tray: macOS draws its menu bar icon from the
-/// shape; Windows' taskbar is light or dark by the person's setting; Linux
-/// panels are dark on GNOME and KDE Plasma by default.
+/// shape; Windows' taskbar is light or dark by the person's setting; on
+/// Linux see [linuxTrayTone].
 final trayMarkToneProvider = FutureProvider<TrayMarkTone>((ref) async {
   switch (defaultTargetPlatform) {
     case TargetPlatform.macOS:
@@ -63,10 +65,66 @@ final trayMarkToneProvider = FutureProvider<TrayMarkTone>((ref) async {
       } on Object {
         return TrayMarkTone.onDark;
       }
+    case TargetPlatform.linux:
+      return linuxTrayTone(
+        desktop: Platform.environment['XDG_CURRENT_DESKTOP'] ?? '',
+        colorScheme: await _portalColorScheme(),
+        gtkTheme: await _gtkTheme(),
+      );
     default:
       return TrayMarkTone.onDark;
   }
 });
+
+/// The Linux panel's tone, as far as the desktop says: GNOME's top bar is
+/// dark in light and dark mode alike; elsewhere the panel follows the
+/// desktop's colour scheme (the settings portal's color-scheme: 1 dark,
+/// 2 light) or, without one, a GTK theme whose name says dark. Light when
+/// nothing says otherwise: the default of Xfce, KDE Plasma, Cinnamon and
+/// MATE.
+TrayMarkTone linuxTrayTone({required String desktop, int? colorScheme, String? gtkTheme}) {
+  final names = desktop.toLowerCase().split(':');
+  if (names.contains('gnome') || names.contains('unity')) return TrayMarkTone.onDark;
+  if (colorScheme == 1) return TrayMarkTone.onDark;
+  if (colorScheme == 2) return TrayMarkTone.onLight;
+  if (gtkTheme != null && gtkTheme.toLowerCase().contains('dark')) return TrayMarkTone.onDark;
+  return TrayMarkTone.onLight;
+}
+
+/// The settings portal's color-scheme; null where there is no portal.
+Future<int?> _portalColorScheme() async {
+  final client = DBusClient.session();
+  try {
+    final r = await client
+        .callMethod(
+          destination: 'org.freedesktop.portal.Desktop',
+          path: DBusObjectPath('/org/freedesktop/portal/desktop'),
+          interface: 'org.freedesktop.portal.Settings',
+          name: 'ReadOne',
+          values: const [DBusString('org.freedesktop.appearance'), DBusString('color-scheme')],
+        )
+        .timeout(const Duration(seconds: 2));
+    var v = r.values.first;
+    while (v is DBusVariant) {
+      v = v.value;
+    }
+    return v is DBusUint32 ? v.value : null;
+  } on Object {
+    return null;
+  } finally {
+    await client.close();
+  }
+}
+
+/// The GTK theme's name from GSettings; null where there is none.
+Future<String?> _gtkTheme() async {
+  try {
+    final r = await runProgram('gsettings', ['get', 'org.gnome.desktop.interface', 'gtk-theme']);
+    return r.exitCode == 0 ? r.stdout.trim() : null;
+  } on Object {
+    return null;
+  }
+}
 
 /// The keys of the shortcut that shows NeoPBX, for the tray menu; empty
 /// while there is none.

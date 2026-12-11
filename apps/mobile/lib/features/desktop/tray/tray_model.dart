@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/phone_systems/phone_system.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../calls/call_state.dart';
+import '../../dialpad/number_format.dart';
 import '../../recent/recent_models.dart';
 import '../../status/status_repository.dart';
 import '../../status/status_view.dart';
@@ -147,7 +148,7 @@ TrayView trayView({
         for (final r in callBack)
           TrayItem(
             '${TrayAction.callPrefix}${r.callbackNumber}',
-            l10n.desktopTrayCall(r.name.isNotEmpty ? r.name : r.callbackNumber),
+            l10n.desktopTrayCall(r.name.isNotEmpty ? r.name : formatNumber(r.callbackNumber)),
           ),
       ],
       const TrayItem.separator(),

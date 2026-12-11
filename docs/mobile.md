@@ -977,7 +977,9 @@ Who else can use the install key and the session on the same computer:
   `Shell_NotifyIcon` (`windows/runner/desktop_tray.cpp`); macOS: an `NSStatusItem` drawn from its
   shape (`TrayPlugin`); Linux: a StatusNotifierItem with a dbusmenu menu over D-Bus
   (`LinuxSystemTray`), which KDE Plasma, Xfce, Cinnamon, MATE, LXQt, the wlroots bars and GNOME
-  with the AppIndicator extension show. Where docking can be done right, the menu also has "Dock
+  with the AppIndicator extension show. On Linux the mark is the dark one on a light panel and the
+  light one on a dark panel: GNOME's top bar is dark, elsewhere the desktop's colour scheme (the
+  settings portal) or a GTK theme named dark decides, light when nothing says (`linuxTrayTone`). Where docking can be done right, the menu also has "Dock
   to the screen edge", checked while docked. While the tray is there, the runner hands a close of
   the window to the app (`onClose` on `org.neopbx.app/desktop_window`; without an answer it hides
   the window): the first close asks once, with one sentence (calls still ring while the window is
