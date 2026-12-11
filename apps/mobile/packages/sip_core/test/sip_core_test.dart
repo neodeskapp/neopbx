@@ -24,6 +24,7 @@ void main() {
   late int port;
 
   late bool takenOver;
+  late SipEngineConfig config;
 
   setUpAll(() async {
     core.events.listen((e) {
@@ -31,7 +32,7 @@ void main() {
       changed.add(null);
     });
     port = 20000 + Random().nextInt(20000);
-    final config = SipEngineConfig(listen: '127.0.0.1:$port', loopback: true, verifyServer: false);
+    config = SipEngineConfig(listen: '127.0.0.1:$port', loopback: true, verifyServer: false);
     // Started by an isolate that is gone when Isolate.run returns: its
     // events port with it.
     await Isolate.run(_startIn(config));
@@ -182,6 +183,13 @@ void main() {
     await core.removeAccount('b');
     expect(await core.calls(), isEmpty);
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  test('starts made at once start the engine once', () async {
+    await core.stop();
+    expect(core.running, isFalse);
+    await Future.wait([core.start(config), core.start(config), core.start(config)]);
+    expect(core.running, isTrue);
+  });
 }
 
 /// Made here, not in a test's closure, so that it carries only [config] to

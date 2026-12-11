@@ -261,6 +261,7 @@ class SipCore {
   final _events = StreamController<SipEvent>.broadcast();
   ReceivePort? _port;
   bool _running = false;
+  Future<void>? _starting;
   Future<void> _last = Future<void>.value();
 
   /// Every event of the engine, in order.
@@ -274,9 +275,13 @@ class SipCore {
 
   /// Starts the engine, or takes over the one another isolate of this
   /// process started (its accounts and calls go on; [config] is not applied
-  /// then).
-  Future<void> start([SipEngineConfig config = const SipEngineConfig()]) async {
-    if (_running) return;
+  /// then). Starts made while one is under way wait for it.
+  Future<void> start([SipEngineConfig config = const SipEngineConfig()]) {
+    if (_running) return Future<void>.value();
+    return _starting ??= _start0(config).whenComplete(() => _starting = null);
+  }
+
+  Future<void> _start0(SipEngineConfig config) async {
     _listen();
     if (b.sipcoreRunning() == 0) {
       try {
