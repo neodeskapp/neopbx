@@ -121,6 +121,7 @@ set of that line (`yealinkSettingSets`):
 | 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
 | 86 | the T4S, T5S, T27G, T3, the CP920, CP925 and CP935W conference phones and the current models | `lang.gui`, `lang.wui` | none | all |
 | 86 without Opus (`86-noopus`) | T44U, T44W, T34W | `lang.gui`, `lang.wui` | none | no Opus (their datasheets) |
+| 85 (DECT, `85-dect`) | W70B, W73P, W76P, W79P | `lang.wui` only | Arabic, Czech, Chinese | Opus, one iLBC setting, no G.723 |
 
 `TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
 `TestYealinkFilesUseOnlyTheModelsSettings` also holds its own copy of the guides' tables (accounts, line
@@ -685,6 +686,16 @@ its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) o
 on. An account without a line is off and rings on no handset. Every handset gets its name
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
+
+The Yealink W70B base (and its W73P, W76P and W79P bundles, which are a W70B with one handset) has
+ten accounts and pairs ten handsets (Administrator's Guide for DECT IP Phones V85.30). Account N
+belongs to handset N: the driver writes handset N's line as account N and sets
+`handset.N.incoming_lines`, `handset.N.dial_out_lines` and `handset.N.dial_out_default_line` to N
+alone, so a handset rings on and calls out with its own extension only. Every account without a
+handset is off with its login, names and password emptied (a base keeps what a file leaves out), and a handset without one gets a blank `handset.N.name`, which shows the base's own
+"Handset N". The base has no `lang.gui` (only `lang.wui`, whose languages leave out Arabic, Czech and
+Chinese) and no auto answer per account; its firmware line is `85-dect`. The multi-cell W80 and W90
+systems work differently (#1279).
 
 The Snom M300, M400, M700 and M900 hold one account per handset: account N on handset N
 (`subscr_sip_hs_idx`), all on one SIP server, and the M300 also gets handset N's bit in
