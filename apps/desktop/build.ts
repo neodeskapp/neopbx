@@ -28,7 +28,7 @@ const virtual: Plugin = {
 	}
 };
 
-const PAGE_SCRIPTS = ['setup', 'incoming', 'offline', 'link-confirm', 'hid-picker', 'screen-picker'];
+const PAGE_SCRIPTS = ['setup', 'incoming', 'offline', 'link-confirm', 'hid-picker', 'screen-picker', 'fax'];
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'pages', 'fonts'), { recursive: true });
@@ -49,6 +49,7 @@ await Promise.all([
 		external: ['electron'],
 		outExtension: { '.js': '.cjs' }
 	}),
+
 	build({
 		...common,
 		entryPoints: PAGE_SCRIPTS.map((n) => path.join(here, 'src/pages', `${n}.ts`)),

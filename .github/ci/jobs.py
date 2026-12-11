@@ -111,6 +111,16 @@ ON_MAIN_IF = {
     "apps-macos": ["apps/desktop/**", WEB],
 }
 
+# Jobs that only the nightly run and a run by hand run, never a pull request
+# or a merge, each with the reason. A failed nightly run opens an issue.
+NIGHTLY = {
+    # The callee in the Electron app hears the caller quietly with its own
+    # tone mixed in, one run in ten (#785); the app is being replaced by the
+    # Flutter desktop app (job desktop-app). Until it is gone, a pull request
+    # does not wait for this check.
+    "desktop-calls": "#785",
+}
+
 # The paths of files no test reads: they run the repo checks alone.
 DOCS_ONLY = [
     "README.md",
@@ -177,7 +187,21 @@ JOBS = {
     "go": [SERVER, WEB, DOCS, INSTALL],
     "go-foundation": [SERVER, WEB, DOCS],
     "asterisk": [],
-    "web": [WEB],
+    # The web unit tests read the server's sources and data beside their own:
+    # the audit actions of the console's Go code, the permissions, the
+    # provider templates, the phone catalog, the chat widget, and the texts
+    # the desktop app, the extension and the phone app take
+    "web": [
+        WEB,
+        "neopbx-server/console/**",
+        "neopbx-server/auth/permissions.go",
+        "neopbx-server/providers/templates/**",
+        "neopbx-server/provisioning/catalog.go",
+        "neopbx-server/widget/assets/**",
+        "apps/desktop/src/**",
+        "apps/browser-extension/**",
+        "apps/mobile/l10n/keys.json",
+    ],
     "calls": [SERVER],
     "browser-calls": [SERVER, WEB],
     "e2e": [SERVER, WEB],
@@ -194,9 +218,29 @@ JOBS = {
     "mobile-car-android": ["!", "apps/mobile/packages/car/**"],
     "mobile-car-ios": ["!", "apps/mobile/packages/car/**"],
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
+    # The fax printer on Windows and macOS: the desktop app, its printer
+    # program and the server's fax code and routes it sends through (the
+    # apps job runs its Linux part)
+    "desktop-fax": [
+        "!",
+        "apps/desktop/**",
+        "neopbx-server/faxprinter/**",
+        "neopbx-server/cmd/neopbx-fax-printer/**",
+        "neopbx-server/fax/**",
+        "neopbx-server/console/routes/fax/**",
+    ],
     "mobile-telecom-android": ["!", "apps/mobile/packages/telecom/**"],
     "mobile-telecom-ios": ["!", "apps/mobile/packages/telecom/**"],
-    "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**", "@sign-in"],
+    # The app's tests read the server's country plans (emergency forms) and
+    # the console's number fixtures (smart paste) beside the golden cases
+    "mobile": [
+        APP,
+        "neopbx-server/console/contract/testdata/golden/cases/**",
+        "neopbx-server/numbering/countries/**",
+        "neopbx-server/updater/release-key.pub",
+        "web-ui/tests/fixtures/smart-paste.json",
+        "@sign-in",
+    ],
     "mobile-ios": ["!", "@ios"],
     "mobile-calling-android": [APP, "@calls"],
     # The desktop app is the phone app on Windows, macOS and Linux: its calls
@@ -393,7 +437,11 @@ def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
             everything = True
         else:
             picked.update(j for j in JOBS if any(matches(f, p) for p in patterns(j)))
-    return [j for j in JOBS if j in picked or j == "checks" or (everything and not own_paths_only(j))]
+    return [
+        j
+        for j in JOBS
+        if j not in NIGHTLY and (j in picked or j == "checks" or (everything and not own_paths_only(j)))
+    ]
 
 
 def _names(ps):
@@ -445,6 +493,8 @@ def table():
     out += _rows("", width, _names(SHARED))
     out.append("#   These run the repo checks alone:")
     out += _rows("", width, DOCS_ONLY)
+    out.append("#   Only the nightly run and a run by hand run:")
+    out += _rows("", width, ["%s (%s)" % (j, why) for j, why in NIGHTLY.items()])
     out.append("#   A merge to main runs:")
     out += _rows("", width, ON_MAIN)
     out.append("#   and, when the merged commits touch their paths:")

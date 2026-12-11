@@ -14021,7 +14021,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error) or unavailable. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -14077,7 +14077,7 @@
         "operationId": "startProviderStepUp",
         "tags": ["identity"],
         "summary": "Prove the sign-in again through the provider",
-        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=0. The callback sets the session's step-up when the same person signed in within the last five minutes.",
+        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=300. The callback sets the session's step-up when the same person signed in within the last five minutes (auth_time).",
         "security": [
           { "session": [] }
         ],
@@ -18808,7 +18808,7 @@
         "operationId": "revealDevicePassword",
         "tags": ["extensions"],
         "summary": "Show a device's SIP password",
-        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without.",
+        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account shows at most 30 passwords an hour; more get 429 password_reveal_limited and an audit entry device.password_reveal_refused.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -47138,7 +47138,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -47148,6 +47148,19 @@
           }
         ],
         "parameters": [
+          {
+            "name": "sendable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true: only the boxes one may send from (what POST /api/faxes takes as box_id)."
+          },
           {
             "name": "kind",
             "in": "query",
@@ -48571,6 +48584,235 @@
               "type": "string"
             },
             "description": "The DID's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/detection/lines": {
+      "get": {
+        "operationId": "listFaxLineDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "List the lines with fax detection",
+        "description": "By line name, of the lines whose departments number.view reaches all.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxLineDetectionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/detection/lines/{trunk}": {
+      "put": {
+        "operationId": "setFaxLineDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Turn on fax detection for a line",
+        "description": "Calls of the line for a number that matches no DID are answered and checked for a fax machine's calling tone for the settings' detect_seconds; a fax goes to the box, everything else to the line's default destination, or is refused as before when the line has none. A DID's own detection stays the DID's. Needs number.edit in every department that may use the line (a scope of all for a line without departments), else fax_line_not_covered (403). In multi-company mode the box must be of a department of the line.",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trunk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The line's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "box_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "box_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxLineDetection"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFaxLineDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Turn off fax detection for a line",
+        "description": "Needs number.edit in every department that may use the line, else fax_line_not_covered (403).",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trunk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The line's id."
           }
         ],
         "responses": {
@@ -67995,7 +68237,20 @@
       },
       "DeviceSIP": {
         "type": "object",
-        "required": ["device_id", "name", "kind", "sip_server", "sip_port", "transport", "sip_username", "phone_id"],
+        "required": [
+          "device_id",
+          "name",
+          "kind",
+          "sip_server",
+          "sip_port",
+          "transport",
+          "sip_username",
+          "phone_id",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "registration"
+        ],
         "additionalProperties": false,
         "properties": {
           "device_id": { "type": "string" },
@@ -68008,6 +68263,13 @@
           "phone_id": {
             "type": ["string", "null"],
             "description": "The provisioned phone that uses the device; null for none."
+          },
+          "extension_id": { "type": "string" },
+          "extension_number": { "type": "string" },
+          "extension_name": { "type": "string" },
+          "registration": {
+            "enum": ["online", "offline", "unknown"],
+            "description": "Whether the device is registered now; unknown without a link to Asterisk."
           }
         }
       },
@@ -83183,6 +83445,60 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/FaxDetection"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "FaxLineDetection": {
+        "type": "object",
+        "required": [
+          "trunk_id",
+          "trunk_name",
+          "department_id",
+          "box_id",
+          "box_name",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "trunk_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "trunk_name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text. The box's department."
+          },
+          "box_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "box_name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A line whose calls for a number no DID knows are checked for a fax machine first."
+      },
+      "FaxLineDetectionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FaxLineDetection"
             }
           }
         },

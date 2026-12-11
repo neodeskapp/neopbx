@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/mail"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -611,6 +612,115 @@ func SetDetection(ctx context.Context, tx *store.Tx, did calling.DID, box Box, n
 // DeleteDetection stops a DID listening; false when it did not.
 func DeleteDetection(ctx context.Context, tx *store.Tx, didID int64) (bool, error) {
 	res, err := tx.Exec(ctx, `DELETE FROM fax_detection WHERE did_id = ?`, didID)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
+}
+
+// LineCovered reports whether scope reaches every department that may use
+// trunk t: a trunk carries the calls of all of them, so its fax detection
+// is seen and changed only where all of them are reached. A trunk without
+// a department (open to every department in single-company mode, to none
+// in multi-company mode) needs a scope of all.
+func LineCovered(scope access.Scope, t calling.Trunk) bool {
+	if scope.All {
+		return true
+	}
+	if len(t.Departments) == 0 {
+		return false
+	}
+	for _, d := range t.Departments {
+		if !scope.Contains(d.DepartmentID) {
+			return false
+		}
+	}
+	return true
+}
+
+const lineDetectionColumns = `x.trunk_id, t.name, b.department_id, x.box_id, b.name, x.updated_at`
+
+const lineDetectionFrom = ` FROM fax_line_detection x JOIN trunks t ON t.id = x.trunk_id JOIN fax_boxes b ON b.id = x.box_id`
+
+func scanLineDetection(row interface{ Scan(...any) error }) (LineDetection, error) {
+	var x LineDetection
+	err := row.Scan(&x.TrunkID, &x.TrunkName, &x.DepartmentID, &x.BoxID, &x.BoxName, &x.UpdatedAt)
+	return x, err
+}
+
+// ListLineDetection lists the trunks that listen for fax machines on calls
+// that match no DID, of those whose departments scope all reaches
+// (LineCovered).
+func ListLineDetection(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]LineDetection, int, error) {
+	rows, err := q.Query(ctx, `SELECT `+lineDetectionColumns+lineDetectionFrom+` ORDER BY lower(t.name), t.id`)
+	if err != nil {
+		return nil, 0, err
+	}
+	var all []LineDetection
+	for rows.Next() {
+		x, err := scanLineDetection(rows)
+		if err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		all = append(all, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	out := []LineDetection{}
+	total := 0
+	for _, x := range all {
+		if !scope.All {
+			t, err := calling.GetTrunk(ctx, q, x.TrunkID)
+			if err != nil {
+				return nil, 0, err
+			}
+			if !LineCovered(scope, t) {
+				continue
+			}
+		}
+		if total >= offset && len(out) < limit {
+			out = append(out, x)
+		}
+		total++
+	}
+	return out, total, nil
+}
+
+// GetLineDetection reads the detection of a trunk; found is false when it
+// has none.
+func GetLineDetection(ctx context.Context, q store.Querier, trunkID int64) (LineDetection, bool, error) {
+	x, err := scanLineDetection(q.QueryRow(ctx, `SELECT `+lineDetectionColumns+lineDetectionFrom+` WHERE x.trunk_id = ?`, trunkID))
+	if isNoRows(err) {
+		return x, false, nil
+	}
+	return x, err == nil, err
+}
+
+// SetLineDetection makes a trunk listen for fax machines on its calls that
+// match no DID and send them to box. In multi-company mode the box must be
+// of a department the trunk is assigned to; the engine checks that again
+// on every call (lineMayUse).
+func SetLineDetection(ctx context.Context, tx *store.Tx, t calling.Trunk, box Box, now time.Time) error {
+	multi, err := access.MultiCompany(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if multi && !slices.ContainsFunc(t.Departments, func(d calling.TrunkDepartment) bool { return d.DepartmentID == box.DepartmentID }) {
+		return calling.ErrDestinationInvalid
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO fax_line_detection (trunk_id, box_id, updated_at) VALUES (?, ?, ?)
+		ON CONFLICT (trunk_id) DO UPDATE SET box_id = excluded.box_id, updated_at = excluded.updated_at`,
+		t.ID, box.ID, store.TimeValue(now))
+	return err
+}
+
+// DeleteLineDetection stops a trunk listening; false when it did not.
+func DeleteLineDetection(ctx context.Context, tx *store.Tx, trunkID int64) (bool, error) {
+	res, err := tx.Exec(ctx, `DELETE FROM fax_line_detection WHERE trunk_id = ?`, trunkID)
 	if err != nil {
 		return false, err
 	}

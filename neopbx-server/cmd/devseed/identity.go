@@ -47,6 +47,10 @@ const (
 	// envBrowser is the address browsers reach the fake provider at, when
 	// a proxy is in front of it (a dev instance on a tailnet)
 	envBrowser = "FAKEIDP_BROWSER_URL"
+	// envBehaviour is how the fake provider treats a person it signed in
+	// already (fakeoidc.Behaviour): "" asks every time, "authentik" or
+	// "never_again"
+	envBehaviour = "FAKEIDP_BEHAVIOUR"
 )
 
 // IdPClientID is the client ID of the test stack at the fake provider.
@@ -89,6 +93,7 @@ func fakeIdP(secrets, idpAddr, ldapAddr, neodeskAddr string) error {
 	if u := os.Getenv(envBrowser); u != "" {
 		p.SetBrowserURL(u)
 	}
+	p.SetBehaviour(fakeoidc.Behaviour(os.Getenv(envBehaviour)))
 	host, portText, err := net.SplitHostPort(ldapAddr)
 	if err != nil {
 		return err

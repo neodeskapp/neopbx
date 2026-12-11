@@ -3,7 +3,8 @@
  * sent lists of the seeded boxes, a fax marked as read and its PDF opened,
  * a failed fax sent again, a fax sent to another box of the server with a
  * cover page and arriving there, a file that is no fax refused, a box
- * added and deleted, fax detection turned on and off for a voice number,
+ * added and deleted, fax detection turned on and off for a voice number
+ * and for the calls of a line that match no entered number,
  * and what a user sees. The tests change the seeded
  * faxes, so they run in order.
  *
@@ -143,9 +144,9 @@ test.describe('fax as the owner', () => {
 		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
 		const row = page.getByRole('row', { name: /^\+49 30 23125 005/ });
 		await expect(row).toHaveCount(0);
-		await page.getByRole('button', { name: 'Add a number' }).click();
+		await page.getByRole('button', { name: 'Add a number or line' }).click();
 		const ask = dialog(page, 'Fax detection');
-		const numbers = ask.getByRole('combobox', { name: 'Number' });
+		const numbers = ask.getByRole('combobox', { name: 'Number or line' });
 		const option = numbers.locator('option', { hasText: /^\+49 30 23125 005/ });
 		await numbers.selectOption({ value: (await option.getAttribute('value')) ?? '' });
 		await ask.getByRole('combobox', { name: 'Faxes go to' }).selectOption({ label: 'Invoices' });
@@ -160,6 +161,37 @@ test.describe('fax as the owner', () => {
 		await page.getByRole('menuitem', { name: 'Stop listening…' }).click();
 		await confirm(page, 'Stop fax detection', 'Stop listening');
 		await toastSays(page, '+49 30 23125 005 no longer listens for fax machines.');
+		await expect(row).toHaveCount(0);
+	});
+
+	test('a line listens for fax machines on its calls that match no entered number', async ({ page }) => {
+		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
+		const label = 'Calls of Fernhill backup line that match no entered number';
+		const row = page.getByRole('row', { name: new RegExp(`^${label}`) });
+		await expect(row).toHaveCount(0);
+		await page.getByRole('button', { name: 'Add a number or line' }).click();
+		const ask = dialog(page, 'Fax detection');
+		await ask.getByRole('combobox', { name: 'Number or line' }).selectOption({ label });
+		await ask.getByRole('combobox', { name: 'Faxes go to' }).selectOption({ label: 'Invoices' });
+		await expectNoAxeViolations(page);
+		const sent = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/lines\/\d+$/);
+		await ask.getByRole('button', { name: 'Turn on' }).click();
+		expect(bodyOf(await sent)).toMatchObject({ box_id: expect.any(String) });
+		await toastSays(page, 'Fernhill backup line now listens for fax machines.');
+		await expect(row).toContainText('Invoices');
+
+		// It stays after a reload, and the dialog no longer offers it.
+		await page.reload();
+		await expect(row).toContainText('Invoices');
+		await page.getByRole('button', { name: 'Add a number or line' }).click();
+		const again = dialog(page, 'Fax detection');
+		await expect(again.locator('option', { hasText: label })).toHaveCount(0);
+		await again.getByRole('button', { name: 'Cancel' }).click();
+
+		await row.getByRole('button', { name: 'Actions for Fernhill backup line' }).click();
+		await page.getByRole('menuitem', { name: 'Stop listening…' }).click();
+		await confirm(page, 'Stop fax detection', 'Stop listening');
+		await toastSays(page, 'Fernhill backup line no longer listens for fax machines.');
 		await expect(row).toHaveCount(0);
 	});
 

@@ -1,5 +1,5 @@
 /**
- * The app's texts: keys desktop.* and apps.* of the server's 26 language
+ * The app's texts: keys desktop.*, apps.* and fax.error.* of the server's 26 language
  * files, overlaid with desktop-specific strings from apps/desktop/locales/*.json.
  */
 
@@ -27,6 +27,9 @@ export function strings(): Record<string, Record<string, string>> {
 			}
 		};
 		for (const p of ['desktop', 'apps']) if (tree[p] && typeof tree[p] === 'object') walk(tree[p] as Tree, p);
+		// The reasons a fax failed, for the fax printer's notifications
+		const fax = tree.fax;
+		if (fax && typeof fax === 'object' && typeof (fax as Tree).error === 'object') walk((fax as Tree).error as Tree, 'fax.error');
 		const overlayPath = path.join(localLangDir, f);
 		if (fs.existsSync(overlayPath)) {
 			const extra = JSON.parse(fs.readFileSync(overlayPath, 'utf8')) as Record<string, string>;
