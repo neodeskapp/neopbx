@@ -1,13 +1,16 @@
 package provisioning
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 )
 
-// The Snom C620 conference phone reads "<module>.<setting> = <value>"
-// lines (C620 Administrator and Provisioning Manual, Rev. 3 12/24,
-// "Configuration File Parameter Guide"), not the desk phones' XML. It
-// holds three SIP accounts. A text value is written as it is; %NULL
+// The Snom C620 and C520 conference phones read "<module>.<setting> =
+// <value>" lines (C620 Administrator and Provisioning Manual, Rev. 3
+// 12/24, and C520 WiMi Administrator and Provisioning Manual, Rev. 2
+// 6/17, "Configuration File Parameter Guide"), not the desk phones' XML.
+// Each holds three SIP accounts. A text value is written as it is; %NULL
 // clears a setting ("Clearing parameters with %NULL"), so an account
 // NeoPBX does not use is switched off with its password cleared.
 
@@ -60,8 +63,14 @@ func snomVtechView(v *Vendor, base snomData, in RenderInput, warn func(string, .
 	if len(codecs) == 0 {
 		return nil, invalid("codecs", "the %s has none of the codecs", m.Name)
 	}
+	// sip_account.x.codec_priority.1 to .7 on the C620, .1 to .5 on the
+	// C520
+	slots := 7
+	if n, err := strconv.Atoi(m.Vars["codec_slots"]); err == nil {
+		slots = n
+	}
 	var names []string
-	for _, c := range codecs[:min(len(codecs), 7)] {
+	for _, c := range codecs[:min(len(codecs), slots)] {
 		names = append(names, vtechCodecs[c])
 	}
 	d.SRTP = "0"
@@ -108,6 +117,11 @@ func snomVtechView(v *Vendor, base snomData, in RenderInput, warn func(string, .
 	}
 	if p.Language != "" {
 		d.WebLanguage, _ = v.Map("vtech_web_language", p.Language)
+		// The C520's web interface speaks en, fr and es only
+		if list := m.Vars["web_languages"]; list != "" && d.WebLanguage != "" && !slices.Contains(strings.Split(list, ","), d.WebLanguage) {
+			warn("the %s's web interface has no %s; it keeps its own", m.Name, d.WebLanguage)
+			d.WebLanguage = ""
+		}
 	}
 	if len(p.NTPServers) > 1 {
 		warn("the %s takes one time server; it gets %s", m.Name, p.NTPServers[0])
@@ -120,6 +134,11 @@ func snomVtechView(v *Vendor, base snomData, in RenderInput, warn func(string, .
 			warn("the %s sends syslog over UDP only", m.Name)
 		}
 		d.Syslog, d.SyslogPort = sl.Host, sl.Port
+		if m.Vars["syslog_ipv4"] == "yes" && strings.Contains(sl.Host, ":") {
+			// The C520 takes an IPv4 syslog address
+			warn("the %s sends syslog to an IPv4 address only; it keeps its own", m.Name)
+			d.Syslog = ""
+		}
 	}
 	switch {
 	case p.ResyncMinutes == 0:

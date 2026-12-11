@@ -65,8 +65,8 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 |---|---|---|
 | Models | [yealink.md](provisioning/yealink.md) | [snom.md](provisioning/snom.md) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
-| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>`; the C620 conference phone `<module>.<setting> = <value>` lines |
-| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base; `snomC620-<MAC>.htm` or `C620_<MAC>.cfg`, and `snomC620.htm` or `C620.cfg`, for the C620 |
+| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>`; the C620 and C520 conference phones `<module>.<setting> = <value>` lines |
+| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base; `snomC620-<MAC>.htm` or `C620_<MAC>.cfg`, and `snomC620.htm` or `C620.cfg`, for the C620; `C520-WiMi_<MAC>.cfg` and `C520-WiMi.cfg` for the C520 |
 | Moving a phone to its own URL | `static.auto_provision.server.url` and a one-time `reboot_force` | a `<setting-files>` list naming its own file, which sets `setting_server` |
 | User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)`; a base `Mozilla/69.0 (compatible; Snom M900 4.50.0005 <MAC>)` |
 | Resync, reboot | NOTIFY `check-sync;reboot=false`, `check-sync;reboot=true` (with `sip.notify_reboot_enable = 0`) | the same events |
@@ -87,7 +87,8 @@ every parameter that is not obvious:
   comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
   M700, M300 v1.06 (firmware 4.50 and higher), the Service Hub page DECT M-Series Provisioning and
   the datasheets; the M400 datasheet says it shares the M900's architecture, and its manual points to
-  the same guide. For the C620: its Administrator and Provisioning Manual (Rev. 3 12/24).
+  the same guide. For the C620: its Administrator and Provisioning Manual (Rev. 3 12/24). For the C520: the C520 WiMi
+  Administrator and Provisioning Manual (Rev. 2 6/17, software 1.1.6 and newer) and its datasheet.
 
 The C620 is a wireless conference phone with three SIP accounts. Its manual gives two pairs of names
 for the MAC path, `snomC620.htm` and `snomC620-<MAC>.htm` (provisioning.server_address) and
@@ -96,9 +97,15 @@ sets `provisioning.server_address` to the phone's own file with the MAC address 
 the C620 fetches exactly the file its URL names. That file is `snom-<MAC>.xml` like every Snom
 phone's, in the C620's own text format. Unused accounts are switched off with their password set to
 `%NULL`, which clears it. A value with spaces at either end, or `%NULL` itself, is refused, because
-the line cannot carry it as written. The C520 is not in yet: its manual (2017) names only
-`<model>.cfg` and `<model>_<MAC>.cfg` and no `{mac}` in the URL, so it needs a URL of its own, which
-waits for the per-model file URL of the AudioCodes change (#1196).
+the line cannot carry it as written.
+
+The C520 WiMi takes the same file with the same settings and three accounts. Its manual names
+`<model>.cfg` and `<model>_<MAC>.cfg` for a URL without a file name, with `C520-WiMi` as the model,
+and no MAC macro. So the URL NeoPBX gives a C520, for setting it up by hand, names its own file with
+the MAC address written in (`.../snom-<MAC>.xml`), and the MAC path answers `C520-WiMi.cfg` (empty)
+and `C520-WiMi_<MAC>.cfg`, which moves it to that file. The C520 has five codec slots, a web
+interface in English, French and Spanish only (another language stays as the phone has it, with a
+warning) and takes an IPv4 syslog address.
 
 ### Older Yealink phones
 
@@ -401,6 +408,10 @@ owner's acceptance run):
   `#Model Number = C620` is enough without `#SW Version`. TLS versions. Over SIP PnP NeoPBX hands a
   Snom phone `snom-<MAC>.xml` on the MAC path, which is the desk phones' XML: set a C620 up through
   DHCP option 66 or by hand.
+- Snom C520: the HTTP and SIP User-Agent (no document names either; the guard takes the C620's
+  form with C520). Whether `#Model Number` is `C520` or `C520-WiMi`. Whether
+  `log.syslog_server_address` takes a host name (the manual says IPv4). That firmware newer than the
+  manual's 1.1.6 still reads every setting.
 - SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
