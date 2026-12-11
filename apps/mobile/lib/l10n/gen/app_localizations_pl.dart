@@ -2218,6 +2218,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get recentFactWhen => 'Kiedy';
 
   @override
+  String get recentHelpLine => 'Telefon zaufania';
+
+  @override
   String get recentHiddenNumber => 'Numer ukryty';
 
   @override

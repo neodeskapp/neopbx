@@ -2220,6 +2220,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recentFactWhen => 'Wann';
 
   @override
+  String get recentHelpLine => 'Hilfetelefon';
+
+  @override
   String get recentHiddenNumber => 'Unterdrückte Nummer';
 
   @override

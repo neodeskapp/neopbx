@@ -663,6 +663,7 @@
   "recentFactQuality": "Calidad",
   "recentFactQueue": "Cola",
   "recentFactWhen": "Cuándo",
+  "recentHelpLine": "Línea de ayuda",
   "recentHiddenNumber": "Número oculto",
   "recentIncoming": "Entrante",
   "recentKindIncoming": "Entrante, {number}",

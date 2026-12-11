@@ -176,7 +176,15 @@ export interface CallPartySummary {
 }
 
 /** Primary external/other party displayed as the call's headline */
-export function callPrimaryParty(c: Call, anonymousLabel: string): CallPartySummary {
+export function callPrimaryParty(
+	c: Call,
+	anonymousLabel: string,
+	helpLineLabel = anonymousLabel
+): CallPartySummary {
+	if (c.help_line) {
+		// The server keeps no number of a help line (decision P86)
+		return { name: helpLineLabel, number: '' };
+	}
 	if (c.direction === 'outbound' || c.direction === 'emergency') {
 		const fmt = formatPhone(c.to_number.trim());
 		const name = c.to_name.trim() || fmt || anonymousLabel;
@@ -216,6 +224,7 @@ export function callHandlerLabel(c: Call, names: CallNameLookup): string {
 
 /** Dialable phone number for the Call back button on Call detail */
 export function callBackNumber(c: Call): string {
+	if (c.help_line) return '';
 	if (c.direction === 'outbound' || c.direction === 'emergency') {
 		return c.to_number.trim();
 	}
@@ -479,7 +488,9 @@ export function buildCallPath(
 				if (s.result === 'answered' && hasAnyTalk) {
 					continue;
 				}
-				const target = c.to_name || formatPhone(c.to_number) || segmentExtensionLabel(s, c, names);
+				const target = c.help_line
+					? t('calls.help_line')
+					: c.to_name || formatPhone(c.to_number) || segmentExtensionLabel(s, c, names);
 				const resKey = RESULT_KEY[s.result];
 				const resLabel = resKey ? t(resKey) : s.result;
 				steps.push({
@@ -493,7 +504,11 @@ export function buildCallPath(
 			case 'talk': {
 				const who =
 					segmentExtensionLabel(s, c, names) ||
-					(c.direction === 'outbound' ? c.to_name || formatPhone(c.to_number) : callHandlerLabel(c, names)) ||
+					(c.help_line
+						? t('calls.help_line')
+						: c.direction === 'outbound'
+							? c.to_name || formatPhone(c.to_number)
+							: callHandlerLabel(c, names)) ||
 					t('calls.segment_talk');
 				const device = s.device_name || c.answered_device_name || '';
 				const detail = [device, clockText].filter(Boolean).join(', ');

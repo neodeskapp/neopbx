@@ -2207,6 +2207,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentFactWhen => 'कब';
 
   @override
+  String get recentHelpLine => 'हेल्पलाइन';
+
+  @override
   String get recentHiddenNumber => 'छिपा नंबर';
 
   @override

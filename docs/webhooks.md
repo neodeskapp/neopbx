@@ -70,6 +70,7 @@ The body is the payload:
       "trunk_id": "",
       "trunk_name": "",
       "emergency": false,
+      "help_line": false,
       "on_hold": false,
       "from": {
         "extension_id": "1",
@@ -235,6 +236,9 @@ The account and security events come from the audit log: every entry is an `audi
 `token.revoked`; `voicemail.message_received` (a new message, with its box and call) is
 `voicemail.received`. Entries written before the server started are not sent.
 
+A call to a help line carries `help_line: true` and no number of the help line, in the live
+events and in `call.record` alike ([calling.md](calling.md#help-lines)).
+
 <!-- events:begin -->
 ### Calls
 
@@ -251,6 +255,7 @@ A call started.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -293,6 +298,7 @@ A call rings at a device.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -337,6 +343,7 @@ A call was answered.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -403,6 +410,7 @@ A party put a call on hold.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": true,
   "from": {
     "extension_id": "1",
@@ -476,6 +484,7 @@ A call was taken off hold.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -542,6 +551,7 @@ The parties of a call changed, by a transfer or a merge.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -608,6 +618,7 @@ A phone transferred a call on its own.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -657,6 +668,7 @@ A call ended.
   "trunk_id": "",
   "trunk_name": "",
   "emergency": false,
+  "help_line": false,
   "on_hold": false,
   "from": {
     "extension_id": "1",
@@ -718,6 +730,7 @@ The call log's full record of a call that ended.
   "caller_id_presented": "",
   "anonymous": false,
   "emergency": false,
+  "help_line": false,
   "started_at": "2026-12-05T09:13:57.120Z",
   "answered_at": "2026-12-05T09:14:03.120Z",
   "ended_at": "2026-12-05T09:15:26.120Z",
@@ -892,6 +905,7 @@ A call waits at a route point for an application.
     "trunk_id": "1",
     "trunk_name": "Main line",
     "emergency": false,
+    "help_line": false,
     "on_hold": false,
     "from": {
       "extension_id": "",

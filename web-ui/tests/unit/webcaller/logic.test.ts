@@ -140,6 +140,7 @@ const call = (over: Partial<Call>): Call => ({
 	caller_id_presented: '',
 	anonymous: false,
 	emergency: false,
+	help_line: false,
 	started_at: '2026-12-05T09:00:00.000Z',
 	answered_at: null,
 	ended_at: '2026-12-05T09:00:20.000Z',
@@ -152,6 +153,16 @@ const call = (over: Partial<Call>): Call => ({
 });
 
 describe('history from one extension', () => {
+	test('a call to a help line shows as one, with no number and no call back', () => {
+		const row = historyRow(
+			call({ from_extension_id: '1', to_extension_id: '', to_number: '', to_name: '', help_line: true }),
+			'1',
+			() => '',
+			'Help line'
+		);
+		expect(row).toMatchObject({ kind: 'outgoing', name: 'Help line', number: '', callback: '' });
+	});
+
 	test('incoming, outgoing and missed, with call back', () => {
 		expect(historyRow(call({}), '1')).toMatchObject({
 			kind: 'missed',
@@ -278,6 +289,7 @@ const live = (over: Partial<LiveCall>): LiveCall => ({
 	trunk_id: '',
 	trunk_name: '',
 	emergency: false,
+	help_line: false,
 	from: party({ extension: '201', device_id: 'web1' }),
 	to: party({ extension: '202', number: '202' }),
 	answered_by: party({ extension: '202', device_id: 'b1' }),

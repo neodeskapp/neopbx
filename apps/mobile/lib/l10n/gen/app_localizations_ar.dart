@@ -2199,6 +2199,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recentFactWhen => 'متى';
 
   @override
+  String get recentHelpLine => 'خط المساعدة';
+
+  @override
   String get recentHiddenNumber => 'رقم مخفي';
 
   @override

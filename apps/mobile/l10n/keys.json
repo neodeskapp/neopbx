@@ -662,6 +662,7 @@
   "recentFactQuality": "mobile.recent.fact_quality",
   "recentFactQueue": "mobile.recent.fact_queue",
   "recentFactWhen": "meetings.field_when",
+  "recentHelpLine": "calls.help_line",
   "recentHiddenNumber": "webcaller.history.hidden_number",
   "recentIncoming": "webcaller.history.incoming",
   "recentKindIncoming": "mobile.recent.kind_incoming",

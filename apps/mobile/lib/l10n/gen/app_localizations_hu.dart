@@ -2218,6 +2218,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recentFactWhen => 'Mikor';
 
   @override
+  String get recentHelpLine => 'Segélyvonal';
+
+  @override
   String get recentHiddenNumber => 'Rejtett szám';
 
   @override

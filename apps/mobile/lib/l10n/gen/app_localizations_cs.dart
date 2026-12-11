@@ -2208,6 +2208,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recentFactWhen => 'Kdy';
 
   @override
+  String get recentHelpLine => 'Linka pomoci';
+
+  @override
   String get recentHiddenNumber => 'Skryté číslo';
 
   @override

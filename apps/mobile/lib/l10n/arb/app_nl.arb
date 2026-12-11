@@ -663,6 +663,7 @@
   "recentFactQuality": "Kwaliteit",
   "recentFactQueue": "Wachtrij",
   "recentFactWhen": "Wanneer",
+  "recentHelpLine": "Hulplijn",
   "recentHiddenNumber": "Verborgen nummer",
   "recentIncoming": "Inkomend",
   "recentKindIncoming": "Inkomend, {number}",

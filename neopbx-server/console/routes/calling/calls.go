@@ -392,7 +392,7 @@ func (h *handlers) makeCall(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		return audit(r, tx, auditlog.Entry{Action: "call.started", TargetType: "call", TargetID: id, DepartmentID: x.DepartmentID,
-			Details: map[string]any{"extension": x.Number, "number": in.Number}})
+			Details: calling.AuditNumber(r.Context(), tx, map[string]any{"extension": x.Number}, in.Number)})
 	})
 	kit.Created(w, r, callStarted{ID: id})
 }

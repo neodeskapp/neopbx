@@ -2185,6 +2185,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentFactWhen => '日時';
 
   @override
+  String get recentHelpLine => '相談窓口';
+
+  @override
   String get recentHiddenNumber => '非通知';
 
   @override

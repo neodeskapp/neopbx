@@ -2185,6 +2185,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentFactWhen => '일시';
 
   @override
+  String get recentHelpLine => '상담 전화';
+
+  @override
   String get recentHiddenNumber => '발신자 번호 숨김';
 
   @override

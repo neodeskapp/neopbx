@@ -2210,6 +2210,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recentFactWhen => 'Khi nào';
 
   @override
+  String get recentHelpLine => 'Đường dây trợ giúp';
+
+  @override
   String get recentHiddenNumber => 'Số ẩn';
 
   @override

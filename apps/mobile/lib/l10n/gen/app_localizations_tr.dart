@@ -2210,6 +2210,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recentFactWhen => 'Ne zaman';
 
   @override
+  String get recentHelpLine => 'Yardım hattı';
+
+  @override
   String get recentHiddenNumber => 'Gizli numara';
 
   @override

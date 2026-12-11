@@ -2210,6 +2210,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recentFactWhen => 'Коли';
 
   @override
+  String get recentHelpLine => 'Лінія допомоги';
+
+  @override
   String get recentHiddenNumber => 'Прихований номер';
 
   @override

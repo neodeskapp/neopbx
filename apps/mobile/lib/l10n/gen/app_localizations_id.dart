@@ -2213,6 +2213,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get recentFactWhen => 'Kapan';
 
   @override
+  String get recentHelpLine => 'Saluran bantuan';
+
+  @override
   String get recentHiddenNumber => 'Nomor tersembunyi';
 
   @override
