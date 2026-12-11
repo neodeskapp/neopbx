@@ -2479,7 +2479,7 @@
       "queue_callback": "Cola con devolución de llamada",
       "queue_callback_about": "Quien llama pulsa 1 para que le llamen tras colgar, o espera en la cola.",
       "recording_consent": "Preguntar antes de grabar",
-      "recording_consent_about": "Quien llama oye que la llamada se graba y puede pulsar 2 para negarse; entonces no se graba nada.",
+      "recording_consent_about": "Se pide a quien llama que pulse 1 si acepta que se grabe la llamada. Solo entonces se graba; el silencio u otra tecla no graban nada.",
       "survey_after_call": "Encuesta después de la llamada",
       "survey_after_call_about": "Las llamadas van a tu equipo; cuando la persona del equipo cuelga primero, quien llama puntúa la llamada con una tecla del 1 al 5. Necesita texto a voz o tu propia grabación de la pregunta."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "No hay ninguna locución «{prompt}».",
         "provider_unknown": "No hay ningún proveedor de búsqueda «{provider}».",
         "queue_invalid": "Esta cola no existe o está fuera de alcance.",
+        "record_without_yes": "Esto graba la llamada cuando quien llama no dice nada o pulsa una tecla equivocada: el silencio cuenta como acuerdo. Para grabar solo con un sí claro, lleve aquí solo una tecla que acepte.",
         "schedule_invalid": "Este horario de apertura no existe o está fuera de alcance.",
         "secret_missing": "El secreto «{name}» no está definido para este flujo.",
         "speech_not_available": "Este servidor aún no tiene reconocimiento de voz, así que este componente toma su salida Error.",

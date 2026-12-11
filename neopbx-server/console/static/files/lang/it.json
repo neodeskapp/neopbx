@@ -2479,7 +2479,7 @@
       "queue_callback": "Coda con richiamata",
       "queue_callback_about": "Chi chiama preme 1 per essere richiamato dopo aver riagganciato, oppure aspetta in coda.",
       "recording_consent": "Chiedere prima di registrare",
-      "recording_consent_about": "Chi chiama sente che la chiamata viene registrata e può premere 2 per rifiutare; allora non si registra niente.",
+      "recording_consent_about": "A chi chiama viene chiesto di premere 1 se accetta che la chiamata sia registrata. Solo allora viene registrata; il silenzio o un altro tasto non registrano niente.",
       "survey_after_call": "Sondaggio dopo la chiamata",
       "survey_after_call_about": "Le chiamate vanno al tuo team; quando chi è del team riaggancia per primo, chi chiama valuta la chiamata con un tasto da 1 a 5. Serve la sintesi vocale o una tua registrazione della domanda."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Non esiste un annuncio \"{prompt}\".",
         "provider_unknown": "Non esiste una fonte di ricerca \"{provider}\".",
         "queue_invalid": "Questa coda non esiste o è fuori portata.",
+        "record_without_yes": "Questo registra la chiamata quando chi chiama non dice niente o preme un tasto sbagliato: il silenzio vale come consenso. Per registrare solo con un sì chiaro, porta qui solo un tasto che accetta.",
         "schedule_invalid": "Questi orari di apertura non esistono o sono fuori portata.",
         "secret_missing": "Il segreto \"{name}\" non è impostato per questo flusso.",
         "speech_not_available": "Questo server non ha ancora il riconoscimento vocale, quindi questo componente prende l'uscita Errore.",

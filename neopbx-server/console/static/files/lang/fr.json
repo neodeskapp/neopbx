@@ -2479,7 +2479,7 @@
       "queue_callback": "File d'attente avec rappel",
       "queue_callback_about": "Les appelants appuient sur 1 pour être rappelés après avoir raccroché, ou attendent dans la file.",
       "recording_consent": "Demander avant d'enregistrer",
-      "recording_consent_about": "Les appelants entendent que l'appel est enregistré et peuvent appuyer sur 2 pour refuser ; alors rien n'est enregistré.",
+      "recording_consent_about": "On demande aux appelants d'appuyer sur 1 s'ils acceptent que l'appel soit enregistré. Seulement alors il l'est ; le silence ou une autre touche n'enregistre rien.",
       "survey_after_call": "Enquête après l'appel",
       "survey_after_call_about": "Les appels vont à votre équipe ; quand la personne de l'équipe raccroche en premier, l'appelant note l'appel avec une touche de 1 à 5. Demande la synthèse vocale ou votre propre enregistrement de la question."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Il n'y a pas d'annonce « {prompt} ».",
         "provider_unknown": "Il n'y a pas de source de recherche « {provider} ».",
         "queue_invalid": "Cette file n'existe pas ou est hors de portée.",
+        "record_without_yes": "Cela enregistre l'appel quand l'appelant ne dit rien ou appuie sur une mauvaise touche : le silence vaut accord. Pour n'enregistrer que sur un oui clair, ne menez ici qu'une touche qui accepte.",
         "schedule_invalid": "Ces heures d'ouverture n'existent pas ou sont hors de portée.",
         "secret_missing": "Le secret « {name} » n'est pas défini pour ce flux.",
         "speech_not_available": "Ce serveur n'a pas encore de reconnaissance vocale, ce composant prend donc sa sortie Erreur.",

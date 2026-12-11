@@ -2479,7 +2479,7 @@
       "queue_callback": "Várólista visszahívással",
       "queue_callback_about": "A hívó megnyomja az 1-et, hogy a bontás után visszahívják, vagy vár a sorban.",
       "recording_consent": "Kérdezzen a rögzítés előtt",
-      "recording_consent_about": "A hívó hallja, hogy a hívást rögzítik, és a 2-essel elutasíthatja; ekkor semmit sem rögzítenek.",
+      "recording_consent_about": "A hívót megkérik, hogy nyomja meg az 1-est, ha hozzájárul a hívás rögzítéséhez. Csak ekkor rögzítik; a csend vagy más gomb semmit sem rögzít.",
       "survey_after_call": "Felmérés a hívás után",
       "survey_after_call_about": "A hívások a csapatodhoz mennek; ha a csapat tagja teszi le előbb, a hívó 1-től 5-ig értékeli a hívást egy gombbal. Szövegfelolvasás vagy a kérdés saját felvétele kell hozzá."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Nincs „{prompt}” bejelentés.",
         "provider_unknown": "Nincs „{provider}” keresési forrás.",
         "queue_invalid": "Ez a várólista nem létezik, vagy elérhetetlen.",
+        "record_without_yes": "Ez rögzíti a hívást, ha a hívó nem mond semmit vagy rossz gombot nyom, így a csend beleegyezésnek számít. Hogy csak egyértelmű igen esetén rögzítsen, csak egy beleegyező gombot vezessen ide.",
         "schedule_invalid": "Ez a nyitvatartás nem létezik, vagy nem érhető el.",
         "secret_missing": "A(z) „{name}” titok nincs beállítva ehhez a folyamhoz.",
         "speech_not_available": "Ennek a szervernek még nincs beszédfelismerése, ezért ez az elem a Hiba kimenetet veszi.",

@@ -2479,7 +2479,7 @@
       "queue_callback": "Geri aramalı kuyruk",
       "queue_callback_about": "Arayanlar kapattıktan sonra geri aranmak için 1'e basar ya da kuyrukta bekler.",
       "recording_consent": "Kaydetmeden önce sor",
-      "recording_consent_about": "Arayanlar aramanın kaydedildiğini duyar ve reddetmek için 2'ye basabilir; o zaman hiçbir şey kaydedilmez.",
+      "recording_consent_about": "Arayanlardan, aramanın kaydedilmesini kabul ediyorlarsa 1'e basmaları istenir. Yalnızca o zaman kaydedilir; sessizlik ya da başka bir tuş hiçbir şey kaydetmez.",
       "survey_after_call": "Arama sonrası anket",
       "survey_after_call_about": "Aramalar ekibine gider; ekipteki kişi önce kapatırsa arayan, aramayı 1 ile 5 arası bir tuşla puanlar. Metinden konuşmaya ya da sorunun kendi kaydına ihtiyaç duyar."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "\"{prompt}\" diye bir anons yok.",
         "provider_unknown": "\"{provider}\" diye bir arama kaynağı yok.",
         "queue_invalid": "Bu kuyruk yok ya da erişim dışında.",
+        "record_without_yes": "Bu, arayan hiçbir şey söylemediğinde ya da yanlış tuşa bastığında aramayı kaydeder; yani sessizlik onay sayılır. Yalnızca açık bir evette kaydetmek için buraya yalnızca onaylayan bir tuş getirin.",
         "schedule_invalid": "Bu çalışma saatleri yok veya erişilemez.",
         "secret_missing": "\"{name}\" gizli değeri bu akış için ayarlanmamış.",
         "speech_not_available": "Bu sunucuda henüz konuşma tanıma yok, bu yüzden bu bileşen hata çıkışını alır.",

@@ -2479,7 +2479,7 @@
       "queue_callback": "Queue with callback",
       "queue_callback_about": "Callers press 1 to be called back after they hang up, or wait in the queue.",
       "recording_consent": "Ask before recording",
-      "recording_consent_about": "Callers hear that the call is recorded and can press 2 to refuse; then nothing on the call is recorded.",
+      "recording_consent_about": "Callers are asked to press 1 if they agree to the call being recorded. Only then is it recorded; silence or another key records nothing.",
       "survey_after_call": "Survey after the call",
       "survey_after_call_about": "Calls go to your team; when the team member hangs up first, callers rate the call with a key from 1 to 5. Needs text to speech or your own recording of the question."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "There is no prompt \"{prompt}\".",
         "provider_unknown": "There is no lookup provider \"{provider}\".",
         "queue_invalid": "This queue does not exist or is out of reach.",
+        "record_without_yes": "This records the call when the caller says nothing or presses a wrong key, so silence counts as agreement. To record only on a clear yes, lead only a key that agrees here.",
         "schedule_invalid": "These office hours do not exist or are out of reach.",
         "secret_missing": "The secret \"{name}\" is not set for this flow.",
         "speech_not_available": "This server has no speech recognition yet, so this component takes its error output.",

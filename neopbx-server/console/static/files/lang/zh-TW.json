@@ -2479,7 +2479,7 @@
       "queue_callback": "附回撥的排隊",
       "queue_callback_about": "來電者按 1 可在掛斷後獲得回撥，否則在佇列中等待。",
       "recording_consent": "錄音前詢問",
-      "recording_consent_about": "來電者會聽到通話將被錄音，按 2 可拒絕；這時什麼都不錄。",
+      "recording_consent_about": "會請來電者在同意錄音時按 1。只有這時才錄音；沉默或按其他鍵都不錄音。",
       "survey_after_call": "通話後調查",
       "survey_after_call_about": "來電轉給你的團隊；團隊成員先掛斷時，來電者用 1 到 5 的按鍵為通話評分。需要文字轉語音或你自己錄製的問題。"
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "沒有提示音 \"{prompt}\"。",
         "provider_unknown": "沒有查詢來源 \"{provider}\"。",
         "queue_invalid": "此佇列不存在或不在範圍內。",
+        "record_without_yes": "來電者不說話或按錯鍵時這裡會錄音，所以沉默被當作同意。若只在明確同意時錄音，只把表示同意的按鍵連到這裡。",
         "schedule_invalid": "這個營業時間不存在或無法使用。",
         "secret_missing": "這個流程沒有設定密鑰 \"{name}\"。",
         "speech_not_available": "這台伺服器還沒有語音辨識，因此此元件會走錯誤出口。",

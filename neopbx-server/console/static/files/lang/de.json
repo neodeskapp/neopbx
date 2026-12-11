@@ -2479,7 +2479,7 @@
       "queue_callback": "Warteschlange mit Rückruf",
       "queue_callback_about": "Anrufer drücken 1, um nach dem Auflegen zurückgerufen zu werden, oder warten in der Warteschlange.",
       "recording_consent": "Vor der Aufnahme fragen",
-      "recording_consent_about": "Anrufer hören, dass das Gespräch aufgenommen wird, und können mit der 2 widersprechen; dann wird bei diesem Anruf nichts aufgenommen.",
+      "recording_consent_about": "Anrufer werden gebeten, die 1 zu drücken, wenn sie mit der Aufnahme einverstanden sind. Nur dann wird aufgenommen; Stille oder eine andere Taste nehmen nichts auf.",
       "survey_after_call": "Umfrage nach dem Gespräch",
       "survey_after_call_about": "Anrufe gehen an dein Team; legt die Person aus dem Team zuerst auf, bewerten Anrufer das Gespräch mit einer Taste von 1 bis 5. Braucht Sprachausgabe oder eine eigene Aufnahme der Frage."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Es gibt keine Ansage „{prompt}“.",
         "provider_unknown": "Es gibt keinen Anbieter zum Nachschlagen „{provider}“.",
         "queue_invalid": "Diese Warteschlange gibt es nicht, oder sie ist außer Reichweite.",
+        "record_without_yes": "Das nimmt den Anruf auf, wenn der Anrufer nichts sagt oder eine falsche Taste drückt; Stille gilt also als Zustimmung. Damit nur ein klares Ja aufnimmt, führe nur eine zustimmende Taste hierher.",
         "schedule_invalid": "Diese Öffnungszeiten gibt es nicht, oder sie sind außer Reichweite.",
         "secret_missing": "Das Geheimnis „{name}“ ist für diesen Ablauf nicht gesetzt.",
         "speech_not_available": "Dieser Server hat noch keine Spracherkennung, deshalb nimmt dieser Baustein seinen Ausgang Fehler.",

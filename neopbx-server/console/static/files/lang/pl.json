@@ -2479,7 +2479,7 @@
       "queue_callback": "Kolejka z oddzwonieniem",
       "queue_callback_about": "Dzwoniący naciska 1, żeby po rozłączeniu dostać oddzwonienie, albo czeka w kolejce.",
       "recording_consent": "Zapytać przed nagrywaniem",
-      "recording_consent_about": "Dzwoniący słyszy, że rozmowa jest nagrywana, i może nacisnąć 2, żeby odmówić; wtedy nic nie jest nagrywane.",
+      "recording_consent_about": "Dzwoniący są proszeni o naciśnięcie 1, jeśli zgadzają się na nagrywanie rozmowy. Tylko wtedy jest nagrywana; cisza lub inny klawisz nic nie nagrywają.",
       "survey_after_call": "Ankieta po rozmowie",
       "survey_after_call_about": "Połączenia trafiają do twojego zespołu; gdy osoba z zespołu rozłączy się pierwsza, dzwoniący ocenia rozmowę klawiszem od 1 do 5. Wymaga syntezy mowy albo własnego nagrania pytania."
     },
@@ -8750,6 +8750,7 @@
         "prompt_unknown": "Nie ma komunikatu „{prompt}”.",
         "provider_unknown": "Nie ma źródła wyszukiwania „{provider}”.",
         "queue_invalid": "Ta kolejka nie istnieje albo jest poza zasięgiem.",
+        "record_without_yes": "To nagrywa rozmowę, gdy dzwoniący nic nie mówi lub naciśnie zły klawisz, więc cisza liczy się jako zgoda. Aby nagrywać tylko po wyraźnym tak, prowadź tu tylko klawisz, który się zgadza.",
         "schedule_invalid": "Te godziny pracy nie istnieją lub są poza zasięgiem.",
         "secret_missing": "Sekret „{name}” nie jest ustawiony dla tego przepływu.",
         "speech_not_available": "Ten serwer nie ma jeszcze rozpoznawania mowy, więc ten element wybiera wyjście Błąd.",

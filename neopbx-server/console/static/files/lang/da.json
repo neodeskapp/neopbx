@@ -2479,7 +2479,7 @@
       "queue_callback": "Kø med tilbageringning",
       "queue_callback_about": "Den der ringer trykker 1 for at blive ringet op efter at have lagt på, eller venter i køen.",
       "recording_consent": "Spørg før optagelse",
-      "recording_consent_about": "Den der ringer hører, at opkaldet optages, og kan trykke 2 for at sige nej; så optages intet.",
+      "recording_consent_about": "Den der ringer bliver bedt om at trykke 1, hvis de accepterer, at opkaldet optages. Kun da optages det; tavshed eller en anden tast optager intet.",
       "survey_after_call": "Undersøgelse efter opkaldet",
       "survey_after_call_about": "Opkald går til dit team; når personen fra teamet lægger på først, giver den der ringer opkaldet en karakter med en tast fra 1 til 5. Kræver tekst til tale eller din egen optagelse af spørgsmålet."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Der er ingen meddelelse \"{prompt}\".",
         "provider_unknown": "Der er ingen opslagskilde \"{provider}\".",
         "queue_invalid": "Denne kø findes ikke eller er uden for rækkevidde.",
+        "record_without_yes": "Dette optager opkaldet, når den der ringer intet siger eller trykker en forkert tast, så tavshed tæller som ja. For kun at optage ved et klart ja, så led kun en tast, der siger ja, herhen.",
         "schedule_invalid": "Disse åbningstider findes ikke eller er uden for rækkevidde.",
         "secret_missing": "Hemmeligheden \"{name}\" er ikke sat for dette flow.",
         "speech_not_available": "Denne server har endnu ingen talegenkendelse, så denne komponent tager sin udgang Fejl.",

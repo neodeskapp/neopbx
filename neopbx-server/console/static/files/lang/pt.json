@@ -2479,7 +2479,7 @@
       "queue_callback": "Fila com chamada de volta",
       "queue_callback_about": "Quem liga prime 1 para ser chamado de volta depois de desligar, ou espera na fila.",
       "recording_consent": "Perguntar antes de gravar",
-      "recording_consent_about": "Quem liga ouve que a chamada é gravada e pode premir 2 para recusar; então nada é gravado.",
+      "recording_consent_about": "Pede-se a quem liga que prima 1 se concorda que a chamada seja gravada. Só então é gravada; o silêncio ou outra tecla não gravam nada.",
       "survey_after_call": "Inquérito depois da chamada",
       "survey_after_call_about": "As chamadas vão para a sua equipa; quando a pessoa da equipa desliga primeiro, quem liga avalia a chamada com uma tecla de 1 a 5. Precisa de texto para voz ou de uma gravação própria da pergunta."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Não existe a mensagem \"{prompt}\".",
         "provider_unknown": "Não existe a fonte de pesquisa \"{provider}\".",
         "queue_invalid": "Esta fila não existe ou está fora de alcance.",
+        "record_without_yes": "Isto grava a chamada quando quem liga não diz nada ou prime uma tecla errada: o silêncio conta como acordo. Para gravar só com um sim claro, traga aqui só uma tecla que concorda.",
         "schedule_invalid": "Este horário não existe ou está fora de alcance.",
         "secret_missing": "O segredo \"{name}\" não está definido para este fluxo.",
         "speech_not_available": "Este servidor ainda não tem reconhecimento de voz, por isso este componente toma a saída Erro.",

@@ -2479,7 +2479,7 @@
       "queue_callback": "Kø med tilbakeringing",
       "queue_callback_about": "Den som ringer trykker 1 for å bli ringt opp etter å ha lagt på, eller venter i køen.",
       "recording_consent": "Spør før opptak",
-      "recording_consent_about": "Innringere hører at samtalen tas opp og kan trykke 2 for å si nei; da tas ingenting opp.",
+      "recording_consent_about": "Innringere blir bedt om å trykke 1 hvis de godtar at samtalen tas opp. Bare da tas den opp; stillhet eller en annen tast tar ikke opp noe.",
       "survey_after_call": "Undersøkelse etter samtalen",
       "survey_after_call_about": "Samtaler går til teamet ditt; når personen i teamet legger på først, gir den som ringer samtalen en karakter med en tast fra 1 til 5. Trenger tekst til tale eller ditt eget opptak av spørsmålet."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Det finnes ingen melding «{prompt}».",
         "provider_unknown": "Det finnes ingen oppslagskilde «{provider}».",
         "queue_invalid": "Denne køen finnes ikke eller er utenfor rekkevidde.",
+        "record_without_yes": "Dette tar opp samtalen når innringeren ikke sier noe eller trykker feil tast, så stillhet regnes som ja. For å ta opp bare ved et tydelig ja, før bare en tast som sier ja hit.",
         "schedule_invalid": "Disse åpningstidene finnes ikke eller er utenfor rekkevidde.",
         "secret_missing": "Hemmeligheten «{name}» er ikke satt for denne flyten.",
         "speech_not_available": "Denne serveren har ingen talegjenkjenning ennå, så denne komponenten tar utgangen Feil.",

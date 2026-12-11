@@ -2479,7 +2479,7 @@
       "queue_callback": "Jono ja takaisinsoitto",
       "queue_callback_about": "Soittaja painaa 1 saadakseen takaisinsoiton lopetettuaan puhelun, tai odottaa jonossa.",
       "recording_consent": "Kysy ennen nauhoitusta",
-      "recording_consent_about": "Soittaja kuulee, että puhelu nauhoitetaan, ja voi kieltäytyä painamalla 2; silloin mitään ei nauhoiteta.",
+      "recording_consent_about": "Soittajaa pyydetään painamaan 1, jos hän hyväksyy puhelun nauhoittamisen. Vain silloin se nauhoitetaan; hiljaisuus tai muu näppäin ei nauhoita mitään.",
       "survey_after_call": "Kysely puhelun jälkeen",
       "survey_after_call_about": "Puhelut menevät tiimillesi; kun tiimin jäsen lopettaa ensin, soittaja arvioi puhelun näppäimellä 1–5. Tarvitsee puhesynteesin tai oman nauhoituksen kysymyksestä."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Tiedotetta \"{prompt}\" ei ole.",
         "provider_unknown": "Hakulähdettä \"{provider}\" ei ole.",
         "queue_invalid": "Tätä jonoa ei ole tai se on ulottumattomissa.",
+        "record_without_yes": "Tämä nauhoittaa puhelun, kun soittaja ei sano mitään tai painaa väärää näppäintä, joten hiljaisuus lasketaan suostumukseksi. Jotta vain selvä kyllä nauhoittaa, ohjaa tänne vain hyväksyvä näppäin.",
         "schedule_invalid": "Näitä aukioloaikoja ei ole, tai ne eivät ole ulottuvilla.",
         "secret_missing": "Salaisuutta \"{name}\" ei ole asetettu tälle kululle.",
         "speech_not_available": "Tällä palvelimella ei ole vielä puheentunnistusta, joten tämä osa ottaa lähdön Virhe.",

@@ -2479,7 +2479,7 @@
       "queue_callback": "Kö med återuppringning",
       "queue_callback_about": "Den som ringer trycker 1 för att bli uppringd efter att ha lagt på, eller väntar i kön.",
       "recording_consent": "Fråga före inspelning",
-      "recording_consent_about": "Den som ringer hör att samtalet spelas in och kan trycka 2 för att neka; då spelas inget in.",
+      "recording_consent_about": "Den som ringer ombeds trycka 1 om hen godkänner att samtalet spelas in. Bara då spelas det in; tystnad eller en annan knapp spelar inte in något.",
       "survey_after_call": "Enkät efter samtalet",
       "survey_after_call_about": "Samtal går till ditt team; när personen i teamet lägger på först betygsätter den som ringer samtalet med en knapp från 1 till 5. Kräver talsyntes eller en egen inspelning av frågan."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Det finns inget meddelande \"{prompt}\".",
         "provider_unknown": "Det finns ingen uppslagskälla \"{provider}\".",
         "queue_invalid": "Den här kön finns inte eller är utom räckhåll.",
+        "record_without_yes": "Detta spelar in samtalet när den som ringer inte säger något eller trycker fel knapp, så tystnad räknas som ja. För att bara spela in vid ett tydligt ja, led bara en knapp som godkänner hit.",
         "schedule_invalid": "De här öppettiderna finns inte eller är utom räckhåll.",
         "secret_missing": "Hemligheten \"{name}\" är inte satt för det här flödet.",
         "speech_not_available": "Den här servern har ingen taligenkänning än, så den här komponenten tar sin utgång Fel.",

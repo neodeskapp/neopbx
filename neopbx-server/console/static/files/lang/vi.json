@@ -2479,7 +2479,7 @@
       "queue_callback": "Hàng chờ có gọi lại",
       "queue_callback_about": "Người gọi bấm 1 để được gọi lại sau khi gác máy, hoặc chờ trong hàng.",
       "recording_consent": "Hỏi trước khi ghi âm",
-      "recording_consent_about": "Người gọi nghe rằng cuộc gọi được ghi âm và có thể bấm 2 để từ chối; khi đó không ghi gì.",
+      "recording_consent_about": "Người gọi được đề nghị bấm 1 nếu đồng ý ghi âm cuộc gọi. Chỉ khi đó mới ghi âm; im lặng hoặc phím khác không ghi gì.",
       "survey_after_call": "Khảo sát sau cuộc gọi",
       "survey_after_call_about": "Cuộc gọi đến nhóm của bạn; khi người trong nhóm gác máy trước, người gọi chấm điểm cuộc gọi bằng phím từ 1 đến 5. Cần chuyển văn bản thành giọng nói hoặc bản ghi âm câu hỏi của riêng bạn."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Không có lời nhắc \"{prompt}\".",
         "provider_unknown": "Không có nguồn tra cứu \"{provider}\".",
         "queue_invalid": "Hàng chờ này không tồn tại hoặc ngoài phạm vi.",
+        "record_without_yes": "Bước này ghi âm cuộc gọi khi người gọi không nói gì hoặc bấm sai phím, nên im lặng được coi là đồng ý. Để chỉ ghi âm khi có lời đồng ý rõ ràng, chỉ nối phím đồng ý tới đây.",
         "schedule_invalid": "Giờ làm việc này không tồn tại hoặc nằm ngoài phạm vi.",
         "secret_missing": "Bí mật \"{name}\" chưa được đặt cho luồng này.",
         "speech_not_available": "Máy chủ này chưa có nhận dạng giọng nói, nên thành phần này đi theo đầu ra lỗi.",

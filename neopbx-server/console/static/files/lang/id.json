@@ -2479,7 +2479,7 @@
       "queue_callback": "Antrean dengan telepon balik",
       "queue_callback_about": "Penelepon menekan 1 agar ditelepon balik setelah menutup, atau menunggu di antrean.",
       "recording_consent": "Tanya sebelum merekam",
-      "recording_consent_about": "Penelepon mendengar bahwa panggilan direkam dan bisa menekan 2 untuk menolak; lalu tidak ada yang direkam.",
+      "recording_consent_about": "Penelepon diminta menekan 1 jika setuju panggilan direkam. Hanya saat itu panggilan direkam; diam atau tombol lain tidak merekam apa pun.",
       "survey_after_call": "Survei setelah panggilan",
       "survey_after_call_about": "Panggilan masuk ke timmu; saat anggota tim menutup lebih dulu, penelepon menilai panggilan dengan tombol 1 sampai 5. Perlu teks ke suara atau rekaman pertanyaanmu sendiri."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Tidak ada pengumuman \"{prompt}\".",
         "provider_unknown": "Tidak ada penyedia pencarian \"{provider}\".",
         "queue_invalid": "Antrean ini tidak ada atau di luar jangkauan.",
+        "record_without_yes": "Ini merekam panggilan saat penelepon diam atau menekan tombol yang salah, jadi diam dianggap setuju. Agar hanya merekam pada jawaban ya yang jelas, arahkan ke sini hanya tombol yang menyetujui.",
         "schedule_invalid": "Jam kerja ini tidak ada atau di luar jangkauan.",
         "secret_missing": "Rahasia \"{name}\" belum diatur untuk alur ini.",
         "speech_not_available": "Server ini belum memiliki pengenalan suara, jadi komponen ini mengambil keluaran kesalahan.",

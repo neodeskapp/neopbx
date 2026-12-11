@@ -2479,7 +2479,7 @@
       "queue_callback": "带回拨的排队",
       "queue_callback_about": "来电者按 1 可在挂断后获得回拨，否则在队列中等待。",
       "recording_consent": "录音前询问",
-      "recording_consent_about": "来电者会听到通话将被录音，按 2 可拒绝；这时什么都不录。",
+      "recording_consent_about": "会请来电者在同意录音时按 1。只有这时才录音；沉默或按其他键都不录音。",
       "survey_after_call": "通话后调查",
       "survey_after_call_about": "来电转到你的团队；团队成员先挂断时，来电者用 1 到 5 的按键为通话评分。需要文字转语音或你自己录制的问题。"
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "没有提示音 \"{prompt}\"。",
         "provider_unknown": "没有查找来源 \"{provider}\"。",
         "queue_invalid": "此队列不存在或不在范围内。",
+        "record_without_yes": "来电者不说话或按错键时这里会录音，所以沉默被当作同意。若只在明确同意时录音，只把表示同意的按键连到这里。",
         "schedule_invalid": "此营业时间不存在或无法使用。",
         "secret_missing": "此流程未设置密钥 \"{name}\"。",
         "speech_not_available": "此服务器还没有语音识别，因此此组件走错误出口。",

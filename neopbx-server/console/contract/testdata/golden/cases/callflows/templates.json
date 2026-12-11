@@ -914,26 +914,26 @@
           {
            "from": "start",
            "port": "next",
-           "to": "ask"
-          },
-          {
-           "from": "ask",
-           "port": "2",
            "to": "refused"
-          },
-          {
-           "from": "ask",
-           "port": "timeout",
-           "to": "agreed"
-          },
-          {
-           "from": "ask",
-           "port": "invalid",
-           "to": "agreed"
           },
           {
            "from": "refused",
            "port": "next",
+           "to": "ask"
+          },
+          {
+           "from": "ask",
+           "port": "1",
+           "to": "agreed"
+          },
+          {
+           "from": "ask",
+           "port": "timeout",
+           "to": "team"
+          },
+          {
+           "from": "ask",
+           "port": "invalid",
            "to": "team"
           },
           {
@@ -963,35 +963,35 @@
           },
           {
            "config": {
-            "max_invalid": 1,
-            "options": [
-             "2"
-            ],
-            "prompts": [
-             {
-              "prompt": "recording.notice_key",
-              "vars": {
-               "key": "'2'"
-              }
-             }
-            ],
-            "repeats": 0,
-            "timeout_seconds": 4,
-            "variable": ""
-           },
-           "id": "<id>",
-           "label": "",
-           "type": "menu",
-           "x": 40,
-           "y": 180
-          },
-          {
-           "config": {
             "record": "no"
            },
            "id": "<id>",
            "label": "",
            "type": "record_call",
+           "x": 40,
+           "y": 180
+          },
+          {
+           "config": {
+            "max_invalid": 1,
+            "options": [
+             "1"
+            ],
+            "prompts": [
+             {
+              "prompt": "recording.ask_key",
+              "vars": {
+               "key": "'1'"
+              }
+             }
+            ],
+            "repeats": 0,
+            "timeout_seconds": 5,
+            "variable": ""
+           },
+           "id": "<id>",
+           "label": "",
+           "type": "menu",
            "x": 40,
            "y": 340
           },
@@ -1003,7 +1003,7 @@
            "label": "",
            "type": "record_call",
            "x": 320,
-           "y": 340
+           "y": 500
           },
           {
            "config": {
@@ -1015,7 +1015,7 @@
            "label": "",
            "type": "transfer",
            "x": 40,
-           "y": 500
+           "y": 660
           }
          ],
          "time_zone": "",

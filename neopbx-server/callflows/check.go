@@ -3,6 +3,7 @@ package callflows
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -93,6 +94,10 @@ const (
 	FindEventName       = "event_name_invalid"
 	FindFlow            = "flow_invalid"
 	FindTag             = "tag_invalid"
+	// FindRecordWithoutYes: a step that records the call is reached when
+	// the caller says nothing or presses a wrong key, so silence counts as
+	// agreement (P100).
+	FindRecordWithoutYes = "record_without_yes"
 )
 
 // FindingCodes lists every code, so a test can check each has its
@@ -102,7 +107,7 @@ var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooMany
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
 	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindFlowRound, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
-	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue, FindEventName, FindFlow, FindTag}
+	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue, FindEventName, FindFlow, FindTag, FindRecordWithoutYes}
 
 // Env is what the check asks the server: whether the prompts,
 // destinations, schedules, extensions and secrets a document names
@@ -277,6 +282,7 @@ func Check(doc Document, env Env) (*Program, []Finding) {
 	c.edges()
 	c.configs()
 	c.graph()
+	c.recordWithoutYes()
 	if c.out == nil {
 		c.out = []Finding{}
 	}
@@ -658,4 +664,48 @@ func ValidTag(tag string) bool {
 // toSelf reports whether a destination is the flow itself.
 func (c *checker) toSelf(d *calling.Destination) bool {
 	return d != nil && c.env.Self != "" && d.Kind == Kind && d.ID == c.env.Self
+}
+
+// noAnswerPorts are the ways of the steps that wait for the caller that
+// the caller takes without a clear answer: silence, a wrong key, speech
+// that matched nothing or failed.
+var noAnswerPorts = map[string][]string{TypeMenu: {"timeout", "invalid"}, TypeInput: {"timeout", "invalid"},
+	TypeSpeechInput: {"no_match", "error"}}
+
+// recordWithoutYes warns at each step that records the call ("yes") and
+// is reached from a way without a clear answer, through steps that do
+// not ask the caller again (P100).
+func (c *checker) recordWithoutYes() {
+	warned := map[string]bool{}
+	for _, id := range slices.Sorted(maps.Keys(c.prog.Nodes)) {
+		n := c.prog.Nodes[id]
+		for _, port := range noAnswerPorts[n.Type] {
+			next := []string{n.Next[port]}
+			seen := map[string]bool{}
+			for len(next) > 0 {
+				at := next[0]
+				next = next[1:]
+				m, ok := c.prog.Nodes[at]
+				if !ok || seen[at] || n.ID == at {
+					continue
+				}
+				seen[at] = true
+				if _, asks := noAnswerPorts[m.Type]; asks {
+					continue
+				}
+				if cfg, ok := m.Config.(*RecordCallConfig); ok {
+					if cfg.Record == "yes" && !warned[at] {
+						warned[at] = true
+						c.node = m
+						c.add(SeverityWarning, FindRecordWithoutYes, "record", nil)
+						c.node = nil
+					}
+					continue
+				}
+				for _, to := range slices.Sorted(maps.Values(m.Next)) {
+					next = append(next, to)
+				}
+			}
+		}
+	}
 }

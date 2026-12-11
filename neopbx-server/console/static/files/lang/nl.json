@@ -2479,7 +2479,7 @@
       "queue_callback": "Wachtrij met terugbellen",
       "queue_callback_about": "Bellers drukken 1 om na het ophangen teruggebeld te worden, of wachten in de wachtrij.",
       "recording_consent": "Vragen voor het opnemen",
-      "recording_consent_about": "Bellers horen dat het gesprek wordt opgenomen en kunnen 2 drukken om te weigeren; dan wordt er niets opgenomen.",
+      "recording_consent_about": "Bellers wordt gevraagd 1 te drukken als ze akkoord gaan met het opnemen. Alleen dan wordt het gesprek opgenomen; stilte of een andere toets neemt niets op.",
       "survey_after_call": "Enquête na het gesprek",
       "survey_after_call_about": "Gesprekken gaan naar je team; als iemand van het team eerst ophangt, geven bellers het gesprek een cijfer met een toets van 1 tot 5. Heeft tekst-naar-spraak of een eigen opname van de vraag nodig."
     },
@@ -8748,6 +8748,7 @@
         "prompt_unknown": "Er is geen aankondiging \"{prompt}\".",
         "provider_unknown": "Er is geen opzoekbron \"{provider}\".",
         "queue_invalid": "Deze wachtrij bestaat niet of is buiten bereik.",
+        "record_without_yes": "Dit neemt het gesprek op als de beller niets zegt of een verkeerde toets drukt: stilte telt als akkoord. Om alleen bij een duidelijk ja op te nemen, leid hier alleen een toets heen die akkoord geeft.",
         "schedule_invalid": "Deze openingstijden bestaan niet of zijn buiten bereik.",
         "secret_missing": "Het geheim \"{name}\" is niet gezet voor deze stroom.",
         "speech_not_available": "Deze server heeft nog geen spraakherkenning, dus dit onderdeel neemt zijn uitgang Fout.",

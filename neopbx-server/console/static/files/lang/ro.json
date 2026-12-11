@@ -2479,7 +2479,7 @@
       "queue_callback": "Coadă cu apel înapoi",
       "queue_callback_about": "Apelanții apasă 1 ca să fie sunați înapoi după ce închid, sau așteaptă în coadă.",
       "recording_consent": "Întreabă înainte de înregistrare",
-      "recording_consent_about": "Apelanții aud că apelul e înregistrat și pot apăsa 2 ca să refuze; atunci nu se înregistrează nimic.",
+      "recording_consent_about": "Apelanții sunt rugați să apese 1 dacă sunt de acord ca apelul să fie înregistrat. Doar atunci se înregistrează; tăcerea sau altă tastă nu înregistrează nimic.",
       "survey_after_call": "Sondaj după apel",
       "survey_after_call_about": "Apelurile merg la echipa ta; când persoana din echipă închide prima, apelantul notează apelul cu o tastă de la 1 la 5. Are nevoie de text în vorbire sau de o înregistrare proprie a întrebării."
     },
@@ -8749,6 +8749,7 @@
         "prompt_unknown": "Nu există mesajul „{prompt}”.",
         "provider_unknown": "Nu există sursa de căutare „{provider}”.",
         "queue_invalid": "Această coadă nu există sau e în afara accesului.",
+        "record_without_yes": "Aceasta înregistrează apelul când apelantul nu spune nimic sau apasă o tastă greșită, deci tăcerea contează ca acord. Ca să înregistrezi doar la un da clar, du aici doar o tastă care acceptă.",
         "schedule_invalid": "Acest program nu există sau e în afara accesului.",
         "secret_missing": "Secretul „{name}” nu e setat pentru acest flux.",
         "speech_not_available": "Acest server nu are încă recunoaștere vocală, deci componenta ia ieșirea Eroare.",

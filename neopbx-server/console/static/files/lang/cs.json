@@ -2479,7 +2479,7 @@
       "queue_callback": "Fronta se zpětným voláním",
       "queue_callback_about": "Volající stiskne 1, aby mu po zavěšení někdo zavolal zpět, nebo čeká ve frontě.",
       "recording_consent": "Zeptat se před nahráváním",
-      "recording_consent_about": "Volající uslyší, že se hovor nahrává, a může stisknout 2 a odmítnout; pak se nic nenahraje.",
+      "recording_consent_about": "Volající jsou požádáni, aby stiskli 1, pokud souhlasí s nahráváním hovoru. Jen tehdy se nahrává; ticho nebo jiná klávesa nenahrají nic.",
       "survey_after_call": "Anketa po hovoru",
       "survey_after_call_about": "Hovory jdou tvému týmu; když člověk z týmu zavěsí první, volající ohodnotí hovor klávesou od 1 do 5. Potřebuje převod textu na řeč nebo vlastní nahrávku otázky."
     },
@@ -8749,6 +8749,7 @@
         "prompt_unknown": "Hlášení „{prompt}“ neexistuje.",
         "provider_unknown": "Zdroj vyhledávání „{provider}“ neexistuje.",
         "queue_invalid": "Tato fronta neexistuje nebo je mimo dosah.",
+        "record_without_yes": "Tím se hovor nahraje, když volající nic neřekne nebo stiskne špatnou klávesu, takže ticho platí jako souhlas. Aby se nahrávalo jen po jasném ano, veďte sem jen klávesu, která souhlasí.",
         "schedule_invalid": "Tato pracovní doba neexistuje nebo je mimo dosah.",
         "secret_missing": "Tajemství „{name}“ není pro tento tok nastaveno.",
         "speech_not_available": "Tento server zatím nemá rozpoznávání řeči, proto tento prvek použije výstup Chyba.",

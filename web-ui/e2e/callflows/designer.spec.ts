@@ -561,7 +561,8 @@ test.describe('call flows as the owner', () => {
 		await sheet.getByRole('radio', { name: /^Ask before recording/ }).check();
 		await sheet.getByRole('button', { name: 'Add call flow' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'E2E consent' })).toBeVisible();
-		await expect(step(page, 'If they press 2')).toBeVisible();
+		// Only the key 1 records (P100)
+		await expect(step(page, 'If they press 1')).toBeVisible();
 		await expect(step(page, 'Record nothing on this call')).toBeVisible();
 		await expect(step(page, 'Record the call once someone answers')).toBeVisible();
 		await step(page, 'Record nothing on this call').click();

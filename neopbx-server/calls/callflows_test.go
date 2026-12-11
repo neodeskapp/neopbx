@@ -586,6 +586,87 @@ func TestCallFlowRecordsTheCallByTheCallersAnswer(t *testing.T) {
 	}
 }
 
+// A yes is for the call (P100, #1390): Alice says yes in the flow, talks
+// with Bob, Bob hangs up first, the flow's way after the call plays her a
+// prompt alone and puts her through to Bob again, and that second
+// conversation is recorded too.
+func TestCallFlowRecordsTheSecondConversationAfterAYes(t *testing.T) {
+	t.Parallel()
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	toBob := &calling.Destination{Kind: calling.KindExtension, ID: "2"}
+	d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "answer", Type: callflows.TypeRecordCall, Config: cfg(callflows.RecordCallConfig{Record: "yes"})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination", Destination: toBob})},
+			{ID: "hold", Type: callflows.TypePlay, Config: cfg(callflows.PlayConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+			{ID: "again", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination", Destination: toBob})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "answer"}, {From: "answer", Port: "next", To: "bob"},
+			{From: "bob", Port: "after_call", To: "hold"}, {From: "hold", Port: "next", To: "again"}}}
+	prog, fs := callflows.Check(d, callflows.Env{})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone}}
+	rt := &callflows.Runtime{Speaker: speaker, Flows: flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1,
+		PublishedVersion: 1}, Program: prog}}}
+	pbx, svc := recordingPBXWith(t, []calls.Extension{
+		{ID: "1", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "2", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
+	}, nil, nil, func(s *calls.Setup) {
+		s.Uploads = append(s.Uploads, sandbox.Upload{Dir: "/var/lib", Files: map[string][]byte{
+			fmt.Sprintf("neopbx/flow-test/%d.wav", int(flowMenuTone)): sandbox.ToneWAV([]float64{flowMenuTone}, 2*time.Second)}})
+		s.Resolve = func(number string) (engine.Destination, bool) {
+			if number == "700" {
+				return engine.Destination{Kind: callflows.Kind, ID: "1", Number: number}, true
+			}
+			return engine.Destination{}, false
+		}
+		s.Extend = func(_ *calls.PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory {
+			dests.Register(callflows.Kind, rt)
+			return dir
+		}
+	})
+	t.Cleanup(rt.Wait)
+	ctx := pbx.Context()
+	out, err := pbx.Phone("a1").Dial(ctx, "700")
+	must(t, err)
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	talk(t, pbx, out, in, pbx.Phone("a1").Tone(), pbx.Phone("b1").Tone(), 3*time.Second)
+	must(t, in.Hangup(ctx))
+	must(t, out.Hears(ctx, flowMenuTone))
+	again, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, again.Answer(ctx))
+	talk(t, pbx, out, again, pbx.Phone("a1").Tone(), pbx.Phone("b1").Tone(), 3*time.Second)
+	must(t, out.Hangup(ctx))
+	_, err = pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		rows, _, err := recording.List(context.Background(), svc.db, recording.Filter{Scope: "1=1", CallID: "c1", Limit: 10})
+		must(t, err)
+		ready := 0
+		for _, r := range rows {
+			if r.State == recording.StateReady && r.Reason == recording.ReasonFlow {
+				ready++
+			}
+		}
+		if ready == 2 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("want both conversations recorded, have %+v", rows)
+		}
+		svc.Changed()
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 // The lookup step with the server's lookup providers, through the real
 // Asterisk and the real lookup part asking a fake NeoDesk: a number the
 // NeoDesk knows puts the caller through to Bob, one it does not know takes
