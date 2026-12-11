@@ -329,6 +329,8 @@ func (w Windows) RemoveAsAdmin(r Registration) error {
 	if p == nil {
 		return nil
 	}
+	// The elevated step finds the port by the account's folders, which the spool may have taken away
+	w.prepare(r)
 	script, err := windowsRemoveScript(w.Spool, r)
 	if err != nil {
 		return err
