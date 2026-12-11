@@ -6,7 +6,7 @@
   `toFixed` leaves To out (the timeline of one number has it).
 -->
 <script lang="ts">
-	import { formatPhone } from '#lib/i18n/format.ts';
+	import { formatBytes, formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { boxName, callerFax } from './fax.svelte.ts';
 	import type { FaxSend } from './fax-send.svelte.ts';
@@ -29,11 +29,6 @@
 	$effect(() => {
 		if (autofocus && toInput && !send.number) toInput.focus({ preventScroll: true });
 	});
-
-	function size(bytes: number): string {
-		if (bytes < 1_048_576) return t('caller.fax.size_kb', { size: Math.max(1, Math.round(bytes / 1024)) });
-		return t('caller.fax.size_mb', { size: (bytes / 1_048_576).toFixed(1) });
-	}
 </script>
 
 <div class="np-fax-form">
@@ -87,7 +82,9 @@
 			<label for={`${uid}-from`}>{t('caller.fax.from')}</label>
 			<select id={`${uid}-from`} bind:value={send.boxId} onchange={() => send.schedule(0)}>
 				{#each callerFax.boxes as b (b.id)}
-					<option value={b.id}>{b.fax_number ? `${boxName(b)}, ${formatPhone(b.fax_number)}` : boxName(b)}</option>
+					<option value={b.id}
+						>{b.fax_number ? `${boxName(b)}, ${formatPhone(b.fax_number)}` : boxName(b)}</option
+					>
 				{/each}
 			</select>
 		</div>
@@ -100,7 +97,7 @@
 				{#each send.files as f, i (f.name + i)}
 					<li>
 						<Glyph name="description" size={20} />
-						<span class="file"><span class="fname">{f.name}</span><span>{size(f.size)}</span></span>
+						<span class="file"><span class="fname">{f.name}</span><span>{formatBytes(f.size)}</span></span>
 						{#if send.files.length > 1 && i > 0}
 							<button
 								type="button"
@@ -156,8 +153,7 @@
 				maxlength="2000"
 				placeholder={t('caller.fax.note_placeholder')}
 				bind:value={send.note}
-				oninput={() => send.schedule()}
-			></textarea>
+				oninput={() => send.schedule()}></textarea>
 		{/if}
 	</div>
 

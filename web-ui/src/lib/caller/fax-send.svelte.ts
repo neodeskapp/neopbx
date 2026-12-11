@@ -139,7 +139,8 @@ export class FaxSend {
 		const l = this.limits;
 		if (!l) return '';
 		const size = this.files.reduce((n, f) => n + f.size, 0);
-		if (size > l.max_upload_bytes) return t('caller.fax.refuse.too_large', { size: megabytes(l.max_upload_bytes) });
+		if (size > l.max_upload_bytes)
+			return t('caller.fax.refuse.too_large', { size: megabytes(l.max_upload_bytes) });
 		const pdf = this.files.some((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
 		if (pdf && !l.pdf) return t('caller.fax.refuse.pdf');
 		return '';

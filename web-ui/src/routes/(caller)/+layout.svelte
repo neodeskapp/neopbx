@@ -358,6 +358,7 @@
 	$effect(() => {
 		const which = __NEOPBX_KIT__ ? page.url.searchParams.get('fax') : null;
 		if (!which) return;
+		if (which === 'a' || which === 'b' || which === 'c') callerFax.concept = which;
 		untrack(() => void import('#lib/caller/fax-demo.ts').then((m) => m.startFaxDemo(which)));
 	});
 

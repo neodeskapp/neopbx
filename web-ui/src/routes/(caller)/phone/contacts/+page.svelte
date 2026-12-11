@@ -21,6 +21,7 @@
 	import Btn from '#lib/caller/Btn.svelte';
 	import Chips from '#lib/caller/Chips.svelte';
 	import ContactSheet from '#lib/caller/ContactSheet.svelte';
+	import { callerFax } from '#lib/caller/fax.svelte.ts';
 	import Glyph from '#lib/caller/Glyph.svelte';
 	import ListState from '#lib/caller/ListState.svelte';
 	import { presenceOf } from '#lib/caller/people.ts';
@@ -448,6 +449,24 @@
 					<span>{t('webcaller.contacts.call_kind', { kind: t(KIND_KEY[x.kind]) })}</span>
 				</button>
 			{/each}
+			{#if callerFax.available}
+				{#each entry.numbers.filter((x) => x.kind === 'fax') as x (x.number)}
+					<button
+						type="button"
+						class="menu-item"
+						role="menuitem"
+						onclick={() => {
+							menuEntry = null;
+							callerFax.compose({ number: x.number, name: entry.display_name });
+							// eslint-disable-next-line svelte/no-navigation-without-resolve
+							void goto(link('/phone/faxes'));
+						}}
+					>
+						<Glyph name="fax" size={20} />
+						<span>{t('caller.fax.send')}</span>
+					</button>
+				{/each}
+			{/if}
 			{#if entry.can_edit}
 				<button
 					type="button"

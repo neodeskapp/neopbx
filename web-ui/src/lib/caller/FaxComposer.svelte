@@ -88,7 +88,9 @@
 			/>
 		{/if}
 		{#if send.problem}
-			<p class="problem" role="alert"><span class="mark" aria-hidden="true">!</span><span>{send.problem}</span></p>
+			<p class="problem" role="alert">
+				<span class="mark" aria-hidden="true">!</span><span>{send.problem}</span>
+			</p>
 		{/if}
 	{/if}
 	<div class="line">

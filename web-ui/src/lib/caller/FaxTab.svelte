@@ -20,7 +20,9 @@
 {:else if callerFax.state === 'loading'}
 	<div class="pad"><ListState state="loading" /></div>
 {:else if callerFax.state === 'error'}
-	<div class="pad"><ListState state="error" message={callerFax.error} onretry={() => void callerFax.load()} /></div>
+	<div class="pad">
+		<ListState state="error" message={callerFax.error} onretry={() => void callerFax.load()} />
+	</div>
 {:else if callerFax.concept === 'b'}
 	<FaxByNumber />
 {:else if callerFax.concept === 'c'}

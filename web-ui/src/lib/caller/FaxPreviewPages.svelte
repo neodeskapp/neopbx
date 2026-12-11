@@ -31,7 +31,13 @@
 		</ol>
 	{:else if !send.problem}
 		<p class="quiet">
-			{t(send.previewing ? 'caller.fax.preview_loading' : send.number ? 'caller.fax.preview_empty' : 'caller.fax.preview_to')}
+			{t(
+				send.previewing
+					? 'caller.fax.preview_loading'
+					: send.number
+						? 'caller.fax.preview_empty'
+						: 'caller.fax.preview_to'
+			)}
 		</p>
 	{/if}
 </section>

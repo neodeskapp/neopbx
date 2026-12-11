@@ -15,7 +15,16 @@
 	import Chips from './Chips.svelte';
 	import FaxComposer from './FaxComposer.svelte';
 	import FaxDetail from './FaxDetail.svelte';
-	import { boxName, boxNameOf, callerFax, isLive, nameOf, numberKey, share, stateText } from './fax.svelte.ts';
+	import {
+		boxName,
+		boxNameOf,
+		callerFax,
+		isLive,
+		nameOf,
+		numberKey,
+		share,
+		stateText
+	} from './fax.svelte.ts';
 	import { exampleSource } from './fax-source.ts';
 	import Glyph from './Glyph.svelte';
 	import PagePicture from './PagePicture.svelte';
@@ -33,6 +42,8 @@
 		unread: number;
 	}
 
+	// Another concept may have left a fax open
+	callerFax.openId = null;
 	const snap = $derived(caller.phone?.snapshot ?? null);
 	const roomy = $derived(viewport.layout === 'wide' && !upCalls(snap).length && !ringingCalls(snap).length);
 	const busy = $derived(snap?.registration !== 'registered' || upCalls(snap).length > 0);
@@ -87,7 +98,8 @@
 		callerFax.draft = null;
 		callerFax.open(null);
 		// Looking at a conversation reads what came in
-		for (const f of th.faxes) if (f.direction === 'in' && !f.read_at && f.status === 'received') callerFax.open(f);
+		for (const f of th.faxes)
+			if (f.direction === 'in' && !f.read_at && f.status === 'received') callerFax.open(f);
 		callerFax.openId = null;
 	}
 
@@ -132,7 +144,7 @@
 					whenText(f.created_at),
 					f.subject,
 					tn('caller.fax.pages_one', 'caller.fax.pages_other', f.pages),
-					callerFax.boxes.length > 1 ? boxNameOf(f) : ''
+					callerFax.boxes.length > 1 && boxNameOf(f) === f.box_name ? f.box_name : ''
 				]
 					.filter(Boolean)
 					.join(', ')}{/if}
@@ -143,7 +155,9 @@
 		{#if live && f.direction === 'out'}
 			<Btn variant="text" onclick={() => void callerFax.cancel(f)}>{t('caller.fax.cancel')}</Btn>
 		{:else if failed && f.direction === 'out'}
-			<Btn variant="text" glyph="redial" onclick={() => void callerFax.retry(f)}>{t('caller.fax.send_again')}</Btn>
+			<Btn variant="text" glyph="redial" onclick={() => void callerFax.retry(f)}
+				>{t('caller.fax.send_again')}</Btn
+			>
 		{/if}
 	</li>
 {/snippet}
@@ -182,8 +196,10 @@
 						onclick={() => choose(th)}
 					>
 						{#snippet start()}
-							{#if th.unread}<span class="count" role="img" aria-label={t('caller.fax.unread_count', { count: th.unread })}
-									>{th.unread}</span
+							{#if th.unread}<span
+									class="count"
+									role="img"
+									aria-label={t('caller.fax.unread_count', { count: th.unread })}>{th.unread}</span
 								>{:else}<Glyph name="fax" size={20} />{/if}
 						{/snippet}
 						{#snippet end()}{th.faxes[0] ? whenText(th.faxes[0].created_at) : ''}{/snippet}
@@ -227,10 +243,16 @@
 				{/if}
 				<div class="who">
 					<h2>{thread.name}</h2>
-					{#if thread.number && thread.name !== formatPhone(thread.number)}<p>{formatPhone(thread.number)}</p>{/if}
+					{#if thread.number && thread.name !== formatPhone(thread.number)}<p>
+							{formatPhone(thread.number)}
+						</p>{/if}
 				</div>
 				{#if thread.number}
-					<Btn glyph="call" disabled={busy} label={t('caller.fax.call')} onclick={() => void ui.dial(thread.number)}
+					<Btn
+						glyph="call"
+						disabled={busy}
+						label={t('caller.fax.call')}
+						onclick={() => void ui.dial(thread.number)}
 						>{#if roomy}{t('caller.fax.call')}{/if}</Btn
 					>
 				{/if}

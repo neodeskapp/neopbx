@@ -50,7 +50,9 @@
 	{/if}
 	{#snippet foot()}
 		<Btn variant="primary" glyph="send" disabled={!send?.ready} onclick={() => void go()}
-			>{send?.pages ? tn('caller.fax.send_pages_one', 'caller.fax.send_pages_other', send.pages) : t('caller.fax.send_now')}</Btn
+			>{send?.pages
+				? tn('caller.fax.send_pages_one', 'caller.fax.send_pages_other', send.pages)
+				: t('caller.fax.send_now')}</Btn
 		>
 	{/snippet}
 </Sheet>
@@ -59,8 +61,13 @@
 	.np-fax-send {
 		position: relative;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--np-space-5);
 		padding-block-start: var(--np-space-2);
+	}
+	.np-fax-send:not(.side) .preview {
+		order: -1;
+		min-width: 0;
 	}
 	.np-fax-send.side {
 		grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);

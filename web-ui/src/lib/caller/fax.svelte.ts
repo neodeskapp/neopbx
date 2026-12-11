@@ -22,7 +22,7 @@ import {
 	type Fax,
 	type FaxBox
 } from '#lib/api/fax.ts';
-import { formatPhone, formatTime } from '#lib/i18n/format.ts';
+import { formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
 import { caller } from '#lib/webcaller/caller.svelte.ts';
 
@@ -148,11 +148,11 @@ class CallerFax {
 		this.items = [f, ...this.items.filter((x) => x.id !== f.id)];
 	}
 
-	/** Opens a fax; a received one that was unread is read from now on */
-	open(f: Fax | null): void {
+	/** Opens a fax; a received one that was unread is read from now on, unless it opened by itself */
+	open(f: Fax | null, read = true): void {
 		this.openId = f?.id ?? null;
 		this.draft = null;
-		if (f && f.direction === 'in' && f.status === 'received' && !f.read_at && !isExample(f)) {
+		if (read && f && f.direction === 'in' && f.status === 'received' && !f.read_at && !isExample(f)) {
 			this.replace({ ...f, read_at: new Date().toISOString() });
 			markRead(f.id)
 				.then((x) => this.replace(x))
@@ -161,7 +161,6 @@ class CallerFax {
 	}
 
 	compose(draft: Partial<FaxDraft> = {}): void {
-		this.openId = null;
 		this.draft = {
 			number: draft.number ?? '',
 			name: draft.name ?? '',
@@ -202,7 +201,9 @@ export function isExample(f: Fax): boolean {
 
 /** A box's name as the person reads it: their own box is "Personal" */
 export function boxName(b: { kind: string; extension_id: string | null; name: string }): string {
-	return b.kind === 'user' && caller.profile?.extension?.id === b.extension_id ? t('caller.fax.my_box') : b.name;
+	return b.kind === 'user' && caller.profile?.extension?.id === b.extension_id
+		? t('caller.fax.my_box')
+		: b.name;
 }
 
 /** The name of a fax's box as the person reads it */
@@ -234,7 +235,7 @@ export function isLive(f: Fax, p: FaxProgress | undefined): boolean {
 }
 
 function kbit(bps: number): string {
-	return (bps / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
+	return formatNumber(bps / 1000, { maximumFractionDigits: 1 });
 }
 
 /** The one line that says where a fax stands, in plain words */
@@ -258,7 +259,7 @@ export function stateText(f: Fax, p: FaxProgress | undefined): string {
 			case 'retry':
 				return t('caller.fax.progress.retry', {
 					reason: t(`caller.fax.reason.${p.reason}`),
-					time: p.retryAt ? formatTime(new Date(p.retryAt)) : '',
+					time: p.retryAt ? formatTime(p.retryAt) : '',
 					attempt: p.attempt,
 					attempts: p.attempts
 				});
@@ -273,7 +274,7 @@ export function stateText(f: Fax, p: FaxProgress | undefined): string {
 			if (f.attempts > 0 && f.next_attempt_at)
 				return t('caller.fax.progress.retry', {
 					reason: t(`caller.fax.reason.${f.error || 'failed'}`),
-					time: formatTime(new Date(f.next_attempt_at)),
+					time: formatTime(f.next_attempt_at),
 					attempt: f.attempts + 1,
 					attempts: f.max_attempts
 				});

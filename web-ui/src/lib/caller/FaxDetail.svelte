@@ -49,7 +49,7 @@
 	const busy = $derived(
 		caller.phone?.snapshot.registration !== 'registered' || upCalls(caller.phone?.snapshot ?? null).length > 0
 	);
-	const sub = $derived.by(() => {
+	const subLine = $derived.by(() => {
 		const parts = [whenText(f.created_at)];
 		if (f.remote_number && name !== formatPhone(f.remote_number)) parts.push(formatPhone(f.remote_number));
 		if (f.pages) parts.push(tn('caller.fax.pages_one', 'caller.fax.pages_other', f.pages));
@@ -110,13 +110,8 @@
 
 <section class={['np-fax-detail', side && 'side']} aria-label={name}>
 	{#if !bare}
-		<DetailHead
-			title={name}
-			back={t('caller.fax.back')}
-			{side}
-			onclose={() => callerFax.open(null)}
-		>
-			{#snippet sub()}{sub}{/snippet}
+		<DetailHead title={name} back={t('caller.fax.back')} {side} onclose={() => callerFax.open(null)}>
+			{#snippet sub()}{subLine}{/snippet}
 		</DetailHead>
 	{/if}
 
@@ -133,7 +128,10 @@
 		{#if live && f.direction === 'out'}
 			<Btn glyph="close" onclick={() => void cancel()}>{t('caller.fax.cancel')}</Btn>
 		{:else if failed && f.direction === 'out'}
-			<Btn variant="primary" glyph="redial" onclick={() => void act(() => callerFax.retry(f), t('caller.fax.retried'))}
+			<Btn
+				variant="primary"
+				glyph="redial"
+				onclick={() => void act(() => callerFax.retry(f), t('caller.fax.retried'))}
 				>{t('caller.fax.send_again')}</Btn
 			>
 		{:else if f.direction === 'in' && f.remote_number}
@@ -144,9 +142,11 @@
 			>
 		{/if}
 		{#if f.remote_number}
-			<Btn glyph="call" disabled={busy} onclick={() => void ui.dial(f.remote_number)}>{t('caller.fax.call')}</Btn>
+			<Btn glyph="call" disabled={busy} onclick={() => void ui.dial(f.remote_number)}
+				>{t('caller.fax.call')}</Btn
+			>
 		{/if}
-		{#if f.has_document && !isExample(f)}
+		{#if f.has_document && !isExample(f) && viewport.layout !== 'phone'}
 			<Btn glyph="download" href={documentURL(f.id, true)}>{t('caller.fax.download')}</Btn>
 		{/if}
 		<span class="apart">
@@ -171,15 +171,23 @@
 				if (ret) moreButton?.focus();
 			}}
 		>
+			{#if f.has_document && viewport.layout === 'phone'}
+				<MenuItem href={isExample(f) ? undefined : documentURL(f.id, true)} download={`fax-${f.id}.pdf`}
+					>{t('caller.fax.download_pdf')}</MenuItem
+				>
+			{/if}
 			{#if f.has_document}
 				<MenuItem haspopup="dialog" onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem>
 			{/if}
 			{#if f.direction === 'in' && f.read_at}
-				<MenuItem onselect={() => void act(() => callerFax.unreadAgain(f))}>{t('caller.fax.mark_unread')}</MenuItem>
+				<MenuItem onselect={() => void act(() => callerFax.unreadAgain(f))}
+					>{t('caller.fax.mark_unread')}</MenuItem
+				>
 			{/if}
 			{#if f.direction === 'out' && f.status === 'sent' && f.remote_number}
 				<MenuItem
-					onselect={() => callerFax.compose({ number: f.remote_number, name: f.remote_name, boxId: f.box_id })}
+					onselect={() =>
+						callerFax.compose({ number: f.remote_number, name: f.remote_name, boxId: f.box_id })}
 					>{t('caller.fax.new_to')}</MenuItem
 				>
 			{/if}
@@ -218,8 +226,12 @@
 		{#if forwardError}<p class="error" role="alert">{forwardError}</p>{/if}
 	</form>
 	{#snippet foot()}
-		<Btn variant="primary" type="submit" form={`${uid}-forward`} disabled={forwarding || !forwardTo.trim()} wide
-			>{t('caller.fax.forward_send')}</Btn
+		<Btn
+			variant="primary"
+			type="submit"
+			form={`${uid}-forward`}
+			disabled={forwarding || !forwardTo.trim()}
+			wide>{t('caller.fax.forward_send')}</Btn
 		>
 	{/snippet}
 </Sheet>

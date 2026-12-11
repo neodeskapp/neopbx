@@ -23,6 +23,8 @@
 	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
 
+	// Another concept may have left a fax open
+	callerFax.openId = null;
 	const snap = $derived(caller.phone?.snapshot ?? null);
 	const roomy = $derived(viewport.layout === 'wide' && !upCalls(snap).length && !ringingCalls(snap).length);
 	const opened = $derived(callerFax.opened);
@@ -89,7 +91,13 @@
 			{#key opened.id}<FaxDetail fax={opened} side={false} />{/key}
 			{#if opened.pages > 0}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-				<div class="view" tabindex="0" role="region" aria-label={t('caller.fax.page_of', { page: current, pages: opened.pages })} {onkeydown}>
+				<div
+					class="view"
+					tabindex="0"
+					role="region"
+					aria-label={t('caller.fax.page_of', { page: current, pages: opened.pages })}
+					{onkeydown}
+				>
 					<ol class="strip" aria-label={t('caller.fax.pages_strip')}>
 						{#each Array.from({ length: opened.pages }, (_, i) => i + 1) as n (n)}
 							<li>
@@ -164,6 +172,7 @@
 	}
 	.view {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--np-space-4);
 		padding: 0 var(--np-space-5) var(--np-space-5);
 		outline: none;
@@ -188,9 +197,6 @@
 	.roomy .strip {
 		flex-direction: column;
 		padding-inline-end: var(--np-space-2);
-	}
-	:not(.roomy) > .open .strip {
-		order: 2;
 	}
 	.strip button {
 		display: grid;
@@ -242,6 +248,7 @@
 	}
 	.sender-body {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--np-space-5);
 		padding: 0 var(--np-space-5) var(--np-space-6);
 	}
@@ -249,6 +256,10 @@
 		grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
 		align-items: start;
 		gap: var(--np-space-7);
+	}
+	:not(.roomy) > .sender .preview {
+		order: -1;
+		min-width: 0;
 	}
 	.fields {
 		display: grid;

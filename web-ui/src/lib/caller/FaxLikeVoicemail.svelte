@@ -11,7 +11,7 @@
 	import FaxListHead from './FaxListHead.svelte';
 	import FaxRow from './FaxRow.svelte';
 	import FaxSendSheet from './FaxSendSheet.svelte';
-	import { callerFax } from './fax.svelte.ts';
+	import { callerFax, isLive } from './fax.svelte.ts';
 	import { exampleSource } from './fax-source.ts';
 	import PagePicture from './PagePicture.svelte';
 	import { ringingCalls, upCalls } from './ui.svelte.ts';
@@ -25,7 +25,9 @@
 
 	// Side by side, the newest fax is open from the start
 	$effect(() => {
-		if (roomy && !callerFax.openId && shown[0]) callerFax.open(shown[0]);
+		if (!roomy || callerFax.openId || callerFax.draft) return;
+		const first = shown.find((f) => !isLive(f, callerFax.progress[f.id])) ?? shown[0];
+		if (first) callerFax.open(first, false);
 	});
 </script>
 

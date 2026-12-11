@@ -97,7 +97,13 @@ function seed(): void {
 	if (waiting) {
 		const at = new Date(Date.now() + 4 * 60_000);
 		at.setSeconds(0, 0);
-		p[waiting.id] = progress({ phase: 'retry', reason: 'busy', retryAt: at.toISOString(), attempt: 2, attempts: 3 });
+		p[waiting.id] = progress({
+			phase: 'retry',
+			reason: 'busy',
+			retryAt: at.toISOString(),
+			attempt: 2,
+			attempts: 3
+		});
 	}
 	callerFax.progress = p;
 }
