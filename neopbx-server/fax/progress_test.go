@@ -1,0 +1,405 @@
+package fax
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+)
+
+// cancelSender is a fake engine that can also end a fax's call: CancelFax
+// hands the request's Done the result a hung up call brings, with the
+// pages that went over.
+type cancelSender struct {
+	fakeSender
+	f         *fixture
+	pagesDone int
+	cancels   []string
+}
+
+func (s *cancelSender) CancelFax(ctx context.Context, callID string) error {
+	s.cancels = append(s.cancels, callID)
+	req := s.reqs[len(s.reqs)-1]
+	go func() {
+		req.Done(engine.FaxResult{CallID: callID, Status: "FAILED", Error: "The call dropped prematurely", Pages: s.pagesDone,
+			Outcome: engine.OutcomeAnswered, Cancelled: true})
+		s.f.s.RunOnce(s.f.ctx)
+	}()
+	return nil
+}
+
+// busWatch records the fax's live messages and webhook events.
+type busWatch struct {
+	mu    sync.Mutex
+	live  []*live.Message
+	hooks []Event
+}
+
+func watchBus(t *testing.T, f *fixture) *busWatch {
+	bus := events.NewBus()
+	f.s.o.Bus = bus
+	w := &busWatch{}
+	ls := bus.SubscribeBuffered(live.BusType, 1024)
+	hs := bus.SubscribeBuffered(BusType, 1024)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case ev := <-ls.Ch:
+				if m, ok := ev.Payload.(*live.Message); ok && m.Fax != nil {
+					w.mu.Lock()
+					w.live = append(w.live, m)
+					w.mu.Unlock()
+				}
+			case ev := <-hs.Ch:
+				if e, ok := ev.Payload.(Event); ok {
+					w.mu.Lock()
+					w.hooks = append(w.hooks, e)
+					w.mu.Unlock()
+				}
+			}
+		}
+	}()
+	t.Cleanup(func() { cancel(); <-done; bus.Unsubscribe(ls); bus.Unsubscribe(hs) })
+	return w
+}
+
+// hookTypes waits a moment for the webhook events that go out in the
+// background and returns their types.
+func (w *busWatch) hookTypes() []string {
+	time.Sleep(50 * time.Millisecond)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	var out []string
+	for _, h := range w.hooks {
+		out = append(out, h.Type+":"+h.Fax.Stage)
+	}
+	return out
+}
+
+func (w *busWatch) lastLive(t *testing.T) (Fax, *live.Message) {
+	t.Helper()
+	time.Sleep(20 * time.Millisecond)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if len(w.live) == 0 {
+		t.Fatal("no fax.changed message")
+	}
+	m := w.live[len(w.live)-1]
+	var f Fax
+	if err := json.Unmarshal(m.Fax, &f); err != nil {
+		t.Fatal(err)
+	}
+	return f, m
+}
+
+func TestASentFaxShowsEveryStageWaitsForARetryAndGoesOut(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		set := DefaultSettings()
+		set.Attempts, set.RetryMinutes = 3, 5
+		if err := SaveSettings(f.ctx, db, set, f.now); err != nil {
+			t.Fatal(err)
+		}
+		_ = f.s.Reload(f.ctx)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if x.Stage != StageQueued || x.Pages != 2 || x.PagesDone != 0 {
+			t.Fatalf("queued %+v", x)
+		}
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		req := snd.reqs[0]
+		if req.BoxID != idText(b.ID) || req.Pages != 2 || req.Progress == nil {
+			t.Fatalf("request %+v", req)
+		}
+		stage := func() Fax {
+			t.Helper()
+			got, err := GetFax(f.ctx, db, x.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return f.s.Overlay(got)
+		}
+		if got := stage(); got.Stage != StageDialling {
+			t.Fatalf("before the engine says anything: %s", got.Stage)
+		}
+		call := engine.FaxCall{BoxID: idText(b.ID), Direction: engine.FaxOut, PageCount: 2}
+		for _, step := range []struct {
+			stage engine.FaxStage
+			page  int
+			done  int
+			want  string
+		}{
+			{engine.FaxDialling, 0, 0, StageDialling},
+			{engine.FaxConnected, 0, 0, StageConnected},
+			{engine.FaxTransferring, 1, 0, StageSending},
+			{engine.FaxTransferring, 2, 1, StageSending},
+		} {
+			call.Stage, call.Page, call.PagesDone, call.RateBPS = step.stage, step.page, step.done, 9600
+			req.Progress(engine.FaxProgress{CallID: "c1", FaxCall: call})
+			got := stage()
+			if got.Stage != step.want || got.Page != step.page || got.PagesDone != step.done || got.Pages != 2 {
+				t.Fatalf("at %s page %d: %+v", step.stage, step.page, got)
+			}
+		}
+		// The far end was busy after all (a second machine on the line):
+		// the fax waits for its next try, and says so.
+		req.Done(engine.FaxResult{Status: "FAILED", Error: "BUSY", Outcome: engine.OutcomeBusy})
+		f.s.RunOnce(f.ctx)
+		got := stage()
+		if got.Stage != StageRetryWait || got.Error != ReasonBusy || got.Attempts != 1 || got.MaxAttempts != 3 ||
+			!got.NextAttemptAt.Time.Equal(f.now.Add(5*time.Minute)) || got.Page != 0 {
+			t.Fatalf("waiting for the retry %+v", got)
+		}
+		if live, m := w.lastLive(t); live.Stage != StageRetryWait || live.Error != ReasonBusy || m.Type != "fax.changed" {
+			t.Fatalf("live %+v", live)
+		}
+		f.now = f.now.Add(6 * time.Minute)
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 2 {
+			t.Fatalf("%d tries", len(snd.reqs))
+		}
+		snd.reqs[1].Done(engine.FaxResult{Success: true, Status: "SUCCESS", Pages: 2, RateBPS: 14400, Outcome: engine.OutcomeAnswered})
+		f.s.RunOnce(f.ctx)
+		got = stage()
+		if got.Stage != StageDone || got.PagesDone != 2 || got.Attempts != 2 || got.Error != "" {
+			t.Fatalf("sent %+v", got)
+		}
+		hooks := w.hookTypes()
+		for _, want := range []string{"fax.progress:queued", "fax.progress:dialling", "fax.progress:connected", "fax.progress:sending",
+			"fax.page:sending", "fax.progress:retry_wait", "fax.sent:done"} {
+			if !slices.Contains(hooks, want) {
+				t.Errorf("no webhook %s in %v", want, hooks)
+			}
+		}
+	})
+}
+
+func TestCancellingAFaxMidPageKeepsItsPagesAndStartsNoRetry(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snd := &cancelSender{f: f, pagesDone: 1}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		req := snd.reqs[0]
+		req.Progress(engine.FaxProgress{CallID: "c1", FaxCall: engine.FaxCall{Direction: engine.FaxOut, Stage: engine.FaxTransferring, Page: 2, PagesDone: 1, PageCount: 2}})
+		cur, _ := GetFax(f.ctx, db, x.ID)
+		audited := 0
+		got, err := f.s.Cancel(f.ctx, cur, func(tx *store.Tx) error { audited++; return nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Status != StatusCancelled || got.Stage != StageCancelled || got.PagesDone != 1 || got.Pages != 2 || got.Error != "" || audited != 1 {
+			t.Fatalf("cancelled %+v (audited %d)", got, audited)
+		}
+		if !slices.Equal(snd.cancels, []string{"c1"}) {
+			t.Fatalf("cancels %v", snd.cancels)
+		}
+		// No retry, and no delivery report for a fax the person stopped.
+		f.now = f.now.Add(time.Hour)
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 1 {
+			t.Fatalf("%d tries after cancelling", len(snd.reqs))
+		}
+		if mails := f.sinkMails(); len(mails) != 0 {
+			t.Fatalf("mails %+v", mails)
+		}
+		if !slices.Contains(w.hookTypes(), "fax.cancelled:cancelled") {
+			t.Fatalf("hooks %v", w.hookTypes())
+		}
+		// Send again goes out again.
+		again, err := f.s.Retry(f.ctx, got, func(tx *store.Tx) error { return nil })
+		if err != nil || again.Stage != StageQueued || again.PagesDone != 0 {
+			t.Fatalf("send again %+v %v", again, err)
+		}
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 2 {
+			t.Fatalf("%d tries after sending again", len(snd.reqs))
+		}
+	})
+}
+
+func TestARunningFaxGoesOnlyToWhoMaySeeIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, m := w.lastLive(t)
+		a := m.Audience
+		if a.Permission != "fax.view" || !slices.Equal(a.Permissions, []string{"fax.edit"}) || a.Department != f.main ||
+			!slices.Equal(a.Accounts, []int64{jana}) || m.FaxID != idText(x.ID) {
+			t.Fatalf("audience %+v", a)
+		}
+		// A department's box reaches its members, not the other department.
+		other := f.account("lena", "lena@fernhill.example", f.sales)
+		team := f.account("tom", "tom@fernhill.example", f.main)
+		dept := f.box(Box{DepartmentID: f.main, Name: "Office", Kind: KindDepartment})
+		readers, err := Readers(f.ctx, db, dept.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(readers, team) || !slices.Contains(readers, jana) || slices.Contains(readers, other) {
+			t.Fatalf("readers %v", readers)
+		}
+	})
+}
+
+func TestARunningFaxIsSentToTheSocketAtMostOnceASecond(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		jana, b := f.sender()
+		x, _ := f.submit(jana, b, "03023125950", pngUpload(t), true)
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		ctx, cancel := context.WithCancel(f.ctx)
+		defer cancel()
+		go f.s.runProgress(ctx)
+		f.s.o.Now = time.Now
+		w.mu.Lock()
+		before := len(w.live)
+		w.mu.Unlock()
+		// A change every 100 ms for 1.5 s makes at most two or three
+		// messages, and the last change still arrives.
+		for i := 1; i <= 15; i++ {
+			snd.reqs[0].Progress(engine.FaxProgress{FaxCall: engine.FaxCall{Direction: engine.FaxOut, Stage: engine.FaxTransferring, Page: 1, RateBPS: 9600 + i}})
+			time.Sleep(100 * time.Millisecond)
+		}
+		time.Sleep(1200 * time.Millisecond)
+		w.mu.Lock()
+		n := len(w.live) - before
+		w.mu.Unlock()
+		if n < 1 || n > 3 {
+			t.Fatalf("%d messages for one fax within 1.5 s", n)
+		}
+		if got, _ := w.lastLive(t); got.RateBPS != 9615 {
+			t.Fatalf("the last change did not arrive: %+v", got)
+		}
+		got, _ := w.lastLive(t)
+		if got.ID != x.ID || got.Stage != StageSending {
+			t.Fatalf("live %+v", got)
+		}
+	})
+}
+
+// fakeSessions says which files Asterisk still runs a fax on.
+type fakeSessions map[string]bool
+
+func (s fakeSessions) FaxRunning(ctx context.Context, file string) (bool, error) { return s[file], nil }
+
+func TestARestartFinishesFaxesWhoseCallEndedAndWaitsForTheOthers(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		gone, _ := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		runs, _ := f.submit(jana, b, "03023125951", pngUpload(t), false)
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		token := newToken()
+		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: "c9", at: f.now})
+		f.s.RunOnce(f.ctx)
+		if err := os.WriteFile(f.s.spoolFile(token), faxTIFF(t, 1), 0o640); err != nil {
+			t.Fatal(err)
+		}
+		// The server stops; a new one starts a minute later. Asterisk still
+		// sends the second fax.
+		running, _ := GetFax(f.ctx, db, runs.ID)
+		sendFile := filepath.Join(f.s.folder(running.file), tifName)
+		f.now = f.now.Add(time.Minute)
+		f.s = New(Options{DB: db, MediaDir: f.s.o.MediaDir, SpoolDir: f.s.o.SpoolDir, Mail: f.mail, Now: func() time.Time { return f.now },
+			Sessions: fakeSessions{sendFile: true}})
+		_ = f.s.Reload(f.ctx)
+		f.s.Attach(&fakeSender{})
+		f.s.runStart = f.now
+		f.s.stale.Store(true)
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		g, _ := GetFax(f.ctx, db, gone.ID)
+		if g = f.s.Overlay(g); g.Stage != StageRetryWait || g.Error != ReasonInterrupted || g.Attempts != 1 {
+			t.Fatalf("the fax whose call ended %+v", g)
+		}
+		r, _ := GetFax(f.ctx, db, runs.ID)
+		if r.Status != StatusSending {
+			t.Fatalf("the fax Asterisk still sends %+v", r)
+		}
+		var in Fax
+		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Direction: DirectionIn, AccountID: jana}, 10, 0)
+		if len(list) == 1 {
+			in = list[0]
+		}
+		if in.Status != StatusReceived || in.Error != ReasonIncomplete || in.Pages != 1 {
+			t.Fatalf("the fax being received %+v", in)
+		}
+		if !f.s.stale.Load() {
+			t.Fatal("stopped waiting for the fax Asterisk still sends")
+		}
+		// Its result comes back when it ends.
+		f.s.Returned(sendFile, engine.FaxResult{Success: true, Status: "SUCCESS", Pages: 2, Outcome: engine.OutcomeAnswered})
+		f.s.RunOnce(f.ctx)
+		if r, _ = GetFax(f.ctx, db, runs.ID); r.Status != StatusSent || r.PagesDone != 2 {
+			t.Fatalf("the fax that came back %+v", r)
+		}
+		f.s.RunOnce(f.ctx)
+		if f.s.stale.Load() {
+			t.Fatal("still waiting after every fax ended")
+		}
+	})
+}
+
+func TestEveryFaxErrorOfAsteriskHasAReason(t *testing.T) {
+	for in, want := range map[string]string{
+		"Timed out waiting for initial communication":         ReasonNotAFax,
+		"The call dropped prematurely":                        ReasonLineDropped,
+		"Unexpected DCN while waiting for image data":         ReasonLineDropped,
+		"Timer T2 expired while waiting for next fax page":    ReasonLineDropped,
+		"Failed to train with any of the compatible modems":   ReasonNegotiationFailed,
+		"Disconnected after permitted retries":                ReasonTransmissionFailed,
+		"TIFF/F file cannot be opened":                        ReasonDocument,
+		"TIMEOUT":                                             ReasonTimeout,
+		"something Asterisk says that nobody has seen before": ReasonFailed,
+	} {
+		if got := reasonOfFaxError(in); got != want {
+			t.Errorf("%q: %s, want %s", in, got, want)
+		}
+	}
+	for code := range t30Reasons {
+		if r := t30Reasons[code]; !slices.Contains(ErrorCodes, r) {
+			t.Errorf("reason %s of %q has no text", r, code)
+		}
+	}
+	if !retryable(ReasonBusy) || retryable(ReasonNotAFax) || retryable(ReasonRefused) {
+		t.Error("retryable")
+	}
+}

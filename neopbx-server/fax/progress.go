@@ -97,6 +97,9 @@ type progressState struct {
 	// whoever waits for the result.
 	cancelling map[int64]chan struct{}
 	wake       chan struct{}
+	// hooks are the webhooks of running faxes, in order (runHooks).
+	hooks     chan hookJob
+	hooksOnce sync.Once
 }
 
 func (p *progressState) init() {
@@ -140,7 +143,10 @@ func (s *Service) noteProgress(r *running, p engine.FaxProgress) {
 		return
 	}
 	if stageChanged || pageChanged {
-		s.hookLater(id, stageChanged)
+		s.prog.mu.Lock()
+		snap := *r
+		s.prog.mu.Unlock()
+		s.hookLater(id, stageChanged, snap)
 	}
 	select {
 	case s.prog.wake <- struct{}{}:
@@ -259,27 +265,56 @@ func (s *Service) notify(ctx context.Context, f Fax, hook string) {
 	}
 }
 
-// hookLater sends the webhook of a running fax's new stage or page; the
-// row is read outside the engine's loop.
-func (s *Service) hookLater(id int64, stage bool) {
+// hookJob is a webhook of a running fax: its stage or page at the moment
+// it changed.
+type hookJob struct {
+	id   int64
+	hook string
+	snap running
+}
+
+// hookLater sends the webhook of a running fax's new stage or page. The
+// row is read outside the engine's loop, by one worker, so the hooks keep
+// their order; each carries the fax as it was when it changed.
+func (s *Service) hookLater(id int64, stage bool, snap running) {
 	hook := EventPage
 	if stage {
 		hook = EventProgress
 	}
-	go func() {
+	s.prog.hooksOnce.Do(func() {
+		s.prog.hooks = make(chan hookJob, 1024)
+		go s.runHooks()
+	})
+	select {
+	case s.prog.hooks <- hookJob{id: id, hook: hook, snap: snap}:
+	default:
+		logging.Logf("fax", "WARN: fax %d: too many webhooks wait; %s left out", id, hook)
+	}
+}
+
+func (s *Service) runHooks() {
+	for j := range s.prog.hooks {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		f, err := GetFax(ctx, s.o.DB, id)
+		f, err := GetFax(ctx, s.o.DB, j.id)
+		cancel()
 		if err != nil {
-			return
+			continue
 		}
-		f = s.Overlay(f)
-		if hook == EventPage && f.Page == 0 {
-			return
+		f.Stage, f.Page = j.snap.stage, j.snap.page
+		f.PagesDone = max(f.PagesDone, j.snap.done)
+		if j.snap.rate > 0 {
+			f.RateBPS = j.snap.rate
 		}
-		s.o.Bus.Publish(events.Event{Type: BusType, Data: map[string]string{"type": hook, "fax_id": idText(f.ID),
-			"department_id": idText(f.DepartmentID)}, Payload: Event{Type: hook, Fax: f}})
-	}()
+		f.T38 = f.T38 || j.snap.t38
+		if f.Direction == DirectionIn {
+			f.Pages = max(f.Pages, f.PagesDone)
+		}
+		if j.hook == EventPage && f.Page == 0 {
+			continue
+		}
+		s.o.Bus.Publish(events.Event{Type: BusType, Data: map[string]string{"type": j.hook, "fax_id": idText(f.ID),
+			"department_id": idText(f.DepartmentID)}, Payload: Event{Type: j.hook, Fax: f}})
+	}
 }
 
 // publishLive sends a fax to the console's socket, to who may see it.
