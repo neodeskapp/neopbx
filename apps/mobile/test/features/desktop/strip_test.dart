@@ -506,9 +506,14 @@ void main() {
       final list = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first;
       final cut = <String>{};
       for (var page = 0; page < 40; page++) {
-        for (final p in tester.renderObjectList<RenderParagraph>(
-          find.descendant(of: find.byType(SettingsScreen), matching: find.byType(RichText)),
-        )) {
+        // A field's placeholder is one line by nature: an example, not a word cut off.
+        final texts = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(RichText));
+        final hints = find.descendant(of: find.byType(InputDecorator), matching: find.byType(RichText));
+        final inFields = hints.evaluate().toSet();
+        for (final p in [
+          for (final e in texts.evaluate())
+            if (!inFields.contains(e)) e.renderObject! as RenderParagraph,
+        ]) {
           if (p.didExceedMaxLines) cut.add(p.text.toPlainText());
         }
         final position = tester.state<ScrollableState>(list).position;

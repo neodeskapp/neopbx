@@ -115,6 +115,7 @@ class _ShortcutSettingsState extends ConsumerState<ShortcutSettings> {
             for (final a in ShortcutAction.values)
               NeoRow(
                 key: ValueKey('desktop-shortcut-${a.name}'),
+                wrap: true,
                 title: title(a),
                 // The whole sentence, over as many lines as it needs.
                 subtitleWidget: switch (subtitle(a)) {
