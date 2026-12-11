@@ -17463,11 +17463,18 @@
           "type": "string",
           "help": "only this department's boxes",
           "field": "department_id"
+        },
+        {
+          "name": "sendable",
+          "in": "query",
+          "type": "bool",
+          "help": "only the boxes you may send from"
         }
       ],
       "examples": [
         "neopbx fax box-list",
-        "neopbx fax box-list --kind shared"
+        "neopbx fax box-list --kind shared",
+        "neopbx fax box-list --sendable"
       ]
     },
     {

@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"regexp"
 	"slices"
@@ -197,16 +198,19 @@ func (s *Service) PhoneURL(set Settings, ph Phone) (string, error) {
 		return "", err
 	}
 	if f, ok := d.(phoneFileURL); ok {
-		return f.PhoneFileURL(folder, ph.MAC), nil
+		if url, ok := f.PhoneFileURL(folder, s.Catalog.Model(ph.Model), ph.MAC); ok {
+			return url, nil
+		}
 	}
 	return d.PhoneURL(folder), nil
 }
 
-// phoneFileURL is a driver whose phones take the full URL of their own
-// file and have no MAC macro NeoPBX can write in a URL: the URL names the
-// phone's file itself.
+// phoneFileURL is a driver whose phones, or some of its models, take the
+// full URL of their own file and have no MAC macro NeoPBX can write in a
+// URL: the URL names the phone's file itself. It says false for a model
+// that takes the driver's PhoneURL.
 type phoneFileURL interface {
-	PhoneFileURL(folder, mac string) string
+	PhoneFileURL(folder string, m *Model, mac string) (string, bool)
 }
 
 // MACURL is the URL for DHCP option 66 and SIP PnP: phones append their
@@ -628,5 +632,60 @@ func (s *Service) FirmwareNeeded(ctx context.Context, ph Phone) (string, error) 
 	if m.FirmwareTooOld(fw) {
 		return m.MinFirmware, nil
 	}
+	if fw == "" {
+		// No request named a firmware: a firmware too old for the
+		// listener fails in the handshake and leaves a tls_refused line
+		// with nothing but its address (#1085)
+		refused, err := s.refusedHandshake(ctx, ph)
+		if err != nil {
+			return "", err
+		}
+		if refused {
+			return m.MinFirmware, nil
+		}
+	}
 	return "", nil
+}
+
+// refusedHandshake reports whether a tls_refused line came, since the
+// phone was added, from an address the server itself knows for the phone:
+// one it fetched from, the address its short window is bound to, or a host
+// its device is registered from. The client's own words (it sent none
+// before the handshake failed) play no part, so a stranger's failed
+// handshake names no phone unless it comes from the phone's address.
+func (s *Service) refusedHandshake(ctx context.Context, ph Phone) (bool, error) {
+	addrs := map[string]bool{}
+	for _, a := range ph.KnownAddresses {
+		addrs[addressKey(a)] = true
+	}
+	if ph.WindowAddress != "" {
+		addrs[addressKey(ph.WindowAddress)] = true
+	}
+	if ph.LastFetch != nil && ph.LastFetch.Address != "" {
+		addrs[addressKey(ph.LastFetch.Address)] = true
+	}
+	if s.Contacts != nil && ph.DeviceID != "" {
+		if dev, err := s.Store.Device(ctx, ph.DeviceID); err == nil {
+			if hosts, err := s.Contacts.ContactHosts(ctx, dev.Username); err == nil {
+				for _, h := range hosts {
+					if net.ParseIP(h) != nil {
+						addrs[addressKey(h)] = true
+					}
+				}
+			}
+		}
+	}
+	if len(addrs) == 0 {
+		return false, nil
+	}
+	lines, _, err := s.Store.Fetches(ctx, FetchFilter{AllDepartments: true, Since: ph.CreatedAt}, 200, 0)
+	if err != nil {
+		return false, err
+	}
+	for _, f := range lines {
+		if f.Reason == ReasonTLSRefused && addrs[addressKey(f.Address)] {
+			return true, nil
+		}
+	}
+	return false, nil
 }

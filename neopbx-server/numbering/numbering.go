@@ -438,6 +438,24 @@ func (p *Plan) StripAnonymous(dialled string) (string, bool) {
 	return dialled, false
 }
 
+// PlusPrefixes are the codes after which a dialled string may carry a
+// number in international form, plus and all ("#31#+49112", "3651+3317"):
+// clirCodes and every plan's anonymous prefixes, sorted. Emergency takes an
+// emergency number in that form, so whatever checks or cleans a dialled
+// string before it reaches the engine keeps such a plus
+// (clicktocall.CleanNumber, the apps' and the web caller's dial checks,
+// whose tests compare their own list with the plans).
+func PlusPrefixes() []string {
+	out := slices.Clone(clirCodes)
+	for _, c := range Countries() {
+		if p, err := Get(c); err == nil {
+			out = append(out, p.AnonymousPrefixes...)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 // ErrNotANumber is returned for a string that is no phone number of the
 // outside world.
 var ErrNotANumber = errors.New("numbering: not a phone number")

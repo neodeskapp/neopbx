@@ -154,6 +154,7 @@ export const FETCH_REASONS = [
 	'first_contact',
 	'not_ready',
 	'untrusted_proxy',
+	'tls_refused',
 	'error'
 ] as const;
 export type FetchReason = (typeof FETCH_REASONS)[number];
@@ -295,7 +296,12 @@ export const DeviceSIP = v.object({
 	transport: v.string(),
 	sip_username: v.string(),
 	/** The provisioned phone that uses the device, null for none */
-	phone_id: v.nullable(v.string())
+	phone_id: v.nullable(v.string()),
+	extension_id: v.string(),
+	extension_number: v.string(),
+	extension_name: v.string(),
+	/** Whether the device is registered now, as in the desk phone list */
+	registration: v.picklist(['online', 'offline', 'unknown'])
 });
 export type DeviceSIP = v.InferOutput<typeof DeviceSIP>;
 

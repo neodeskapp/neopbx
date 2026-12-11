@@ -225,6 +225,11 @@ the plan alone, so a new country's file brings them with it. For Germany's 112:
 - each written with spaces, also no-break spaces, tabs, hyphens, dots, slashes or brackets, as a
   `tel:` link or a contact carries them (`+49 (0) 112`, `0049-112`).
 
+The clients take every one of these forms and send it to the server as dialled: the web caller,
+the phone and desktop apps, the browser extension and `neopbx calls make` keep a plus right after
+`#31#`, `*31#` or a plan's anonymous prefix (`3651 +33 17`), and each of their tests builds the
+forms from the plans and fails when one is refused.
+
 Only these whole forms match, and a number with any other character is no emergency number
 (`112,1`, `11x2`). `1120`, `112112`, `+491120`, `+4930112`, `049112` (which reads as a national
 number) and other countries' emergency numbers (`+43112`) are ordinary numbers. So is E.164

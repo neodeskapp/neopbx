@@ -4,7 +4,19 @@
  * clipboard when the dial shortcut is pressed.
  */
 
-const NUMBER = /^\+?[0-9*#]{1,32}$/;
+/**
+ * Codes after which a number may carry a number in international form,
+ * plus and all ("#31#+49112", France's "3651+3317"): the codes that hide or
+ * show the caller's number for one call and the anonymous prefixes of the
+ * server's number plans (Go numbering.PlusPrefixes), which take an
+ * emergency number in that form. numbers-plans.test.ts compares this list
+ * with the plans.
+ */
+export const PLUS_PREFIXES: readonly string[] = ['#31#', '*31#', '3651'];
+
+const NUMBER = new RegExp(
+	`^(?:\\+|${PLUS_PREFIXES.map((p) => p.replace(/[*#+]/g, '\\$&') + '\\+').join('|')})?[0-9*#]{1,32}$`
+);
 const LINK_SCHEME = /^(tel|callto|sip):/i;
 
 export type LinkScheme = 'tel' | 'callto' | 'sip';
@@ -109,7 +121,8 @@ export function isEmergencyNumber(input: string): boolean {
 
 /** Formats a dialable number for display with single spaces (Quiet rules). */
 export function formatDisplayNumber(raw: string): string {
-	if (/^030\d{5,}$/.test(raw)) return [raw.slice(0, 3), raw.slice(3, 8), raw.slice(8)].filter(Boolean).join(' ');
+	if (/^030\d{5,}$/.test(raw))
+		return [raw.slice(0, 3), raw.slice(3, 8), raw.slice(8)].filter(Boolean).join(' ');
 	if (/^\+4930\d{5,}$/.test(raw))
 		return [raw.slice(0, 3), raw.slice(3, 5), raw.slice(5, 10), raw.slice(10)].filter(Boolean).join(' ');
 	if (/^\+49\d+$/.test(raw)) return [raw.slice(0, 3), raw.slice(3)].filter(Boolean).join(' ');

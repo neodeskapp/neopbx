@@ -1,0 +1,342 @@
+package faxprinter
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"image/png"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+)
+
+// Spool takes the printouts the Windows printer writes into the account's
+// spool file (windows.go): each one is moved away from the spooler as soon
+// as the spooler lets go of it, drawn into pages by Windows' own PDF
+// renderer and handed to the jobs like a printout over IPP. The PDF and
+// the drawn pages live only in the account's own folder and only until
+// the pages are read.
+//
+// Windows writes every job into the same file. So the account's jobs are
+// held in the spooler (Queue), and the spool lets one print at a time: the
+// next only once the file of the last one is taken. The spool folder is
+// there only while that one job is written: any other job, also one
+// printed while the app is closed, cannot be written and waits in the
+// spooler until the spool releases it.
+type Spool struct {
+	// File is where the printer writes; Dir holds the files while they are drawn.
+	File, Dir string
+	Jobs      *Jobs
+	// Render draws a PDF's pages as PNG files into a folder and returns them in order.
+	Render func(pdf, out string) ([]string, error)
+	Log    func(string)
+	// Queue is the spooler's queue of the account's printer; nil takes
+	// whatever lands in the file.
+	Queue SpoolQueue
+	// Tick is how often the spool looks; 0 is 100 ms.
+	Tick time.Duration
+
+	tidy atomic.Bool
+}
+
+// Tidy has the spool take the spool folder away again once no job is
+// released: after the printer was set up, which makes it.
+func (s *Spool) Tidy() { s.tidy.Store(true) }
+
+// SpoolQueue is the part of the spooler's queue the spool needs.
+type SpoolQueue interface {
+	// Hold holds every job that came since, but the one released.
+	Hold(except uint32) error
+	// HoldAll holds every job, also those that failed while the spool was
+	// away: done before the spool folder comes back, so none of them
+	// writes over another.
+	HoldAll() error
+	// Waiting lists the jobs the spooler holds, in the order they came.
+	Waiting() ([]uint32, error)
+	// Release lets one job print.
+	Release(id uint32) error
+	// Has reports whether a job is still in the queue.
+	Has(id uint32) (bool, error)
+	// Done takes a job whose printout was taken out of the queue.
+	Done(id uint32) error
+	// Printed reports whether the spooler is done writing a job: it left
+	// the queue or is marked printed. A job the spooler restarts does not
+	// keep its file open while it writes, so the file alone does not say.
+	Printed(id uint32) (bool, error)
+}
+
+// spoolSettled is how long a released job's file must stay the same to be
+// taken although the spooler does not say the job printed.
+const spoolSettled = 2 * time.Second
+
+// SpoolDPI is the resolution the pages are drawn at: enough for the fax's 204 dpi.
+const SpoolDPI = 200
+
+// ErrSpoolTooManyPages is a PDF with more pages than a printout may have.
+var ErrSpoolTooManyPages = errors.New("faxprinter: too many pages")
+
+// spoolGiveUp is how long a released job may take to land in the file.
+const spoolGiveUp = 5 * time.Minute
+
+// Run looks for printouts until stop closes.
+func (s *Spool) Run(stop <-chan struct{}) {
+	// With a queue the spool folder is there only while a released job is
+	// written: whatever is printed meanwhile, also while the program is not
+	// running or after it crashed, finds no folder and waits in the spooler
+	gate := s.Queue != nil
+	folder := filepath.Dir(s.File)
+	// What a program that ended while drawing left behind goes at start
+	_ = os.RemoveAll(s.Dir)
+	if gate {
+		if err := s.Queue.HoldAll(); err != nil {
+			s.log("spool: %v", err)
+		} else if w, _ := s.Queue.Waiting(); len(w) > 0 {
+			s.log("spool: %d jobs waited while the app was closed", len(w))
+		}
+		if _, err := os.Stat(s.File); err != nil {
+			_ = os.RemoveAll(folder)
+		}
+	} else {
+		_ = os.MkdirAll(folder, 0o700)
+	}
+	_ = os.MkdirAll(s.Dir, 0o700)
+	defer os.RemoveAll(s.Dir)
+	// One printout is drawn at a time, in the order they were printed
+	taken := make(chan string, 64)
+	go func() {
+		for pdf := range taken {
+			s.take(pdf)
+		}
+	}()
+	defer close(taken)
+	// Often enough to hold a job that came before the one ahead of it is done
+	tick := s.Tick
+	if tick == 0 {
+		tick = 100 * time.Millisecond
+	}
+	t := time.NewTicker(tick)
+	defer t.Stop()
+	seq := 0
+	var released uint32
+	var releasedAt, goneAt time.Time
+	var lastErr string
+	// Jobs whose printout was taken: never released again, even while the
+	// spooler still shows them
+	finished := map[uint32]bool{}
+	var lastSize int64
+	var lastMod, sameSince time.Time
+	done := func() {
+		released, goneAt = 0, time.Time{}
+		if gate {
+			_ = os.Remove(folder)
+		}
+	}
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+		}
+		if fi, err := os.Stat(s.File); err == nil {
+			if fi.Size() != lastSize || !fi.ModTime().Equal(lastMod) {
+				lastSize, lastMod, sameSince = fi.Size(), fi.ModTime(), time.Now()
+			}
+			if gate && released != 0 {
+				printed, err := s.Queue.Printed(released)
+				if (err != nil || !printed) && time.Since(sameSince) < spoolSettled {
+					continue
+				}
+			}
+			seq++
+			to := filepath.Join(s.Dir, fmt.Sprintf("printout-%d-%d.pdf", time.Now().UnixNano(), seq))
+			// The spooler holds the file while it writes; the move works once it is done
+			if err := os.Rename(s.File, to); err != nil {
+				continue
+			}
+			taken <- to
+			if released != 0 {
+				s.log("spool: took the printout of job %d", released)
+				finished[released] = true
+				if gate {
+					if err := s.Queue.Done(released); err != nil {
+						s.log("spool: job %d: %v", released, err)
+					}
+				}
+			}
+			done()
+			continue
+		}
+		if !gate {
+			continue
+		}
+		if released == 0 && s.tidy.Swap(false) {
+			// The printer's set-up made the folder (Windows adds a port only where it is)
+			_ = os.Remove(folder)
+		}
+		if err := s.Queue.Hold(released); err != nil {
+			// The printer may be out of the system: said once, not ten times a second
+			if msg := err.Error(); msg != lastErr {
+				lastErr = msg
+				s.log("spool: %v", err)
+			}
+			continue
+		}
+		lastErr = ""
+		if released != 0 {
+			still, err := s.Queue.Has(released)
+			switch {
+			case err != nil:
+			case !still && goneAt.IsZero():
+				// Gone from the queue: its file may still be on its way
+				goneAt = time.Now()
+			case !still && time.Since(goneAt) > 3*time.Second:
+				s.log("spool: job %d left the queue without a printout", released)
+				done()
+			case time.Since(releasedAt) > spoolGiveUp:
+				s.log("spool: job %d did not print in %v", released, spoolGiveUp)
+				done()
+			}
+			continue
+		}
+		all, err := s.Queue.Waiting()
+		if err != nil {
+			continue
+		}
+		var waiting []uint32
+		for _, id := range all {
+			if !finished[id] {
+				waiting = append(waiting, id)
+			}
+		}
+		if len(waiting) == 0 {
+			continue
+		}
+		_ = os.MkdirAll(folder, 0o700)
+		if err := s.Queue.Release(waiting[0]); err != nil {
+			s.log("spool: job %d: %v", waiting[0], err)
+			_ = os.Remove(folder)
+			continue
+		}
+		released, releasedAt = waiting[0], time.Now()
+		s.log("spool: released job %d of %d waiting", released, len(waiting))
+	}
+}
+
+func (s *Spool) log(format string, a ...any) {
+	if s.Log != nil {
+		s.Log(fmt.Sprintf(format, a...))
+	}
+}
+
+func (s *Spool) take(pdf string) {
+	defer os.Remove(pdf)
+	out := strings.TrimSuffix(pdf, ".pdf")
+	if err := os.MkdirAll(out, 0o700); err != nil {
+		s.log("spool: %v", err)
+		return
+	}
+	defer os.RemoveAll(out)
+	files, err := s.Render(pdf, out)
+	if errors.Is(err, ErrSpoolTooManyPages) {
+		s.Jobs.emit(Event{Type: "refused", Reason: "too_many_pages", Max: MaxPages})
+		return
+	}
+	if err != nil || len(files) == 0 {
+		s.log("spool: the PDF was not drawn: %v", err)
+		s.Jobs.emit(Event{Type: "refused", Reason: "unreadable"})
+		return
+	}
+	p, err := printoutOf("", func(each func(GrayPage) error) error {
+		for _, f := range files {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+			img, err := png.Decode(bytes.NewReader(b))
+			if err != nil {
+				return fmt.Errorf("%w: %v", ErrRaster, err)
+			}
+			if err := each(GrayPage{grayOfImage(img), SpoolDPI, SpoolDPI}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		s.log("spool: %v", err)
+		s.Jobs.emit(Event{Type: "refused", Reason: "unreadable"})
+		return
+	}
+	// The files go before the app hears of the printout
+	_ = os.RemoveAll(out)
+	_ = os.Remove(pdf)
+	s.Jobs.put(p)
+}
+
+// WindowsRenderScript draws a PDF's pages as PNG files with Windows' own
+// PDF renderer (Windows.Data.Pdf, in every Windows 10 and 11) at SpoolDPI;
+// it prints PAGES and their number, TOOMANY, or FAILED and the reason.
+func WindowsRenderScript(pdf, out string, maxPages int) string {
+	return strings.Join([]string{
+		"$ErrorActionPreference = 'Stop'",
+		"try {",
+		"  Add-Type -AssemblyName System.Runtime.WindowsRuntime",
+		"  $ext = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 }",
+		"  $op = $ext | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1",
+		"  $act = $ext | Where-Object { $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' } | Select-Object -First 1",
+		"  function Await($o, [Type]$t) { $task = $op.MakeGenericMethod($t).Invoke($null, @($o)); $task.Wait() | Out-Null; $task.Result }",
+		"  function Done($a) { $act.Invoke($null, @($a)).Wait() | Out-Null }",
+		"  [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime] | Out-Null",
+		"  [Windows.Storage.StorageFolder, Windows.Storage, ContentType = WindowsRuntime] | Out-Null",
+		"  [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType = WindowsRuntime] | Out-Null",
+		"  [Windows.Storage.Streams.IRandomAccessStream, Windows.Storage.Streams, ContentType = WindowsRuntime] | Out-Null",
+		"  $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync(" + PSQuote(pdf) + ")) ([Windows.Storage.StorageFile])",
+		"  $doc = Await ([Windows.Data.Pdf.PdfDocument]::LoadFromFileAsync($file)) ([Windows.Data.Pdf.PdfDocument])",
+		"  if ($doc.PageCount -gt " + strconv.Itoa(maxPages) + ") { Write-Output 'TOOMANY'; exit 0 }",
+		"  $folder = Await ([Windows.Storage.StorageFolder]::GetFolderFromPathAsync(" + PSQuote(out) + ")) ([Windows.Storage.StorageFolder])",
+		"  for ($i = 0; $i -lt $doc.PageCount; $i++) {",
+		"    $page = $doc.GetPage($i)",
+		"    $opts = New-Object Windows.Data.Pdf.PdfPageRenderOptions",
+		"    $opts.DestinationWidth = [uint32][math]::Round($page.Size.Width / 96 * " + strconv.Itoa(SpoolDPI) + ")",
+		"    $opts.DestinationHeight = [uint32][math]::Round($page.Size.Height / 96 * " + strconv.Itoa(SpoolDPI) + ")",
+		"    $f = Await ($folder.CreateFileAsync(('page-{0:d4}.png' -f $i), [Windows.Storage.CreationCollisionOption]::ReplaceExisting)) ([Windows.Storage.StorageFile])",
+		"    $stream = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::ReadWrite)) ([Windows.Storage.Streams.IRandomAccessStream])",
+		"    Done ($page.RenderToStreamAsync($stream, $opts))",
+		"    $stream.Dispose()",
+		"    $page.Dispose()",
+		"  }",
+		"  Write-Output ('PAGES ' + $doc.PageCount)",
+		"} catch { Write-Output ('FAILED ' + $_.Exception.Message) }",
+	}, "\n")
+}
+
+// RenderWithWindows draws a PDF's pages with Windows' own PDF renderer.
+func RenderWithWindows(pdf, out string) ([]string, error) {
+	stdout, errOut, _ := powershell(WindowsRenderScript(pdf, out, MaxPages), 5*time.Minute)
+	lines := strings.Split(strings.TrimSpace(stdout), "\n")
+	last := strings.TrimSpace(lines[len(lines)-1])
+	switch {
+	case last == "TOOMANY":
+		return nil, ErrSpoolTooManyPages
+	case !strings.HasPrefix(last, "PAGES "):
+		return nil, fmt.Errorf("faxprinter: %s %s", strings.TrimPrefix(last, "FAILED "), strings.TrimSpace(errOut))
+	}
+	files, _ := filepath.Glob(filepath.Join(out, "page-*.png"))
+	sort.Strings(files)
+	if n, _ := strconv.Atoi(strings.TrimPrefix(last, "PAGES ")); n != len(files) {
+		return nil, fmt.Errorf("faxprinter: %d pages drawn of %d", len(files), n)
+	}
+	return files, nil
+}
+
+var spoolNameRE = regexp.MustCompile(`[^A-Za-z0-9._-]`)
+
+// SpoolFile is the file the Windows printer of a folder writes to.
+func SpoolFile(dir string) string {
+	return filepath.Join(dir, "spool", spoolNameRE.ReplaceAllString("printout.pdf", "_"))
+}

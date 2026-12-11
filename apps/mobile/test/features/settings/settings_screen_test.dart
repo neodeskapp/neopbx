@@ -323,6 +323,38 @@ void main() {
     expect(shield.blockingScreenshots, isFalse);
   });
 
+  testWidgets('on a computer a window without the focus keeps showing the app, with no cover and no lock', (
+    tester,
+  ) async {
+    var clock = DateTime(2026, 12, 7, 10, 0);
+    final bio = FakeBiometricAuthenticator();
+    final container = await pumpApp(
+      tester,
+      size: const Size(416, 900),
+      biometricAuthenticator: bio,
+      overrides: [settingsClockProvider.overrideWithValue(() => clock)],
+    );
+    expect(find.byKey(const ValueKey('strip')), findsOneWidget);
+
+    // Another window takes the focus: the strip stays in view, uncovered.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing, reason: 'the logo covered the unfocused window');
+    expect(find.byKey(const ValueKey('strip')).hitTestable(), findsOneWidget);
+
+    // With App lock on, focus lost for long is not leaving the app.
+    await container.read(appLockSettingsProvider.notifier).setEnabled(true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    clock = clock.add(const Duration(minutes: 30));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing, reason: 'focus lost locked the app');
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.linux}));
+
   testWidgets('hides screen in app switcher whenever signed in or sign-in is open, even with app lock off', (
     tester,
   ) async {
