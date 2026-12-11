@@ -70,6 +70,12 @@ type Trunk struct {
 	// which Asterisk sends as 404).
 	Default     Ref
 	RefuseCause asterisk.Cause
+	// FaxDetect, when set, listens for a fax machine on the trunk's calls
+	// for a number no DID of the trunk knows and sends those to this fax
+	// destination, else to Default, for FaxDetectSeconds (zero means
+	// five). A DID's own detection is the DID's (docs/fax.md).
+	FaxDetect        Ref
+	FaxDetectSeconds int
 	// Bridge makes the trunk a bridge to another phone system (bridge.go);
 	// nil for a provider's trunk.
 	Bridge *BridgeLink

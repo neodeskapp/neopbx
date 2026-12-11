@@ -92,13 +92,42 @@ tests are in [desktop-fax.md](desktop-fax.md).
 
 ## Fax detection
 
-A DID that takes voice calls can listen for fax machines first (`GET/PUT/DELETE
-/api/fax/detection/{did}`). Such a DID answers, turns on `FAXOPT(faxdetect)` for the configured
-seconds (1 to 30, default 5) and plays silence. When it hears the calling tone (CNG), Asterisk jumps
+A voice number can listen for fax machines first, so one number takes calls and faxes. Detection is
+set on an entered number (a DID) or on a line.
+
+- **A number** (`GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}`): its calls are
+  listened to, and calls without a fax go to the number's own destination.
+- **A line** (`GET /api/fax/detection/lines`, `PUT/DELETE /api/fax/detection/lines/{trunk}`): the
+  line's calls for a number that matches no entered number are listened to, and calls without a
+  fax go to the line's default destination. This is for a line with no numbers entered, a number
+  block whose numbers are not all entered, or a provider whose called number never matches one. A
+  number of the line keeps its own detection or none: the line's detection applies only where no
+  entered number does.
+
+A call that listens is answered, the caller hears ringing, and `FAXOPT(faxdetect)` is on for the
+setting `detect_seconds` (1 to 30, default 5). When Asterisk hears the calling tone (CNG), it jumps
 to the extension `fax` of the trunk context, which hands the call back to the engine with the
-argument `fax-detected`; the engine then receives into the chosen box. Calls without the tone go to
-the DID's own destination after the listening time. The routing of detection wraps the DID
-destination resolver, so office hours and the other destination kinds work as before.
+argument `fax-detected`; the engine then receives into the chosen box. A call without the tone goes
+on after the listening time, through the same routing as without detection (office hours, inbound
+rules and every destination kind). On a line without a default destination such a call is refused
+as before, only after the listening. A caller who hangs up while the call listens ends it as
+cancelled.
+
+Who may change it:
+
+| Detection on | Seen with | Changed with |
+|---|---|---|
+| A number | `number.view` in the number's department | `number.edit` in the number's department |
+| A line | `number.view` in every department that may use the line | `number.edit` in every department that may use the line |
+
+A line carries the calls of every department it is assigned to, so a department admin of a shared
+line cannot send the other departments' faxes into a box of their own: the server refuses with
+`fax_line_not_covered` (403). A line assigned to no department (open to every department in
+single-company mode, to none in multi-company mode) needs the permission for all departments. The
+box is one the person reads or reaches with `fax.view` or `fax.edit`; in multi-company mode it must
+be of the number's department, or of a department the line is assigned to. The engine checks the
+line's departments again on every call, so a box whose department was taken off the line stops
+taking its faxes.
 
 ## Sending
 
@@ -308,7 +337,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `attempts`, `retry_minutes` | 3, 5 | Tries of a fax that found the line busy or unanswered, and the minutes between them |
 | `max_upload_bytes`, `max_pages` | 20 MB, 50 | The largest file and the most pages a file may have (1 to 50 MB, 1 to 200 pages) |
 | `cover_template` | empty | The cover page text with `{to_name}`, `{to_number}`, `{from_name}`, `{company}`, `{from_fax}`, `{date}`, `{pages}`, `{subject}`, `{note}`; empty uses the built-in text in the sender's language. A line whose placeholders are all empty is left out |
-| `detect_seconds` | 5 | How long a DID with fax detection listens |
+| `detect_seconds` | 5 | How long a number or line with fax detection listens |
 | `retention_days` | 365 | How long faxes are kept |
 
 ## The API
@@ -323,13 +352,15 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `POST /api/faxes/{id}/read`, `/retry`, `/cancel` | Mark read, send again, stop sending |
 | `GET /api/fax/limits` | What uploads may be: size, pages, types, whether PDFs are read, the cover placeholders |
 | `GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}` | Fax detection of DIDs |
+| `GET /api/fax/detection/lines`, `PUT/DELETE /api/fax/detection/lines/{trunk}` | Fax detection of lines, for their calls that match no DID |
 | `GET/PATCH /api/fax/settings` | The settings |
 | `GET/PATCH /api/fax/mail-to-fax`, `POST /api/fax/mail-to-fax/check` | Mail to fax: the mailbox and a check of it |
 | `GET /api/fax/mail-to-fax/me`, `POST /api/fax/mail-to-fax/me/secret` | The signed-in person's address for faxes by mail, and a new secret |
 
-The CLI has the same as `neopbx fax ...` ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
+The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`) ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
-`fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` and
+`fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` (with
+the target type `did` or `trunk`) and
 `fax_settings.updated`, `fax_settings.mail_updated` and `fax.mail_secret_renewed` for people,
 `fax.queued` and `fax.mail_refused` for faxes by mail with the person as actor, and `fax.received`,
 `fax.receive_failed`, `fax.sent`, `fax.retry_scheduled` and `fax.send_failed` for the server.
@@ -342,11 +373,11 @@ log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`,
 | `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver |
 | `fax/mailfax_test.go` | Mail to fax against the fake IMAP server `console/mail/imaptest`: a proven mail becomes a fax, each refusal (unknown sender, no box or extension, failed proof, forged headers, outbound rules, emergency numbers, too many pages, too large, an attachment of another kind, no number, nothing to send, automatic mails), a mail bomb, a mail fetched twice, the secret, STARTTLS |
 | `console/mail/imap`, `console/mail/inbound` | The IMAP client against the fake server (limits, certificates, link-local addresses); reading mails, `Authentication-Results` and automatic mails |
-| `engine` | Receiving, detection and sending against the fake Asterisk, the hangup during a fax |
+| `engine` | Receiving, detection on a number and on a line and sending against the fake Asterisk, the hangup during a fax and while a call listens |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
-| `console` | The routes, permissions and audit entries |
+| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
-| `calls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, and a fax detected on a voice number |
+| `calls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
 | `web-ui/tests/unit/fax`, `web-ui/e2e/fax` | The page logic; the pages in a browser against a seeded server |
 
 The carrier simulator's fax peer receives on +49 30 555 81xx (over T.38 when NeoPBX offers it, else
