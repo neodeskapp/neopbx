@@ -833,11 +833,22 @@ const validStatusLabel = (v: unknown): v is string =>
 	typeof v === 'string' && [...v].length <= 40 && !/[\u0000-\u001f\u007f]/.test(v);
 
 /** Reads the phone system's emergency numbers, which decide whether a link to a number says it may be one. */
-async function refreshEmergencyList(host: SystemHost): Promise<void> {
+async function refreshEmergencyList(host: SystemHost, timeoutMs?: number): Promise<void> {
 	if (host.offline || host.window.isDestroyed()) return;
-	const list = await fetchEmergencyList(host.system.origin, (u, init) => host.session.fetch(u, init));
+	const list = await fetchEmergencyList(
+		host.system.origin,
+		(u, init) => host.session.fetch(u, init),
+		timeoutMs
+	);
 	if (list) emergencyLists?.set(host.system.id, list);
 }
+
+/**
+ * How long a link waits for the phone systems' current emergency lists
+ * before the kept ones decide: the country may have changed since a page
+ * loaded (#1362).
+ */
+const LINK_LIST_WAIT_MS = 1_500;
 
 /** Reads the signed-in user's status from the server so the tray menu reflects it even before caller-ui reports it. */
 async function refreshSystemStatusFromServer(host: SystemHost): Promise<void> {
@@ -921,11 +932,29 @@ function showSystemAt(systemId: string, at: string): void {
 	const host = hosts.get(systemId);
 	if (!host || host.window.isDestroyed()) return;
 	switchToSystem(systemId, { show: true, focus: true });
-	if (!host.offline && /^\/[A-Za-z0-9/_?&=.%-]*$/.test(at)) void host.window.loadURL(`${host.system.origin}${at}`);
+	if (!host.offline && /^\/[A-Za-z0-9/_?&=.%-]*$/.test(at))
+		void host.window.loadURL(`${host.system.origin}${at}`);
 }
 
 /** Countries that print on Letter: the printer starts with Letter there. */
-const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI', 'HN', 'BZ']);
+const LETTER = new Set([
+	'US',
+	'CA',
+	'MX',
+	'PH',
+	'CL',
+	'CO',
+	'VE',
+	'GT',
+	'CR',
+	'PA',
+	'DO',
+	'PR',
+	'SV',
+	'NI',
+	'HN',
+	'BZ'
+]);
 
 function startFaxService(): void {
 	const resources = process.resourcesPath ?? '';
@@ -935,10 +964,19 @@ function startFaxService(): void {
 	if (LETTER.has(app.getLocaleCountryCode().toUpperCase())) args.push('--media=letter');
 	// The printer's requests in the app's log, for a printer that gets nothing (docs/desktop-fax.md)
 	if (process.env.NEOPBX_FAX_PRINTER_DEBUG === '1') args.push('--debug');
-	args.push(`--icons=${app.isPackaged ? path.join(resources, 'fax-printer', 'icons') : path.join(__dirname, '..', 'build', 'icons')}`);
+	args.push(
+		`--icons=${app.isPackaged ? path.join(resources, 'fax-printer', 'icons') : path.join(__dirname, '..', 'build', 'icons')}`
+	);
 	faxService = new FaxService({
 		dataDir: app.getPath('userData'),
-		program: programPath({ packaged: app.isPackaged, resources, appDir: path.join(__dirname, '..'), env: process.env, platform: process.platform, arch: process.arch }),
+		program: programPath({
+			packaged: app.isPackaged,
+			resources,
+			appDir: path.join(__dirname, '..'),
+			env: process.env,
+			platform: process.platform,
+			arch: process.arch
+		}),
 		programArgs: args,
 		tr: () => tr,
 		systems: () => settings.systems.map((s) => ({ id: s.id, name: s.name, origin: s.origin })),
@@ -1072,6 +1110,12 @@ function openSetup(mode: 'first' | 'add' | 'settings', address = ''): void {
 }
 
 function handleIncomingLink(link: string): void {
+	void Promise.all([...hosts.values()].map((h) => refreshEmergencyList(h, LINK_LIST_WAIT_MS))).then(() =>
+		decideIncomingLink(link)
+	);
+}
+
+function decideIncomingLink(link: string): void {
 	const decision = decideLinkAction(link, {
 		systems: settings.systems,
 		activeSystemId: settings.activeSystemId,

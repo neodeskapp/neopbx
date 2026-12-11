@@ -606,6 +606,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       unawaited(_refreshSlotOwnState(systemId));
       unawaited(_refreshConference(systemId));
     }
+    // Another country, or a socket that was away while it changed: read the
+    // emergency numbers again (#1362).
+    if (message.type == LiveMessage.emergencyChanged || message.type == LiveMessage.resync) {
+      final slot = _slots[systemId];
+      if (slot != null) unawaited(_loadEmergencyNumbers(slot));
+    }
   }
 
   /// Push-wake seam (#654): given a woken [callId] on [systemId], ensures SIP

@@ -1307,6 +1307,23 @@ void main() {
       expect(await placedWithoutMicrophone(none, '17'), isTrue);
     });
 
+    for (final type in ['emergency.changed', 'resync']) {
+      test(
+        'the server turns French: on $type the app reads the list again and 17 is an emergency number (#1362)',
+        () async {
+          final caller = _FakeApiCaller();
+          final c = await computerOn(caller, prefs: MemoryPreferencesStore());
+          expect(await placedWithoutMicrophone(c, '17'), isFalse);
+          caller
+            ..emergencyCountry = 'FR'
+            ..emergencyNumbers = const ['112', '15', '17', '18'];
+          c.$1.handleLiveMessage('fernhill', LiveMessage(type, DateTime.utc(2026, 12, 11), const <String, Object?>{}));
+          await _pumpMicrotasks();
+          expect(await placedWithoutMicrophone(c, '17'), isTrue);
+        },
+      );
+    }
+
     test('a list over the limits counts as none and is not kept (#1363)', () async {
       final prefs = MemoryPreferencesStore();
       final c = await computerOn(

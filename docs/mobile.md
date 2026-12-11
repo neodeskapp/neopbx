@@ -895,8 +895,11 @@ Who else can use the install key and the session on the same computer:
   with Turn on microphone, after which the call tries it again every 2 s for 2 minutes. Which
   numbers are emergency numbers: the phone system's (`GET /api/emergency/numbers`, which every
   signed-in person may read: the country, its numbers and every form the server takes them in) and
-  the phone's country. The app keeps each phone system's list in its preferences, so it holds while
-  the server cannot be reached; on a German server 15, 17 and 18 are then ordinary extensions.
+  the phone's country. The app reads the list when a phone system starts, again when the server
+  says its country changed (`emergency.changed`) or the live socket comes back (`resync`), and keeps
+  it in its preferences, so it holds while the server cannot be reached; on a German server 15, 17
+  and 18 are then ordinary extensions. A list of more than 64 numbers, 5,000 forms or a form over
+  40 characters counts as none and is not kept (`EmergencyNumbers.listFits`).
   Only as long as one of the person's phone systems has given no list yet, every emergency number
   of the countries a server can be in counts (Germany, Austria, Switzerland, France, Italy,
   Luxembourg), on a computer and on a phone, in every form the server takes (`+43 133`, `00112`,
