@@ -89,15 +89,16 @@ var dp755AccountReset = [][8]int{
 }
 
 // dp755ResetValues are the values: no other server or proxy, the
-// template's dial plan without a prefix, the user ID checked. Accept
-// Incoming SIP from Proxy Only stays off, Grandstream's default and the
-// value of every other Grandstream file NeoPBX writes: read literally,
-// the guide rejects a call whose Request-URI does not name the SIP
-// server, and Asterisk sends calls to the base's own address (#1384).
+// template's dial plan without a prefix. The two incoming checks, Accept
+// Incoming SIP from Proxy Only and Check SIP User ID for Incoming INVITE,
+// stay off, Grandstream's defaults, which no other Grandstream file
+// NeoPBX writes changes: read literally, the guide rejects a call whose
+// Request-URI does not name the SIP server, and Asterisk sends calls to
+// the base's own address; whether either can be on is #1384.
 // Authenticate Incoming INVITE stays off, its template default: on, the
 // handset would challenge NeoPBX's own INVITEs, which Asterisk does not
 // answer for a call to a device.
-var dp755ResetValues = [8]string{"", "", "", "", `{ x+ | \+x+ | *x+ | *xx*x+ }`, "0", "1", "0"}
+var dp755ResetValues = [8]string{"", "", "", "", `{ x+ | \+x+ | *x+ | *xx*x+ }`, "0", "0", "0"}
 
 // dp755RingingMode is account 1's Ringing Mode: 1 to 10 ring one handset,
 // 103 rings every handset the account is assigned to (none here).

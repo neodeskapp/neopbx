@@ -155,11 +155,10 @@ func TestADP755FetchesThroughTheGuard(t *testing.T) {
 
 // TestADP755ResetsWhatAnAccountMustNotCarryOver: every account, the used
 // and the unused, gets no secondary server or proxy, the template's dial
-// plan without a prefix and the incoming checks set, so what someone set
-// by hand on account N does not move with it to another person's handset
-// (#1252). Accept Incoming SIP from Proxy Only stays at Grandstream's
-// default, off: on, the base could refuse calls Asterisk sends to its
-// own address (#1384).
+// plan without a prefix and the incoming checks at Grandstream's
+// defaults, so what someone set by hand on account N does not move with
+// it to another person's handset (#1252). The checks stay off: on, the
+// base could refuse calls Asterisk sends to its own address (#1384).
 func TestADP755ResetsWhatAnAccountMustNotCarryOver(t *testing.T) {
 	c, drivers := testDrivers(t)
 	m := c.Model("grandstream-dp755")
@@ -184,7 +183,7 @@ func TestADP755ResetsWhatAnAccountMustNotCarryOver(t *testing.T) {
 			}
 		}
 	}
-	for name, want := range map[string]string{"P2347": "0", "P31647": "0", "P2346": "0", "P258": "1"} {
+	for name, want := range map[string]string{"P2347": "0", "P31647": "0", "P2346": "0", "P258": "0", "P31249": "0"} {
 		if got := one(t, params, name); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
