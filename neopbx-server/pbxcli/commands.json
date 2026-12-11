@@ -17478,6 +17478,12 @@
       ],
       "flags": [
         {
+          "name": "mine",
+          "in": "query",
+          "type": "bool",
+          "help": "only the boxes you read yourself, without what fax.view reaches"
+        },
+        {
           "name": "kind",
           "in": "query",
           "type": "string",
@@ -17738,6 +17744,12 @@
         "created_at"
       ],
       "flags": [
+        {
+          "name": "mine",
+          "in": "query",
+          "type": "bool",
+          "help": "only the faxes of the boxes you read yourself"
+        },
         {
           "name": "box",
           "in": "query",

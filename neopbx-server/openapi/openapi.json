@@ -47543,6 +47543,15 @@
             "description": "Only this department's boxes."
           },
           {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "true: only the boxes one reads oneself, without what fax.view reaches (the web caller's Fax tab)."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -48050,6 +48059,15 @@
               "type": "string"
             },
             "description": "true: only received faxes nobody opened."
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "true: only the faxes of the boxes one reads oneself, without what fax.view reaches (the web caller's Fax tab)."
           },
           {
             "name": "limit",

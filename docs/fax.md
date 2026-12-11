@@ -497,7 +497,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | Route | What it does |
 |---|---|
 | `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
-| `GET /api/faxes` | Faxes of the boxes one reads, by `direction`, `box_id`, `status` and `unread`, a page at a time |
+| `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time; `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` reaches, as the web caller's Fax tab lists only the boxes one reads oneself |
 | `POST /api/faxes` | Send a fax (multipart, one or more files) |
 | `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending |
 | `GET /api/faxes/{id}/pages/{page}` | One page as a PNG |

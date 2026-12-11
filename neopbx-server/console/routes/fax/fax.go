@@ -178,6 +178,9 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := fax.BoxFilter{Scope: scope, AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
+	if !mineOnly(w, r, &f.Scope) {
+		return
+	}
 	if !own {
 		// A token that may not send from the boxes its account reads lists only fax.send's departments
 		f.AccountID = 0
@@ -407,6 +410,9 @@ func (h *handlers) listFaxes(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f := fax.FaxFilter{Scope: authn.Grants(r).Scope("fax.view"), AccountID: accountID(r), Direction: q.Get("direction"), Status: q.Get("status"),
 		Unread: q.Get("unread") == "1" || q.Get("unread") == "true"}
+	if !mineOnly(w, r, &f.Scope) {
+		return
+	}
 	if v := q.Get("box_id"); v != "" {
 		if f.BoxID, ok = routeutil.ParseID(v); !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")

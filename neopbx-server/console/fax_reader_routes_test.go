@@ -445,3 +445,41 @@ func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
 		assertNoLiveEvent(t, veraSock, 500*time.Millisecond, is(w.benBox, "received"), "vera, whose fax.view reaches only sales")
 	})
 }
+
+// mine=true lists only the boxes one reads oneself and their faxes, as
+// the web caller's Fax tab shows them, without what fax.view reaches.
+func TestFaxListsOfOnesOwnBoxes(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		w := newFaxWorld(t, s)
+		s.addUser(w.owner, "vic", defaultDepartment(t, w.owner), "fax_reader")
+		vic := s.login("vic", "vic-password", "192.0.2.208")
+		for _, c := range []struct {
+			name, path, want string
+			who              *client
+		}{
+			{"vic's boxes, by fax.view", "/api/fax/boxes", "Ben's fax", vic},
+			{"vic's own boxes", "/api/fax/boxes?mine=true", "", vic},
+			{"tina's own boxes", "/api/fax/boxes?mine=true", "Sales fax", w.tina},
+			{"vera's own boxes, as a member of sales", "/api/fax/boxes?mine=true", "Sales fax", w.vera},
+		} {
+			if got := namesOf(c.who.do("GET", c.path, nil).want(t, 200, c.name).items()); got != c.want {
+				t.Errorf("%s: %q, want %q", c.name, got, c.want)
+			}
+		}
+		if n := len(vic.do("GET", "/api/faxes", nil).want(t, 200, "vic's faxes").items()); n == 0 {
+			t.Error("vic's fax.view shows no faxes")
+		}
+		if items := vic.do("GET", "/api/faxes?mine=true", nil).want(t, 200, "vic's own faxes").items(); len(items) != 0 {
+			t.Errorf("vic reads no box, yet mine=true lists %d faxes", len(items))
+		}
+		if items := w.tina.do("GET", "/api/faxes?mine=true&direction=in", nil).want(t, 200, "tina's own faxes").items(); len(items) != 1 {
+			t.Errorf("tina's own received faxes: %d", len(items))
+		}
+		for _, path := range []string{"/api/fax/boxes?mine=yes", "/api/faxes?mine=1"} {
+			if a := w.tina.do("GET", path, nil); a.status != 400 || a.code() != "filter_invalid" {
+				t.Errorf("%s: %d %s", path, a.status, a.raw)
+			}
+		}
+	})
+}

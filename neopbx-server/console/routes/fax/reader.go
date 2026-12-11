@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
@@ -55,6 +56,20 @@ func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(data)
 	}
+}
+
+// mineOnly reads ?mine=true, which leaves out what fax.view reaches: only
+// the boxes the account reads itself, as the web caller's Fax tab shows.
+func mineOnly(w http.ResponseWriter, r *http.Request, scope *access.Scope) bool {
+	switch r.URL.Query().Get("mine") {
+	case "", "false":
+		return true
+	case "true":
+		*scope = access.Scope{}
+		return true
+	}
+	routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+	return false
 }
 
 // widthOf reads the width of a page picture: empty is 640.
