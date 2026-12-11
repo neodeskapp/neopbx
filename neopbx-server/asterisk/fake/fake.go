@@ -48,8 +48,7 @@ const EventBuffer = 4096
 type Fake struct {
 	mu        sync.Mutex
 	clock     clock.Clock
-	// faxScript plays every fax that enters a fax helper (PlayFaxes).
-	faxScript *FaxScript
+	faxScript *FaxScript // plays every fax that enters a fax helper (PlayFaxes)
 	events    chan asterisk.Event
 	connected bool
 
@@ -173,8 +172,7 @@ type channel struct {
 	spy       asterisk.Direction
 	whisper   asterisk.Direction
 	dialplan  asterisk.DialplanTarget
-	// fax is the fax the channel plays (FaxScript), nil for none.
-	fax *faxPlay
+	fax       *faxPlay // the fax the channel plays (FaxScript), nil for none
 	destroyed bool
 	// subs counts the application's subscriptions to the channel: one
 	// while it is in the application, one more for channels made through
