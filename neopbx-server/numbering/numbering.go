@@ -132,7 +132,12 @@ type Plan struct {
 // the service's document that names it.
 type HelpLineEntry struct {
 	Number string `json:"number"`
-	Note   string `json:"note"`
+	// Emergency says the help line is also an emergency number of the
+	// plan: it takes the emergency route, never refused or held back, and
+	// is hidden all the same (decision P92). It must agree with the plan's
+	// emergency numbers.
+	Emergency bool   `json:"emergency,omitempty"`
+	Note      string `json:"note"`
 }
 
 // Class returns the class of the longest range that holds an E.164
@@ -248,6 +253,9 @@ func Parse(b []byte) (*Plan, error) {
 			return nil, fmt.Errorf("help line %q needs 3 to 15 digits, a note and to be listed once", h.Number)
 		}
 		seenHelp[h.Number] = true
+		if h.Emergency != slices.Contains(p.EmergencyPlan.Numbers, h.Number) {
+			return nil, fmt.Errorf("help line %q: emergency must say whether it is one of the plan's emergency numbers", h.Number)
+		}
 	}
 	for _, n := range p.AnonymousPrefixes {
 		if !reAnon.MatchString(n) {

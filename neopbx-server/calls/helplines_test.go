@@ -31,8 +31,8 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 		// with that number answers; an emergency number goes to the sink.
 		sim       string
 		emergency bool
-		// visible marks an emergency number of the country's law that is
-		// a help line in nature (Italy's 114): it stays visible.
+		// visible marks an emergency number that calls out help to a
+		// place (decision P92): it stays visible.
 		visible bool
 		// forms are what must show nowhere.
 		forms *regexp.Regexp
@@ -59,7 +59,7 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 		}},
 		{"IT", []call{
 			{"alice", "1522", "1522", false, false, regexp.MustCompile(`1522`)},
-			{"dave", "114", "114", true, true, nil},
+			{"dave", "114", "114", true, false, regexp.MustCompile(`"114"`)},
 		}},
 		{"LU", []call{
 			{"alice", "116123", "116123", false, false, regexp.MustCompile(`116\D{0,3}123`)},

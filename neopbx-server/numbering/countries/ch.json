@@ -25,10 +25,10 @@
     }
   },
   "help_lines": [
-    {"number": "143", "note": "Help for adults (AEFV Art. 28a para. 1 let. a; FDV Art. 81 para. 2)"},
-    {"number": "147", "note": "Help for children and young people (AEFV Art. 28a para. 1 let. b; FDV Art. 81 para. 2)"},
-    {"number": "142", "note": "Victim support (AEFV Art. 28a para. 1 let. c; FDV Art. 81 para. 2)"},
-    {"number": "145", "note": "Help with poisoning (AEFV Art. 28a para. 1 let. d; FDV Art. 81 para. 2)"},
+    {"number": "143", "emergency": true, "note": "Help for adults (AEFV Art. 28a para. 1 let. a; FDV Art. 81 para. 2); AEFV Art. 28a services are routed like emergency numbers (FDV Art. 27), hidden (P92)"},
+    {"number": "147", "emergency": true, "note": "Help for children and young people (AEFV Art. 28a para. 1 let. b; FDV Art. 81 para. 2); AEFV Art. 28a services are routed like emergency numbers (FDV Art. 27), hidden (P92)"},
+    {"number": "142", "emergency": true, "note": "Victim support (AEFV Art. 28a para. 1 let. c; FDV Art. 81 para. 2); AEFV Art. 28a services are routed like emergency numbers (FDV Art. 27), hidden (P92)"},
+    {"number": "145", "emergency": true, "note": "Help with poisoning (AEFV Art. 28a para. 1 let. d; FDV Art. 81 para. 2); AEFV Art. 28a services are routed like emergency numbers (FDV Art. 27), hidden (P92)"},
     {"number": "116000", "note": "Hotline for missing children (AEFV Art. 31b; FDV Art. 81 para. 2)"},
     {"number": "116006", "note": "Helpline for victims of crime (AEFV Art. 31b; FDV Art. 81 para. 2)"},
     {"number": "116016", "note": "Helpline for women affected by violence (AEFV Art. 31b; FDV Art. 81 para. 2)"},

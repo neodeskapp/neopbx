@@ -24,6 +24,9 @@
     }
   },
   "help_lines": [
+    {"number": "142", "emergency": true, "note": "Telefonseelsorge (KEM-V 2009 section 18 no. 7); on the emergency list, so routed as an emergency number and hidden (P92)"},
+    {"number": "147", "emergency": true, "note": "Helpline for children and young people (KEM-V 2009 section 18 no. 9); on the emergency list, so routed as an emergency number and hidden (P92)"},
+    {"number": "141", "emergency": true, "note": "Doctor on call (KEM-V 2009 section 18 no. 6), a medical advice line; on the emergency list, so routed as an emergency number and hidden (P92)"},
     {"number": "116000", "note": "Hotline for missing children (KEM-V 2009 section 31 no. 1)"},
     {"number": "116111", "note": "Helpline for children (KEM-V 2009 section 31 no. 2)"},
     {"number": "116123", "note": "Emotional support helpline (KEM-V 2009 section 31 no. 3)"},

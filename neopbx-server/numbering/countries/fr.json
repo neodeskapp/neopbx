@@ -32,7 +32,11 @@
     {"number": "3114", "note": "Suicide prevention (Ministry of the Interior, national useful numbers)"},
     {"number": "3919", "note": "Violence against women (Ministry of the Interior, national useful numbers)"},
     {"number": "3133", "note": "Abuse of vulnerable adults, replaces 3977 since 1 March 2026 (Ministry of the Interior, national useful numbers)"},
-    {"number": "3977", "note": "The number 3133 replaced on 1 March 2026; kept so a redial of it stays hidden"}
+    {"number": "3977", "note": "The number 3133 replaced on 1 March 2026; kept so a redial of it stays hidden"},
+    {"number": "115", "emergency": true, "note": "Social emergencies, Samu social (Arcep decision 2022-2372, annex); on the emergency list, so routed as an emergency number and hidden (P92)"},
+    {"number": "119", "emergency": true, "note": "Children in danger (Arcep decision 2022-2372, annex); on the emergency list, so routed as an emergency number and hidden (P92)"},
+    {"number": "116000", "emergency": true, "note": "Missing children (Arcep decision 2022-2372, annex); on the emergency list, so routed as an emergency number and hidden (P92)"},
+    {"number": "116117", "emergency": true, "note": "Out-of-hours medical care (Arcep decision 2022-2372, annex); on the emergency list, so routed as an emergency number and hidden (P92)"}
   ],
   "anonymous_prefixes": ["3651", "#31#"],
   "refused_by_default": [

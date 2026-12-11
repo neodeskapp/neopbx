@@ -318,20 +318,24 @@ A country's help lines are data in its number plan (`help_lines` in
 `numbering/countries/<country>.json`), each with the regulator's or the service's own document that
 names it:
 
-| Country | Help lines | Where the list comes from |
+| Country | Help lines (also emergency numbers of the plan in **bold**) | Where the list comes from |
 |---|---|---|
 | Germany | 116 000, 116 006, 116 016, 116 111, 116 117, 116 123; 0800 111 0 111 and 0800 111 0 222 (TelefonSeelsorge), 0800 111 0 550 (parents' line of Nummer gegen Kummer), 0800 22 55 530 (help line on sexual abuse) | the Bundesnetzagentur's 116xyz assignments, the services' own pages |
-| Austria | the 116 numbers of KEM-V 2009 section 31 | KEM-V 2009 section 31 |
-| Switzerland | 142, 143, 145, 147 (AEFV Art. 28a) and the 116 numbers (AEFV Art. 31b) | FDV Art. 81 para. 2 forbids listing calls to both |
-| France | 116 111, 116 006, 3114, 3919, 3133 (and 3977, which 3133 replaced on 1 March 2026) | Arcep decision 2022-2372 art. 3, the Ministry of the Interior's national useful numbers |
-| Italy | 1522, 116 000, 116 006, 116 111, 116 117, 116 123 | AGCOM delibera 8/15/CIR, Allegato A, art. 13 and 14 |
+| Austria | **141** (doctor on call), **142** (Telefonseelsorge), **147** (children and young people), and the 116 numbers of KEM-V 2009 section 31 | KEM-V 2009 sections 18 and 31 |
+| Switzerland | **142**, **143**, **145**, **147** (AEFV Art. 28a) and the 116 numbers (AEFV Art. 31b) | FDV Art. 81 para. 2 forbids listing calls to both |
+| France | **115**, **119**, **116 000**, **116 117**; 116 111, 116 006, 3114, 3919, 3133 (and 3977, which 3133 replaced on 1 March 2026) | Arcep decision 2022-2372 (its annex and art. 3), the Ministry of the Interior's national useful numbers |
+| Italy | **114**; 1522, 116 000, 116 006, 116 111, 116 117, 116 123 | AGCOM delibera 8/15/CIR, Allegato A, art. 12, 13 and 14 |
 | Luxembourg | 116 000, 116 111, 116 123 | ILR's register of 116 numbers (the assigned ones) |
 
-**An emergency number of the country's law stays visible**, also when it is a help line in nature
-(decision P86 keeps emergency numbers visible): Austria's 142 and 147 (KEM-V 2009 section 18),
-France's 115, 119, 116 000 and 116 117 (Arcep's list), Italy's 114 (AGCOM art. 12). The four Swiss
-numbers are no emergency numbers in law: they are help services of AEFV Art. 28a, which FDV Art. 27
-gives the same direct access, so the plan routes them like emergency numbers and they are hidden.
+**What stays visible (decision P92):** only an emergency number that calls out help to a place:
+police, fire, ambulance and rescue at sea, in the air or in the mountains, the general 112, their
+accessible forms (France's 114), alert lines (France's 197) and Austria's 128 (gas leaks). A help or
+counselling line is hidden whatever list a country's law puts it on: a crisis, child,
+missing-children, social or medical advice line. Where the plan treats such a number as an emergency
+number (the numbers in bold) it keeps the emergency route: it is never refused or held back (P84),
+only hidden, never recorded and not listened in on. Each plan says per number which it is: a help
+line on the emergency list has `"emergency": true` in `help_lines`, and the plan is refused when
+that does not agree with its emergency numbers.
 
 116 116 (blocking a card) is no help line. A help line counts in every form, the same forms as an
 emergency number (`numbering.Plan.HelpLineForms`, the twin of `EmergencyForms`): `+41 143`,

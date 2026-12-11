@@ -292,41 +292,45 @@ func TestRecordingAndListeningAreRefusedOnAHelpLineCall(t *testing.T) {
 	s.assertClean()
 }
 
-// An emergency number of the country's law stays visible, also when it is
-// a help line in nature (decision P86): Italy's 114 (AGCOM art. 12) and
-// Austria's 142 (KEM-V section 18) take the emergency route with their
-// number in the record. A help line of the plan is hidden, and a short one
-// goes out as dialled: Italy's 1522, France's 3114 (#1283).
-func TestAnEmergencyNumberOfTheLawStaysVisible(t *testing.T) {
-	for _, tc := range []struct {
-		country, dialled, sent string
-		hidden, emergency      bool
-	}{
-		{"IT", "114", "114", false, true},
-		{"AT", "142", "142", false, true},
-		{"IT", "1522", "1522", true, false},
-		{"FR", "3114", "3114", true, false},
+// One number of each kind per country (decision P92): an emergency number
+// that calls out help to a place stays visible; a help line on the plan's
+// emergency list takes the emergency route and is hidden; a plain help
+// line goes out as dialled, a short one as it is (#1283), and is hidden.
+func TestEachKindOfNumberPerCountry(t *testing.T) {
+	type kind struct {
+		dialled           string
+		hidden, emergency bool
+	}
+	for country, kinds := range map[string][]kind{
+		"DE": {{"110", false, true}, {"116123", true, false}},
+		"AT": {{"133", false, true}, {"142", true, true}, {"116006", true, false}},
+		"CH": {{"117", false, true}, {"143", true, true}, {"116111", true, false}},
+		"FR": {{"17", false, true}, {"119", true, true}, {"3114", true, false}},
+		"IT": {{"113", false, true}, {"114", true, true}, {"1522", true, false}},
+		"LU": {{"113", false, true}, {"116123", true, false}},
 	} {
-		t.Run(tc.country+" "+tc.dialled, func(t *testing.T) {
-			s := newHelpLineHarness(t, tc.country)
-			s.carrier.SetNumber(tc.sent, fake.Behaviour{AnswerAfter: time.Second})
-			s.a1.Dial(tc.dialled)
-			s.advance(2 * time.Second)
-			if dials := s.carrier.Dials(); len(dials) != 1 || dials[0].Number != tc.sent {
-				t.Fatalf("dials %+v, want %s", dials, tc.sent)
-			}
-			s.a1.HangUp()
-			s.settle()
-			rec := s.call("c1")
-			if rec.HelpLine != tc.hidden || rec.Emergency != tc.emergency {
-				t.Errorf("record help line %v emergency %v, want %v %v", rec.HelpLine, rec.Emergency, tc.hidden, tc.emergency)
-			}
-			if tc.hidden {
-				s.noLeak(tc.sent)
-			} else if rec.To.Number != tc.sent {
-				t.Errorf("the emergency number shows as %q, want %s", rec.To.Number, tc.sent)
-			}
-			s.assertClean()
-		})
+		for _, k := range kinds {
+			t.Run(country+" "+k.dialled, func(t *testing.T) {
+				s := newHelpLineHarness(t, country)
+				s.carrier.SetNumber(k.dialled, fake.Behaviour{AnswerAfter: time.Second})
+				s.a1.Dial(k.dialled)
+				s.advance(2 * time.Second)
+				if dials := s.carrier.Dials(); len(dials) != 1 || dials[0].Number != k.dialled {
+					t.Fatalf("dials %+v, want %s", dials, k.dialled)
+				}
+				s.a1.HangUp()
+				s.settle()
+				rec := s.call("c1")
+				if rec.HelpLine != k.hidden || rec.Emergency != k.emergency {
+					t.Errorf("record help line %v emergency %v, want %v %v", rec.HelpLine, rec.Emergency, k.hidden, k.emergency)
+				}
+				if k.hidden {
+					s.noLeak(`"` + k.dialled + `"`)
+				} else if rec.To.Number != k.dialled {
+					t.Errorf("the emergency number shows as %q, want %s", rec.To.Number, k.dialled)
+				}
+				s.assertClean()
+			})
+		}
 	}
 }

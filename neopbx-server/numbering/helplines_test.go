@@ -20,6 +20,7 @@ func TestHelpLinesInEveryForm(t *testing.T) {
 		},
 		"AT": {
 			"116123": "+43116123", "+43116006": "+43116006", "116016": "+43116016", "0043 116 111": "+43116111",
+			"142": "+43142", "0043 147": "+43147", "141": "+43141",
 		},
 		"CH": {
 			"143": "+41143", "+41 143": "+41143", "0041143": "+41143", "147": "+41147", "142": "+41142", "145": "+41145",
@@ -28,10 +29,11 @@ func TestHelpLinesInEveryForm(t *testing.T) {
 		"FR": {
 			"3114": "+333114", "39 19": "+333919", "+33 3133": "+333133", "3977": "+333977", "116111": "+33116111",
 			"116 006": "+33116006", "0033 3114": "+333114",
+			"115": "+33115", "119": "+33119", "116000": "+33116000", "116117": "+33116117",
 		},
 		"IT": {
 			"1522": "+391522", "+39 1522": "+391522", "116000": "+39116000", "116006": "+39116006", "116111": "+39116111",
-			"116117": "+39116117", "116123": "+39116123",
+			"116117": "+39116117", "116123": "+39116123", "114": "+39114", "+39 114": "+39114",
 		},
 		"LU": {"116000": "+352116000", "116111": "+352116111", "+352 116 123": "+352116123"},
 	} {
@@ -46,13 +48,12 @@ func TestHelpLinesInEveryForm(t *testing.T) {
 		// Emergency numbers stay visible; look-alikes and E.164 without
 		// its plus are other numbers.
 		"DE": {"112", "110", "0112", "+49112", "116116", "1161230", "11612", "49116123", "+4930116123", "08001110112", "0800111011", "+43116123", "143", "147"},
-		// Austria's 142 and 147 are emergency numbers by KEM-V section 18,
-		// so they stay visible (an emergency number of the law wins).
-		"AT": {"112", "133", "144", "122", "142", "147", "0043 142", "1420", "43142", "+49116123", "143"},
-		// France's 115, 119, 116000 and 116117 are on Arcep's list of
-		// emergency numbers; Italy's 114 is in art. 12 of AGCOM's plan.
-		"FR": {"112", "15", "115", "119", "116000", "116117", "3115", "31144"},
-		"IT": {"112", "113", "114", "+39 114", "118", "15220"},
+		// The emergency numbers that call out help to a place stay
+		// visible (decision P92): police, fire, ambulance, rescue, 112,
+		// their accessible forms and alert lines.
+		"AT": {"112", "133", "144", "122", "128", "140", "1420", "43142", "+49116123", "143"},
+		"FR": {"112", "15", "17", "18", "114", "191", "196", "197", "3115", "31144"},
+		"IT": {"112", "113", "115", "118", "1530", "1140", "15220"},
 		"LU": {"112", "113", "116006", "116117"},
 		"CH": {"112", "117", "118", "144", "1414", "1415", "1430", "41143", "+43143"},
 	} {
@@ -109,7 +110,9 @@ func TestHelpLineEntriesAreChecked(t *testing.T) {
 		"national_prefix": "0", "national_number_min_digits": 4, "national_number_max_digits": 13,
 		"emergency": {"numbers": ["112"], "basis": {"112": "x"}}, "sources": [{"url": "https://example.org/", "read_date": "2026-12-10"}], "help_lines": %s}`
 	for _, bad := range []string{`[{"number": "11612a", "note": "x"}]`, `[{"number": "116123", "note": ""}]`,
-		`[{"number": "116123", "note": "x"}, {"number": "116123", "note": "y"}]`} {
+		`[{"number": "116123", "note": "x"}, {"number": "116123", "note": "y"}]`,
+		// emergency must agree with the plan's emergency numbers (P92).
+		`[{"number": "112", "note": "x"}]`, `[{"number": "116123", "emergency": true, "note": "x"}]`} {
 		if _, err := Parse([]byte(sprintf(base, bad))); err == nil {
 			t.Errorf("%s was accepted", bad)
 		}
