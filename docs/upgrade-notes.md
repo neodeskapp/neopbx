@@ -3,7 +3,7 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
-## Calls to help lines keep no number (migration 0057)
+## Calls to help lines keep no number (migration 0058)
 
 Calls to help lines of the server's country (116 123, the TelefonSeelsorge, the Swiss 143 and the
 others of [calling.md](calling.md#help-lines)) now keep their place in the call log without the
