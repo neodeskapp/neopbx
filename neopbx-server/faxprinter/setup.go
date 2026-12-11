@@ -64,6 +64,10 @@ const (
 	// StateStuck is a printer that should be out of the system and could
 	// not be taken out: the app says so, with the admin prompt as the action.
 	StateStuck = "stuck"
+	// StateKept is a printer that stays in the system while the person is
+	// signed out, because the account may not take it out itself (an
+	// administrator added it): what they print waits there.
+	StateKept = "kept"
 )
 
 // The errors a Setup answers with.
@@ -160,11 +164,12 @@ func (c *Control) Apply(want, admin bool) Status {
 		c.Reg.Queue = ""
 	}
 	if !want {
-		remove := c.Setup.Remove
-		if admin {
-			remove = c.Setup.RemoveAsAdmin
+		// The account's own rights first; the admin prompt only when they are not enough
+		err := c.Setup.Remove(c.Reg)
+		if admin && errors.Is(err, ErrNeedsAdmin) {
+			err = c.Setup.RemoveAsAdmin(c.Reg)
 		}
-		if err := remove(c.Reg); err != nil {
+		if err != nil {
 			st := statusOf(err)
 			// Never quietly: the printer is still there and the app says so
 			return c.set(Status{State: StateStuck, Name: c.Setup.DisplayName(c.Reg), Message: st.Message})
@@ -213,6 +218,26 @@ func (c *Control) Apply(want, admin bool) Status {
 		c.OnRegistered(true, c.Reg.Queue)
 	}
 	return c.set(Status{State: StateReady, Name: c.Setup.DisplayName(c.Reg)})
+}
+
+// Leave is the person signing out of every phone system: the printer goes
+// when the account may take it out, and stays otherwise (an administrator
+// added it for the account), with what is printed waiting in the system.
+// Either way the program takes no printout until the person is back.
+func (c *Control) Leave(admin bool) Status {
+	if c == nil {
+		return Status{State: StateOff}
+	}
+	st := c.Apply(false, admin)
+	if st.State != StateStuck || admin {
+		return st
+	}
+	c.apply.Lock()
+	defer c.apply.Unlock()
+	if s, _ := c.Setup.State(c.Reg); s != StateReady {
+		return st
+	}
+	return c.set(Status{State: StateKept, Name: c.Setup.DisplayName(c.Reg)})
 }
 
 // run starts a program with input on standard input, never in its arguments.

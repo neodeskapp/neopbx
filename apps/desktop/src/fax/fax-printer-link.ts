@@ -13,9 +13,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export interface PrinterStatus {
-	state: 'ready' | 'missing' | 'needs-admin' | 'no-spooler' | 'off' | 'failed' | 'cancelled' | 'stuck';
+	state: 'ready' | 'missing' | 'needs-admin' | 'no-spooler' | 'off' | 'failed' | 'cancelled' | 'stuck' | 'kept';
 	name?: string;
 	message?: string;
+	/** A new secret for the printer's address ("" when it was dropped), to keep in the system's key store */
+	secret?: string;
+	secret_changed?: boolean;
+}
+
+/** What waited in the system's print queue when the program started. */
+export interface Waiting {
+	count: number;
+	since: string;
 }
 
 export interface PrintoutView {
@@ -48,6 +57,7 @@ export class PrinterLink {
 	private token = '';
 	private stopping = false;
 	private wasRegistered = false;
+	private waitingAtStart: Waiting | null = null;
 	private events: AbortController | null = null;
 
 	constructor(
@@ -55,11 +65,18 @@ export class PrinterLink {
 		private readonly dir: string,
 		private readonly args: string[],
 		private readonly onEvent: (e: PrinterEvent) => void,
-		private readonly log: (event: string, detail?: string) => void
+		private readonly log: (event: string, detail?: string) => void,
+		/** The secret of the printer's address the app keeps, handed over at start on standard input */
+		private readonly secret: () => string = () => ''
 	) {}
 
 	get running(): boolean {
 		return !!this.child && !!this.base;
+	}
+
+	/** What waited in the system's print queue for the printer when the program started. */
+	get waiting(): Waiting | null {
+		return this.waitingAtStart;
 	}
 
 	/** Whether the printer was in the system when the program started (its state file says so). */
@@ -78,6 +95,8 @@ export class PrinterLink {
 		fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
 		const child = spawn(this.program, ['run', '--dir', this.dir, ...this.args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 		this.child = child;
+		// The first line: the secret, never in an argument
+		child.stdin?.write(`${JSON.stringify({ secret: this.secret() })}\n`);
 		child.stderr?.on('data', (d: Buffer) => this.log('fax.program_says', d.toString('utf8').trim().slice(0, 2000)));
 		child.on('exit', (code) => {
 			this.log('fax.program_ended', `code=${code}`);
@@ -85,7 +104,7 @@ export class PrinterLink {
 			this.base = '';
 			this.events?.abort();
 		});
-		const hello = await new Promise<{ port: number; token: string; registered: boolean } | null>((resolve) => {
+		const hello = await new Promise<{ port: number; token: string; registered: boolean; waiting: Waiting | null } | null>((resolve) => {
 			let buf = '';
 			const timer = setTimeout(() => resolve(null), 20_000);
 			child.stdout?.on('data', (d: Buffer) => {
@@ -94,8 +113,10 @@ export class PrinterLink {
 				if (nl < 0) return;
 				clearTimeout(timer);
 				try {
-					const v = JSON.parse(buf.slice(0, nl)) as { port?: unknown; token?: unknown; registered?: unknown };
-					resolve(typeof v.port === 'number' && typeof v.token === 'string' ? { port: v.port, token: v.token, registered: v.registered === true } : null);
+					const v = JSON.parse(buf.slice(0, nl)) as { port?: unknown; token?: unknown; registered?: unknown; waiting?: { count?: unknown; since?: unknown } };
+					const w = v.waiting;
+					const waiting = w && typeof w.count === 'number' && w.count > 0 && typeof w.since === 'string' ? { count: w.count, since: w.since } : null;
+					resolve(typeof v.port === 'number' && typeof v.token === 'string' ? { port: v.port, token: v.token, registered: v.registered === true, waiting } : null);
 				} catch {
 					resolve(null);
 				}
@@ -107,6 +128,7 @@ export class PrinterLink {
 			return false;
 		}
 		this.wasRegistered = hello.registered;
+		this.waitingAtStart = hello.waiting;
 		this.base = `http://127.0.0.1:${hello.port}/app`;
 		this.token = hello.token;
 		void this.listen();
@@ -169,9 +191,13 @@ export class PrinterLink {
 		return (await res.json()) as PrinterStatus;
 	}
 
-	/** Puts the printer into the system (want) or takes it out; admin with the system's admin prompt. */
-	async apply(want: boolean, admin = false): Promise<PrinterStatus> {
-		const res = await this.call('/printer', { method: 'POST', body: JSON.stringify({ want, admin }), headers: { 'Content-Type': 'application/json' } });
+	/**
+	 * Puts the printer into the system (want) or takes it out; admin with the
+	 * system's admin prompt; keep at a sign-out leaves a printer the account
+	 * may not take out itself (an administrator added it).
+	 */
+	async apply(want: boolean, admin = false, keep = false): Promise<PrinterStatus> {
+		const res = await this.call('/printer', { method: 'POST', body: JSON.stringify({ want, admin, keep }), headers: { 'Content-Type': 'application/json' } });
 		return (await res.json()) as PrinterStatus;
 	}
 

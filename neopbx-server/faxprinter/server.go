@@ -47,20 +47,34 @@ type Server struct {
 	// Debug logs every request, for finding out what a system's IPP client sends.
 	Debug bool
 
-	port     int
-	srv      *http.Server
-	ln       net.Listener
-	mu       sync.Mutex
-	closed   bool
-	secretMu sync.RWMutex
+	port          int
+	srv           *http.Server
+	ln            net.Listener
+	mu            sync.Mutex
+	closed        bool
+	secretMu      sync.RWMutex
+	secretChanged bool
 }
 
 // SetSecret changes the secret a job must carry while the printer runs; ""
-// lets no job in (the printer is out of the system).
+// lets no job in (the printer is out of the system). The app hears of a
+// new one in the answer of POST /app/printer, to keep it.
 func (s *Server) SetSecret(v string) {
 	s.secretMu.Lock()
+	if s.Secret != v {
+		s.secretChanged = true
+	}
 	s.Secret = v
 	s.secretMu.Unlock()
+}
+
+// takeSecretChange reports a secret changed since it was last asked, with the secret.
+func (s *Server) takeSecretChange() (string, bool) {
+	s.secretMu.Lock()
+	defer s.secretMu.Unlock()
+	changed := s.secretChanged
+	s.secretChanged = false
+	return s.Secret, changed
 }
 
 func (s *Server) secret() string {
@@ -340,12 +354,32 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Want  bool `json:"want"`
 			Admin bool `json:"admin"`
+			// Keep is a sign-out: a printer the account may not take out stays (Control.Leave)
+			Keep bool `json:"keep"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in); err != nil {
 			plain(w, 400, "Bad request.")
 			return
 		}
-		writeJSON(w, 200, s.Control.Apply(in.Want, in.Admin))
+		var st Status
+		switch {
+		case in.Want:
+			st = s.Control.Apply(true, in.Admin)
+		case in.Keep:
+			st = s.Control.Leave(in.Admin)
+		default:
+			st = s.Control.Apply(false, in.Admin)
+		}
+		// A new secret (or none) goes to the app, which keeps it in the system's key store
+		answer := struct {
+			Status
+			Secret        string `json:"secret,omitempty"`
+			SecretChanged bool   `json:"secret_changed,omitempty"`
+		}{Status: st}
+		if secret, changed := s.takeSecretChange(); changed {
+			answer.Secret, answer.SecretChanged = secret, true
+		}
+		writeJSON(w, 200, answer)
 	default:
 		s.printout(w, r, path)
 	}

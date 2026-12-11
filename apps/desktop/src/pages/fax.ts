@@ -234,6 +234,9 @@ async function main(): Promise<void> {
 		});
 		const count = v.pages.length === 1 ? tr('desktop.fax_one_page') : tr('desktop.fax_pages', { count: v.pages.length });
 		$('fax-doc').textContent = v.name ? `${v.name}, ${count}` : count;
+		// Printed while the person was away: said before anything is sent
+		$('fax-waited').textContent = v.waited ?? '';
+		$('fax-waited').hidden = !v.waited;
 
 		const keep = fresh ? v.systemId : system.value || v.systemId;
 		system.textContent = '';
