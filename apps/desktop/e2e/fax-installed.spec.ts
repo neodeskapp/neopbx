@@ -482,7 +482,32 @@ test("the elevated step removes the account's own printer", async () => {
 	const dir = path.join(userData(), 'fax-printer');
 	// Remove the printer in Settings when the account's own rights do not do it: the elevated step finds the
 	// account's own security descriptor on the printer and takes it out
-	const out = execFileSync(program, ['remove', '--dir', dir, '--admin'], { encoding: 'utf8' });
+	// What the elevated step reads, checked the same way without elevation, so a refusal says why in the log
+	const port = path.join(dir, 'spool', 'printout.pdf');
+	console.log(
+		ps(
+			[
+				"$ErrorActionPreference = 'Continue'",
+				'$sid = ([System.Security.Principal.WindowsIdentity]::GetCurrent()).User.Value',
+				"$key = 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\' + $sid",
+				"'profile: ' + (Get-ItemProperty -LiteralPath $key).ProfileImagePath",
+				"$path = (Get-ItemProperty -LiteralPath $key).ProfileImagePath",
+				"foreach ($part in @('AppData', 'Roaming', 'NeoPBX', 'fax-printer', 'spool')) { $path = Join-Path $path $part; $i = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; 'folder: ' + $path + ' ' + $(if ($i) { $i.Attributes } else { 'missing' }) }",
+				`foreach ($p in @(Get-Printer -Full | Where-Object { $_.PortName -eq '${port}' })) {`,
+				"  'printer: ' + $p.Name + ' | ' + $p.PermissionSDDL",
+				'  $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor($p.PermissionSDDL)',
+				"  $sd.DiscretionaryAcl | ForEach-Object { 'ace: ' + $_.AceType + ' ' + $_.AceFlags + ' ' + $_.SecurityIdentifier + ' 0x' + $_.AccessMask.ToString('x') + $(if ($_.SecurityIdentifier.Value -eq $sid) { ' (this account)' }) }",
+				'}'
+			].join('\n')
+		)
+	);
+	const out = (() => {
+		try {
+			return execFileSync(program, ['remove', '--dir', dir, '--admin'], { encoding: 'utf8' });
+		} catch (e) {
+			return String((e as { stdout?: string }).stdout ?? e);
+		}
+	})();
 	console.log(out);
 	expect(out).toContain('"state":"off"');
 	await expect.poll(hasPrinter, { timeout: 60_000 }).toBe(false);
