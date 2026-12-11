@@ -71,7 +71,7 @@ endif()
 
 add_executable(sipcore-cli cli/main.c cli/selftest.c)
 target_include_directories(sipcore-cli PRIVATE include)
-target_link_libraries(sipcore-cli PRIVATE sipcore)
+target_link_libraries(sipcore-cli PRIVATE sipcore Threads::Threads)
 if(APPLE)
 	set_target_properties(sipcore-cli PROPERTIES INSTALL_RPATH "@loader_path")
 elseif(UNIX)

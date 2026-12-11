@@ -6,7 +6,9 @@
 #
 #   native/selftest.sh <how to run sipcore-cli...>
 #
-# SIPCORE_SELFTEST_NO_AEC=1 leaves the echo cancellation variants out.
+# SIPCORE_SELFTEST_NO_AEC=1 leaves the echo cancellation variants out. A
+# variant that is not done within 180 s fails (SIPCORE_SELFTEST_LIMIT, in
+# seconds), so a hang ends instead of keeping a runner or container busy.
 #
 # For example: selftest.sh ./out/prefix/bin/sipcore-cli
 #              selftest.sh adb shell "cd /data/local/tmp/sc && LD_LIBRARY_PATH=. ./sipcore-cli"

@@ -32,9 +32,58 @@
 static void pause_ms(int ms) { Sleep(ms); }
 static int pid(void) { return _getpid(); }
 #else
+#include <pthread.h>
 #include <unistd.h>
 static void pause_ms(int ms) { usleep((useconds_t)ms * 1000); }
 static int pid(void) { return (int)getpid(); }
+#endif
+
+/* No variant takes more than a minute; one that hangs (a deadlock in the
+ * engine) fails after LIMIT_S instead of keeping its runner or container
+ * busy. SIPCORE_SELFTEST_LIMIT overrides it, in seconds. */
+#define LIMIT_S 180
+
+static int limit_s;
+
+static void time_is_up(void)
+{
+	printf("selftest: FAIL time limit: not done within %d s\n", limit_s);
+	fflush(stdout);
+	_Exit(3);
+}
+
+#ifdef _WIN32
+static DWORD WINAPI watchdog(LPVOID arg)
+{
+	(void)arg;
+	Sleep((DWORD)limit_s * 1000);
+	time_is_up();
+	return 0;
+}
+
+static void start_watchdog(void)
+{
+	HANDLE h = CreateThread(NULL, 0, watchdog, NULL, 0, NULL);
+
+	if (h)
+		CloseHandle(h);
+}
+#else
+static void *watchdog(void *arg)
+{
+	(void)arg;
+	sleep((unsigned)limit_s);
+	time_is_up();
+	return NULL;
+}
+
+static void start_watchdog(void)
+{
+	pthread_t t;
+
+	if (!pthread_create(&t, NULL, watchdog, NULL))
+		pthread_detach(t);
+}
 #endif
 
 #define TONE_A 1700
@@ -437,7 +486,13 @@ static int aec_test(const char *codec)
 
 int selftest(int argc, char *argv[])
 {
+	const char *limit = getenv("SIPCORE_SELFTEST_LIMIT");
+
 	verbose = getenv("SIPCORE_VERBOSE") != NULL;
+	limit_s = limit ? atoi(limit) : LIMIT_S;
+	if (limit_s <= 0)
+		limit_s = LIMIT_S;
+	start_watchdog();
 	if (argc >= 1 && !strcmp(argv[0], "aec"))
 		return aec_test(argc > 1 ? argv[1] : "PCMU");
 	if (argc < 2)

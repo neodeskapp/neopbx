@@ -83,7 +83,8 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
   with SRTP and G.722, UDP with SRTP and Opus, TCP; and echo cancellation (the echo of a simulated
   speaker must drop by 20 dB) and noise suppression (by 10 dB) at 8 and 48 kHz. The echo variants
   run on Linux and Windows: macOS runners stall ordinary threads for up to 300 ms, which the test
-  audio cannot ride out (`SIPCORE_SELFTEST_NO_AEC=1` leaves them out). `SIPCORE_AEC_DEBUG=1` prints
+  audio cannot ride out (`SIPCORE_SELFTEST_NO_AEC=1` leaves them out). A variant still running
+  after 180 s fails (`SIPCORE_SELFTEST_LIMIT` sets other seconds). `SIPCORE_AEC_DEBUG=1` prints
   the echo canceller's alignment every second.
 - `native/test/patches_test.c`: the baresip patch, failing without it.
 - `neopbx-server/calls/sipcore`: the engine as an ordinary SIP device of NeoPBX's Asterisk, with
