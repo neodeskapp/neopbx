@@ -136,20 +136,18 @@ Future<void> turnOnDocking(BuildContext context, WidgetRef ref) async {
     return;
   }
   if (!context.mounted) return;
-  final pick = await pickDockPlace(context, screens, here);
+  final pick = await pickDockPlace(context, screens);
   if (pick != null) await controller.setDock(true, edge: pick.edge, screen: pick.screen.bounds);
 }
 
 /// Asks for the screen and the edge to dock at.
-Future<({ScreenInfo screen, DockEdge edge})?> pickDockPlace(
-  BuildContext context,
-  List<ScreenInfo> screens,
-  ScreenInfo here,
-) {
+Future<({ScreenInfo screen, DockEdge edge})?> pickDockPlace(BuildContext context, List<ScreenInfo> screens) {
   final l10n = context.l10n;
   final ordered = [...screens]..sort((a, b) => a.bounds.left.compareTo(b.bounds.left));
-  var screen = here;
-  var edge = outerEdge(screens, here) ?? DockEdge.right;
+  // Nothing picked at first: one click on Dock must not dock between two
+  // monitors. Picking a screen picks its outer edge with it.
+  ScreenInfo? screen;
+  DockEdge? edge;
   return showNeoSheet<({ScreenInfo screen, DockEdge edge})>(
     context: context,
     builder: (sheetContext, bottom) => StatefulBuilder(
@@ -169,7 +167,10 @@ Future<({ScreenInfo screen, DockEdge edge})?> pickDockPlace(
                 title: s.primary ? l10n.desktopDockMainScreen : l10n.desktopDockScreen('${i + 1}'),
                 subtitle: '${(s.bounds.width / s.scale).round()} × ${(s.bounds.height / s.scale).round()}',
                 selected: s == screen,
-                onPressed: () => setState(() => screen = s),
+                onPressed: () => setState(() {
+                  screen = s;
+                  edge = outerEdge(screens, s) ?? edge;
+                }),
               ),
             const SizedBox(height: NeoSpace.s3),
             for (final e in DockEdge.values)
@@ -186,7 +187,9 @@ Future<({ScreenInfo screen, DockEdge edge})?> pickDockPlace(
             key: const ValueKey('desktop-dock-confirm'),
             label: l10n.desktopDock,
             kind: NeoButtonKind.lime,
-            onPressed: () => Navigator.of(sheetContext).pop((screen: screen, edge: edge)),
+            onPressed: screen == null || edge == null
+                ? null
+                : () => Navigator.of(sheetContext).pop((screen: screen!, edge: edge!)),
           ),
         ],
       ),

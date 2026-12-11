@@ -314,9 +314,14 @@ void main() {
       expect(window.docks, isEmpty, reason: 'nothing docks before the person picks');
       expect(container.read(desktopSettingsProvider).value!.dockToEdge, isFalse);
 
-      // The right monitor, its right edge: an outer edge, docked there.
+      // Nothing is picked yet, so one click on Dock cannot dock between
+      // two monitors.
+      final dock = tester.widget<NeoButton>(find.byKey(const ValueKey('desktop-dock-confirm')));
+      expect(dock.onPressed, isNull, reason: 'Dock waits for a screen and an edge');
+
+      // The right monitor: its outer edge, the right one, is picked with it.
       await tester.tap(find.byKey(const ValueKey('desktop-dock-screen-2')));
-      await tester.tap(find.byKey(const ValueKey('desktop-dock-edge-right')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('desktop-dock-confirm')));
       await tester.pumpAndSettle();
       final settings = container.read(desktopSettingsProvider).value!;
