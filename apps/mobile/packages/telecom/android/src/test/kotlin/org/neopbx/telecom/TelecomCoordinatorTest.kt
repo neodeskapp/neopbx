@@ -402,6 +402,9 @@ class TelecomCoordinatorTest {
         h.coordinator.startOutgoingCall(
             WireOutgoingCallRequest("plain", "+493023125110", WireHandleType.PHONE_NUMBER, null, false, null),
         )
+        assertEquals(false, h.coordinator.getCall("plain")?.unlisted)
+        // Two calls at most: the ordinary one ends before the third comes.
+        h.coordinator.endCall("plain", WireEndReason.LOCAL_ENDED)
         h.coordinator.reportIncomingCall(
             WireIncomingCallRequest(
                 callId = "help-in",
@@ -415,7 +418,6 @@ class TelecomCoordinatorTest {
         )
         assertEquals(listOf("help", "help-in"), h.telecomPort.unlistedCalls)
         assertEquals(true, h.coordinator.getCall("help")?.unlisted)
-        assertEquals(false, h.coordinator.getCall("plain")?.unlisted)
 
         // A later update keeps the generic handle's type, so the address is no tel: URI.
         h.coordinator.updateCall(WireCallUpdate(callId = "help", displayName = "Help line"))
