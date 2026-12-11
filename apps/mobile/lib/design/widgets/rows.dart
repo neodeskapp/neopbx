@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -51,32 +53,38 @@ class NumberLine extends StatelessWidget {
     final textStyle = style ?? NeoText.body.copyWith(color: context.neo.ink2);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: before.isEmpty ? number : '$before, $number', style: textStyle),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final numberPainter = TextPainter(
-          text: TextSpan(text: number, style: textStyle),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final fits = numberPainter.width <= constraints.maxWidth;
-        painter.dispose();
-        numberPainter.dispose();
+        double width(String text) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: textStyle),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final w = painter.width;
+          painter.dispose();
+          return w;
+        }
+
         Widget cut(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle);
-        if (!fits || number.isEmpty) {
+        final numberWidth = number.isEmpty ? 0.0 : width(number);
+        if (number.isEmpty || numberWidth > constraints.maxWidth) {
           final rest = [before, after].where((t) => t.isNotEmpty).join(', ');
           return rest.isEmpty ? const SizedBox.shrink() : cut(rest);
         }
+        // A word beside the number is shown whole, or cut where at least a
+        // few letters and the dots fit; never squeezed to an empty gap.
+        final least = width('Mmm…, ');
+        var room = constraints.maxWidth - numberWidth;
+        final beforeWidth = before.isEmpty ? 0.0 : width('$before, ');
+        final showBefore = before.isNotEmpty && room >= math.min(beforeWidth, least);
+        if (showBefore) room -= math.min(beforeWidth, room);
+        final showAfter = after.isNotEmpty && room >= math.min(width(', $after'), least);
         final whole = Text(number, maxLines: 1, softWrap: false, style: textStyle, textDirection: TextDirection.ltr);
         return Row(
           children: [
-            if (before.isNotEmpty) Flexible(child: cut('$before, ')),
+            if (showBefore) Flexible(child: cut('$before, ')),
             whole,
-            if (after.isNotEmpty) Flexible(child: cut(', $after')),
+            if (showAfter) Flexible(child: cut(', $after')),
           ],
         );
       },

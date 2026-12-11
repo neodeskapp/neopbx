@@ -41,7 +41,8 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-/// What is wrong with the numbers on screen; empty when all are whole.
+/// What is wrong with the numbers on screen, and words squeezed to nothing;
+/// empty when all is well.
 /// Counts the numbers it saw into [seen].
 List<String> _cutNumbers(WidgetTester tester, Rect view, List<String> seen) {
   final faults = <String>[];
@@ -49,11 +50,16 @@ List<String> _cutNumbers(WidgetTester tester, Rect view, List<String> seen) {
     final paragraph = element.renderObject;
     if (paragraph is! RenderParagraph || !paragraph.attached || !paragraph.hasSize) continue;
     final text = paragraph.text.toPlainText();
+    final box = MatrixUtils.transformRect(paragraph.getTransformTo(null), Offset.zero & paragraph.size);
+    // Off screen in a scrolled list.
+    if (box.top >= view.bottom || box.bottom <= view.top) continue;
+    // Words squeezed until no letter is left: an empty gap in the row.
+    final em = paragraph.text.style?.fontSize ?? 14;
+    if (paragraph.didExceedMaxLines && paragraph.size.width < 2 * em) {
+      faults.add('"$text" is squeezed to ${paragraph.size.width.toStringAsFixed(1)} px');
+    }
     final match = _number.firstMatch(text);
     if (match == null) continue;
-    final box = MatrixUtils.transformRect(paragraph.getTransformTo(null), Offset.zero & paragraph.size);
-    // Off screen in a scrolled list, or under the strip's column edge.
-    if (box.top >= view.bottom || box.bottom <= view.top) continue;
     seen.add(match.group(0)!);
     if (paragraph.didExceedMaxLines) faults.add('"$text" is cut off with an ellipsis');
     final needed = paragraph.getMaxIntrinsicWidth(double.infinity);
