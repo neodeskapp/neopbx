@@ -6129,6 +6129,30 @@
       ]
     },
     {
+      "name": "trunks called-places",
+      "summary": "Show where a line's last calls carried the called number.",
+      "description": "The request, To and P-Called-Party-ID of the last inbound calls, and the place the number was read from.",
+      "route": "GET /api/trunks/{id}/called-places",
+      "permission": "trunk.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the line's id, from neopbx trunks list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "at",
+        "request",
+        "to",
+        "called_party",
+        "used"
+      ],
+      "examples": [
+        "neopbx trunks called-places 2"
+      ]
+    },
+    {
       "name": "trunks departments",
       "summary": "Set which departments may use a trunk.",
       "route": "PUT /api/trunks/{id}/departments",
