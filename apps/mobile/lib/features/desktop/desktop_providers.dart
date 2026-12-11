@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../core/platform/desktop_links.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/desktop_window.dart';
+import 'call_notifications.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
 import 'strip/strip_state.dart';
@@ -156,6 +157,9 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
 /// Starts the desktop's links at the app's start: in a release build the
 /// app takes its schemes. Debug builds leave the system's handlers alone.
 void startDesktopIntegration(ProviderContainer container) {
-  if (!isDesktopPlatform || !kReleaseMode) return;
+  if (!isDesktopPlatform) return;
+  // Listened, not read: the notifications follow every call.
+  container.listen(callNotificationsProvider, (_, _) {});
+  if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }

@@ -1507,6 +1507,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configurează mai întâi Windows Hello sau Touch ID pe acest computer.';
 
   @override
+  String get desktopIncomingTitle => 'Apel primit';
+
+  @override
   String get desktopLinkEmergency => 'Acesta este un număr de urgență. Verifică-l înainte să suni.';
 
   @override
