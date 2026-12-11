@@ -144,6 +144,12 @@ func init() {
 			Multipart: append(form("890", false), contract.Part{Field: "file", FileName: "notes.txt", ContentType: "text/plain", Content: []byte("no fax")})},
 		contract.Case{Name: "send-emergency", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"), Multipart: form("112", true)},
 		contract.Case{Name: "send-without-file", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"), Multipart: form("890", false)},
+		// The preview refuses what sending refuses and stores nothing; the
+		// pictures are left out of the goldens (data URLs of the pages)
+		contract.Case{Name: "preview", Method: "POST", Path: "/api/faxes/preview", Multipart: form("03023125950", true), Volatile: []string{"data.images"}},
+		contract.Case{Name: "preview-own-box", Method: "POST", Path: "/api/faxes/preview", Roles: contract.Roles("owner"), Multipart: form("889", true)},
+		contract.Case{Name: "preview-extension", Method: "POST", Path: "/api/faxes/preview", Roles: contract.Roles("owner"), Multipart: form("200", true)},
+		contract.Case{Name: "preview-emergency", Method: "POST", Path: "/api/faxes/preview", Roles: contract.Roles("owner"), Multipart: form("112", true)},
 		contract.Case{
 			Name: "inbox", Path: "/api/faxes", Query: url.Values{"box_id": {"{fax_box2}"}, "direction": {"in"}},
 			Capture: map[string]string{"fax_in": "data.items[0].id"},
@@ -157,11 +163,25 @@ func init() {
 		contract.Case{Name: "fax-read", Path: "/api/faxes/{fax_in}"},
 		contract.Case{Name: "fax-document", Path: "/api/faxes/{fax_in}/document"},
 		contract.Case{Name: "fax-mark-read", Method: "POST", Path: "/api/faxes/{fax_in}/read"},
+		// The web caller's reader: a page picture depends on poppler-utils on
+		// the server (limits says pdf), so only the answers before drawing
+		// are recorded here; the drawing is in console/fax_reader_routes_test.go
+		contract.Case{Name: "fax-page-missing", Path: "/api/faxes/{fax_in}/pages/9"},
+		contract.Case{Name: "fax-page-bad-width", Path: "/api/faxes/{fax_in}/pages/1", Query: url.Values{"width": {"50"}}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "fax-mark-unread", Method: "POST", Path: "/api/faxes/{fax_in}/unread"},
+		contract.Case{Name: "fax-forward", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Body: map[string]any{"to": []string{"accounting@fernhill.example"}}},
+		contract.Case{Name: "fax-forward-too-many", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Roles: contract.Roles("owner"),
+			Body: map[string]any{"to": []string{"a@fernhill.example", "b@fernhill.example", "c@fernhill.example", "d@fernhill.example", "e@fernhill.example", "f@fernhill.example"}},
+			BadBody: "six addresses, one more than a forward takes, which the server refuses"},
 		contract.Case{Name: "fax-retry-received", Method: "POST", Path: "/api/faxes/{fax_in}/retry"},
 		contract.Case{Name: "fax-cancel-sent", Method: "POST", Path: "/api/faxes/{fax_out}/cancel"},
 		contract.Case{Name: "fax-delete", Method: "DELETE", Path: "/api/faxes/{fax_in}"},
 		contract.Case{Name: "faxes-delete", Method: "POST", Path: "/api/faxes/delete", Body: map[string]any{"ids": []string{"{fax_out}"}}},
 		contract.Case{Name: "faxes-delete-empty", Method: "POST", Path: "/api/faxes/delete", Body: map[string]any{"ids": []string{}}, Roles: contract.Roles("owner")},
+		// Several files become one fax, delivered at once to the second box and
+		// deleted with it below
+		contract.Case{Name: "send-several-files", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"),
+			Multipart: append(form("890", true), contract.Part{Field: "file", FileName: "page-2.png", ContentType: "image/png", Content: png})},
 
 		contract.Case{Name: "seed-did", Path: "/api/dids", Query: url.Values{"limit": {"1"}}, As: owner, Capture: map[string]string{"seed_did": "data.items[0].id"}},
 		contract.Case{Name: "detection-set", Method: "PUT", Path: "/api/fax/detection/{seed_did}", Body: map[string]any{"box_id": "{fax_box}"}},
