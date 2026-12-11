@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "id": "voiptel-sip-trunk",
+  "country": "IT",
+  "provider": "VoipTel Italia",
+  "product": "SIP Trunk-VoipTel",
+  "aliases": [
+    "VoipTel"
+  ],
+  "sources": [
+    {
+      "url": "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "international_00"
+          ],
+          "use": "accepted"
+        }
+      ],
+      "dial_formats": [
+        "international_00"
+      ],
+      "media": {
+        "codecs": [
+          "g729",
+          "ulaw",
+          "alaw",
+          "gsm"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "quirks": [
+        "VoipTel names the SIP server, the user name and the password in its partner area, where the codecs, the numbers, the number plan and IP restrictions are set too.",
+        "Calling and called numbers go in the form 00 + E.164 (0039…); the trunk follows RFC 3261 and RFC 3325 (P-Asserted-Identity) and carries one or many numbers, with direct dial-in.",
+        "VoipTel names no transport; voip.voiptelitalia.it publishes an SRV record for SIP over UDP on port 5060 (DNS, 2026-12-10)."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/caller_id": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/dial_formats": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/media": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/mode": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/quirks": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/registrar": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ],
+        "/transports": [
+          "https://voiptelitalia.it/telefonia/sip-trunk-voiptel/"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
