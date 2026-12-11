@@ -464,14 +464,6 @@ test('an administrator with a filtered token removes the printer without a promp
 	// The app puts it back while the person is signed in
 	await reloadSystem();
 	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
-	// Remove the printer in Settings when the account's own rights do not do it: the elevated step finds the
-	// account's own security descriptor on the printer and takes it out
-	const elevatedOut = execFileSync(program, ['remove', '--dir', dir, '--admin'], { encoding: 'utf8' });
-	console.log(elevatedOut);
-	expect(elevatedOut).toContain('"state":"off"');
-	await expect.poll(hasPrinter, { timeout: 60_000 }).toBe(false);
-	await reloadSystem();
-	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
 });
 
 test('signing out of the phone system takes the printer away, signing in brings it back', async () => {
@@ -481,6 +473,27 @@ test('signing out of the phone system takes the printer away, signing in brings 
 	fake.state.signedIn = true;
 	await reloadSystem();
 	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
+});
+
+test("the elevated step removes the account's own printer", async () => {
+	test.setTimeout(300_000);
+	test.skip(!win, 'Windows only');
+	const program = path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe');
+	const dir = path.join(userData(), 'fax-printer');
+	// Remove the printer in Settings when the account's own rights do not do it: the elevated step finds the
+	// account's own security descriptor on the printer and takes it out
+	const out = execFileSync(program, ['remove', '--dir', dir, '--admin'], { encoding: 'utf8' });
+	console.log(out);
+	expect(out).toContain('"state":"off"');
+	await expect.poll(hasPrinter, { timeout: 60_000 }).toBe(false);
+	// Signing out and in again puts it back with its state written, for the uninstaller
+	fake.state.signedIn = false;
+	await reloadSystem();
+	await new Promise((r) => setTimeout(r, 5000));
+	fake.state.signedIn = true;
+	await reloadSystem();
+	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
+	await expect.poll(() => fs.existsSync(path.join(dir, 'state.json')), { timeout: 60_000 }).toBe(true);
 });
 
 test('uninstalling removes the printer', async () => {
