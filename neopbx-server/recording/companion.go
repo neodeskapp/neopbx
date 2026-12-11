@@ -105,6 +105,8 @@ type recorder struct {
 	// parties does not start it again.
 	stopped   bool
 	autoTried bool
+	// flowTried is set once the recording a call flow asked for began
+	flowTried bool
 	reason    string
 	ruleID    string
 	by        string
@@ -172,14 +174,15 @@ func (r *recorder) Changed(c *engine.Call) {
 			return
 		}
 		r.endSpan(c, "parties_changed")
-		if len(c.Parties()) < 2 {
+		if len(c.Parties()) < 2 || refused(c) {
 			return
 		}
 		// The new parties are recorded only when the rules still ask for it
 		// (or still let whoever started it on demand go on), and they hear
 		// the announcement first, as the first parties did.
 		reason, by, account, ruleID := r.reason, r.by, r.account, r.ruleID
-		if reason == ReasonRule {
+		switch {
+		case reason == ReasonRule:
 			if !r.decision.Auto {
 				r.autoTried = false
 				return
@@ -187,7 +190,9 @@ func (r *recorder) Changed(c *engine.Call) {
 			if r.decision.Rule != nil {
 				ruleID = r.decision.Rule.ID
 			}
-		} else if !r.decision.MayStart(by) {
+		case reason == ReasonFlow:
+			// The caller agreed to this call being recorded
+		case !r.decision.MayStart(by):
 			return
 		}
 		r.announced = false
@@ -195,6 +200,21 @@ func (r *recorder) Changed(c *engine.Call) {
 		return
 	}
 	if r.pending != nil || r.stopped || r.objected {
+		return
+	}
+	// What the caller said in a call flow wins over the rules
+	if refused(c) {
+		return
+	}
+	if c.StringValue(engine.ValueRecording) == "yes" {
+		if !r.flowTried {
+			r.flowTried = true
+			if !r.svc.MayRecord() {
+				r.svc.storageFullHit()
+				return
+			}
+			r.begin(c, ReasonFlow, "", 0, "")
+		}
 		return
 	}
 	if !r.autoTried && r.decision.Auto {
@@ -471,7 +491,7 @@ func (r *recorder) control(c *engine.Call, action, ext string, account int64) er
 		if r.pending != nil {
 			return ErrAnnouncing
 		}
-		if !r.decision.MayStart(ext) {
+		if !r.decision.MayStart(ext) || refused(c) {
 			return ErrNotAllowed
 		}
 		if !r.svc.MayRecord() {
@@ -644,8 +664,8 @@ type State struct {
 	Announcement string `json:"announcement"`
 }
 
-func (r *recorder) state(ext string) State {
-	s := State{Announcing: r.pending != nil, Objected: r.objected, MayControl: r.decision.MayStart(ext),
+func (r *recorder) state(c *engine.Call, ext string) State {
+	s := State{Announcing: r.pending != nil, Objected: r.objected, MayControl: r.decision.MayStart(ext) && !refused(c),
 		Announcement: r.decision.Announcement}
 	if s.Announcement == "" {
 		s.Announcement = AnnounceNone
@@ -658,3 +678,8 @@ func (r *recorder) state(ext string) State {
 	}
 	return s
 }
+
+// refused reports whether the caller said no to recording in a call flow
+// (engine.ValueRecording): then nothing on the call is recorded, by a rule
+// or on demand.
+func refused(c *engine.Call) bool { return c.StringValue(engine.ValueRecording) == "no" }

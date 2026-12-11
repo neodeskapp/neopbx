@@ -336,3 +336,124 @@ func TestEncryptedRecordingOpensWithTheKey(t *testing.T) {
 	}
 	h.assertClean()
 }
+
+// What a caller said in a call flow (engine.ValueRecording) wins over the
+// rules: "no" records nothing although a rule records always, "yes"
+// records although no rule does, with the reason call_flow.
+func TestACallFlowsAnswerWinsOverTheRules(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		rules  []Rule
+		answer string
+		want   int
+	}{
+		{"no under an always rule", []Rule{serverRule(ModeAlways)}, "no", 0},
+		{"yes without a rule", nil, "yes", 1},
+		{"nothing said under an always rule", []Rule{serverRule(ModeAlways)}, "", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, tc.rules)
+			a := h.ext("1", "201", "10")
+			b := h.ext("2", "202", "10")
+			a1 := h.phone(a, "a1", fake.Behaviour{})
+			h.phone(b, "b1", fake.Behaviour{AnswerAfter: 2 * time.Second, HangUpAfter: 6 * time.Second})
+			a1.Dial("202")
+			h.settle()
+			if tc.answer != "" {
+				err := h.eng.WithCall(context.Background(), "c1", func(c *engine.Call) error {
+					c.SetValue(engine.ValueRecording, tc.answer)
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			h.advance(10 * time.Second)
+			rows := h.recordings()
+			if len(rows) != tc.want {
+				t.Fatalf("%d recordings, want %d: %+v", len(rows), tc.want, rows)
+			}
+			if tc.answer == "yes" && rows[0].Reason != ReasonFlow {
+				t.Errorf("reason %q, want %q", rows[0].Reason, ReasonFlow)
+			}
+			h.assertClean()
+		})
+	}
+}
+
+// A caller who said no in a call flow is not recorded on demand either:
+// nobody may start a recording on the call, and the console offers none.
+func TestACallerWhoSaidNoIsNotRecordedOnDemand(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeOnDemand)})
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("202")
+	h.settle()
+	ctx := context.Background()
+	if err := h.eng.WithCall(ctx, "c1", func(c *engine.Call) error {
+		c.SetValue(engine.ValueRecording, "no")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(3 * time.Second)
+	if st, err := h.svc.CallState(ctx, h.eng.WithCall, "c1", "2"); err != nil || st.MayControl {
+		t.Errorf("state %+v, %v", st, err)
+	}
+	for _, ext := range []string{"2", ""} {
+		if _, err := h.svc.Control(ctx, h.eng.WithCall, "c1", ActionStart, ext, 7); err != ErrNotAllowed {
+			t.Errorf("start by %q: %v", ext, err)
+		}
+	}
+	h.advance(5 * time.Second)
+	a1.HangUp()
+	h.advance(35 * time.Second)
+	if rows := h.recordings(); len(rows) != 0 {
+		t.Errorf("%d recordings: %+v", len(rows), rows)
+	}
+	h.assertClean()
+}
+
+// A caller who said no and is then joined into a call the rules record
+// (an attended transfer that keeps the consultation call) stops that
+// recording and starts no other.
+func TestACallerWhoSaidNoJoinedIntoARecordedCallIsNotRecorded(t *testing.T) {
+	h := newHarness(t, []Rule{serverRule(ModeAlways)})
+	a := h.ext("1", "201", "10")
+	b := h.ext("2", "202", "10")
+	c := h.ext("3", "203", "10")
+	a1 := h.phone(a, "a1", fake.Behaviour{})
+	b1 := h.phone(b, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	h.phone(c, "c1", fake.Behaviour{AnswerAfter: time.Second})
+	ctx := context.Background()
+	a1.Dial("202")
+	h.settle()
+	if err := h.eng.WithCall(ctx, "c1", func(c *engine.Call) error {
+		c.SetValue(engine.ValueRecording, "no")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(3 * time.Second)
+	b1.Hold()
+	b1.Dial("203")
+	h.advance(5 * time.Second)
+	if err := h.eng.JoinCalls(ctx, "c2", "c1", "2"); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(10 * time.Second)
+	a1.HangUp()
+	h.advance(35 * time.Second)
+	rows := h.recordings()
+	if len(rows) != 1 {
+		t.Fatalf("%d recordings, want the consultation only: %+v", len(rows), rows)
+	}
+	for _, ext := range rows[0].ExtensionIDs {
+		if ext == "1" {
+			t.Errorf("the caller who said no is in the recording %+v", rows[0])
+		}
+	}
+	h.assertClean()
+}

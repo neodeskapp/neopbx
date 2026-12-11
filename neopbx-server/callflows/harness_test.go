@@ -14,6 +14,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
@@ -171,11 +172,25 @@ type harness struct {
 	multi      bool
 	routing    *engine.Routing
 	states     map[string]string
+	// menus are voice menus the test runs beside its flows (ivr.Kind).
+	menus ivrMenus
+}
+
+// ivrMenus gives the voice menus of a test.
+type ivrMenus map[int64]ivr.Menu
+
+func (m ivrMenus) Menu(_ context.Context, id int64) (ivr.Menu, error) {
+	x, ok := m[id]
+	if !ok {
+		return ivr.Menu{}, ivr.ErrNotFound
+	}
+	return x, nil
 }
 
 var tones = map[string]float64{
 	"ivr.welcome": 1000, "general.goodbye": 1100, "general.invalid_choice": 1200, "flow.enter_digits": 1300,
 	"flow.not_available": 1400, "ivr.option_sales": 1500, "flow.say_number": 1600, "flow.record_after_tone": 1700, "tone.beep": 1800,
+	"general.no_choice": 1900, "general.too_many_attempts": 2000,
 }
 
 // run publishes doc as flow 1 (and more docs as 2, 3, ...), checked.
@@ -186,7 +201,7 @@ func newHarness(t *testing.T, docs ...Document) *harness {
 	numbers := map[string]int64{}
 	for i, d := range docs {
 		id := int64(i + 1)
-		prog, fs := Check(d, Env{Secrets: []string{"api_key"}, Providers: []string{"phonebook"}, TextToSpeech: true, SpeechToText: true})
+		prog, fs := Check(d, Env{Secrets: []string{"api_key"}, Providers: Providers, TextToSpeech: true, SpeechToText: true})
 		if HasErrors(fs) {
 			t.Fatalf("flow %d has problems: %s", id, show(fs))
 		}
@@ -222,6 +237,11 @@ func newHarness(t *testing.T, docs ...Document) *harness {
 	dests := engine.NewDestinations(30 * time.Second)
 	dests.Register(Kind, h.rt)
 	dests.Register(KindExternal, external{refs: &h.externals})
+	h.menus = ivrMenus{}
+	dests.Register(ivr.Kind, &ivr.Resolver{Menus: h.menus, Speaker: ivr.ToneSpeaker{Dir: "/t", Tones: tones},
+		Extensions: func(context.Context) ([]engine.Extension, error) {
+			return []engine.Extension{{ID: "alice", Number: "201", DepartmentID: "1"}, {ID: "bob", Number: "202", DepartmentID: "1"}}, nil
+		}})
 	h.eng, err = engine.New(engine.Config{
 		Asterisk: h.ast, Directory: directory{h.dir, numbers}, Journal: h.journal, Clock: h.clk,
 		Routing: engine.StaticRouting{R: routing}, Destinations: dests,

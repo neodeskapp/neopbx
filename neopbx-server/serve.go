@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -426,6 +427,10 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	calls.OnChange(flows.Invalidate)
+	// A flow's queue check reads the queues' live numbers.
+	flowRuntime.QueueState = callflows.QueueStateOf(queueService.Manager)
+	// and its lookup step asks the lookup providers too
+	flowRuntime.Lookups[callflows.ProvidersName] = callflows.LookupProviders{Service: lookups}
 	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
 	// Discord voice channels: a bot runs only once an admin saved its
 	// token; without one nothing talks to Discord (docs/discord.md).
@@ -483,6 +488,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	notifier.SetConnected(srv.WebCaller().Connected)
 	siteSrv.setHandler(certManager, srv, srv.Phones())
 	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
+	// Texts, team chat posts and webhook events of flows go through their
+	// parts' queues.
+	flowRuntime.SetMessages(callflows.Messages{Chat: srv.Chat(), Webhooks: webhookService})
+	// Each of them passes the department's barring and the caps across
+	// calls first (P99).
+	flowRuntime.SetOutbox(&callflows.MessageLimits{DB: db, Countries: func(departmentID int64) []string {
+		return callLimits.AllowedCountries(strconv.FormatInt(departmentID, 10))
+	}})
 	if sp := srv.Deps().Speech; sp != nil {
 		flowRuntime.SetSpeech(&transcripts.FlowSpeech{Service: sp, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir})
 	}

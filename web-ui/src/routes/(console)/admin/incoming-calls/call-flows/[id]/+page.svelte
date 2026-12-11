@@ -19,8 +19,10 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import {
+		callMe,
 		checkDocument,
 		deleteFlow,
+		getFigures,
 		getCatalogue,
 		getFlow,
 		getVersion,
@@ -28,6 +30,7 @@
 		saveDraft,
 		type CallFlowDetail,
 		type Catalogue,
+		type Figures,
 		type Finding,
 		type FlowDocument,
 		type Run
@@ -75,6 +78,7 @@
 	import MenuGroup from '#lib/ui/MenuGroup.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import States from '#lib/ui/States.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import Tabs from '#lib/ui/Tabs.svelte';
 	import { announce } from '#lib/ui/announce.svelte.ts';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
@@ -217,6 +221,16 @@
 	const errors = $derived(findings.filter((f) => f.severity === 'error'));
 	const names = $derived(makeNames({ prompts, destinations, schedules, extensions }));
 	const promptOptions = $derived(prompts.map((p) => ({ value: p.key, label: promptText(p) })));
+	const queueOptions = $derived(
+		destinations
+			.filter((d) => d.kind === 'queue')
+			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
+	);
+	const flowOptions = $derived(
+		destinations
+			.filter((d) => d.kind === 'call_flow' && d.id !== flow?.id)
+			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
+	);
 	const wholeFindings = $derived(findings.filter((f) => !f.node_id));
 	const unpublished = $derived(publishedDoc ? changes(publishedDoc, editor.doc) : []);
 	/** The saved draft is the published version: there is nothing to publish (#1018) */
@@ -242,6 +256,37 @@
 		if (editor.dirty && !(await save())) return;
 		sheet = 'test';
 	}
+
+	// Calls a person's own phone with the draft: a real call through the
+	// phone system before the draft is published (#954)
+	async function ringMe() {
+		if (!flow || (editor.dirty && !(await save()))) return;
+		try {
+			await callMe(flow.id);
+			say(t('callflows.call_me_ringing'));
+		} catch (err) {
+			say(err instanceof ApiError ? err.message : t('callflows.action_failed'), false);
+		}
+	}
+
+	// The real calls of the last days at each step and way (#954)
+	let figureDays = $state<0 | 7 | 30>(0);
+	let figures = $state.raw<Figures | null>(null);
+	const figuresOf = $derived(flow?.id ?? '');
+	$effect(() => {
+		const days = figureDays;
+		const id = figuresOf;
+		figures = null;
+		if (!days || !id) return;
+		const ctl = new AbortController();
+		getFigures(id, days, ctl.signal)
+			.then((f) => (figures = f))
+			.catch((err: unknown) => {
+				if (!ctl.signal.aborted)
+					say(err instanceof ApiError ? err.message : t('callflows.action_failed'), false);
+			});
+		return () => ctl.abort();
+	});
 	const errorCount = (fs: readonly Finding[]) => fs.filter((f) => f.severity === 'error').length;
 	const nodeName = (nodeId: string) => {
 		const n = editor.doc.nodes.find((x) => x.id === nodeId);
@@ -487,6 +532,9 @@
 					>
 				{/if}
 				<MenuButton label={t('callflows.more')} class="more-menu">
+					{#if canEdit}
+						<MenuItem icon="call" onselect={() => void ringMe()}>{t('callflows.call_me')}</MenuItem>
+					{/if}
 					<MenuItem icon={ICONS.settings} haspopup="dialog" onselect={() => (sheet = 'document')}
 						>{t('callflows.document_title')}</MenuItem
 					>
@@ -548,6 +596,20 @@
 				<Button size="sm" variant="ghost" disabled={!editor.canRedo} onclick={() => editor.redo()}
 					>{t('callflows.redo')}</Button
 				>
+			{/if}
+			{#if view === 'story' && flow.published_version > 0}
+				<Select
+					small
+					width="medium"
+					class="figure-days"
+					aria-label={t('callflows.figures_label')}
+					options={[
+						{ value: 0, label: t('callflows.figures_off') },
+						{ value: 7, label: t('callflows.figures_7') },
+						{ value: 30, label: t('callflows.figures_30') }
+					]}
+					bind:value={figureDays}
+				/>
 			{/if}
 			{#if view === 'map' && canEdit && catalogue}
 				<MenuButton label={t('callflows.add_component')} icon={ICONS.add} class="add-component">
@@ -617,12 +679,15 @@
 				{extensions}
 				{schedules}
 				{promptOptions}
+				queues={queueOptions}
+				flows={flowOptions}
 				departmentId={flow.department_id}
 				{defaultSchedule}
 				flowId={flow.id}
 				readonly={!canEdit}
 				path={lastRun?.path ?? []}
 				current={stepAt}
+				{figures}
 			/>
 			<section class="fallback" aria-labelledby="fallback-title">
 				<h2 id="fallback-title">{t('callflows.story.fallback')}</h2>
@@ -683,6 +748,9 @@
 						{findings}
 						{extensions}
 						{schedules}
+						queues={queueOptions}
+						flows={flowOptions}
+						{promptOptions}
 						departmentId={flow.department_id}
 						readonly={!canEdit}
 						ondelete={(nodeId) => void removeNodeAsk(nodeId)}

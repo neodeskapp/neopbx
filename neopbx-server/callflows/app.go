@@ -6,12 +6,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/audio"
@@ -47,9 +49,6 @@ type app struct {
 	path      []string
 	steps     int
 	quick     int
-	requests  int
-	mails     int
-	calls     int
 	loops     map[string]int
 
 	node      *CompiledNode
@@ -128,6 +127,49 @@ func (a *app) Enter(c *engine.Call) {
 	a.loops = map[string]int{}
 	a.languages = a.chooseLanguages(c)
 	c.After("limit", time.Duration(a.p.Limits.MaxSeconds)*time.Second)
+	// Back from a flow this one ran: go on at the step's "done" way with
+	// the values it took back
+	if st := stackOf(c); len(st) > 0 && st[len(st)-1].flow == a.ref.ID && st[len(st)-1].back != nil {
+		f := st[len(st)-1]
+		c.SetValue(valueStack, st[:len(st)-1])
+		maps.Copy(a.vars, f.vars)
+		maps.Copy(a.loops, f.loops)
+		a.path = append(a.path, f.path...)
+		for _, name := range f.outputs {
+			if v, ok := f.back[name]; ok {
+				_ = a.set(c, name, v)
+			}
+		}
+		if n := a.p.Nodes[f.node]; n != nil {
+			a.node = n
+			a.leave(c, "done", f.ran)
+			return
+		}
+	}
+	// Run by another flow: start with the values it passed
+	if in, ok := c.Value(valueInputs).(*inputs); ok && in.flow == a.ref.ID {
+		c.SetValue(valueInputs, nil)
+		for name, v := range in.vars {
+			if t, ok := a.p.Vars[name]; ok {
+				if cv, err := expr.Convert(v, t); err == nil {
+					a.vars[name] = cv
+				}
+			}
+		}
+	}
+	// Back after a call this flow put through: go on at the transfer's
+	// "after_call" way with the variables it had
+	if rs, ok := c.Value(valueResume).(*resumeState); ok && rs.flow == a.ref.ID {
+		c.SetValue(valueResume, nil)
+		if a.p.Nodes[rs.node] != nil {
+			maps.Copy(a.vars, rs.vars)
+			maps.Copy(a.loops, rs.loops)
+			a.path = append(a.path, rs.path...)
+			a.trace(c, "entered", "after_call", "")
+			a.goTo(c, rs.node)
+			return
+		}
+	}
 	a.goTo(c, a.p.Start)
 }
 
@@ -360,8 +402,50 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.lookup(c, cfg)
 	case *EmailConfig:
 		a.email(c, cfg)
+	case *SendSMSConfig:
+		a.text(c, cfg)
+	case *ChatPostConfig:
+		a.post(c, cfg)
+	case *WebhookConfig:
+		a.webhook(c, cfg)
+	case *SubFlowConfig:
+		a.subFlow(c, cfg)
+	case *GoBackConfig:
+		a.goBack(c)
+	case *TagCallConfig:
+		tag := strings.TrimSpace(cfg.Tag)
+		if !slices.ContainsFunc(c.Record().Segments, func(s engine.Segment) bool { return s.Kind == SegmentTag && s.Detail == tag }) {
+			now := c.Now()
+			c.AppendSegment(engine.Segment{Kind: SegmentTag, StartedAt: now, EndedAt: now, Target: a.ref, Detail: tag})
+		}
+		a.leave(c, "next", tag)
+	case *ShowCallerAsConfig:
+		name, err := a.render(c, cfg.Name)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		// Whitespace folds to one space; other control characters, from a
+		// caller's name or speech, go as in a tag (#1390)
+		name = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) && !unicode.IsSpace(r) {
+				return -1
+			}
+			return r
+		}, name)), " ")
+		if r := []rune(name); len(r) > 80 {
+			name = string(r[:80])
+		}
+		c.ShowCallerAs(name)
+		a.leave(c, "next", name)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
+	case *QueueStatusConfig:
+		a.queueStatus(c, cfg)
+	case *RecordCallConfig:
+		// The recording part reads it once the call is answered
+		c.SetValue(engine.ValueRecording, cfg.Record)
+		a.leave(c, "next", cfg.Record)
 	case *SetLanguageConfig:
 		// The call speaks this language from here: this flow's prompts, and
 		// the menus and queues it goes on to.
@@ -1022,6 +1106,12 @@ func (a *app) transfer(c *engine.Call, cfg *TransferConfig) {
 		a.fail(c, errors.New("the destination is in another company"))
 		return
 	}
+	if after, ok := a.node.Next["after_call"]; ok {
+		// When the other side hangs up first, the caller comes back here
+		c.SetValue(valueResume, &resumeState{flow: a.ref.ID, node: after, vars: maps.Clone(a.vars),
+			loops: maps.Clone(a.loops), path: slices.Clone(a.path)})
+		c.SetValue(engine.ValueAfterCall, engine.Ref{Kind: Kind, ID: a.ref.ID})
+	}
 	a.st = stDone
 	a.trace(c, "end", "", ResultTransfer+": "+string(ref.Kind)+" "+ref.ID)
 	a.closeSegment(c, ResultTransfer)
@@ -1110,9 +1200,11 @@ func (a *app) asyncFailed(c *engine.Call, why string) {
 		a.leave(c, "error", why)
 	case *LookupConfig:
 		a.leave(c, "not_found", why)
-	case *EmailConfig:
+	case *EmailConfig, *SendSMSConfig, *ChatPostConfig:
 		a.leave(c, "failed", why)
 	case *SpeechInputConfig:
+		a.leave(c, "error", why)
+	case *QueueStatusConfig:
 		a.leave(c, "error", why)
 	default:
 		// A synthesis that never came: play without it.
@@ -1127,8 +1219,7 @@ func (a *app) asyncFailed(c *engine.Call, why string) {
 }
 
 func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
-	a.requests++
-	if a.requests > a.p.Limits.MaxRequests {
+	if a.used(c, "requests") > a.p.Limits.MaxRequests {
 		a.limit(c, "max_requests")
 		return
 	}
@@ -1288,8 +1379,7 @@ func scrubSecrets(s string, secrets map[string]string) string {
 }
 
 func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
-	a.requests++
-	if a.requests > a.p.Limits.MaxRequests {
+	if a.used(c, "requests") > a.p.Limits.MaxRequests {
 		a.limit(c, "max_requests")
 		return
 	}
@@ -1305,6 +1395,12 @@ func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
 	provider := a.r.Lookups[cfg.Provider]
 	if provider == nil || v.Text() == "" {
 		a.leave(c, "not_found", "")
+		return
+	}
+	if cfg.Provider == ProvidersName && !reE164.MatchString(v.Text()) {
+		// Only a number goes to the providers outside, never other text
+		// the caller said or keyed
+		a.leave(c, "not_found", clip(v.Text()))
 		return
 	}
 	number, dept := v.Text(), a.run.Flow.DepartmentID
@@ -1334,9 +1430,7 @@ func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
 }
 
 func (a *app) email(c *engine.Call, cfg *EmailConfig) {
-	a.mails++
-	if a.mails > a.p.Limits.MaxMails {
-		a.limit(c, "max_mails")
+	if !a.message(c) {
 		return
 	}
 	var parts [3]string
@@ -1356,19 +1450,268 @@ func (a *app) email(c *engine.Call, cfg *EmailConfig) {
 		a.leave(c, "failed", "no mail")
 		return
 	}
-	a.async2(c, 10*time.Second, func(ctx context.Context) any { return mailer.Send(ctx, to, subject, parts[2]) },
-		func(c *engine.Call, res any) {
-			if err, _ := res.(error); err != nil {
-				a.leave(c, "failed", clip(err.Error()))
-				return
-			}
-			a.leave(c, "sent", to)
-		})
+	callID := c.ID
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessageMail, to, callID); why != "" {
+			return refusal(why)
+		}
+		return mailer.Send(ctx, to, subject, parts[2])
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessageMail, string(why))
+			a.leave(c, "failed", "refused: "+string(why))
+			return
+		}
+		if err, _ := res.(error); err != nil {
+			a.leave(c, "failed", clip(err.Error()))
+			return
+		}
+		a.leave(c, "sent", to)
+	})
+}
+
+// refusal is the reason the outbox refused a message, as the result of
+// the work of async2.
+type refusal string
+
+// admit asks the outbox whether the flow may send a message; it runs
+// outside the engine's loop. An outbox that cannot answer refuses.
+func (a *app) admit(ctx context.Context, kind, to, callID string) string {
+	box := a.r.outbox()
+	if box == nil {
+		return ""
+	}
+	why, err := box.Admit(ctx, OutMessage{FlowID: a.run.Flow.ID, DepartmentID: a.run.Flow.DepartmentID, Kind: kind, To: to, CallID: callID})
+	if err != nil {
+		return "error"
+	}
+	return why
+}
+
+// refused notes a message the flow did not send in the call's record: a
+// finished segment after the flow's open one, its detail the kind and why
+// ("sms:flow_hour").
+func (a *app) refused(c *engine.Call, kind, why string) {
+	now := c.Now()
+	c.AppendSegment(engine.Segment{Kind: SegmentMessage, StartedAt: now, EndedAt: now, Result: "refused", Detail: kind + ":" + why,
+		Target: a.ref})
+	c.Logger().Warn("a call flow's message was not sent", "flow", a.ref.ID, "kind", kind, "why", why)
+	a.trace(c, "request", "", kind+" not sent: "+why)
+}
+
+// used counts one more request, message or placed call of this flow on
+// the call and answers how many there are now. The count is kept with the
+// call, not with this entry of the flow, so a flow the call comes back to
+// (after a call, from a sub-flow, through a transfer to itself) goes on
+// counting against the same limit of its call.
+func (a *app) used(c *engine.Call, what string) int {
+	key := valueUsed + what + "." + a.ref.ID
+	n, _ := strconv.Atoi(c.StringValue(key))
+	n++
+	c.SetValue(key, strconv.Itoa(n))
+	return n
+}
+
+// message counts one more mail, text, post or event against the flow's
+// limit, and ends the flow when it is used up.
+func (a *app) message(c *engine.Call) bool {
+	if a.used(c, "mails") > a.p.Limits.MaxMails {
+		a.limit(c, "max_mails")
+		return false
+	}
+	return true
+}
+
+// text queues a text through the chat part's SMS outbox.
+func (a *app) text(c *engine.Call, cfg *SendSMSConfig) {
+	if !a.message(c) {
+		return
+	}
+	to, err := a.render(c, cfg.To)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	body, err := a.render(c, cfg.Text)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	to = strings.TrimSpace(to)
+	a.trace(c, "request", "", "text to "+clip(to))
+	m := a.r.messages()
+	if m == nil {
+		a.leave(c, "failed", "no messages")
+		return
+	}
+	if d, _ := c.Value(valueDraft).(string); d != "" {
+		// A call that tries a draft from one's own phone texts nobody: the
+		// flow goes on as if the text went out
+		a.refused(c, MessageSMS, "draft")
+		a.leave(c, "sent", to)
+		return
+	}
+	t := Text{DepartmentID: a.run.Flow.DepartmentID, Flow: a.run.Flow.Name, DID: c.Record().DID, To: to, Body: body}
+	callID := c.ID
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessageSMS, to, callID); why != "" {
+			return refusal(why)
+		}
+		return m.Text(ctx, t)
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessageSMS, string(why))
+			a.leave(c, "failed", "refused: "+string(why))
+			return
+		}
+		if err, _ := res.(error); err != nil {
+			a.leave(c, "failed", clip(err.Error()))
+			return
+		}
+		a.leave(c, "sent", to)
+	})
+}
+
+// post writes into the team chat of the flow's department.
+func (a *app) post(c *engine.Call, cfg *ChatPostConfig) {
+	if !a.message(c) {
+		return
+	}
+	body, err := a.render(c, cfg.Text)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	a.trace(c, "request", "", "team chat")
+	m := a.r.messages()
+	if m == nil {
+		a.leave(c, "failed", "no messages")
+		return
+	}
+	dept, flow, callID := a.run.Flow.DepartmentID, a.run.Flow.Name, c.ID
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessagePost, "", callID); why != "" {
+			return refusal(why)
+		}
+		return m.Post(ctx, dept, flow, body)
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessagePost, string(why))
+			a.leave(c, "failed", "refused: "+string(why))
+			return
+		}
+		if err, _ := res.(error); err != nil {
+			a.leave(c, "failed", clip(err.Error()))
+			return
+		}
+		a.leave(c, "sent", "")
+	})
+}
+
+// webhook queues the event call_flow.event with the variables the step
+// names; the webhooks that want it get it from the webhook queue.
+func (a *app) webhook(c *engine.Call, cfg *WebhookConfig) {
+	if !a.message(c) {
+		return
+	}
+	values := make(map[string]any, len(cfg.Variables))
+	for _, name := range cfg.Variables {
+		if v, ok := a.vars[name]; ok {
+			values[name] = v
+		}
+	}
+	rec := c.Record()
+	ev := FlowEvent{DepartmentID: a.run.Flow.DepartmentID, Name: cfg.Event, CallID: c.ID, FlowID: a.run.Flow.ID, Flow: a.run.Flow.Name,
+		CallerNumber: c.CallerNumber(), CallerName: rec.From.Name, DID: rec.DID, Values: values}
+	a.trace(c, "request", "", "webhooks "+cfg.Event)
+	m := a.r.messages()
+	if m == nil {
+		a.leave(c, "next", cfg.Event)
+		return
+	}
+	event := cfg.Event
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessageEvent, "", ev.CallID); why != "" {
+			return refusal(why)
+		}
+		// Emit only writes the event into the webhook queue
+		m.Emit(ctx, ev)
+		return nil
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessageEvent, string(why))
+		}
+		a.leave(c, "next", event)
+	})
+}
+
+// subFlow runs another flow's published version with the values of the
+// step's inputs; when it goes back, this flow goes on at "done" with the
+// outputs. A flow that is not there, not published, out of reach or too
+// deep takes "error".
+func (a *app) subFlow(c *engine.Call, cfg *SubFlowConfig) {
+	st := stackOf(c)
+	id, err := strconv.ParseInt(cfg.FlowID, 10, 64)
+	ref := engine.Ref{Kind: Kind, ID: cfg.FlowID}
+	switch {
+	case err != nil || cfg.FlowID == a.ref.ID:
+		a.leave(c, "error", "no such flow")
+		return
+	case len(st) >= MaxDepth:
+		a.leave(c, "error", "too deep")
+		return
+	case !a.allowed(c, ref):
+		a.leave(c, "error", "out of reach")
+		return
+	}
+	run, err := a.r.Flows.Running(context.Background(), id)
+	if err != nil || run == nil || run.Program == nil || run.Program.Start == "" {
+		a.leave(c, "error", "not published")
+		return
+	}
+	in := &inputs{flow: cfg.FlowID, vars: map[string]expr.Value{}}
+	for _, name := range cfg.Inputs {
+		if v, ok := a.vars[name]; ok {
+			in.vars[name] = v
+		}
+	}
+	f := &frame{resumeState: resumeState{flow: a.ref.ID, node: a.node.ID, vars: maps.Clone(a.vars),
+		loops: maps.Clone(a.loops), path: slices.Clone(a.path)}, outputs: slices.Clone(cfg.Outputs), ran: run.Flow.Name}
+	c.SetValue(valueStack, append(slices.Clone(st), f))
+	c.SetValue(valueInputs, in)
+	a.st = stDone
+	a.trace(c, "end", "", ResultSubFlow+": "+cfg.FlowID)
+	a.closeSegment(c, ResultSubFlow)
+	c.SendTo(ref)
+}
+
+// goBack hands the call back to the flow that ran this one, with this
+// flow's variables for its outputs. A flow nobody ran fails, so its
+// fallback takes the call.
+func (a *app) goBack(c *engine.Call) {
+	st := stackOf(c)
+	if len(st) == 0 {
+		a.fail(c, errors.New("no flow to go back to"))
+		return
+	}
+	top := st[len(st)-1]
+	back := map[string]expr.Value{}
+	for _, name := range top.outputs {
+		if v, ok := a.vars[name]; ok {
+			back[name] = v
+		}
+	}
+	f := *top
+	f.back = back
+	c.SetValue(valueStack, append(slices.Clone(st[:len(st)-1]), &f))
+	a.st = stDone
+	a.trace(c, "end", "", ResultWentBack+": "+top.flow)
+	a.closeSegment(c, ResultWentBack)
+	c.SendTo(engine.Ref{Kind: Kind, ID: top.flow})
 }
 
 func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {
-	a.calls++
-	if a.calls > a.p.Limits.MaxCalls {
+	if a.used(c, "calls") > a.p.Limits.MaxCalls {
 		a.limit(c, "max_calls")
 		return
 	}
@@ -1489,6 +1832,57 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 			}
 		})
 	}
+}
+
+// queueStatus asks a queue's live numbers outside the engine's loop and
+// goes on by them: an agent free, all logged-in agents busy, or nobody
+// logged in. A queue that cannot be asked takes "error".
+func (a *app) queueStatus(c *engine.Call, cfg *QueueStatusConfig) {
+	if a.r.QueueState == nil {
+		a.leave(c, "error", "no queues")
+		return
+	}
+	// The queue must be in the flow's reach as at publishing, also for a
+	// draft run from one's phone, which no publish checked (#1390): a
+	// queue of another company tells nothing of its numbers
+	if !a.allowed(c, engine.Ref{Kind: "queue", ID: cfg.QueueID}) {
+		a.trace(c, "request", "", "queue refused: it is in another company")
+		a.leave(c, "error", "out of reach")
+		return
+	}
+	ask := a.r.QueueState
+	type answer struct {
+		st  QueueState
+		err error
+	}
+	a.async2(c, 5*time.Second, func(ctx context.Context) any {
+		st, err := ask(ctx, cfg.QueueID)
+		return answer{st, err}
+	}, func(c *engine.Call, res any) {
+		r := res.(answer)
+		if r.err != nil {
+			a.leave(c, "error", errorText(r.err))
+			return
+		}
+		for _, v := range []struct {
+			name string
+			n    float64
+		}{{cfg.WaitingVariable, float64(r.st.Waiting)}, {cfg.LongestVariable, float64(int(r.st.Longest / time.Second))}} {
+			if err := a.set(c, v.name, expr.Num(v.n)); err != nil {
+				a.fail(c, err)
+				return
+			}
+		}
+		detail := fmt.Sprintf("free %d, logged in %d, waiting %d", r.st.Free, r.st.LoggedIn, r.st.Waiting)
+		switch {
+		case r.st.Free > 0:
+			a.leave(c, "available", detail)
+		case r.st.LoggedIn > 0:
+			a.leave(c, "busy", detail)
+		default:
+			a.leave(c, "nobody", detail)
+		}
+	})
 }
 
 // waiting tells the runtime's Waiting that the call waits for the caller.

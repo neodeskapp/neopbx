@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -81,6 +82,9 @@ type Store struct {
 	db     *store.DB
 	sealer *auth.Sealer
 	now    func() time.Time
+	// Runtime runs the flows in the engine; the routes give it the calls
+	// that try a draft.
+	Runtime *Runtime
 
 	mu    sync.Mutex
 	cache map[int64]*Running
@@ -142,6 +146,33 @@ func (s *Store) Running(ctx context.Context, id int64) (*Running, error) {
 	return r, nil
 }
 
+// ErrDraftHasProblems says a draft has errors, so no call can run it.
+var ErrDraftHasProblems = &Problem{Status: 422, Code: "call_flow_has_problems"}
+
+// DraftRunning is a flow's draft as the engine runs it, with the flow's
+// secrets, for a call the person who edits it places to try it. A draft
+// with errors answers ErrDraftHasProblems.
+func (s *Store) DraftRunning(ctx context.Context, id int64) (*Running, error) {
+	f, err := Get(ctx, s.db, id)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := Draft(ctx, s.db, id)
+	if err != nil {
+		return nil, err
+	}
+	secrets, hosts, err := s.secretValues(ctx, s.db, id)
+	if err != nil {
+		return nil, err
+	}
+	prog, fs := Check(doc, Env{Secrets: slices.Collect(maps.Keys(secrets)), Providers: Providers, TextToSpeech: true,
+		SpeechToText: true})
+	if HasErrors(fs) {
+		return nil, ErrDraftHasProblems
+	}
+	return &Running{Flow: f, Program: prog, Secrets: secrets, Hosts: hosts}, nil
+}
+
 func (s *Store) load(ctx context.Context) (map[int64]*Running, error) {
 	flows, _, err := List(ctx, s.db, access.Scope{All: true}, 1000000, 0)
 	if err != nil {
@@ -166,7 +197,7 @@ func (s *Store) load(ctx context.Context) (map[int64]*Running, error) {
 		for n := range secrets {
 			names = append(names, n)
 		}
-		prog, _ := Check(doc, Env{Secrets: names, Providers: []string{"phonebook"}, TextToSpeech: true, SpeechToText: true})
+		prog, _ := Check(doc, Env{Secrets: names, Providers: Providers, TextToSpeech: true, SpeechToText: true})
 		r.Program, r.Secrets, r.Hosts = prog, secrets, hosts
 	}
 	return out, nil

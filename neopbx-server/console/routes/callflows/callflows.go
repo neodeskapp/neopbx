@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -43,7 +44,7 @@ type handlers struct {
 }
 
 // Providers are the lookup providers the server has.
-var Providers = []string{"phonebook"}
+var Providers = callflows.Providers
 
 // Register adds the group's routes. flows is nil on a server without a
 // store.
@@ -59,7 +60,9 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 		// hours themselves, from a fresh read.
 		Hours: func(ctx context.Context, id string, at time.Time) (engine.HoursState, error) {
 			return schedules.New(d.Store).HoursState(ctx, id, at)
-		}}
+		},
+		// A try runs the published versions of the flows it runs.
+		Flows: flows}
 	// The prompts play as long as on a call: call.seconds and time-outs
 	// come out the same in a try
 	if d.Media != nil && d.Media.Library() != nil {
@@ -73,6 +76,9 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)
+	d.Router.Post("/api/call-flows/from-menu", h.fromMenu, edit)
+	d.Router.Post("/api/call-flows/{id}/call-me", h.callMe, edit)
+	d.Router.Get("/api/call-flows/{id}/figures", h.figures, view)
 	d.Router.Get("/api/call-flows/components", h.components, view)
 	d.Router.Get("/api/call-flows/schema", h.schema, view)
 	d.Router.Get("/api/call-flows/templates", h.templates, view)
@@ -94,6 +100,31 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 	d.Router.Get("/api/call-flows/{id}/secrets", h.secrets, view)
 	d.Router.Put("/api/call-flows/{id}/secrets/{name}", h.setSecret, edit)
 	d.Router.Delete("/api/call-flows/{id}/secrets/{name}", h.deleteSecret, edit)
+}
+
+// mayText reports whether the person may send texts in a department:
+// adding or changing a flow's SMS step, or publishing a flow that has
+// one, needs it besides callflow.edit (P99). It is the permission that
+// lets a person text a number from the chat (chat.view).
+func mayText(r *http.Request, departmentID int64) bool {
+	return authn.Grants(r).HasIn(chat.PermAgent, departmentID)
+}
+
+// hasTexts reports whether a flow's draft or published version has an
+// SMS step.
+func (h *handlers) hasTexts(ctx context.Context, f callflows.Flow) (bool, error) {
+	draft, err := callflows.Draft(ctx, h.d.Store, f.ID)
+	if err != nil {
+		return false, err
+	}
+	if callflows.HasTexts(draft) {
+		return true, nil
+	}
+	if f.PublishedVersion == 0 {
+		return false, nil
+	}
+	doc, _, err := callflows.GetVersion(ctx, h.d.Store, f.ID, f.PublishedVersion)
+	return err == nil && callflows.HasTexts(doc), err
 }
 
 func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
@@ -156,6 +187,17 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 			}
 			x, err := calling.GetExtension(ctx, q, n)
 			return err == nil && (!multi || x.DepartmentID == dept)
+		},
+		Queue: func(id string) bool {
+			return calling.CheckDestination(ctx, q, &calling.Destination{Kind: "queue", ID: id}, dept) == nil
+		},
+		Flow: func(id string) bool {
+			n, err := strconv.ParseInt(id, 10, 64)
+			if err != nil || n == flowID {
+				return false
+			}
+			f, err := callflows.Get(ctx, q, n)
+			return err == nil && (!multi || f.DepartmentID == dept)
 		},
 		Self: func() string {
 			if flowID == 0 {
@@ -417,6 +459,10 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		}
 		doc = d
 	}
+	if callflows.HasTexts(doc) && !mayText(r, f.DepartmentID) {
+		fail(w, r, "", callflows.ErrTextNotAllowed)
+		return
+	}
 	var id int64
 	if !h.write(w, r, "create", func(tx *store.Tx) error {
 		var err error
@@ -454,6 +500,17 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	if f.DepartmentID != from && !authn.Grants(r).HasIn("callflow.edit", f.DepartmentID) {
 		routeutil.Forbidden(w, r)
 		return
+	}
+	if f.DepartmentID != from && !mayText(r, f.DepartmentID) {
+		texts, err := h.hasTexts(r.Context(), f)
+		if err != nil {
+			routeutil.Internal(w, r, "draft", err)
+			return
+		}
+		if texts {
+			fail(w, r, "", callflows.ErrTextNotAllowed)
+			return
+		}
 	}
 	if !h.write(w, r, "update", func(tx *store.Tx) error {
 		if err := h.s.Update(r.Context(), tx, f); err != nil {
@@ -511,6 +568,17 @@ func (h *handlers) saveDraft(w http.ResponseWriter, r *http.Request) {
 	d, ok := readDocument(w, r)
 	if !ok {
 		return
+	}
+	if !mayText(r, f.DepartmentID) {
+		before, err := callflows.Draft(r.Context(), h.d.Store, f.ID)
+		if err != nil {
+			routeutil.Internal(w, r, "draft", err)
+			return
+		}
+		if callflows.ChangesTexts(before, d) {
+			fail(w, r, "", callflows.ErrTextNotAllowed)
+			return
+		}
 	}
 	if !h.write(w, r, "save draft", func(tx *store.Tx) error {
 		cleared, err := h.s.SaveDraft(r.Context(), tx, f.ID, d, authn.Actor(r).Name)
@@ -583,6 +651,10 @@ func (h *handlers) publish(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "draft", err)
 		return
 	}
+	if callflows.HasTexts(draft) && !mayText(r, f.DepartmentID) {
+		fail(w, r, "", callflows.ErrTextNotAllowed)
+		return
+	}
 	if _, ok := h.publishable(w, r, f, draft); !ok {
 		return
 	}
@@ -626,6 +698,10 @@ func (h *handlers) rollback(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "read", err)
 		return
 	}
+	if callflows.HasTexts(doc) && !mayText(r, f.DepartmentID) {
+		fail(w, r, "", callflows.ErrTextNotAllowed)
+		return
+	}
 	// The old version must still fit today's store: a destination it
 	// names may be gone.
 	if _, ok := h.publishable(w, r, f, doc); !ok {
@@ -652,6 +728,22 @@ func (h *handlers) restore(w http.ResponseWriter, r *http.Request) {
 	v, ok := versionOf(w, r)
 	if !ok {
 		return
+	}
+	if !mayText(r, f.DepartmentID) {
+		before, err := callflows.Draft(r.Context(), h.d.Store, f.ID)
+		if err != nil {
+			routeutil.Internal(w, r, "draft", err)
+			return
+		}
+		doc, _, err := callflows.GetVersion(r.Context(), h.d.Store, f.ID, v)
+		if err != nil {
+			fail(w, r, "read", err)
+			return
+		}
+		if callflows.ChangesTexts(before, doc) {
+			fail(w, r, "", callflows.ErrTextNotAllowed)
+			return
+		}
 	}
 	if !h.write(w, r, "restore", func(tx *store.Tx) error {
 		if err := h.s.LoadVersion(r.Context(), tx, f.ID, v, authn.Actor(r).Name); err != nil {
@@ -965,8 +1057,13 @@ func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
 }
 
 type settingsBody struct {
-	AllowedNetworks *[]string `json:"allowed_networks"`
-	AllowHTTP       *bool     `json:"allow_http"`
+	AllowedNetworks      *[]string `json:"allowed_networks"`
+	AllowHTTP            *bool     `json:"allow_http"`
+	SMSPerFlowHour       *int      `json:"sms_per_flow_hour"`
+	SMSPerRecipientDay   *int      `json:"sms_per_recipient_day"`
+	MailsPerFlowHour     *int      `json:"mails_per_flow_hour"`
+	MailsPerRecipientDay *int      `json:"mails_per_recipient_day"`
+	PostsPerFlowHour     *int      `json:"posts_per_flow_hour"`
 }
 
 func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
@@ -986,6 +1083,12 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 	if in.AllowHTTP != nil {
 		s.AllowHTTP = *in.AllowHTTP
 	}
+	for _, x := range []struct{ in, to *int }{{in.SMSPerFlowHour, &s.SMSPerFlowHour}, {in.SMSPerRecipientDay, &s.SMSPerRecipientDay},
+		{in.MailsPerFlowHour, &s.MailsPerFlowHour}, {in.MailsPerRecipientDay, &s.MailsPerRecipientDay}, {in.PostsPerFlowHour, &s.PostsPerFlowHour}} {
+		if x.in != nil {
+			*x.to = *x.in
+		}
+	}
 	if s, err = callflows.CheckSettings(s); err != nil {
 		fail(w, r, "", err)
 		return
@@ -995,7 +1098,9 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "call_flow.settings_updated", TargetType: "settings",
-			TargetID: "call_flows", Details: map[string]any{"allowed_networks": s.AllowedNetworks, "allow_http": s.AllowHTTP}})
+			TargetID: "call_flows", Details: map[string]any{"allowed_networks": s.AllowedNetworks, "allow_http": s.AllowHTTP,
+				"sms_per_flow_hour": s.SMSPerFlowHour, "sms_per_recipient_day": s.SMSPerRecipientDay, "mails_per_flow_hour": s.MailsPerFlowHour,
+				"mails_per_recipient_day": s.MailsPerRecipientDay, "posts_per_flow_hour": s.PostsPerFlowHour}})
 	}); err != nil {
 		routeutil.Internal(w, r, "settings", err)
 		return
