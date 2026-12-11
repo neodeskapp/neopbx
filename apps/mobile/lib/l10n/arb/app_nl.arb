@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Je bent afgemeld. Meld je opnieuw aan om gesprekken aan te nemen.",
   "callFindColleague": "Collega zoeken",
   "callHangUp": "Ophangen",
+  "callHelpLineRedial": "De gesprekkenlijst van de telefoon bewaart geen nummer van een hulplijn. Bel het opnieuw in NeoPBX.",
   "callHereNow": "Dit gesprek is nu hier",
   "callHoldAnswer": "In de wacht zetten en opnemen",
   "callIncomingFrom": "Inkomend gesprek van {name}",

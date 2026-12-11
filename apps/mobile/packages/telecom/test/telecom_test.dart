@@ -307,6 +307,31 @@ void main() {
         ),
       );
       expect(hostApi.lastOutgoing?.callId, 'call-2');
+      expect(hostApi.lastOutgoing?.unlisted, isFalse);
+
+      // A call kept out of the phone's own call list: the flag and the
+      // generic handle reach the native side as they are (#1403).
+      await telecom.startOutgoingCall(
+        const OutgoingCallRequest(
+          callId: 'call-3',
+          handle: 'Help line',
+          handleType: TelecomHandleType.generic,
+          displayName: 'Help line',
+          unlisted: true,
+        ),
+      );
+      expect(hostApi.lastOutgoing?.unlisted, isTrue);
+      expect(hostApi.lastOutgoing?.handleType, WireHandleType.generic);
+      expect(hostApi.lastOutgoing?.handle, 'Help line');
+      await telecom.reportIncomingCall(
+        const IncomingCallRequest(
+          callId: 'call-4',
+          handle: 'Help line',
+          handleType: TelecomHandleType.generic,
+          unlisted: true,
+        ),
+      );
+      expect(hostApi.lastIncoming?.unlisted, isTrue);
 
       await telecom.reportOutgoingCallConnecting('call-2');
       await telecom.reportCallConnected('call-2');

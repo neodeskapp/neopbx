@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Oturumunuz kapatıldı. Arama almak için yeniden giriş yapın.",
   "callFindColleague": "İş arkadaşı bul",
   "callHangUp": "Kapat",
+  "callHelpLineRedial": "Telefonun arama listesi yardım hattının numarasını saklamaz. Numarayı NeoPBX'te yeniden arayın.",
   "callHereNow": "Bu arama artık burada",
   "callHoldAnswer": "Beklet ve yanıtla",
   "callIncomingFrom": "{name} gelen arama",

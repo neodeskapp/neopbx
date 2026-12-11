@@ -52,7 +52,13 @@ class TelecomConnectionService : ConnectionService() {
                 ConnectionRegistry.remove(destroyedId, destroyed)
             },
         )
-        connection.applyMetadata(handle = handle, displayName = displayName, hasVideo = hasVideo)
+        connection.accountId = request?.accountHandle?.id
+        connection.applyMetadata(
+            handle = handle,
+            displayName = displayName,
+            hasVideo = hasVideo,
+            handleType = managed?.handleType,
+        )
         // Return incoming connections in STATE_RINGING so Telecom's handleCreateConnectionComplete
         // agrees with Connection.state, then register and sync any earlier answer/hold/end once
         // ConnectionService has attached the framework listener.
@@ -119,10 +125,12 @@ class TelecomConnectionService : ConnectionService() {
                 ConnectionRegistry.remove(destroyedId, destroyed)
             },
         )
+        connection.accountId = request?.accountHandle?.id
         connection.applyMetadata(
             handle = managed?.handle ?: handle,
             displayName = managed?.displayName ?: displayName,
             hasVideo = managed?.hasVideo ?: hasVideo,
+            handleType = managed?.handleType,
         )
         connection.setDialing()
         mainHandler.post {
@@ -141,6 +149,12 @@ class TelecomConnectionService : ConnectionService() {
 
     companion object {
         const val ACCOUNT_ID = "neopbx_self_managed"
+
+        /**
+         * The phone account of calls kept out of the phone's call list, such as calls to a help
+         * line (#1403). It never logs a call, whatever the setting for the other one says.
+         */
+        const val ACCOUNT_ID_UNLISTED = "neopbx_self_managed_unlisted"
         const val EXTRA_CALL_ID = "org.neopbx.telecom.EXTRA_CALL_ID"
         const val EXTRA_HANDLE = "org.neopbx.telecom.EXTRA_HANDLE"
         const val EXTRA_DISPLAY_NAME = "org.neopbx.telecom.EXTRA_DISPLAY_NAME"
@@ -153,12 +167,15 @@ class TelecomConnectionService : ConnectionService() {
 
         private val retryHandler by lazy { Handler(Looper.getMainLooper()) }
 
-        fun phoneAccountHandle(context: Context): PhoneAccountHandle {
+        fun phoneAccountHandle(context: Context, unlisted: Boolean = false): PhoneAccountHandle {
             return PhoneAccountHandle(
                 ComponentName(context.applicationContext, TelecomConnectionService::class.java),
-                ACCOUNT_ID,
+                if (unlisted) ACCOUNT_ID_UNLISTED else ACCOUNT_ID,
             )
         }
+
+        /** The phone account id of the call's connection, or null without one. */
+        fun connectionAccountId(callId: String): String? = ConnectionRegistry.get(callId)?.accountId
 
         internal fun buildIncomingCallExtras(
             callId: String,
@@ -212,7 +229,7 @@ class TelecomConnectionService : ConnectionService() {
                     }
                     val telecomManager =
                         appContext.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-                    val accountHandle = phoneAccountHandle(appContext)
+                    val accountHandle = phoneAccountHandle(appContext, unlisted = current.unlisted)
                     val permitted = try {
                         telecomManager.isIncomingCallPermitted(accountHandle)
                     } catch (_: RuntimeException) {
@@ -271,6 +288,7 @@ class TelecomConnectionService : ConnectionService() {
                 handle = current.handle,
                 displayName = current.displayName,
                 hasVideo = current.hasVideo,
+                handleType = current.handleType,
             )
             when {
                 current.isHeld -> {
@@ -323,6 +341,8 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         appContext.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
     private val accountHandle: PhoneAccountHandle =
         TelecomConnectionService.phoneAccountHandle(appContext)
+    private val unlistedHandle: PhoneAccountHandle =
+        TelecomConnectionService.phoneAccountHandle(appContext, unlisted = true)
     @Volatile
     private var accountRegistered = false
 
@@ -331,17 +351,20 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         if (config.supportsVideo) {
             capabilities = capabilities or PhoneAccount.CAPABILITY_VIDEO_CALLING
         }
-        val extras = Bundle().apply {
-            putBoolean(PhoneAccount.EXTRA_LOG_SELF_MANAGED_CALLS, config.includesCallsInRecents)
+        fun account(handle: PhoneAccountHandle, logged: Boolean): PhoneAccount {
+            val extras = Bundle().apply {
+                putBoolean(PhoneAccount.EXTRA_LOG_SELF_MANAGED_CALLS, logged)
+            }
+            return PhoneAccount.Builder(handle, config.appName)
+                .setCapabilities(capabilities)
+                .setExtras(extras)
+                .addSupportedUriScheme(PhoneAccount.SCHEME_TEL)
+                .addSupportedUriScheme(PhoneAccount.SCHEME_SIP)
+                .build()
         }
-        val account = PhoneAccount.Builder(accountHandle, config.appName)
-            .setCapabilities(capabilities)
-            .setExtras(extras)
-            .addSupportedUriScheme(PhoneAccount.SCHEME_TEL)
-            .addSupportedUriScheme(PhoneAccount.SCHEME_SIP)
-            .build()
         try {
-            telecomManager.registerPhoneAccount(account)
+            telecomManager.registerPhoneAccount(account(accountHandle, config.includesCallsInRecents))
+            telecomManager.registerPhoneAccount(account(unlistedHandle, false))
             accountRegistered = true
         } catch (_: SecurityException) {
             accountRegistered = false
@@ -365,6 +388,7 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
+        unlisted: Boolean,
     ): Boolean {
         ensureRegistered()
         val extras = TelecomConnectionService.buildIncomingCallExtras(
@@ -375,7 +399,7 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
             hasVideo = hasVideo,
         )
         return try {
-            telecomManager.addNewIncomingCall(accountHandle, extras)
+            telecomManager.addNewIncomingCall(if (unlisted) unlistedHandle else accountHandle, extras)
             CallDiagnostics.record("telecom_add_incoming")
             true
         } catch (error: SecurityException) {
@@ -395,6 +419,7 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
+        unlisted: Boolean,
     ): Boolean {
         ensureRegistered()
         val callExtras = Bundle().apply {
@@ -404,7 +429,7 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
             putBoolean(TelecomConnectionService.EXTRA_HAS_VIDEO, hasVideo)
         }
         val extras = Bundle().apply {
-            putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, accountHandle)
+            putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, if (unlisted) unlistedHandle else accountHandle)
             putBundle(TelecomManager.EXTRA_OUTGOING_CALL_EXTRAS, callExtras)
             if (hasVideo) {
                 putInt(TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE, VideoProfile.STATE_BIDIRECTIONAL)
@@ -437,12 +462,14 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         handle: String?,
         hasVideo: Boolean?,
         supportsHolding: Boolean?,
+        handleType: WireHandleType?,
     ) {
         ConnectionRegistry.get(callId)?.applyMetadata(
             handle = handle,
             displayName = displayName,
             hasVideo = hasVideo,
             supportsHolding = supportsHolding,
+            handleType = handleType,
         )
     }
 

@@ -173,6 +173,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callHangUp => 'Legg på';
 
   @override
+  String get callHelpLineRedial =>
+      'Telefonens samtalelogg lagrer ikke nummeret til en hjelpetelefon. Ring på nytt i NeoPBX.';
+
+  @override
   String get callHereNow => 'Dette anropet er her nå';
 
   @override

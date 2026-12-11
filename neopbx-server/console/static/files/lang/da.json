@@ -5972,6 +5972,7 @@
       "emergency_title": "Nødopkald",
       "find_colleague": "Find en kollega",
       "hang_up": "Læg på",
+      "help_line_redial": "Telefonens opkaldsliste gemmer intet nummer for en hjælpelinje. Ring op igen i NeoPBX.",
       "here_now": "Dette opkald er her nu",
       "hold_answer": "Parkér og besvar",
       "incoming_from": "Indgående opkald fra {name}",

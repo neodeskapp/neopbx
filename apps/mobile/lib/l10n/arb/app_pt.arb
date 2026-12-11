@@ -51,6 +51,7 @@
   "callErrorSignedOut": "A sua sessão terminou. Inicie sessão de novo para receber chamadas.",
   "callFindColleague": "Procurar um colega",
   "callHangUp": "Desligar",
+  "callHelpLineRedial": "A lista de chamadas do telefone não guarda o número de uma linha de apoio. Ligue novamente pelo NeoPBX.",
   "callHereNow": "Esta chamada está agora aqui",
   "callHoldAnswer": "Pôr em espera e atender",
   "callIncomingFrom": "Chamada recebida de {name}",

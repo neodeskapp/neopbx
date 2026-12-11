@@ -861,6 +861,7 @@ class SipClient implements SipUserAgent {
         .withTag(localTag);
 
     final takeHeader = request.header('X-NeoPBX-Take')?.trim();
+    final helpLineHeader = request.header('X-NeoPBX-Help-Line')?.trim();
     final session = _SipClientSession(
       client: this,
       callId: callId,
@@ -877,6 +878,7 @@ class SipClient implements SipUserAgent {
       takeCallId: (takeHeader != null && takeHeader.isNotEmpty)
           ? takeHeader
           : null,
+      helpLine: helpLineHeader == '1',
     );
     _sessionsByCallId[callId] = session;
 
@@ -1026,6 +1028,7 @@ class _SipClientSession implements SipCallSession {
     SipRequest? initialInvite,
     this.initialRemoteSdp,
     this.takeCallId,
+    this.helpLine = false,
   })  : _client = client,
         _callId = callId,
         _remote = remote,
@@ -1053,6 +1056,8 @@ class _SipClientSession implements SipCallSession {
   final String? initialRemoteSdp;
   @override
   final String? takeCallId;
+  @override
+  final bool helpLine;
 
   int _cseq = 0;
   SipRequest? _activeInitialInvite;

@@ -97,6 +97,7 @@ class PlatformTelecom implements Telecom {
           displayName: request.displayName,
           hasVideo: request.hasVideo,
           serverId: request.serverId,
+          unlisted: request.unlisted,
         ),
       ),
     );
@@ -113,6 +114,7 @@ class PlatformTelecom implements Telecom {
           displayName: request.displayName,
           hasVideo: request.hasVideo,
           serverId: request.serverId,
+          unlisted: request.unlisted,
         ),
       ),
     );

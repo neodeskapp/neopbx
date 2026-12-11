@@ -5972,6 +5972,7 @@
       "emergency_title": "Llamada de emergencia",
       "find_colleague": "Buscar un compañero",
       "hang_up": "Colgar",
+      "help_line_redial": "La lista de llamadas del teléfono no guarda el número de una línea de ayuda. Vuelve a marcarlo en NeoPBX.",
       "here_now": "Esta llamada está aquí ahora",
       "hold_answer": "Poner en espera y responder",
       "incoming_from": "Llamada entrante de {name}",

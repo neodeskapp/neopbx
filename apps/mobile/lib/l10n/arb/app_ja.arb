@@ -51,6 +51,7 @@
   "callErrorSignedOut": "サインアウトされました。着信を受けるには再度サインインしてください。",
   "callFindColleague": "同僚を検索",
   "callHangUp": "通話終了",
+  "callHelpLineRedial": "端末の通話履歴には相談窓口の番号は残りません。NeoPBX からもう一度発信してください。",
   "callHereNow": "この通話は今ここにあります",
   "callHoldAnswer": "保留して応答",
   "callIncomingFrom": "{name} からの着信",

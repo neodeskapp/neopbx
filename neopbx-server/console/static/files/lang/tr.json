@@ -5972,6 +5972,7 @@
       "emergency_title": "Acil arama",
       "find_colleague": "İş arkadaşı bul",
       "hang_up": "Kapat",
+      "help_line_redial": "Telefonun arama listesi yardım hattının numarasını saklamaz. Numarayı NeoPBX'te yeniden arayın.",
       "here_now": "Bu arama artık burada",
       "hold_answer": "Beklet ve yanıtla",
       "incoming_from": "{name} gelen arama",

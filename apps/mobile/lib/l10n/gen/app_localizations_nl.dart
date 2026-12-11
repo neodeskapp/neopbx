@@ -174,6 +174,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callHangUp => 'Ophangen';
 
   @override
+  String get callHelpLineRedial =>
+      'De gesprekkenlijst van de telefoon bewaart geen nummer van een hulplijn. Bel het opnieuw in NeoPBX.';
+
+  @override
   String get callHereNow => 'Dit gesprek is nu hier';
 
   @override

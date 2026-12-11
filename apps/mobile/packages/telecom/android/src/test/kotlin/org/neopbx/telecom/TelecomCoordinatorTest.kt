@@ -21,6 +21,8 @@ internal class FakeTelecomPort : TelecomPlatformPort {
     val incomingCalls = mutableListOf<String>()
     val outgoingCalls = mutableListOf<String>()
     val updatedNames = mutableMapOf<String, String?>()
+    val updatedHandles = mutableMapOf<String, Pair<String?, WireHandleType?>>()
+    val unlistedCalls = mutableListOf<String>()
     val dialingCalls = mutableListOf<String>()
     val activeCalls = mutableListOf<String>()
     val heldStates = mutableMapOf<String, Boolean>()
@@ -44,8 +46,10 @@ internal class FakeTelecomPort : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
+        unlisted: Boolean,
     ): Boolean {
         incomingCalls.add(callId)
+        if (unlisted) unlistedCalls.add(callId)
         return handsToTelecom
     }
 
@@ -55,8 +59,10 @@ internal class FakeTelecomPort : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
+        unlisted: Boolean,
     ): Boolean {
         outgoingCalls.add(callId)
+        if (unlisted) unlistedCalls.add(callId)
         return handsToTelecom
     }
 
@@ -75,8 +81,10 @@ internal class FakeTelecomPort : TelecomPlatformPort {
         handle: String?,
         hasVideo: Boolean?,
         supportsHolding: Boolean?,
+        handleType: WireHandleType?,
     ) {
         updatedNames[callId] = displayName
+        updatedHandles[callId] = handle to handleType
     }
 
     override fun markConnectionDialing(callId: String) {
@@ -373,6 +381,48 @@ class TelecomCoordinatorTest {
         h.coordinator.reportIncomingCall(incoming("r3"))
         h.coordinator.endCall("r3", WireEndReason.ANSWERED_ELSEWHERE)
         assertFalse(h.ringer.ringing, "answered elsewhere: the ring stops")
+    }
+
+    // A call to a help line goes on the phone account that logs no calls, with a handle that is
+    // no number; an ordinary call stays on the account the setting decides for (#1403).
+    @Test
+    fun anUnlistedCallGoesOnTheAccountThatLogsNoCalls() {
+        val h = createSoundHarness()
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest(
+                callId = "help",
+                handle = "Help line",
+                handleType = WireHandleType.GENERIC,
+                displayName = "Help line",
+                hasVideo = false,
+                serverId = "pbx.example.org",
+                unlisted = true,
+            ),
+        )
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("plain", "+493023125110", WireHandleType.PHONE_NUMBER, null, false, null),
+        )
+        h.coordinator.reportIncomingCall(
+            WireIncomingCallRequest(
+                callId = "help-in",
+                handle = "Help line",
+                handleType = WireHandleType.GENERIC,
+                displayName = "Help line",
+                hasVideo = false,
+                serverId = "pbx.example.org",
+                unlisted = true,
+            ),
+        )
+        assertEquals(listOf("help", "help-in"), h.telecomPort.unlistedCalls)
+        assertEquals(true, h.coordinator.getCall("help")?.unlisted)
+        assertEquals(false, h.coordinator.getCall("plain")?.unlisted)
+
+        // A later update keeps the generic handle's type, so the address is no tel: URI.
+        h.coordinator.updateCall(WireCallUpdate(callId = "help", displayName = "Help line"))
+        assertEquals("Help line" to WireHandleType.GENERIC, h.telecomPort.updatedHandles["help"])
+        assertEquals("sip", addressScheme("Help line", WireHandleType.GENERIC))
+        assertEquals("tel", addressScheme("+493023125110", WireHandleType.PHONE_NUMBER))
+        assertEquals("tel", addressScheme("201", null))
     }
 
     @Test

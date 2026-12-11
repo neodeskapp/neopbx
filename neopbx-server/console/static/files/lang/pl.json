@@ -5972,6 +5972,7 @@
       "emergency_title": "Połączenie alarmowe",
       "find_colleague": "Znajdź współpracownika",
       "hang_up": "Rozłącz",
+      "help_line_redial": "Lista połączeń telefonu nie zapisuje numeru telefonu zaufania. Wybierz go ponownie w NeoPBX.",
       "here_now": "To połączenie jest teraz tutaj",
       "hold_answer": "Wstrzymaj i odbierz",
       "incoming_from": "Połączenie przychodzące od {name}",

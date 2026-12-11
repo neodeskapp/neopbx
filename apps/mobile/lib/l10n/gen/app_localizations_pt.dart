@@ -174,6 +174,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callHangUp => 'Desligar';
 
   @override
+  String get callHelpLineRedial =>
+      'A lista de chamadas do telefone não guarda o número de uma linha de apoio. Ligue novamente pelo NeoPBX.';
+
+  @override
   String get callHereNow => 'Esta chamada está agora aqui';
 
   @override

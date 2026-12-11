@@ -5972,6 +5972,7 @@
       "emergency_title": "紧急呼叫",
       "find_colleague": "查找同事",
       "hang_up": "挂断",
+      "help_line_redial": "手机的通话记录不会保留求助热线的号码。请在 NeoPBX 中重新拨打。",
       "here_now": "此通话现在在这里",
       "hold_answer": "保持并接听",
       "incoming_from": "{name} 的来电",

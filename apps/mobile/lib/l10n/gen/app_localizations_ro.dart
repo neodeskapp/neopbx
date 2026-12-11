@@ -175,6 +175,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callHangUp => 'Închide';
 
   @override
+  String get callHelpLineRedial =>
+      'Lista de apeluri a telefonului nu păstrează numărul unei linii de ajutor. Formează-l din nou în NeoPBX.';
+
+  @override
   String get callHereNow => 'Acest apel este acum aici';
 
   @override

@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Kijelentkeztettünk. Jelentkezz be újra a hívások fogadásához.",
   "callFindColleague": "Kolléga keresése",
   "callHangUp": "Hívás bontása",
+  "callHelpLineRedial": "A telefon hívásnaplója nem tárolja a segélyvonal számát. A számot a NeoPBX-ben lehet újra tárcsázni.",
   "callHereNow": "Ez a hívás most itt van",
   "callHoldAnswer": "Tartás és fogadás",
   "callIncomingFrom": "Bejövő hívás tőle: {name}",

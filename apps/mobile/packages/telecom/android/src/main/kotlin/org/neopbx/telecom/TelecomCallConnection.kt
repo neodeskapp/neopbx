@@ -26,6 +26,9 @@ class TelecomCallConnection(
 ) : Connection() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** The id of the phone account Telecom created the connection on. */
+    var accountId: String? = null
     private val bluetoothDevices = HashMap<String, BluetoothDevice>()
 
     init {
@@ -40,10 +43,10 @@ class TelecomCallConnection(
         displayName: String?,
         hasVideo: Boolean?,
         supportsHolding: Boolean? = null,
+        handleType: WireHandleType? = null,
     ) {
         if (!handle.isNullOrEmpty()) {
-            val scheme = if (handle.contains("@")) "sip" else "tel"
-            setAddress(Uri.fromParts(scheme, handle, null), TelecomManager.PRESENTATION_ALLOWED)
+            setAddress(Uri.fromParts(addressScheme(handle, handleType), handle, null), TelecomManager.PRESENTATION_ALLOWED)
         }
         if (!displayName.isNullOrEmpty()) {
             setCallerDisplayName(displayName, TelecomManager.PRESENTATION_ALLOWED)

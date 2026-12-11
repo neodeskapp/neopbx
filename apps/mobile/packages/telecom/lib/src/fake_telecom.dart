@@ -23,6 +23,7 @@ class FakeCallRecord {
     this.displayName,
     required this.hasVideo,
     this.serverId,
+    this.unlisted = false,
     required this.isOutgoing,
     required this.state,
     this.muted = false,
@@ -36,6 +37,9 @@ class FakeCallRecord {
   String? displayName;
   bool hasVideo;
   String? serverId;
+
+  /// Kept out of the phone's own call list ([IncomingCallRequest.unlisted]).
+  final bool unlisted;
   final bool isOutgoing;
   FakeCallState state;
   bool muted;
@@ -173,8 +177,14 @@ class FakeTelecom implements Telecom {
   /// phone does not know (Android, [TelecomConfig.pushServerIds]).
   final List<PushWakePayload> droppedPushes = <PushWakePayload>[];
 
+  /// Every request and update the app handed to the system, in order:
+  /// [IncomingCallRequest], [OutgoingCallRequest] and [CallUpdate]. What
+  /// the phone's own call list could keep of a call is in there.
+  final List<Object> handed = <Object>[];
+
   @override
   Future<void> reportIncomingCall(IncomingCallRequest request) async {
+    handed.add(request);
     _ensureCapacity();
     _calls[request.callId] = FakeCallRecord(
       callId: request.callId,
@@ -183,6 +193,7 @@ class FakeTelecom implements Telecom {
       displayName: request.displayName,
       hasVideo: request.hasVideo,
       serverId: request.serverId,
+      unlisted: request.unlisted,
       isOutgoing: false,
       state: FakeCallState.ringing,
     );
@@ -190,6 +201,7 @@ class FakeTelecom implements Telecom {
 
   @override
   Future<void> startOutgoingCall(OutgoingCallRequest request) async {
+    handed.add(request);
     _ensureCapacity();
     for (final existing in activeCalls) {
       if (existing.state == FakeCallState.active) {
@@ -204,6 +216,7 @@ class FakeTelecom implements Telecom {
       displayName: request.displayName,
       hasVideo: request.hasVideo,
       serverId: request.serverId,
+      unlisted: request.unlisted,
       isOutgoing: true,
       state: FakeCallState.dialing,
     );
@@ -215,6 +228,7 @@ class FakeTelecom implements Telecom {
 
   @override
   Future<void> updateCall(CallUpdate update) async {
+    handed.add(update);
     final call = _requireLiveCall(update.callId);
     if (update.displayName != null) {
       call.displayName = update.displayName;

@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Vous avez été déconnecté. Reconnectez-vous pour recevoir des appels.",
   "callFindColleague": "Chercher un collègue",
   "callHangUp": "Raccrocher",
+  "callHelpLineRedial": "La liste d'appels du téléphone ne garde pas le numéro d'une ligne d'aide. Composez-le à nouveau dans NeoPBX.",
   "callHereNow": "Cet appel est ici maintenant",
   "callHoldAnswer": "Mettre en attente et répondre",
   "callIncomingFrom": "Appel entrant de {name}",

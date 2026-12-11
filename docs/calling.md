@@ -231,7 +231,9 @@ the phone and desktop apps, the browser extension and `neopbx calls make` keep a
 forms from the plans and fails when one is refused. Every signed-in person reads the server's
 country, its emergency numbers and these forms at `GET /api/emergency/numbers` (`neopbx emergency
 numbers`): the apps decide by them which calls go out with the microphone off and which links say
-they may be an emergency number, and keep them for when the server cannot be reached. The routes,
+they may be an emergency number, and keep them for when the server cannot be reached. The answer
+also lists every form of the country's help lines (`help_line_forms`), so that the phone app hands
+a call to one to the phone's own call list without the number (see "Help lines"). The routes,
 lines and caller IDs behind the numbers stay behind route.view (`GET /api/emergency`).
 
 Only these whole forms match, and a number with any other character is no emergency number
@@ -381,8 +383,26 @@ What people see:
 The store makes sure of it: a record that names a help line is written without the number and
 marked, also when the engine did not mark it. A database dump or a backup holds no help line's
 number from the version on that does this; calls written before keep what they had
-([upgrade-notes.md](upgrade-notes.md)). What a phone or an app keeps on the device of its own dial
-is the person's own; NeoPBX provisions no call list or redial list to desk phones. The trunk is
+([upgrade-notes.md](upgrade-notes.md)).
+
+The phone app hands a call to a help line to the phone's own call list without the number, also
+while **Show calls in the phone's own call list** is on: no number reaches CallKit or Android
+Telecom, and so none reaches the phone's recent calls, iCloud's copy of them on the person's other
+devices, or a car's screen.
+
+- On iOS the call goes to CallKit with a handle that is no number and the name "Help line"; the
+  recent calls show "Help line". Calling that entry again cannot work, so the app says to dial the
+  number again in NeoPBX.
+- On Android the call goes on a second phone account of the app that logs no calls, so the call
+  list has no entry, whatever the setting says.
+- This holds for a call placed in the app, for one the phone system rings the phone for by
+  click-to-call (the server marks that INVITE with `X-NeoPBX-Help-Line`), and for one the system
+  starts with the number, from a car or Siri: the app replaces the number at once, and on Android
+  such a call stays on the account the setting decides for.
+
+The app knows a help line by `help_line_forms` of `GET /api/emergency/numbers` and keeps that list
+for when the server cannot be reached. NeoPBX provisions no call list or redial list to desk
+phones; what a desk phone keeps of its own dial is the phone's. The trunk is
 dialled with the number, which the provider needs; Asterisk keeps no call records (CDR and CEL are
 off) and logs only notices, warnings and errors.
 

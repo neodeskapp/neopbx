@@ -348,7 +348,13 @@ data class WireIncomingCallRequest (
   val handleType: WireHandleType,
   val displayName: String? = null,
   val hasVideo: Boolean,
-  val serverId: String? = null
+  val serverId: String? = null,
+  /**
+   * Keep the call out of the phone's own call list (null: no). Android
+   * places it on the phone account that logs no calls. iOS has no such
+   * switch per call; there the handle is what Recents keeps.
+   */
+  val unlisted: Boolean? = null
 )
  {
   companion object {
@@ -359,7 +365,8 @@ data class WireIncomingCallRequest (
       val displayName = pigeonVar_list[3] as String?
       val hasVideo = pigeonVar_list[4] as Boolean
       val serverId = pigeonVar_list[5] as String?
-      return WireIncomingCallRequest(callId, handle, handleType, displayName, hasVideo, serverId)
+      val unlisted = pigeonVar_list[6] as Boolean?
+      return WireIncomingCallRequest(callId, handle, handleType, displayName, hasVideo, serverId, unlisted)
     }
   }
   fun toList(): List<Any?> {
@@ -370,6 +377,7 @@ data class WireIncomingCallRequest (
       displayName,
       hasVideo,
       serverId,
+      unlisted,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -380,7 +388,7 @@ data class WireIncomingCallRequest (
       return true
     }
     val other = other as WireIncomingCallRequest
-    return MessagesPigeonUtils.deepEquals(this.callId, other.callId) && MessagesPigeonUtils.deepEquals(this.handle, other.handle) && MessagesPigeonUtils.deepEquals(this.handleType, other.handleType) && MessagesPigeonUtils.deepEquals(this.displayName, other.displayName) && MessagesPigeonUtils.deepEquals(this.hasVideo, other.hasVideo) && MessagesPigeonUtils.deepEquals(this.serverId, other.serverId)
+    return MessagesPigeonUtils.deepEquals(this.callId, other.callId) && MessagesPigeonUtils.deepEquals(this.handle, other.handle) && MessagesPigeonUtils.deepEquals(this.handleType, other.handleType) && MessagesPigeonUtils.deepEquals(this.displayName, other.displayName) && MessagesPigeonUtils.deepEquals(this.hasVideo, other.hasVideo) && MessagesPigeonUtils.deepEquals(this.serverId, other.serverId) && MessagesPigeonUtils.deepEquals(this.unlisted, other.unlisted)
   }
 
   override fun hashCode(): Int {
@@ -391,10 +399,11 @@ data class WireIncomingCallRequest (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.displayName)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.hasVideo)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.serverId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.unlisted)
     return result
   }
   override fun toString(): String {
-    return "WireIncomingCallRequest(callId=$callId, handle=$handle, handleType=$handleType, displayName=$displayName, hasVideo=$hasVideo, serverId=$serverId)"
+    return "WireIncomingCallRequest(callId=$callId, handle=$handle, handleType=$handleType, displayName=$displayName, hasVideo=$hasVideo, serverId=$serverId, unlisted=$unlisted)"
   }
 }
 
@@ -405,7 +414,13 @@ data class WireOutgoingCallRequest (
   val handleType: WireHandleType,
   val displayName: String? = null,
   val hasVideo: Boolean,
-  val serverId: String? = null
+  val serverId: String? = null,
+  /**
+   * Keep the call out of the phone's own call list (null: no). Android
+   * places it on the phone account that logs no calls. iOS has no such
+   * switch per call; there the handle is what Recents keeps.
+   */
+  val unlisted: Boolean? = null
 )
  {
   companion object {
@@ -416,7 +431,8 @@ data class WireOutgoingCallRequest (
       val displayName = pigeonVar_list[3] as String?
       val hasVideo = pigeonVar_list[4] as Boolean
       val serverId = pigeonVar_list[5] as String?
-      return WireOutgoingCallRequest(callId, handle, handleType, displayName, hasVideo, serverId)
+      val unlisted = pigeonVar_list[6] as Boolean?
+      return WireOutgoingCallRequest(callId, handle, handleType, displayName, hasVideo, serverId, unlisted)
     }
   }
   fun toList(): List<Any?> {
@@ -427,6 +443,7 @@ data class WireOutgoingCallRequest (
       displayName,
       hasVideo,
       serverId,
+      unlisted,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -437,7 +454,7 @@ data class WireOutgoingCallRequest (
       return true
     }
     val other = other as WireOutgoingCallRequest
-    return MessagesPigeonUtils.deepEquals(this.callId, other.callId) && MessagesPigeonUtils.deepEquals(this.handle, other.handle) && MessagesPigeonUtils.deepEquals(this.handleType, other.handleType) && MessagesPigeonUtils.deepEquals(this.displayName, other.displayName) && MessagesPigeonUtils.deepEquals(this.hasVideo, other.hasVideo) && MessagesPigeonUtils.deepEquals(this.serverId, other.serverId)
+    return MessagesPigeonUtils.deepEquals(this.callId, other.callId) && MessagesPigeonUtils.deepEquals(this.handle, other.handle) && MessagesPigeonUtils.deepEquals(this.handleType, other.handleType) && MessagesPigeonUtils.deepEquals(this.displayName, other.displayName) && MessagesPigeonUtils.deepEquals(this.hasVideo, other.hasVideo) && MessagesPigeonUtils.deepEquals(this.serverId, other.serverId) && MessagesPigeonUtils.deepEquals(this.unlisted, other.unlisted)
   }
 
   override fun hashCode(): Int {
@@ -448,10 +465,11 @@ data class WireOutgoingCallRequest (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.displayName)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.hasVideo)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.serverId)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.unlisted)
     return result
   }
   override fun toString(): String {
-    return "WireOutgoingCallRequest(callId=$callId, handle=$handle, handleType=$handleType, displayName=$displayName, hasVideo=$hasVideo, serverId=$serverId)"
+    return "WireOutgoingCallRequest(callId=$callId, handle=$handle, handleType=$handleType, displayName=$displayName, hasVideo=$hasVideo, serverId=$serverId, unlisted=$unlisted)"
   }
 }
 

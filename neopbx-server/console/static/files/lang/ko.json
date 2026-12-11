@@ -5972,6 +5972,7 @@
       "emergency_title": "긴급 통화",
       "find_colleague": "동료 찾기",
       "hang_up": "통화 종료",
+      "help_line_redial": "휴대전화의 통화 기록에는 상담 전화 번호가 남지 않습니다. NeoPBX에서 다시 거세요.",
       "here_now": "이 통화는 이제 여기 있습니다",
       "hold_answer": "보류하고 받기",
       "incoming_from": "{name}의 수신 전화",

@@ -5972,6 +5972,7 @@
       "emergency_title": "Hätäpuhelu",
       "find_colleague": "Etsi kollega",
       "hang_up": "Lopeta puhelu",
+      "help_line_redial": "Puhelimen puheluluettelo ei tallenna auttavan puhelimen numeroa. Valitse numero uudelleen NeoPBX:ssä.",
       "here_now": "Tämä puhelu on nyt täällä",
       "hold_answer": "Pito ja vastaa",
       "incoming_from": "Saapuva puhelu: {name}",

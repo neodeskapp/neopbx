@@ -173,6 +173,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callHangUp => 'Riaggancia';
 
   @override
+  String get callHelpLineRedial =>
+      'Il registro chiamate del telefono non conserva il numero di una linea d\'aiuto. Componilo di nuovo in NeoPBX.';
+
+  @override
   String get callHereNow => 'Questa chiamata ora è qui';
 
   @override

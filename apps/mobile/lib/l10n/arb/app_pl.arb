@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Zostałeś wylogowany. Zaloguj się ponownie, aby odbierać połączenia.",
   "callFindColleague": "Znajdź współpracownika",
   "callHangUp": "Rozłącz",
+  "callHelpLineRedial": "Lista połączeń telefonu nie zapisuje numeru telefonu zaufania. Wybierz go ponownie w NeoPBX.",
   "callHereNow": "To połączenie jest teraz tutaj",
   "callHoldAnswer": "Wstrzymaj i odbierz",
   "callIncomingFrom": "Połączenie przychodzące od {name}",

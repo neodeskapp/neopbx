@@ -176,6 +176,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callHangUp => 'Auflegen';
 
   @override
+  String get callHelpLineRedial =>
+      'Die Anrufliste des Telefons speichert für ein Hilfetelefon keine Nummer. Wähle sie noch einmal in NeoPBX.';
+
+  @override
   String get callHereNow => 'Dieser Anruf ist jetzt hier';
 
   @override

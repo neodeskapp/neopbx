@@ -172,6 +172,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callHangUp => 'Hang up';
 
   @override
+  String get callHelpLineRedial => 'The phone\'s call list keeps no number for a help line. Dial it again in NeoPBX.';
+
+  @override
   String get callHereNow => 'This call is here now';
 
   @override

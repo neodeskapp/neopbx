@@ -7160,7 +7160,7 @@
     },
     {
       "name": "emergency numbers",
-      "summary": "Show the server's emergency numbers and every form it takes them in.",
+      "summary": "Show the server's emergency numbers, every form it takes them in, and every form of its country's help lines.",
       "route": "GET /api/emergency/numbers",
       "examples": [
         "neopbx emergency numbers"

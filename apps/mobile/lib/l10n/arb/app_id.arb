@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Anda telah keluar. Masuk lagi untuk menerima panggilan.",
   "callFindColleague": "Cari rekan",
   "callHangUp": "Tutup telepon",
+  "callHelpLineRedial": "Daftar panggilan ponsel tidak menyimpan nomor saluran bantuan. Hubungi lagi melalui NeoPBX.",
   "callHereNow": "Panggilan ini sekarang di sini",
   "callHoldAnswer": "Tahan dan jawab",
   "callIncomingFrom": "Panggilan masuk dari {name}",

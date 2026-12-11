@@ -173,6 +173,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callHangUp => 'कॉल काटें';
 
   @override
+  String get callHelpLineRedial =>
+      'फ़ोन की कॉल सूची में हेल्पलाइन का नंबर नहीं रखा जाता। इसे NeoPBX में फिर से डायल करें।';
+
+  @override
   String get callHereNow => 'यह कॉल अब यहाँ है';
 
   @override

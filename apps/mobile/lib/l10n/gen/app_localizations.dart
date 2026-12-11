@@ -445,6 +445,12 @@ abstract class AppLocalizations {
   /// **'Hang up'**
   String get callHangUp;
 
+  /// Product key mobile.call.help_line_redial
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s call list keeps no number for a help line. Dial it again in NeoPBX.'**
+  String get callHelpLineRedial;
+
   /// Product key mobile.call.here_now
   ///
   /// In en, this message translates to:

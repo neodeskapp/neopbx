@@ -565,6 +565,15 @@ PushKit and Android self-managed `ConnectionService`).
   115 for its public-service line. The other way round, a French phone on a German server that dials
   115 hands it to its dialer as France's 115, so an extension 115 cannot be reached from the app
   while the phone is on a French network.
+- **Help lines**: a call to a help line of the phone system (`help_line_forms` of
+  `GET /api/emergency/numbers`, kept with the emergency numbers) or one the system rings the phone
+  for by click-to-call (`X-NeoPBX-Help-Line` on the `INVITE`) goes to CallKit and Telecom with a
+  `generic` handle and the name "Help line" in the person's language, and with `unlisted`, so that
+  Android puts it on the phone account that logs no calls. Later updates of the caller never put
+  the number back, and the app looks up no help line in the phonebook. A call the system starts
+  with the number (a car, Siri) gets the help line's handle at once. A redial of a "Help line"
+  entry from the phone's recent calls ends at once with a notice to dial the number again in
+  NeoPBX ([calling.md](calling.md), "Help lines").
 - **System call integration and audio**: incoming and outgoing calls report to CallKit on iOS and
   the self-managed `ConnectionService` on Android without placing SIP usernames, tokens or
   passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and bridges

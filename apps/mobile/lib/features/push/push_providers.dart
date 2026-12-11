@@ -57,6 +57,7 @@ final pushServiceProvider = Provider<PushService>((ref) {
   void name(Locale? chosen) {
     final l10n = pushL10n(chosen);
     calls.setProvisionalCallerName(l10n.pushProvisionalCaller);
+    calls.setHelpLineName(l10n.recentHelpLine);
     service.testCallName = l10n.pushTestCallName;
   }
 

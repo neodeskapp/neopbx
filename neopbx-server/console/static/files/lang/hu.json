@@ -5972,6 +5972,7 @@
       "emergency_title": "Segélyhívás",
       "find_colleague": "Kolléga keresése",
       "hang_up": "Hívás bontása",
+      "help_line_redial": "A telefon hívásnaplója nem tárolja a segélyvonal számát. A számot a NeoPBX-ben lehet újra tárcsázni.",
       "here_now": "Ez a hívás most itt van",
       "hold_answer": "Tartás és fogadás",
       "incoming_from": "Bejövő hívás tőle: {name}",

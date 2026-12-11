@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Du har loggats ut. Logga in igen för att ta emot samtal.",
   "callFindColleague": "Hitta en kollega",
   "callHangUp": "Lägg på",
+  "callHelpLineRedial": "Telefonens samtalslista sparar inget nummer för en stödlinje. Ring igen i NeoPBX.",
   "callHereNow": "Det här samtalet är här nu",
   "callHoldAnswer": "Parkera och svara",
   "callIncomingFrom": "Inkommande samtal från {name}",

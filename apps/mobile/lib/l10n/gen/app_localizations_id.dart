@@ -174,6 +174,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get callHangUp => 'Tutup telepon';
 
   @override
+  String get callHelpLineRedial =>
+      'Daftar panggilan ponsel tidak menyimpan nomor saluran bantuan. Hubungi lagi melalui NeoPBX.';
+
+  @override
   String get callHereNow => 'Panggilan ini sekarang di sini';
 
   @override

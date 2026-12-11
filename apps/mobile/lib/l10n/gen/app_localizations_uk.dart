@@ -174,6 +174,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callHangUp => 'Завершити';
 
   @override
+  String get callHelpLineRedial =>
+      'Список викликів телефона не зберігає номер лінії допомоги. Наберіть його знову в NeoPBX.';
+
+  @override
   String get callHereNow => 'Цей дзвінок тепер тут';
 
   @override

@@ -82,6 +82,7 @@ class WireIncomingCallRequest {
     this.displayName,
     required this.hasVideo,
     this.serverId,
+    this.unlisted,
   });
 
   final String callId;
@@ -90,6 +91,11 @@ class WireIncomingCallRequest {
   final String? displayName;
   final bool hasVideo;
   final String? serverId;
+
+  /// Keep the call out of the phone's own call list (null: no). Android
+  /// places it on the phone account that logs no calls. iOS has no such
+  /// switch per call; there the handle is what Recents keeps.
+  final bool? unlisted;
 }
 
 class WireOutgoingCallRequest {
@@ -100,6 +106,7 @@ class WireOutgoingCallRequest {
     this.displayName,
     required this.hasVideo,
     this.serverId,
+    this.unlisted,
   });
 
   final String callId;
@@ -108,6 +115,11 @@ class WireOutgoingCallRequest {
   final String? displayName;
   final bool hasVideo;
   final String? serverId;
+
+  /// Keep the call out of the phone's own call list (null: no). Android
+  /// places it on the phone account that logs no calls. iOS has no such
+  /// switch per call; there the handle is what Recents keeps.
+  final bool? unlisted;
 }
 
 class WireCallUpdate {
