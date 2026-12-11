@@ -51,7 +51,7 @@ elseif(WIN32)
 		strmiids dbghelp bcrypt ksuser avrt)
 endif()
 
-add_library(sipcore SHARED src/sipcore.c src/testaudio.c src/speexaec.c)
+add_library(sipcore SHARED src/sipcore.c src/testaudio.c src/speexaec.c src/trust.c)
 target_include_directories(sipcore PRIVATE include ${CMAKE_INSTALL_PREFIX}/include ${BARESIP_INCLUDE}
 	${RE_INCLUDE} ${RE_INCLUDE}/../rem)
 target_compile_definitions(sipcore PRIVATE ${defs} SIPCORE_BUILD)

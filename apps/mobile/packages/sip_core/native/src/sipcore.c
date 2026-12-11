@@ -6,6 +6,7 @@
  * thread through an mqueue and waits until they ran there, so baresip and
  * libre are only ever touched from the thread that runs re_main.
  */
+#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #ifdef __APPLE__
@@ -16,6 +17,7 @@
 #include "sipcore.h"
 #include "testaudio.h"
 #include "speexaec.h"
+#include "trust.h"
 
 #define SIPCORE_VERSION "0.2.0"
 #define QUEUE_MAX 1024
@@ -1347,6 +1349,40 @@ int sipcore_test_selfsigned(void)
 }
 
 
+static int do_certificate(void *arg)
+{
+	const char *file = arg;
+	struct mbuf *mb = mbuf_alloc(8192);
+	char buf[4096];
+	size_t n;
+	FILE *f;
+	int err = 0;
+
+	if (!mb)
+		return ENOMEM;
+	f = fopen(file, "rb");
+	if (!f) {
+		mem_deref(mb);
+		return ENOENT;
+	}
+	while (!err && (n = fread(buf, 1, sizeof(buf), f)) > 0)
+		err = mbuf_write_mem(mb, (uint8_t *)buf, n);
+	fclose(f);
+	if (!err)
+		err = tls_set_certificate(uag_tls(), (char *)mb->buf, mb->end);
+	mem_deref(mb);
+	return err;
+}
+
+
+int sipcore_test_certificate(const char *pem_file)
+{
+	if (!pem_file || !*pem_file)
+		return EINVAL;
+	return run(do_certificate, (void *)pem_file);
+}
+
+
 int sipcore_test_trace(int32_t on)
 {
 	struct text_args x = {NULL, 0, on};
@@ -1472,6 +1508,13 @@ static int engine_thread(void *arg)
 		      "NeoPBX", true, true, true);
 	if (err)
 		goto out3;
+	/* Without a CA file of the app's, the system's authorities. */
+	if (!(c && c->ca_file && *c->ca_file)) {
+		int terr = trust_system(uag_tls());
+		if (terr)
+			warning("sipcore: no certificate authorities of the "
+				"system (%m)\n", terr);
+	}
 	uag_set_exit_handler(exit_handler, NULL);
 	err = bevent_register(bevent_handler, NULL);
 	if (err)

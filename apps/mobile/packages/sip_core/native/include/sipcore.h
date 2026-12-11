@@ -40,8 +40,7 @@ extern "C" {
 typedef struct sipcore_config {
 	const char *user_agent;   /* NULL: "NeoPBX" */
 	const char *ca_file;      /* PEM file of trusted authorities; NULL:
-				     none yet, so TLS fails until the
-				     system's store is loaded (#1353) */
+				     the system's (trust.c) */
 	int32_t verify_server;    /* 1: check TLS certificates (the
 				     default when the struct is NULL) */
 	const char *listen;       /* "address:port" to bind; NULL: any */
@@ -232,10 +231,12 @@ SIPCORE_API int sipcore_audio_processing(int32_t echo_cancel,
 					 int32_t noise_suppress);
 
 /* For tests: the test audio driver "sctest" (testaudio.c), a throwaway TLS
- * certificate for the listener, the SIP trace on standard error. */
+ * certificate for the listener or one from a PEM file (certificate and
+ * key), the SIP trace on standard error. */
 SIPCORE_API int sipcore_test_tone(int32_t hz);
 SIPCORE_API int sipcore_test_hears(char *json, size_t size);
 SIPCORE_API int sipcore_test_selfsigned(void);
+SIPCORE_API int sipcore_test_certificate(const char *pem_file);
 SIPCORE_API int sipcore_test_trace(int32_t on);
 
 #ifdef __cplusplus

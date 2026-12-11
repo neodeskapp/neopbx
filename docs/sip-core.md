@@ -20,9 +20,10 @@ at any ordinary SIP server, over UDP, TCP or TLS, with RTP or SRTP.
 
 ## What it does
 
-- TLS checks the server's certificate and host name, with TLS 1.2 at least, against the
-  authorities in the engine's CA file. The system's trust store is not loaded yet (#1353): without
-  a CA file no TLS account registers.
+- TLS checks the server's certificate and host name, with TLS 1.2 at least. Without a CA file the
+  system's authorities count: OpenSSL's default paths on Linux, the system's folders on Android,
+  and on Windows, macOS and iOS the system itself checks the chain (so roots it fetches on demand
+  and those a profile or an administrator added count too). A CA file replaces them.
 - Accounts by address, password, outbound proxy, transport (UDP, TCP, TLS, WS, WSS), media
   encryption (RTP, SDES-SRTP optional or required, DTLS-SRTP), STUN, TURN and ICE, codecs, the
   message lamp and RFC 5626 keep-alives. Several at once.
@@ -86,6 +87,11 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
   audio cannot ride out (`SIPCORE_SELFTEST_NO_AEC=1` leaves them out). A variant still running
   after 180 s fails (`SIPCORE_SELFTEST_LIMIT` sets other seconds). `SIPCORE_AEC_DEBUG=1` prints
   the echo canceller's alignment every second.
+- `native/trusttest.sh` with `native/test/trust-ca.sh`: TLS without a CA file. A throwaway
+  authority's certificate is refused, then accepted once the authority is in the system's store,
+  and its certificate for another address stays refused. Each CI job adds the authority to its
+  system's store (`update-ca-certificates`, `security add-trusted-cert`, `certutil`, the
+  simulator's keychain, /system in the emulator with `native/test/android-trust.sh`).
 - `native/test/patches_test.c`: the baresip patch, failing without it.
 - `neopbx-server/calls/sipcore`: the engine as an ordinary SIP device of NeoPBX's Asterisk, with
   phones of the farm at the other end: registration over UDP and over TLS, the busy lamp and the
