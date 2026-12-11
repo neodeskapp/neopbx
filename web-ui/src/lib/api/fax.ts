@@ -175,7 +175,7 @@ export function deleteBox(id: string): Promise<unknown> {
 
 export interface FaxQuery {
 	box_id?: string;
-	direction: 'in' | 'out';
+	direction?: 'in' | 'out';
 	status?: string;
 	unread?: boolean;
 	limit: number;
@@ -197,9 +197,11 @@ export interface NewFax {
 	note: string;
 	cover: boolean;
 	file: File | null;
+	/** Several documents in order, in place of file: their pages become one fax */
+	files?: File[];
 }
 
-export function sendFax(fax: NewFax): Promise<Fax> {
+function faxForm(fax: NewFax): FormData {
 	const form = new FormData();
 	form.set('box_id', fax.box_id);
 	form.set('number', fax.number);
@@ -207,8 +209,35 @@ export function sendFax(fax: NewFax): Promise<Fax> {
 	form.set('subject', fax.subject);
 	form.set('note', fax.note);
 	form.set('cover', fax.cover ? 'true' : 'false');
-	if (fax.file) form.set('file', fax.file);
-	return api(wrapped(Fax), '/api/faxes', { method: 'POST', body: form });
+	for (const f of fax.files ?? (fax.file ? [fax.file] : [])) form.append('file', f);
+	return form;
+}
+
+export function sendFax(fax: NewFax): Promise<Fax> {
+	return api(wrapped(Fax), '/api/faxes', { method: 'POST', body: faxForm(fax) });
+}
+
+export const FaxPreview = v.object({
+	pages: v.number(),
+	width: v.number(),
+	images: v.array(v.string())
+});
+export type FaxPreview = v.InferOutput<typeof FaxPreview>;
+
+/** The pages of a fax as the recipient gets them, before it is sent; refuses what sending would */
+export function previewFax(fax: NewFax, width: number, signal?: AbortSignal): Promise<FaxPreview> {
+	const form = faxForm(fax);
+	form.set('width', String(width));
+	return api(wrapped(FaxPreview), '/api/faxes/preview', { method: 'POST', body: form, signal });
+}
+
+/** A page of a fax as a picture, width pixels wide (120 to 1728) */
+export function pageURL(id: string, page: number, width: number): string {
+	return `/api/faxes/${encodeURIComponent(id)}/pages/${page}?width=${width}`;
+}
+
+export function markUnread(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}/unread`, { method: 'POST' });
 }
 
 /** The PDF of a fax: the address a link opens in the browser's viewer */
@@ -342,4 +371,12 @@ export function getMyFaxMail(signal?: AbortSignal): Promise<FaxMailMe> {
 
 export function renewMyFaxMailSecret(): Promise<FaxMailMe> {
 	return api(wrapped(FaxMailMe), '/api/fax/mail-to-fax/me/secret', { method: 'POST' });
+}
+
+/** Mails the fax as PDF to up to ten addresses */
+export function forwardFax(id: string, to: string[]): Promise<{ to: string[] }> {
+	return api(wrapped(v.object({ to: v.array(v.string()) })), `/api/faxes/${encodeURIComponent(id)}/forward`, {
+		method: 'POST',
+		body: { to }
+	});
 }

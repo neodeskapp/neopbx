@@ -29,6 +29,7 @@
 	import CallArea from '#lib/caller/CallArea.svelte';
 	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
 	import DialPad from '#lib/caller/DialPad.svelte';
+	import { callerFax } from '#lib/caller/fax.svelte.ts';
 	import FirstRun from '#lib/caller/FirstRun.svelte';
 	import Glyph from '#lib/caller/Glyph.svelte';
 	import { keyAction } from '#lib/caller/keyboard.ts';
@@ -340,7 +341,24 @@
 		untrack(() => {
 			void recent.load(id);
 			if (withStatus) void myStatus.load();
+			void callerFax.loadBoxes();
 		});
+	});
+
+	// Faxes that arrive or change: the tab's count, and the list when it is loaded
+	$effect(() =>
+		onConsoleEvents((ev) => {
+			if (!ev.type.startsWith('fax.') && ev.type !== 'resync') return;
+			void callerFax.loadBoxes();
+			if (callerFax.state === 'ready') void callerFax.load();
+		})
+	);
+
+	// Builds with the component kit: ?fax=a|b|c picks a concept of the Fax tab and shows example progress
+	$effect(() => {
+		const which = __NEOPBX_KIT__ ? page.url.searchParams.get('fax') : null;
+		if (!which) return;
+		untrack(() => void import('#lib/caller/fax-demo.ts').then((m) => m.startFaxDemo(which)));
 	});
 
 	afterNavigate(({ from, to, type }) => {
@@ -357,6 +375,10 @@
 	const here = $derived(page.url.pathname.replace(/\/$/, ''));
 	const tab = $derived(tabOf(here, viewport.layout));
 	const settingsOpen = $derived(tab === 'settings');
+	/** The tabs of this person: Fax only for someone who reads a fax box */
+	const tabs = $derived(CALLER_TABS.filter((tb) => tb.id !== 'fax' || callerFax.available));
+	/** On the desktop the Fax tab takes the list and the side column while no call is up */
+	const faxWide = $derived(viewport.layout === 'wide' && tab === 'fax' && !live);
 	/** Pages that take the list and the side column together on the desktop */
 	const wideRoute = $derived(tab === 'settings');
 	const reg = $derived(snap?.registration ?? 'off');
@@ -549,6 +571,26 @@
 	}}
 />
 
+{#snippet listTabs(viaOpen = false)}
+	<nav class="list-tabs" aria-label={t('caller.sections')}>
+		{#each tabs.slice(1) as tb (tb.id)}
+			{@const count = tb.id === 'fax' ? callerFax.unread : 0}
+			<a
+				href={link(tb.href)}
+				class="list-tab"
+				aria-current={tab === tb.id ? 'page' : undefined}
+				aria-label={count ? t('caller.fax.tab_unread', { count }) : undefined}
+				onclick={(e) => {
+					if (!viaOpen) return;
+					e.preventDefault();
+					openTab(tb.href);
+				}}
+				>{t(tb.key)}{#if count}<span class="list-count" aria-hidden="true">{count}</span>{/if}</a
+			>
+		{/each}
+	</nav>
+{/snippet}
+
 {#if session.ready}
 	<SkipLink />
 	{#if session.impersonation}<ViewingAs />{/if}
@@ -688,17 +730,14 @@
 					{#if viewport.layout === 'wide'}
 						{#if wideRoute && !live}
 							<div class="col col-wide">{@render children()}</div>
+						{:else if faxWide}
+							<div class="col col-wide col-list">
+								{@render listTabs()}
+								<div class="col-scroll">{@render children()}</div>
+							</div>
 						{:else}
 							<div class="col col-list">
-								{#if !wideRoute}<nav class="list-tabs" aria-label={t('caller.sections')}>
-										{#each CALLER_TABS.slice(1) as tb (tb.id)}
-											<a
-												href={link(tb.href)}
-												class="list-tab"
-												aria-current={tab === tb.id ? 'page' : undefined}>{t(tb.key)}</a
-											>
-										{/each}
-									</nav>{/if}
+								{#if !wideRoute}{@render listTabs()}{/if}
 								<div class="col-scroll">{@render children()}</div>
 							</div>
 							<div class={['col', 'np-live-col', live && 'live']}>
@@ -712,19 +751,7 @@
 					{:else}
 						<div class="col col-screen">
 							{#if viewport.layout === 'split' && !callCovers}
-								<nav class="list-tabs" aria-label={t('caller.sections')}>
-									{#each CALLER_TABS.slice(1) as tb (tb.id)}
-										<a
-											href={link(tb.href)}
-											class="list-tab"
-											aria-current={tab === tb.id ? 'page' : undefined}
-											onclick={(e) => {
-												e.preventDefault();
-												openTab(tb.href);
-											}}>{t(tb.key)}</a
-										>
-									{/each}
-								</nav>
+								{@render listTabs(true)}
 							{/if}
 							<div
 								class={[
@@ -752,15 +779,22 @@
 				</main>
 				{#if viewport.layout === 'phone'}
 					<nav class="np-tabbar" aria-label={t('caller.sections')}>
-						{#each CALLER_TABS as tb (tb.id)}
+						{#each tabs as tb (tb.id)}
+							{@const count = tb.id === 'fax' ? callerFax.unread : 0}
 							<a
 								href={link(tb.href)}
 								class="tab"
 								aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
+								aria-label={count ? t('caller.fax.tab_unread', { count }) : undefined}
 								onclick={(e) => {
 									e.preventDefault();
 									openTab(tb.href);
-								}}><Glyph name={tb.glyph} /><span>{t(tb.key)}</span></a
+								}}
+								><span class="tab-icon"
+									><Glyph name={tb.glyph} />{#if count}<span class="tab-count" aria-hidden="true"
+											>{count}</span
+										>{/if}</span
+								><span>{t(tb.key)}</span></a
 							>
 						{/each}
 					</nav>
@@ -1013,7 +1047,8 @@
 	.np-tabbar {
 		grid-area: tabs;
 		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
 		padding: 0 var(--np-space-2) calc(var(--np-space-1) + env(safe-area-inset-bottom));
 		border-top: 1px solid var(--np-line);
 	}
@@ -1030,6 +1065,31 @@
 		line-height: var(--np-line-1);
 		text-decoration: none;
 		white-space: nowrap;
+	}
+	.tab-icon {
+		position: relative;
+		display: inline-grid;
+	}
+	/* The count of unread faxes at the icon's top end */
+	.tab-count {
+		position: absolute;
+		inset-block-start: -6px;
+		inset-inline-start: calc(100% - 6px);
+		min-width: 18px;
+		padding: 0 5px;
+		border-radius: var(--np-radius-round);
+		background: var(--np-ink);
+		color: var(--np-inverse);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 18px;
+		text-align: center;
+	}
+	.list-count {
+		margin-inline-start: var(--np-space-2);
+		color: var(--np-ink);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 	}
 	.tab[aria-current='page'] {
 		color: var(--np-ink);
