@@ -667,8 +667,11 @@ the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its han
 its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
 on. An account without a line is off and rings on no handset. Because account N moves to another person's handset when a handset before it leaves, every account
 also gets, at each fetch, no secondary SIP server and no outbound proxies, the template's dial plan
-without a prefix, Accept Incoming SIP from Proxy Only and Check SIP User ID for Incoming INVITE on;
-Authenticate Incoming INVITE stays off, because the handset would challenge NeoPBX's own calls. Every handset gets its name
+without a prefix, and Check SIP User ID for Incoming INVITE on. Accept Incoming SIP from Proxy Only
+stays at Grandstream's default, off, as in every Grandstream file NeoPBX writes: the guide says it
+rejects a call whose Request-URI does not name the SIP server, and Asterisk sends calls to the base's
+own address (whether it can be on is #1384). Authenticate Incoming INVITE stays off, because the
+handset would challenge NeoPBX's own calls. Every handset gets its name
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
 
