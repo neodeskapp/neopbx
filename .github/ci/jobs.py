@@ -109,6 +109,11 @@ ON_MAIN_IF = {
     "desktop-app-macos": [APP, "design/**", "neopbx-server/openapi/openapi.json",
                           "neopbx-server/console/static/files/lang/**"],
     "apps-macos": ["apps/desktop/**", WEB],
+    # The phone app's checks (format, analyzer, unit and golden tests, its
+    # checks part alone on main) for what its pull request rule names and the
+    # files its client and texts are made from: two pull requests that were
+    # each green can meet in a test of the app (#1239 and #1265)
+    "mobile": ["@job:mobile", OPENAPI, LANG + "**", "design/**"],
 }
 
 # Jobs that only the nightly run and a run by hand run, never a pull request
@@ -383,6 +388,14 @@ def lang_jobs(keys, root="."):
     return out
 
 
+def on_main_patterns(job):
+    """The paths of ON_MAIN_IF[job]; "@job:<id>" takes that job's patterns."""
+    out = []
+    for p in ON_MAIN_IF[job]:
+        out += patterns(p[len("@job:"):]) if p.startswith("@job:") else [p]
+    return out
+
+
 def own_paths_only(job):
     return JOBS[job][:1] == ["!"]
 
@@ -405,7 +418,7 @@ def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
     if event == "push":
         # No list of the merged files: every job of ON_MAIN_IF
         return list(ON_MAIN) + [
-            j for j, ps in ON_MAIN_IF.items() if not files or any(matches(f, p) for f in files for p in ps)
+            j for j in ON_MAIN_IF if not files or any(matches(f, p) for f in files for p in on_main_patterns(j))
         ]
     if event != "pull_request" or not files:
         return list(JOBS)
@@ -487,7 +500,7 @@ def table():
     out += _rows("", width, ON_MAIN)
     out.append("#   and, when the merged commits touch their paths:")
     for job, ps in ON_MAIN_IF.items():
-        out += _rows(job, width, _names(ps))
+        out += _rows(job, width, _names([("its pull request paths" if p.startswith("@job:") else p) for p in ps]))
     return out
 
 
