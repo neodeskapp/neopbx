@@ -79,3 +79,7 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | GDS3726 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | GDS3726Q | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | GDS3727 | GDS372x | 1.0.3.9 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3710 | GDS37xx | 1.0.13.15 | 4 | 1 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3712 | GDS37xx | 1.0.13.15 | 4 | 1 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3702 | GDS37xx | 1.0.3.18 | 4 | 1 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3705 | GDS37xx | 1.0.3.18 | 4 | 1 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |

@@ -10,7 +10,11 @@
   A phone NeoPBX knows can be switched to automatic set-up here: its model
   and MAC address make a provisioned phone on the same device
   (POST /api/phones with device_id), which keeps the extension, the keys
-  and the history. A device a provisioned phone uses links to its page.
+  and the history; a model with fewer keys than the device has says first
+  which keys will not show on it (#1151). A device a provisioned phone
+  uses links to its page. Under the title: whose phone it is and whether
+  it is registered now, kept current by the device.registration events
+  (#1173).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -33,7 +37,10 @@
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { StepUpCancelled, failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { takeOver } from '#lib/phones/handover.ts';
-	import { readMAC } from '#lib/phones/phones.ts';
+	import { getDeviceKeys, type DeviceKey } from '#lib/api/presence.ts';
+	import KeysPast from '#lib/phones/KeysPast.svelte';
+	import { readMAC, registrationState } from '#lib/phones/phones.ts';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
@@ -44,6 +51,7 @@
 	import Input from '#lib/ui/Input.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
+	import Status from '#lib/ui/Status.svelte';
 	import ValueCopy from '#lib/ui/ValueCopy.svelte';
 	import ValueField from '#lib/ui/ValueField.svelte';
 	import { createForm } from '#lib/ui/form.svelte.ts';
@@ -85,6 +93,20 @@
 		});
 	});
 
+	// Registered or not, as it changes
+	$effect(() => {
+		if (!allowed) return;
+		const dev = id;
+		return onConsoleEvents((event) => {
+			if (event.type === 'pbx.link' || event.type === 'resync') return void load();
+			if (event.type !== 'device.registration' || !sip) return;
+			const d = event.device as { id?: string; registered?: boolean } | undefined;
+			if (d?.id !== dev) return;
+			sip = { ...sip, registration: d.registered ? 'online' : 'offline' };
+		});
+	});
+	const registered = $derived(sip ? registrationState(sip) : null);
+
 	async function showPassword() {
 		if (busy) return;
 		busy = true;
@@ -113,6 +135,17 @@
 		listVendors(ctrl.signal).then(
 			(v) => (vendors = v),
 			() => (vendors = [])
+		);
+		return () => ctrl.abort();
+	});
+	// The device's keys, to say which a smaller model will not show
+	let keys = $state.raw<DeviceKey[]>([]);
+	$effect(() => {
+		if (!allowed || !canEdit || !sip || sip.phone_id) return;
+		const ctrl = new AbortController();
+		getDeviceKeys(id, ctrl.signal).then(
+			(k) => (keys = k.keys),
+			() => (keys = [])
 		);
 		return () => ctrl.abort();
 	});
@@ -193,6 +226,10 @@
 			<h1>{sip.name}</h1>
 			<p class="page-description">{t('phones.byhand_description')}</p>
 		</div>
+		<p class="whose">
+			<span>{t('phones.extension_line', { number: sip.extension_number, name: sip.extension_name })}</span>
+			{#if registered}<Status tone={registered.tone} label={t(registered.key)} />{/if}
+		</p>
 
 		<section class="section" aria-labelledby="byhand-values-title">
 			<h2 id="byhand-values-title" class="sr-only">{t('phones.byhand_values')}</h2>
@@ -221,6 +258,7 @@
 								bind:value={form.values.model}
 							/>{/snippet}
 					</Field>
+					<KeysPast {keys} model={models.find((m) => m.id === form.values.model) ?? null} />
 					<Field label={t('phones.mac')} error={form.errors.mac} width="medium" required>
 						{#snippet children(f)}<Input
 								{...f}
@@ -253,6 +291,13 @@
 		margin-block-start: var(--space-3);
 		color: var(--np-amber);
 		font-weight: 500;
+	}
+	.whose {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+		margin: 0;
 	}
 	.muted {
 		color: var(--text-muted);

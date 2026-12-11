@@ -13,6 +13,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 func (h *handlers) registerExtensions() {
@@ -478,6 +480,13 @@ type deviceSIP struct {
 	Transport string  `json:"transport"`
 	Username  string  `json:"sip_username"`
 	PhoneID   *string `json:"phone_id"`
+	// The extension whose device it is
+	ExtensionID     string `json:"extension_id"`
+	ExtensionNumber string `json:"extension_number"`
+	ExtensionName   string `json:"extension_name"`
+	// Registration is online, offline or unknown (no link to Asterisk),
+	// as in the desk phone list
+	Registration string `json:"registration"`
 }
 
 func (h *handlers) deviceSIP(w http.ResponseWriter, r *http.Request) {
@@ -487,11 +496,28 @@ func (h *handlers) deviceSIP(w http.ResponseWriter, r *http.Request) {
 	}
 	s := h.secret(r, dev, "")
 	out := deviceSIP{DeviceID: idText(dev.ID), Name: dev.Name, Kind: dev.Kind, Server: s.Server, Port: s.Port,
-		Transport: dev.Transport, Username: dev.Username}
+		Transport: dev.Transport, Username: dev.Username, ExtensionID: idText(dev.ExtensionID), Registration: "unknown"}
+	ext, err := calling.GetExtension(r.Context(), h.d.Store, dev.ExtensionID)
+	if err != nil {
+		routeutil.Internal(w, r, "extension of the device", err)
+		return
+	}
+	out.ExtensionNumber, out.ExtensionName = ext.Number, ext.Name
+	online, connected, err := h.d.PBX.Registered([]string{dev.Username})
+	switch {
+	case errors.Is(err, pbx.ErrOff):
+	case err != nil:
+		routeutil.Internal(w, r, "registration", err)
+		return
+	case connected && online[dev.Username]:
+		out.Registration = "online"
+	case connected:
+		out.Registration = "offline"
+	}
 	// The phones table of desk phone provisioning (provisioning/dbstore),
 	// also for a device on a DECT base's handset
 	var phone int64
-	err := h.d.Store.QueryRow(r.Context(), `SELECT id FROM phones WHERE device_id = ?
+	err = h.d.Store.QueryRow(r.Context(), `SELECT id FROM phones WHERE device_id = ?
 		UNION SELECT phone_id FROM phone_handsets WHERE device_id = ?`, dev.ID, dev.ID).Scan(&phone)
 	switch {
 	case err == nil:
@@ -628,6 +654,16 @@ func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) 
 	}
 	if p := authn.From(r); p != nil && (p.Session != nil || p.App != nil) && !h.a.SessionSteppedUp(r) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+		return
+	}
+	if !h.reveals.Allow(w, r) {
+		// A burst shows in the audit log, once per refused request
+		if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+			return audit(r, tx, auditlog.Entry{Action: "device.password_reveal_refused", TargetType: "device", TargetID: idText(dev.ID),
+				DepartmentID: dev.DepartmentID, Details: map[string]any{"per_hour": RevealsPerHour}})
+		}); err != nil {
+			logging.Logf("api", "ERROR: audit a refused password reveal: %v", err)
+		}
 		return
 	}
 	password, err := h.s.RevealPassword(dev)
