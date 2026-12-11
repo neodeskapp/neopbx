@@ -30,6 +30,8 @@
 		type PhoneVendor
 	} from '#lib/api/phones.ts';
 	import { createDevice, type DeviceSecret } from '#lib/api/extensions.ts';
+	import { getDeviceKeys, type DeviceKey } from '#lib/api/presence.ts';
+	import KeysPast from './KeysPast.svelte';
 	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { formatNumber, timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -200,6 +202,21 @@
 		...models.filter((m) => m.vendor === form.values.vendor).map((m) => ({ value: m.id, label: m.name }))
 	]);
 	const selectedModel = $derived(models.find((m) => m.id === form.values.model) ?? null);
+
+	// The keys of the device the phone uses, to say which the model will
+	// not show (#1151); a new device has none
+	let deviceKeys = $state.raw<DeviceKey[]>([]);
+	$effect(() => {
+		const dev = adding && form.values.device_choice === 'new' ? '' : form.values.device;
+		deviceKeys = [];
+		if (!dev || form.values.vendor === OTHER) return;
+		const ctrl = new AbortController();
+		getDeviceKeys(dev, ctrl.signal).then(
+			(k) => (deviceKeys = k.keys),
+			() => (deviceKeys = [])
+		);
+		return () => ctrl.abort();
+	});
 	const selectedVendor = $derived(vendors.find((v) => v.id === form.values.vendor) ?? null);
 	const extensionOptions = $derived([
 		{ value: '', label: t('phones.extension_pick') },
@@ -289,6 +306,7 @@
 					<div class="capabilities">
 						<Facts items={capabilities} label={t('phones.capabilities', { model: selectedModel.name })} />
 					</div>
+					<KeysPast keys={deviceKeys} model={selectedModel} />
 				{/if}
 			{/if}
 		</FormSection>
