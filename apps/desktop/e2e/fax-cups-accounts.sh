@@ -53,6 +53,10 @@ for u in faxa faxb; do
 	dev=$(sudo lpstat -v "${q[$u]}")
 	if ! grep -q ":$(sudo jq -r .port "/home/$u/.config/NeoPBX/fax-printer/state.json")/ipp/print" <<<"$dev"; then fail "${q[$u]} points elsewhere: $dev"; fi
 done
+# From the admin prompt the program does the admin step and nothing else: polkit cannot limit its arguments
+if out=$(sudo env PKEXEC_UID="$(id -u faxb)" "$prog" remove --dir /home/faxb/.config/NeoPBX/fax-printer </dev/null 2>&1); then fail "the admin prompt ran remove: $out"; fi
+[[ $out == *"only runs cups-setup"* ]] || fail "the admin prompt ran remove: $out"
+lpstat -v "${q[faxb]}" >/dev/null 2>&1 || fail "the admin prompt's remove took faxb's queue out"
 # Taking out: the account alone is refused; the admin step takes its queue only
 if sudo -u faxb "$prog" remove --dir /home/faxb/.config/NeoPBX/fax-printer </dev/null >/dev/null 2>&1; then fail "faxb took its queue out alone"; fi
 sudo env PKEXEC_UID="$(id -u faxb)" "$prog" cups-setup remove

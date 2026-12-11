@@ -34,6 +34,12 @@ func main() {
 	if len(os.Args) < 2 {
 		usage()
 	}
+	// pkexec's prompt names the admin step (the polkit action of the deb and rpm), and polkit cannot
+	// limit the arguments: as root from pkexec this program does that step and nothing else
+	if os.Getenv("PKEXEC_UID") != "" && os.Geteuid() == 0 && os.Args[1] != "cups-setup" {
+		fmt.Fprintln(os.Stderr, "from the admin prompt this program only runs cups-setup")
+		os.Exit(2)
+	}
 	switch os.Args[1] {
 	case "run":
 		os.Exit(runCmd(os.Args[2:]))

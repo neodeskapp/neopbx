@@ -199,7 +199,9 @@ func (rs *RootSetup) Add(dir string, stdin io.Reader, out io.Writer) error {
 		return err
 	}
 	r := Registration{User: u.Username, Port: st.Port, Secret: secret, Queue: st.Queue}
-	if r.Queue == "" || !safeName.MatchString(r.Queue) || rs.CUPS.Taken(r) {
+	// The state file is the account's: of its name only a fax queue's name counts, so it cannot have the
+	// admin step turn another queue of the computer into its own
+	if !IsFaxQueueName(r.Queue) || rs.CUPS.Taken(r) {
 		r.Queue = rs.CUPS.Pick(r)
 	}
 	if err := rs.CUPS.Add(r); err != nil {
@@ -243,6 +245,12 @@ func (rs *RootSetup) Remove() error {
 		}
 	}
 	return nil
+}
+
+// IsFaxQueueName reports whether a name is one the fax printer gives its
+// queues: NeoPBX_Fax, or NeoPBX_Fax_ and the account.
+func IsFaxQueueName(name string) bool {
+	return safeName.MatchString(name) && (name == "NeoPBX_Fax" || strings.HasPrefix(name, "NeoPBX_Fax_"))
 }
 
 // rootStep runs the admin step through the system's admin prompt: pkexec

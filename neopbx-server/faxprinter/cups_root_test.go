@@ -86,6 +86,20 @@ func TestTheAdminStepAddsTheQueueOfTheAccountAtThePromptAndNothingElse(t *testin
 	if len(f.queues) != before {
 		t.Fatalf("a refused step changed the queues: %v", f.queues)
 	}
+	// A queue name in the account's state file that is not a fax queue's does not lead the step to another
+	// queue of the computer: the office printer stays as it is, and the account gets a fax queue of its own
+	f.queues["Office"] = map[string]string{"device-uri": "ipp://192.0.2.10/ipp/print", "printer-info": "Office"}
+	if err := SaveState(bobDir, State{Port: 23459, Queue: "Office"}); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if err := bob.Add(bobDir, strings.NewReader(testSecret+"\n"), &out); err != nil {
+		t.Fatal(err)
+	}
+	if f.queues["Office"]["device-uri"] != "ipp://192.0.2.10/ipp/print" || f.queues["Office"]["requesting-user-name-allowed"] != "" || !strings.Contains(out.String(), `"NeoPBX_Fax_bob"`) {
+		t.Fatalf("office %v, said %s", f.queues["Office"], out.String())
+	}
+	delete(f.queues, "Office")
 	// Bob's removal takes out his queue and leaves Clara's
 	if err := bob.Remove(); err != nil {
 		t.Fatal(err)
