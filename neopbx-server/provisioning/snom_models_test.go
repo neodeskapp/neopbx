@@ -1,6 +1,7 @@
 package provisioning
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 	"time"
@@ -56,6 +57,13 @@ func TestEverySnomFamilyFetchesThroughTheGuard(t *testing.T) {
 }
 
 var _ = readsFirmwareSettings("snom", func(t *testing.T, body []byte) []string {
+	if !bytes.HasPrefix(bytes.TrimSpace(body), []byte("<")) {
+		var out []string
+		for _, s := range parseSnomVtech(t, body) {
+			out = append(out, vtechGeneric(s.name))
+		}
+		return out
+	}
 	if d := parseSnomDECT(t, body); len(d) > 0 {
 		var out []string
 		for _, s := range d {
