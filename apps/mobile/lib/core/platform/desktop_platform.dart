@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 
 /// Whether the app runs on Windows, macOS or Linux. Follows
 /// [defaultTargetPlatform], so a widget test that sets
@@ -9,6 +10,13 @@ bool get isDesktopPlatform => switch (defaultTargetPlatform) {
   TargetPlatform.linux || TargetPlatform.macOS || TargetPlatform.windows => true,
   _ => false,
 };
+
+/// Whether the app is on the person's screen. On a computer a window
+/// without the keyboard focus is `inactive` and still in plain view: it
+/// stays live (busy lamps, a ringing or running call) and is not covered or
+/// locked. On a phone `inactive` is the app switcher.
+bool appOnScreen(AppLifecycleState? state) =>
+    state == AppLifecycleState.resumed || (isDesktopPlatform && state == AppLifecycleState.inactive);
 
 /// The calling device kind the app signs in as (`appsession.Install.Kind` on
 /// the server): `desktop` on a computer, `mobile` on a phone.

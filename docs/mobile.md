@@ -908,6 +908,9 @@ Who else can use the install key and the session on the same computer:
   unless it is an emergency number of the country the phone is in. That country is the mobile
   network's on Android (the SIM's, then the language's region, when there is no network), and the
   region setting on iOS, which stays at home when the person travels.
+- A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
+  app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
+  hidden, and chat stays in front while the window is visible.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: the call engine plays and records the call itself. The app's own tones (ring-back, the
