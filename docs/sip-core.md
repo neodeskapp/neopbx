@@ -20,6 +20,9 @@ at any ordinary SIP server, over UDP, TCP or TLS, with RTP or SRTP.
 
 ## What it does
 
+- TLS checks the server's certificate and host name, with TLS 1.2 at least, against the
+  authorities in the engine's CA file. The system's trust store is not loaded yet (#1353): without
+  a CA file no TLS account registers.
 - Accounts by address, password, outbound proxy, transport (UDP, TCP, TLS, WS, WSS), media
   encryption (RTP, SDES-SRTP optional or required, DTLS-SRTP), STUN, TURN and ICE, codecs, the
   message lamp and RFC 5626 keep-alives. Several at once.

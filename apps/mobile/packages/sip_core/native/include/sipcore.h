@@ -40,7 +40,8 @@ extern "C" {
 typedef struct sipcore_config {
 	const char *user_agent;   /* NULL: "NeoPBX" */
 	const char *ca_file;      /* PEM file of trusted authorities; NULL:
-				     the system's */
+				     none yet, so TLS fails until the
+				     system's store is loaded (#1353) */
 	int32_t verify_server;    /* 1: check TLS certificates (the
 				     default when the struct is NULL) */
 	const char *listen;       /* "address:port" to bind; NULL: any */
