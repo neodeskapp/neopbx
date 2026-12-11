@@ -6,7 +6,8 @@ library;
 
 export 'src/connectivity/connectivity_monitor.dart'
     show ConnectivityMonitor, StaticConnectivityMonitor;
-export 'src/engine/call_engine.dart' show CallEngine, CallEngineConfig;
+export 'src/engine/call_engine.dart' show CallEngineConfig, WebRtcCallEngine;
+export 'src/engine/call_engine_interface.dart' show CallEngine;
 export 'src/engine/call_match.dart'
     show
         CallMergeDelegate,
