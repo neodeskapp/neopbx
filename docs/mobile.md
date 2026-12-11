@@ -939,7 +939,9 @@ Who else can use the install key and the session on the same computer:
   system's toasts on Windows need the app's id on a Start menu shortcut, which the installer
   makes. In front, the app's window shows the call and nothing else does. When another call rings in
   place of the first, the notification is replaced and names it, so Answer answers the call it
-  names; a click on a notification the call outran does nothing.
+  names; a click on a notification the call outran does nothing. A call that began ringing with the window in
+  front gets its notification (or the flash) once the window leaves the front, and it goes when the
+  window is back (`appFrontChangesProvider`, #1290).
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
