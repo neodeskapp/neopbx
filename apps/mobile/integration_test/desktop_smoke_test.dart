@@ -20,6 +20,7 @@ import 'package:call_engine/call_engine.dart' as ce;
 import 'package:call_engine/flutter_webrtc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -82,6 +83,13 @@ void main() {
         child: const NeoPbxApp(),
       ),
     );
+    // The app stops before the test ends: unmounting it disposes the call
+    // service and its engine, so no credential refresh is still connecting
+    // to the fake server when the test and the server end (#1352)
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    });
     await tester.pump(const Duration(milliseconds: 500));
     // What the window and the screen are before the strip docks.
     const windowChannel = MethodChannel('org.neopbx.app/desktop_window');
