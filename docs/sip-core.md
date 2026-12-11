@@ -61,9 +61,10 @@ target takes some minutes and is kept in the hooks' folder (`.dart_tool/hooks_ru
 `native/` changes. The hook needs:
 
 - bash (on Windows the one of Git for Windows), git, CMake 3.18 and a C compiler;
-- perl and make for OpenSSL on Android, iOS and macOS, which is built from source there;
-- OpenSSL 3 on Linux (`libssl-dev`) and on Windows (`C:\Program Files\OpenSSL`, for example from
-  `choco install openssl`; its DLLs are bundled next to the engine's);
+- OpenSSL is built from source for Android, iOS, macOS and Windows: perl and make on Android, iOS
+  and macOS; Strawberry Perl and Visual Studio's C++ tools (nmake) on Windows (`OPENSSL_PERL`
+  names another Windows perl);
+- OpenSSL 3 on Linux (`libssl-dev`);
 - on Linux `libpulse-dev` and `libasound2-dev` for the sound drivers;
 - for Android the NDK the app builds with, and a Linux or macOS machine (OpenSSL's build needs
   make).

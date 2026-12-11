@@ -3961,13 +3961,6 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: OpenSSL 3
-        run: |
-          if [ ! -f "/c/Program Files/OpenSSL/include/openssl/ssl.h" ]; then
-            choco install openssl --no-progress -y > /dev/null
-          fi
-          ls "/c/Program Files/OpenSSL/bin"
-
       - uses: ./.github/actions/flutter
         with:
           flutter-version: '3.50.2'
@@ -3987,6 +3980,8 @@ jobs:
           cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-windows-*/prefix/bin/sipcore-cli.exe' | head -1)
           $NATIVE/selftest.sh "$cli"
           "$cli" --devices
+          # What the app gets: sipcore.dll alone, OpenSSL linked in.
+          ls -l "$(dirname "$cli")"
 
       - name: The example app's call on Windows
         working-directory: apps/mobile/packages/sip_core/example

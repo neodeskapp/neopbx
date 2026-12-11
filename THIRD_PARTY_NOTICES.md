@@ -212,8 +212,8 @@ package.
 ## Native SIP engine (apps/mobile/packages/sip_core)
 
 Built from source at the commits in `native/versions.env` and linked into one library
-(`libsipcore`, `sipcore.dll`). Linux uses the system's OpenSSL 3, Windows ships the OpenSSL DLLs it
-was built against next to the library (#1354), Android, iOS and macOS link OpenSSL 3.5.10 statically.
+(`libsipcore`, `sipcore.dll`). Linux uses the system's OpenSSL 3; Android, iOS, macOS and Windows
+link OpenSSL 3.5.10 statically.
 
 | Component | Licence | Used for |
 |---|---|---|
@@ -222,7 +222,7 @@ was built against next to the library (#1354), Android, iOS and macOS link OpenS
 | Opus 1.6.1 | BSD-3-Clause | The Opus codec |
 | libg722 1.2.0 | Public domain (CMU, Steve Underwood) and BSD-2-Clause (Sippy Software) | The G.722 codec |
 | speexdsp 1.2.1 | BSD-3-Clause | Echo cancellation and noise suppression on the desktops |
-| OpenSSL 3.5.10 (Android, iOS, macOS) or the system's OpenSSL 3 (Linux, Windows) | Apache-2.0 | TLS, DTLS and the SRTP ciphers |
+| OpenSSL 3.5.10 (Android, iOS, macOS, Windows) or the system's OpenSSL 3 (Linux) | Apache-2.0 | TLS, DTLS and the SRTP ciphers |
 | ffi 2.2.0 | BSD-3-Clause | Strings and memory across Dart's FFI |
 
 Checked and tested with `lints` 6.1.0 and `test` 1.32.0 (BSD-3-Clause), which do not ship.
