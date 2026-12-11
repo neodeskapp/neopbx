@@ -14174,7 +14174,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error), unavailable or signed_out (the session that asked ended first). The browser may have several sign-ins going at once; each callback takes only its own state. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is older than five minutes), other_person, too_late, refused (also when the provider answers with an error), unavailable, signed_out (the session that asked ended first) or no_sign_in_time (the ID token has no auth_time). The browser may have several sign-ins going at once; each callback takes only its own state. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -65002,6 +65002,7 @@
           "identity_source",
           "identity_provider_id",
           "identity_provider_name",
+          "identity_provider_kind",
           "system_role",
           "system_role_label",
           "second_factor",
@@ -65035,6 +65036,11 @@
           },
           "identity_provider_id": { "type": "string", "description": "The provider of an oidc account, \"\" otherwise." },
           "identity_provider_name": { "type": "string", "description": "That provider's name, \"\" otherwise." },
+          "identity_provider_kind": {
+            "type": "string",
+            "enum": ["", "microsoft_entra_id", "keycloak", "authentik"],
+            "description": "Names a provider the console's help knows by its issuer address: microsoft_entra_id, keycloak or authentik; \"\" for any other."
+          },
           "system_role": { "type": "string" },
           "system_role_label": { "type": "string" },
           "second_factor": {
@@ -67594,7 +67600,9 @@
           "linked_accounts",
           "redirect_url",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "auth_time_claim",
+          "kind"
         ],
         "properties": {
           "id": { "type": "string", "description": "An id: digits as text." },
@@ -67670,6 +67678,16 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "auth_time_claim": {
+            "type": "string",
+            "enum": ["sent", "missing", "unknown"],
+            "description": "Whether the ID token of the last sign-in through the provider carried auth_time; unknown before the first. Confirmations of protected changes need it. Nothing else of the token is kept."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["", "microsoft_entra_id", "keycloak", "authentik"],
+            "description": "Names a provider the console's help knows by its issuer address: microsoft_entra_id, keycloak or authentik; \"\" for any other."
           }
         }
       },
@@ -67702,7 +67720,9 @@
           "userinfo_endpoint",
           "jwks_uri",
           "end_session_endpoint",
-          "signing_keys"
+          "signing_keys",
+          "kind",
+          "asks_auth_time"
         ],
         "properties": {
           "issuer": { "type": "string" },
@@ -67711,7 +67731,16 @@
           "userinfo_endpoint": { "type": "string" },
           "jwks_uri": { "type": "string" },
           "end_session_endpoint": { "type": "string" },
-          "signing_keys": { "type": "integer", "description": "Public signing keys in the provider's key set." }
+          "signing_keys": { "type": "integer", "description": "Public signing keys in the provider's key set." },
+          "kind": {
+            "type": "string",
+            "enum": ["", "microsoft_entra_id", "keycloak", "authentik"],
+            "description": "Names a provider the console's help knows by its issuer address: microsoft_entra_id, keycloak or authentik; \"\" for any other."
+          },
+          "asks_auth_time": {
+            "type": "boolean",
+            "description": "The provider says it takes the claims parameter (claims_parameter_supported), so every sign-in asks it for auth_time as an essential claim."
+          }
         }
       },
       "LDAPSettings": {
