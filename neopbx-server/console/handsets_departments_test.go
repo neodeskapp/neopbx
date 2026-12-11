@@ -2,6 +2,7 @@ package console
 
 import (
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -78,6 +79,9 @@ func TestAHandsetThatLeavesItsBaseGetsANewPassword(t *testing.T) {
 func TestAPhoneThatLetsGoOfALoginEndsIt(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServerWith(t, db, nil, nil)
+		// Asterisk learns a new password only when calling says it changed
+		var changed atomic.Int32
+		s.srv.Deps().Calling.OnChange(func() { changed.Add(1) })
 		owner := s.setup()
 		head := defaultDepartment(t, owner)
 		password := func(dev string) string {
@@ -100,7 +104,11 @@ func TestAPhoneThatLetsGoOfALoginEndsIt(t *testing.T) {
 		d2, pass2 := storeDevice(t, owner, head, "202")
 		owner.stepUp(ownerPassword)
 		desk := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005304", "model": "grandstream-grp2602", "device_id": d1}).want(t, 201, "desk phone").data()["id"].(string)
+		changed.Store(0)
 		owner.do("PATCH", "/api/phones/"+desk, map[string]any{"device_id": d2}).want(t, 200, "desk phone to another device")
+		if changed.Load() == 0 {
+			t.Error("Asterisk is not told of the old device's new password")
+		}
 		if password(d1) == pass1 || password(d2) != pass2 {
 			t.Errorf("after the move: the old device's password changed %v, the new one's %v", password(d1) != pass1, password(d2) != pass2)
 		}
@@ -121,7 +129,11 @@ func TestAPhoneThatLetsGoOfALoginEndsIt(t *testing.T) {
 		owner.stepUp(ownerPassword)
 		base := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005302", "model": "grandstream-dp752", "device_id": baseDev}).want(t, 201, "base").data()["id"].(string)
 		owner.do("PUT", "/api/phones/"+base+"/handsets/2", map[string]any{"device_id": h2}).want(t, 200, "handset 2")
+		changed.Store(0)
 		owner.do("DELETE", "/api/phones/"+base, nil).want(t, 200, "delete the base")
+		if changed.Load() == 0 {
+			t.Error("Asterisk is not told of the deleted base's new passwords")
+		}
 		if password(baseDev) == passBase || password(h2) == passH2 {
 			t.Errorf("after the deletion: the base's password changed %v, handset 2's %v", password(baseDev) != passBase, password(h2) != passH2)
 		}
