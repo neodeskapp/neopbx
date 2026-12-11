@@ -1307,6 +1307,18 @@ void main() {
       expect(await placedWithoutMicrophone(none, '17'), isTrue);
     });
 
+    test('a list over the limits counts as none and is not kept (#1363)', () async {
+      final prefs = MemoryPreferencesStore();
+      final c = await computerOn(
+        _FakeApiCaller()..emergencyForms = {for (var i = 0; i < 5001; i++) '0$i': '112'},
+        prefs: prefs,
+      );
+      // Every country's numbers count (P90): France's 17 goes out with the
+      // microphone off.
+      expect(await placedWithoutMicrophone(c, '17'), isTrue);
+      expect(prefs.values.keys.where((k) => k.contains('fernhill')), isEmpty);
+    });
+
     test('every form the server lists counts, also of a country the app does not know (#1258)', () async {
       final c = await computerOn(
         _FakeApiCaller()

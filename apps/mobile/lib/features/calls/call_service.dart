@@ -1166,7 +1166,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     try {
       final answer = await slot.connection.api.getEmergencyNumbers();
       slot.setEmergency(answer);
-      await _preferences.setString(key, jsonEncode(answer.toJson()));
+      // A list over the limits counts as none and is not kept (#1363).
+      if (slot.emergencyNumbers.isEmpty) {
+        await _preferences.remove(key);
+      } else {
+        await _preferences.setString(key, jsonEncode(answer.toJson()));
+      }
     } on Object {
       // Not reachable: the kept list, or every country's numbers (P90).
     }
@@ -3255,6 +3260,13 @@ class _SystemSlot {
   Map<String, String> emergencyForms = const <String, String>{};
 
   void setEmergency(api.EmergencyNumbers e) {
+    if (!EmergencyNumbers.listFits(e.numbers, e.forms)) {
+      // None: every country's numbers count (P90).
+      emergencyNumbers = const <String>[];
+      emergencyCountry = null;
+      emergencyForms = const <String, String>{};
+      return;
+    }
     emergencyNumbers = e.numbers;
     emergencyCountry = e.country;
     emergencyForms = {
