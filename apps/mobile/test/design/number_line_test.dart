@@ -11,13 +11,14 @@ void main() {
     MaterialApp(
       theme: neoTheme(neoLight),
       home: Scaffold(
-        body: Center(child: SizedBox(width: width, child: line)),
+        body: Center(
+          child: SizedBox(width: width, child: line),
+        ),
       ),
     ),
   );
 
-  bool cut(WidgetTester tester, String text) =>
-      tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines;
+  bool cut(WidgetTester tester, String text) => tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines;
 
   testWidgets('a long company is cut at its end, the number stays whole', (tester) async {
     await pumpLine(
