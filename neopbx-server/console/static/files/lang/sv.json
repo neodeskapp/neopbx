@@ -8626,7 +8626,7 @@
         "time_zone_invalid": "\"{value}\" är ingen tidszon.",
         "too_many_nodes": "Ett flöde har högst {max} komponenter.",
         "too_many_variables": "Ett flöde har högst {max} variabler.",
-        "transfer_round": "Detta skickar samtalet till ett annat flöde som kan skicka tillbaka det hit. Efter 20 varv tar reservmålet samtalet, utom om det är ett flöde; då hör den som ringer att tjänsten inte är tillgänglig.",
+        "transfer_round": "Detta skickar samtalet till ett mål som kan skicka tillbaka det hit. Efter 20 varv tar reservmålet samtalet, utom om det är ett flöde; då hör den som ringer att tjänsten inte är tillgänglig.",
         "transfer_to_itself": "Detta skickar tillbaka samtalet till det här flödet, som börjar om från början. Efter 20 varv tar reservmålet samtalet, utom om det är ett flöde; då hör den som ringer att tjänsten inte är tillgänglig.",
         "type_unknown": "Det finns ingen komponent \"{type}\".",
         "unreachable": "Inget samtal når den här komponenten.",

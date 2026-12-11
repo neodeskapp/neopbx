@@ -8627,7 +8627,7 @@
         "time_zone_invalid": "„{value}” nu e un fus orar.",
         "too_many_nodes": "Un flux are cel mult {max} componente.",
         "too_many_variables": "Un flux are cel mult {max} variabile.",
-        "transfer_round": "Aceasta trimite apelul către alt flux care îl poate trimite înapoi aici. După 20 de ture, destinația de rezervă preia apelul, dacă nu e un flux; atunci apelantul aude că serviciul nu e disponibil.",
+        "transfer_round": "Aceasta trimite apelul către o destinație care îl poate trimite înapoi aici. După 20 de ture, destinația de rezervă preia apelul, dacă nu e un flux; atunci apelantul aude că serviciul nu e disponibil.",
         "transfer_to_itself": "Aceasta trimite apelul înapoi în acest flux, care o ia de la capăt. După 20 de ture, destinația de rezervă preia apelul, dacă nu e un flux; atunci apelantul aude că serviciul nu e disponibil.",
         "type_unknown": "Nu există componenta „{type}”.",
         "unreachable": "Niciun apel nu ajunge la această componentă.",

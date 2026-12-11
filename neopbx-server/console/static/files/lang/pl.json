@@ -8628,7 +8628,7 @@
         "time_zone_invalid": "„{value}” nie jest strefą czasową.",
         "too_many_nodes": "Przepływ ma najwyżej {max} elementów.",
         "too_many_variables": "Przepływ ma najwyżej {max} zmiennych.",
-        "transfer_round": "To wysyła połączenie do innego przepływu, który może odesłać je tutaj. Po 20 okrążeniach połączenie przejmuje cel zapasowy, chyba że jest przepływem; wtedy dzwoniący słyszy, że usługa jest niedostępna.",
+        "transfer_round": "To wysyła połączenie do celu, który może odesłać je tutaj. Po 20 okrążeniach połączenie przejmuje cel zapasowy, chyba że jest przepływem; wtedy dzwoniący słyszy, że usługa jest niedostępna.",
         "transfer_to_itself": "To odsyła połączenie z powrotem do tego przepływu, który zaczyna od początku. Po 20 okrążeniach połączenie przejmuje cel zapasowy, chyba że jest przepływem; wtedy dzwoniący słyszy, że usługa jest niedostępna.",
         "type_unknown": "Nie ma elementu „{type}”.",
         "unreachable": "Żadne połączenie nie dociera do tego elementu.",
