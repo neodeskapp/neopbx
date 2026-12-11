@@ -41,6 +41,7 @@ class DesktopSettings {
     this.columnWidth = StripSize.column,
     this.dockToEdge = false,
     this.dockScreen,
+    this.keepInTray = true,
   });
 
   /// tel:, callto: and sip: links from other programs come to NeoPBX.
@@ -65,6 +66,10 @@ class DesktopSettings {
   /// The screen it docks on, by its bounds; null: the window's screen.
   final Rect? dockScreen;
 
+  /// Closing the window keeps the app running in the tray, so calls still
+  /// ring (P87: on by default). Off, closing the window quits.
+  final bool keepInTray;
+
   DesktopSettings copyWith({
     bool? openPhoneLinks,
     bool? startAtSignIn,
@@ -73,6 +78,7 @@ class DesktopSettings {
     int? columnWidth,
     bool? dockToEdge,
     Rect? dockScreen,
+    bool? keepInTray,
   }) => DesktopSettings(
     openPhoneLinks: openPhoneLinks ?? this.openPhoneLinks,
     startAtSignIn: startAtSignIn ?? this.startAtSignIn,
@@ -81,6 +87,7 @@ class DesktopSettings {
     columnWidth: columnWidth ?? this.columnWidth,
     dockToEdge: dockToEdge ?? this.dockToEdge,
     dockScreen: dockScreen ?? this.dockScreen,
+    keepInTray: keepInTray ?? this.keepInTray,
   );
 }
 
@@ -90,6 +97,11 @@ const _askKey = 'desktop.strip_ask_before_call';
 const _widthKey = 'desktop.column_width';
 const _dockKey = 'desktop.dock';
 const _dockScreenKey = 'desktop.dock_screen';
+const _keepInTrayKey = 'desktop.keep_in_tray';
+
+/// Set once the person was told at their first close that the app keeps
+/// running in the tray.
+const trayCloseToldKey = 'desktop.tray_close_told';
 
 String _rectText(Rect r) => '${r.left.round()},${r.top.round()},${r.right.round()},${r.bottom.round()}';
 
@@ -113,6 +125,7 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     final ask = await prefs.getString(_askKey) == 'true';
     final dock = await prefs.getString(_dockKey) == 'true';
     final dockScreen = _rectFrom(await prefs.getString(_dockScreenKey));
+    final keepInTray = await prefs.getString(_keepInTrayKey) != 'false';
     final width = (int.tryParse(await prefs.getString(_widthKey) ?? '') ?? StripSize.column).clamp(
       StripSize.column,
       1600,
@@ -131,6 +144,7 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
       columnWidth: width,
       dockToEdge: dock,
       dockScreen: dockScreen,
+      keepInTray: keepInTray,
     );
   }
 
@@ -175,6 +189,12 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     final current = await future;
     await ref.read(preferencesProvider).setString(_edgeKey, edge.name);
     state = AsyncData(current.copyWith(edge: edge));
+  }
+
+  Future<void> setKeepInTray(bool on) async {
+    final current = await future;
+    await ref.read(preferencesProvider).setString(_keepInTrayKey, on ? 'true' : 'false');
+    state = AsyncData(current.copyWith(keepInTray: on));
   }
 
   Future<void> setAskBeforeStripCall(bool on) async {

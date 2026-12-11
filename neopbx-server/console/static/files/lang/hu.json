@@ -6179,6 +6179,7 @@
       "dock_to_edge": "Rögzítés a képernyő széléhez",
       "dock_where": "Hova rögzüljön a NeoPBX?",
       "dock_where_text": "Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.",
+      "keep_in_tray": "Az ablak bezárása után fusson tovább a tálcán",
       "link_emergency": "Ez egy segélyhívó szám. Hívás előtt ellenőrizd.",
       "link_from": "Ebből: {scheme} hivatkozás",
       "link_no_system": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",
@@ -6206,7 +6207,9 @@
       "strip_open": "Megnyitás",
       "strip_search": "Név vagy szám",
       "tray_call": "{name} hívása",
-      "tray_call_from": "Hívás innen: {system}"
+      "tray_call_from": "Hívás innen: {system}",
+      "tray_close_text": "A hívások akkor is csörögnek, ha az ablak zárva van.",
+      "tray_keep_running": "Fusson tovább"
     },
     "dial": {
       "call_again": "{name} újrahívása, {number}",

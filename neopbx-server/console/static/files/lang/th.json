@@ -6179,6 +6179,7 @@
       "dock_to_edge": "ยึดไว้ที่ขอบจอ",
       "dock_where": "จะให้ NeoPBX ยึดไว้ที่ใด",
       "dock_where_text": "มีจอภาพอื่นอยู่ทั้งสองข้างของจอนี้ เลือกจอและขอบ",
+      "keep_in_tray": "ทำงานต่อในถาดระบบเมื่อปิดหน้าต่าง",
       "link_emergency": "นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร",
       "link_from": "จากลิงก์ {scheme}",
       "link_no_system": "เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง",
@@ -6206,7 +6207,9 @@
       "strip_open": "เปิด",
       "strip_search": "ชื่อหรือหมายเลข",
       "tray_call": "โทรหา {name}",
-      "tray_call_from": "โทรจาก {system}"
+      "tray_call_from": "โทรจาก {system}",
+      "tray_close_text": "สายเรียกเข้ายังดังแม้ปิดหน้าต่างแล้ว",
+      "tray_keep_running": "ทำงานต่อ"
     },
     "dial": {
       "call_again": "โทรหา {name} อีกครั้ง, {number}",

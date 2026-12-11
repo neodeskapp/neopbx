@@ -1519,6 +1519,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopIncomingTitle => '着信';
 
   @override
+  String get desktopKeepInTray => 'ウィンドウを閉じてもトレイで動作を続ける';
+
+  @override
   String get desktopLinkEmergency => 'これは緊急番号です。発信する前に確認してください。';
 
   @override
@@ -1619,7 +1622,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'ウィンドウを閉じていても着信は鳴ります。';
+
+  @override
   String get desktopTrayInCall => '通話中';
+
+  @override
+  String get desktopTrayKeepRunning => '動作を続ける';
 
   @override
   String get desktopTrayQuit => '終了';

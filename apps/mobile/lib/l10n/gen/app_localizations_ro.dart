@@ -1531,6 +1531,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopIncomingTitle => 'Apel primit';
 
   @override
+  String get desktopKeepInTray => 'Rămâi activ în zona de notificare când închizi fereastra';
+
+  @override
   String get desktopLinkEmergency => 'Acesta este un număr de urgență. Verifică-l înainte să suni.';
 
   @override
@@ -1634,7 +1637,13 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Apelurile sună și când fereastra este închisă.';
+
+  @override
   String get desktopTrayInCall => 'În apel';
+
+  @override
+  String get desktopTrayKeepRunning => 'Rămâi activ';
 
   @override
   String get desktopTrayQuit => 'Ieșire';

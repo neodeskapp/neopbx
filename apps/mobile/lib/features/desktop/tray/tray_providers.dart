@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/router.dart';
 import '../../../core/phone_systems/phone_system.dart';
 import '../../../core/platform/desktop_platform.dart';
+import '../../../core/platform/desktop_window.dart';
+import '../../../design/design.dart';
+import '../../../l10n/gen/app_localizations.dart';
 import '../../calls/call_providers.dart';
 import '../../chat/chat_providers.dart';
 import '../../push/push_providers.dart';
@@ -15,6 +20,7 @@ import '../../settings/settings_providers.dart';
 import '../../status/status_repository.dart';
 import '../../voicemail/voicemail_providers.dart';
 import '../desktop_providers.dart';
+import '../desktop_settings_section.dart';
 import '../strip/strip_state.dart';
 import '../system_do_not_disturb.dart';
 import 'system_tray.dart';
@@ -90,8 +96,71 @@ final trayViewProvider = Provider<TrayView>((ref) {
     recent: signedIn ? ref.watch(recentListProvider).value?.items ?? const [] : const [],
     count: signedIn ? _unread(ref) : 0,
     showKeys: ref.watch(showShortcutLabelProvider),
+    docked: (ref.watch(dockCapabilitiesProvider).value?.docks ?? false)
+        ? ref.watch(desktopSettingsProvider).value?.dockToEdge ?? false
+        : null,
   );
 });
+
+/// Where the tray opens a sheet (the first close, a dock place to pick):
+/// the router's navigator.
+final trayDialogContextProvider = Provider<BuildContext? Function()>(
+  (ref) =>
+      () => ref.read(routerProvider).routerDelegate.navigatorKey.currentContext,
+);
+
+/// What the first close of the window chose.
+enum TrayCloseChoice { keepRunning, quit }
+
+/// The first close: one sentence, Keep running or Quit. Null when the
+/// person dismissed it: the window stays open.
+Future<TrayCloseChoice?> showTrayCloseSheet(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  return showNeoSheet<TrayCloseChoice>(
+    context: context,
+    builder: (sheetContext, bottom) => NeoSheet(
+      key: const ValueKey('tray-close'),
+      title: l10n.desktopKeepInTray,
+      bottom: bottom,
+      body: Text(l10n.desktopTrayCloseText, style: NeoText.body.copyWith(color: sheetContext.neo.ink2)),
+      actions: [
+        NeoButton(
+          key: const ValueKey('tray-close-keep'),
+          label: l10n.desktopTrayKeepRunning,
+          kind: NeoButtonKind.primary,
+          onPressed: () => Navigator.of(sheetContext).pop(TrayCloseChoice.keepRunning),
+        ),
+        NeoButton(
+          key: const ValueKey('tray-close-quit'),
+          label: l10n.desktopTrayQuit,
+          onPressed: () => Navigator.of(sheetContext).pop(TrayCloseChoice.quit),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The window was closed while the tray is there. The first time the app
+/// says in one sentence that it keeps running so calls still ring, and the
+/// person's answer becomes the setting; after that the setting decides
+/// (P87: keep running, on by default).
+Future<void> _closeWindow(Ref ref, DesktopWindow window) async {
+  final prefs = ref.read(preferencesProvider);
+  final controller = ref.read(desktopSettingsProvider.notifier);
+  if (await prefs.getString(trayCloseToldKey) != 'true') {
+    final context = ref.read(trayDialogContextProvider)();
+    if (context == null || !context.mounted) {
+      await window.hide();
+      return;
+    }
+    final choice = await showTrayCloseSheet(context);
+    if (choice == null) return;
+    await prefs.setString(trayCloseToldKey, 'true');
+    await controller.setKeepInTray(choice == TrayCloseChoice.keepRunning);
+  }
+  final keep = (await ref.read(desktopSettingsProvider.future)).keepInTray;
+  await (keep ? window.hide() : window.quit());
+}
 
 int _unread(Ref ref) {
   final int missed = ref.watch(missedCallsCountProvider);
@@ -172,6 +241,20 @@ final trayProvider = Provider<void>((ref) {
       strip.show(StripSection.settings);
     } else if (id == TrayAction.quit) {
       unawaited(window.quit());
+    } else if (id == TrayAction.dock) {
+      unawaited(() async {
+        final settings = ref.read(desktopSettingsProvider.notifier);
+        if ((await ref.read(desktopSettingsProvider.future)).dockToEdge) {
+          await settings.setDock(false);
+          return;
+        }
+        // Where the window's screen has no free side edge, the sheet asks
+        // for screen and edge; the window comes up for it.
+        await window.show();
+        final context = ref.read(trayDialogContextProvider)();
+        if (context == null || !context.mounted) return;
+        await turnOnDocking(context, window: window, controller: settings);
+      }());
     } else if (id.startsWith(TrayAction.systemPrefix)) {
       unawaited(ref.read(phoneSystemsProvider.notifier).setActive(id.substring(TrayAction.systemPrefix.length)));
     } else if (id.startsWith(TrayAction.statusPrefix)) {
@@ -181,10 +264,13 @@ final trayProvider = Provider<void>((ref) {
     }
   });
 
+  final closes = window.closeRequests.listen((_) => unawaited(_closeWindow(ref, window)));
+
   ref.onDispose(() {
     disposed = true;
     blink?.cancel();
     unawaited(clicks.cancel());
+    unawaited(closes.cancel());
     mark?.dispose();
     unawaited(tray.remove());
   });

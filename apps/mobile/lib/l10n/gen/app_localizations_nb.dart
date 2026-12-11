@@ -1526,6 +1526,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopIncomingTitle => 'Innkommende anrop';
 
   @override
+  String get desktopKeepInTray => 'Fortsett å kjøre i systemstatusfeltet når du lukker vinduet';
+
+  @override
   String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
 
   @override
@@ -1629,7 +1632,13 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Anrop ringer fortsatt mens vinduet er lukket.';
+
+  @override
   String get desktopTrayInCall => 'I samtale';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fortsett';
 
   @override
   String get desktopTrayQuit => 'Avslutt';

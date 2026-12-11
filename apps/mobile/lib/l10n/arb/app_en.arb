@@ -2232,6 +2232,10 @@
   "@desktopIncomingTitle": {
     "description": "Product key desktop.incoming_title"
   },
+  "desktopKeepInTray": "Keep running in the tray when you close the window",
+  "@desktopKeepInTray": {
+    "description": "Product key mobile.desktop.keep_in_tray"
+  },
   "desktopLinkEmergency": "This is an emergency number. Check it before you call.",
   "@desktopLinkEmergency": {
     "description": "Product key mobile.desktop.link_emergency"
@@ -2377,9 +2381,17 @@
       }
     }
   },
+  "desktopTrayCloseText": "Calls still ring while the window is closed.",
+  "@desktopTrayCloseText": {
+    "description": "Product key mobile.desktop.tray_close_text"
+  },
   "desktopTrayInCall": "In a call",
   "@desktopTrayInCall": {
     "description": "Product key desktop.tray_in_call"
+  },
+  "desktopTrayKeepRunning": "Keep running",
+  "@desktopTrayKeepRunning": {
+    "description": "Product key mobile.desktop.tray_keep_running"
   },
   "desktopTrayQuit": "Quit",
   "@desktopTrayQuit": {

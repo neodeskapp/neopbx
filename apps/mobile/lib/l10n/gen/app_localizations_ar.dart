@@ -1524,6 +1524,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopIncomingTitle => 'مكالمة واردة';
 
   @override
+  String get desktopKeepInTray => 'مواصلة العمل في شريط النظام عند إغلاق النافذة';
+
+  @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override
@@ -1626,7 +1629,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'تظل المكالمات ترن والنافذة مغلقة.';
+
+  @override
   String get desktopTrayInCall => 'في مكالمة';
+
+  @override
+  String get desktopTrayKeepRunning => 'مواصلة العمل';
 
   @override
   String get desktopTrayQuit => 'إنهاء';

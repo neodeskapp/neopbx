@@ -1531,6 +1531,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopIncomingTitle => 'Chamada recebida';
 
   @override
+  String get desktopKeepInTray => 'Continuar na bandeja do sistema ao fechar a janela';
+
+  @override
   String get desktopLinkEmergency => 'Este é um número de emergência. Verifique-o antes de ligar.';
 
   @override
@@ -1634,7 +1637,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'As chamadas continuam a tocar com a janela fechada.';
+
+  @override
   String get desktopTrayInCall => 'Em chamada';
+
+  @override
+  String get desktopTrayKeepRunning => 'Continuar';
 
   @override
   String get desktopTrayQuit => 'Sair';

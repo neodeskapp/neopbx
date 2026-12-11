@@ -1523,6 +1523,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopIncomingTitle => 'สายเรียกเข้า';
 
   @override
+  String get desktopKeepInTray => 'ทำงานต่อในถาดระบบเมื่อปิดหน้าต่าง';
+
+  @override
   String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
 
   @override
@@ -1624,7 +1627,13 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'สายเรียกเข้ายังดังแม้ปิดหน้าต่างแล้ว';
+
+  @override
   String get desktopTrayInCall => 'อยู่ในสาย';
+
+  @override
+  String get desktopTrayKeepRunning => 'ทำงานต่อ';
 
   @override
   String get desktopTrayQuit => 'ออก';

@@ -1,6 +1,7 @@
 #include "desktop_window.h"
 
 #include <flutter/method_channel.h>
+#include <flutter/method_result_functions.h>
 #include <flutter/standard_method_codec.h>
 #include <flutter_windows.h>
 #include <shellapi.h>
@@ -284,7 +285,17 @@ std::optional<LRESULT> HandleDesktopWindowMessage(HWND window, UINT message, WPA
     return 0;
   }
   if (message == WM_CLOSE && g_state.close_to_tray) {
-    ShowWindow(window, SW_HIDE);
+    // The app keeps running in the tray or quits as the person's setting
+    // says (lib/features/desktop/tray/tray_providers.dart). Without an
+    // answer the window hides, so a close never ends a call by accident.
+    HWND hwnd = window;
+    auto hide = [hwnd]() { ShowWindow(hwnd, SW_HIDE); };
+    g_channel->InvokeMethod(
+        "onClose", nullptr,
+        std::make_unique<flutter::MethodResultFunctions<EncodableValue>>(
+            nullptr,
+            [hide](const std::string&, const std::string&, const EncodableValue*) { hide(); },
+            [hide]() { hide(); }));
     return 0;
   }
   if (message == WM_SHOWWINDOW && lparam == 0) {

@@ -1528,6 +1528,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopIncomingTitle => 'Saapuva puhelu';
 
   @override
+  String get desktopKeepInTray => 'Jatka ilmaisinalueella, kun suljet ikkunan';
+
+  @override
   String get desktopLinkEmergency => 'Tämä on hätänumero. Tarkista se ennen soittamista.';
 
   @override
@@ -1631,7 +1634,13 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Puhelut soivat, vaikka ikkuna on suljettu.';
+
+  @override
   String get desktopTrayInCall => 'Puhelussa';
+
+  @override
+  String get desktopTrayKeepRunning => 'Jatka käynnissä';
 
   @override
   String get desktopTrayQuit => 'Lopeta';

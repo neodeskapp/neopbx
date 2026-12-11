@@ -6179,6 +6179,7 @@
       "dock_to_edge": "Docka vid skärmkanten",
       "dock_where": "Var ska NeoPBX dockas?",
       "dock_where_text": "Andra skärmar börjar på båda sidor av den här skärmen. Välj en skärm och en kant.",
+      "keep_in_tray": "Fortsätt köra i systemfältet när du stänger fönstret",
       "link_emergency": "Det här är ett nödnummer. Kontrollera det innan du ringer.",
       "link_from": "Från en {scheme}-länk",
       "link_no_system": "Lägg först till ett telefonsystem och öppna sedan länken igen.",
@@ -6206,7 +6207,9 @@
       "strip_open": "Öppna",
       "strip_search": "Namn eller nummer",
       "tray_call": "Ring {name}",
-      "tray_call_from": "Ring från {system}"
+      "tray_call_from": "Ring från {system}",
+      "tray_close_text": "Samtal ringer även när fönstret är stängt.",
+      "tray_keep_running": "Fortsätt köra"
     },
     "dial": {
       "call_again": "Ring {name} igen, {number}",

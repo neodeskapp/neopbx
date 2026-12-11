@@ -977,9 +977,14 @@ Who else can use the install key and the session on the same computer:
   `Shell_NotifyIcon` (`windows/runner/desktop_tray.cpp`); macOS: an `NSStatusItem` drawn from its
   shape (`TrayPlugin`); Linux: a StatusNotifierItem with a dbusmenu menu over D-Bus
   (`LinuxSystemTray`), which KDE Plasma, Xfce, Cinnamon, MATE, LXQt, the wlroots bars and GNOME
-  with the AppIndicator extension show. While the tray is there, closing the window hides it and a
-  start at sign-in goes straight to the tray; where there is none (GNOME without the extension)
-  the window closes and starts as usual.
+  with the AppIndicator extension show. Where docking can be done right, the menu also has "Dock
+  to the screen edge", checked while docked. While the tray is there, the runner hands a close of
+  the window to the app (`onClose` on `org.neopbx.app/desktop_window`; without an answer it hides
+  the window): the first close asks once, with one sentence (calls still ring while the window is
+  closed), Keep running and Quit, and the answer becomes the setting "Keep running in the tray
+  when you close the window" (Settings, on by default, P87); after that the setting decides
+  without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
+  without the extension) the window closes and starts as usual, and the setting is not shown.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

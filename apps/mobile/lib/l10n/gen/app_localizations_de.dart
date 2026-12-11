@@ -1535,6 +1535,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopIncomingTitle => 'Eingehender Anruf';
 
   @override
+  String get desktopKeepInTray => 'Im Infobereich weiterlaufen, wenn du das Fenster schließt';
+
+  @override
   String get desktopLinkEmergency => 'Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.';
 
   @override
@@ -1638,7 +1641,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Anrufe klingeln weiter, auch wenn das Fenster zu ist.';
+
+  @override
   String get desktopTrayInCall => 'Im Gespräch';
+
+  @override
+  String get desktopTrayKeepRunning => 'Weiterlaufen lassen';
 
   @override
   String get desktopTrayQuit => 'Beenden';

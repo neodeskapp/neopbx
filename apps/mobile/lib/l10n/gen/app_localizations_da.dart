@@ -1527,6 +1527,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopIncomingTitle => 'Indgående opkald';
 
   @override
+  String get desktopKeepInTray => 'Bliv ved med at køre i systembakken, når du lukker vinduet';
+
+  @override
   String get desktopLinkEmergency => 'Dette er et alarmnummer. Tjek det, før du ringer.';
 
   @override
@@ -1630,7 +1633,13 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Opkald ringer stadig, mens vinduet er lukket.';
+
+  @override
   String get desktopTrayInCall => 'I et opkald';
+
+  @override
+  String get desktopTrayKeepRunning => 'Bliv ved med at køre';
 
   @override
   String get desktopTrayQuit => 'Afslut';

@@ -79,6 +79,7 @@ class TrayView {
 /// Menu ids: what a click on a row does.
 abstract final class TrayAction {
   static const show = 'show';
+  static const dock = 'dock';
   static const settings = 'settings';
   static const quit = 'quit';
   static const systemPrefix = 'system:';
@@ -91,7 +92,9 @@ const trayStatuses = ['available', 'away', 'dnd'];
 
 /// The tray as concept C draws it: the state, "Call from" per phone system,
 /// the person's status, the last three people to call back, Show NeoPBX
-/// with its shortcut, Settings and Quit.
+/// with its shortcut, Settings and Quit. [docked] is null where the system
+/// cannot dock; otherwise "Dock to the screen edge" is there, checked while
+/// docked (P87).
 TrayView trayView({
   required AppLocalizations l10n,
   required CallViewState? call,
@@ -100,6 +103,7 @@ TrayView trayView({
   required List<RecentCallItem> recent,
   required int count,
   String showKeys = '',
+  bool? docked,
 }) {
   final look = call == null
       ? TrayLook.ready
@@ -148,6 +152,7 @@ TrayView trayView({
       ],
       const TrayItem.separator(),
       TrayItem(TrayAction.show, l10n.desktopTrayShow, keys: showKeys),
+      if (docked != null) TrayItem(TrayAction.dock, l10n.desktopDockToEdge, checked: docked),
       TrayItem(TrayAction.settings, l10n.desktopTraySettings),
       TrayItem(TrayAction.quit, l10n.desktopTrayQuit),
     ],

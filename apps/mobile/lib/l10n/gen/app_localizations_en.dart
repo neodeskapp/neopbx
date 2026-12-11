@@ -1526,6 +1526,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopIncomingTitle => 'Incoming call';
 
   @override
+  String get desktopKeepInTray => 'Keep running in the tray when you close the window';
+
+  @override
   String get desktopLinkEmergency => 'This is an emergency number. Check it before you call.';
 
   @override
@@ -1628,7 +1631,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Calls still ring while the window is closed.';
+
+  @override
   String get desktopTrayInCall => 'In a call';
+
+  @override
+  String get desktopTrayKeepRunning => 'Keep running';
 
   @override
   String get desktopTrayQuit => 'Quit';

@@ -195,13 +195,30 @@ final class CallNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotification
 /// go under it; the settings say so.
 final class DesktopWindowPlugin: NSObject, FlutterPlugin {
   static weak var window: NSWindow?
-  /// The tray is there: closing the window hides it instead.
+  /// The tray is there: closing the window asks the app (onClose).
   static var closeToTray = false
+  private static var windowChannel: FlutterMethodChannel?
   private var saved: (style: NSWindow.StyleMask, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior)?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "org.neopbx.app/desktop_window", binaryMessenger: registrar.messenger)
+    windowChannel = channel
     registrar.addMethodCallDelegate(DesktopWindowPlugin(), channel: channel)
+  }
+
+  /// The window was closed while the tray is there: the app keeps running
+  /// in the tray or quits as the person's setting says. Without an answer
+  /// the window hides, so a close never ends a call by accident.
+  static func closeRequested(_ window: NSWindow) {
+    guard let channel = windowChannel else {
+      window.orderOut(nil)
+      return
+    }
+    channel.invokeMethod("onClose", arguments: nil) { answer in
+      if answer is FlutterError || (answer as? NSObject) == FlutterMethodNotImplemented {
+        window.orderOut(nil)
+      }
+    }
   }
 
   private func dock(right: Bool, width: CGFloat, focus: Bool) {

@@ -1532,6 +1532,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopIncomingTitle => 'Chiamata in arrivo';
 
   @override
+  String get desktopKeepInTray => 'Continua nell\'area di notifica quando chiudi la finestra';
+
+  @override
   String get desktopLinkEmergency => 'Questo è un numero di emergenza. Controllalo prima di chiamare.';
 
   @override
@@ -1635,7 +1638,13 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Le chiamate squillano anche a finestra chiusa.';
+
+  @override
   String get desktopTrayInCall => 'In chiamata';
+
+  @override
+  String get desktopTrayKeepRunning => 'Continua';
 
   @override
   String get desktopTrayQuit => 'Esci';

@@ -1519,6 +1519,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopIncomingTitle => '수신 전화';
 
   @override
+  String get desktopKeepInTray => '창을 닫아도 트레이에서 계속 실행';
+
+  @override
   String get desktopLinkEmergency => '긴급 번호입니다. 전화하기 전에 확인하세요.';
 
   @override
@@ -1619,7 +1622,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => '창을 닫아도 전화가 울립니다.';
+
+  @override
   String get desktopTrayInCall => '통화 중';
+
+  @override
+  String get desktopTrayKeepRunning => '계속 실행';
 
   @override
   String get desktopTrayQuit => '종료';

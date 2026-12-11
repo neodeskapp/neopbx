@@ -6179,6 +6179,7 @@
       "dock_to_edge": "Tambatkan ke tepi layar",
       "dock_where": "Di mana NeoPBX ditambatkan?",
       "dock_where_text": "Monitor lain dimulai di kedua sisi layar ini. Pilih layar dan tepi.",
+      "keep_in_tray": "Tetap berjalan di baki sistem saat jendela ditutup",
       "link_emergency": "Ini nomor darurat. Periksa sebelum menelepon.",
       "link_from": "Dari tautan {scheme}",
       "link_no_system": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",
@@ -6206,7 +6207,9 @@
       "strip_open": "Buka",
       "strip_search": "Nama atau nomor",
       "tray_call": "Telepon {name}",
-      "tray_call_from": "Telepon dari {system}"
+      "tray_call_from": "Telepon dari {system}",
+      "tray_close_text": "Panggilan tetap berdering saat jendela tertutup.",
+      "tray_keep_running": "Tetap berjalan"
     },
     "dial": {
       "call_again": "Panggil {name} lagi, {number}",

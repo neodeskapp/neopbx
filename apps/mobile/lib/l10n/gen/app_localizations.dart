@@ -2857,6 +2857,12 @@ abstract class AppLocalizations {
   /// **'Incoming call'**
   String get desktopIncomingTitle;
 
+  /// Product key mobile.desktop.keep_in_tray
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running in the tray when you close the window'**
+  String get desktopKeepInTray;
+
   /// Product key mobile.desktop.link_emergency
   ///
   /// In en, this message translates to:
@@ -3037,11 +3043,23 @@ abstract class AppLocalizations {
   /// **'Call from {system}'**
   String desktopTrayCallFrom(String system);
 
+  /// Product key mobile.desktop.tray_close_text
+  ///
+  /// In en, this message translates to:
+  /// **'Calls still ring while the window is closed.'**
+  String get desktopTrayCloseText;
+
   /// Product key desktop.tray_in_call
   ///
   /// In en, this message translates to:
   /// **'In a call'**
   String get desktopTrayInCall;
+
+  /// Product key mobile.desktop.tray_keep_running
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running'**
+  String get desktopTrayKeepRunning;
 
   /// Product key desktop.tray_quit
   ///

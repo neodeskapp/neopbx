@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -124,6 +126,7 @@ abstract interface class DesktopWindow {
   Future<Rect?> frame();
 
   Future<void> setFrame(Rect frame);
+
   /// Brings the window up and gives it the keyboard (from the tray or the
   /// shortcut).
   Future<void> show();
@@ -137,16 +140,30 @@ abstract interface class DesktopWindow {
 
   /// Ends the app, giving back the screen edge first.
   Future<void> quit();
+
+  /// The person closed the window while [setCloseToTray] is on: the app
+  /// decides whether it keeps running in the tray or quits.
+  Stream<void> get closeRequests;
 }
 
 /// [DesktopWindow] over `org.neopbx.app/desktop_window`, in the runners
 /// (`windows/runner/desktop_window.cpp`, `linux/runner/desktop_window.cc`,
 /// `macos/Runner/AppDelegate.swift`).
 class PlatformDesktopWindow implements DesktopWindow {
-  const PlatformDesktopWindow([MethodChannel? channel]) : _channel = channel ?? defaultChannel;
+  PlatformDesktopWindow([MethodChannel? channel]) : _channel = channel ?? defaultChannel {
+    _channel.setMethodCallHandler((call) async {
+      // Answered at once: the runner hides the window itself only when
+      // nobody answers.
+      if (call.method == 'onClose') _closes.add(null);
+    });
+  }
 
   static const defaultChannel = MethodChannel('org.neopbx.app/desktop_window');
   final MethodChannel _channel;
+  final _closes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get closeRequests => _closes.stream;
 
   @override
   Future<DockCapabilities> capabilities() async {
@@ -255,6 +272,13 @@ class FixedDesktopWindow implements DesktopWindow {
 
   final DockCapabilities caps;
   final List<ScreenInfo> screenList;
+  final _closes = StreamController<void>.broadcast();
+
+  /// The person clicks the window's close button.
+  void close() => _closes.add(null);
+
+  @override
+  Stream<void> get closeRequests => _closes.stream;
   final docks = <({DockEdge edge, int width, int reserve, bool focus})>[];
   int undocks = 0;
 

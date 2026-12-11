@@ -1526,6 +1526,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopIncomingTitle => 'Cuộc gọi đến';
 
   @override
+  String get desktopKeepInTray => 'Tiếp tục chạy trong khay hệ thống khi đóng cửa sổ';
+
+  @override
   String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
 
   @override
@@ -1629,7 +1632,13 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.';
+
+  @override
   String get desktopTrayInCall => 'Đang gọi';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tiếp tục chạy';
 
   @override
   String get desktopTrayQuit => 'Thoát';

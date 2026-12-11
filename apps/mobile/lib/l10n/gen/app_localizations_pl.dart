@@ -1533,6 +1533,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopIncomingTitle => 'Połączenie przychodzące';
 
   @override
+  String get desktopKeepInTray => 'Działaj dalej w zasobniku po zamknięciu okna';
+
+  @override
   String get desktopLinkEmergency => 'To numer alarmowy. Sprawdź go przed połączeniem.';
 
   @override
@@ -1636,7 +1639,13 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Połączenia dzwonią także przy zamkniętym oknie.';
+
+  @override
   String get desktopTrayInCall => 'W rozmowie';
+
+  @override
+  String get desktopTrayKeepRunning => 'Działaj dalej';
 
   @override
   String get desktopTrayQuit => 'Zakończ';

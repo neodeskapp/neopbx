@@ -1527,6 +1527,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopIncomingTitle => 'Gelen arama';
 
   @override
+  String get desktopKeepInTray => 'Pencereyi kapatınca sistem tepsisinde çalışmaya devam et';
+
+  @override
   String get desktopLinkEmergency => 'Bu bir acil durum numarası. Aramadan önce kontrol et.';
 
   @override
@@ -1630,7 +1633,13 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Pencere kapalıyken de aramalar çalar.';
+
+  @override
   String get desktopTrayInCall => 'Görüşmede';
+
+  @override
+  String get desktopTrayKeepRunning => 'Çalışmaya devam et';
 
   @override
   String get desktopTrayQuit => 'Çık';

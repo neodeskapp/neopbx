@@ -1529,6 +1529,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopIncomingTitle => 'Panggilan masuk';
 
   @override
+  String get desktopKeepInTray => 'Tetap berjalan di baki sistem saat jendela ditutup';
+
+  @override
   String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override
@@ -1632,7 +1635,13 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Panggilan tetap berdering saat jendela tertutup.';
+
+  @override
   String get desktopTrayInCall => 'Dalam panggilan';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tetap berjalan';
 
   @override
   String get desktopTrayQuit => 'Keluar';

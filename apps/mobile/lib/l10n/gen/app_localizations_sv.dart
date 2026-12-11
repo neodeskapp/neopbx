@@ -1530,6 +1530,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopIncomingTitle => 'Inkommande samtal';
 
   @override
+  String get desktopKeepInTray => 'Fortsätt köra i systemfältet när du stänger fönstret';
+
+  @override
   String get desktopLinkEmergency => 'Det här är ett nödnummer. Kontrollera det innan du ringer.';
 
   @override
@@ -1633,7 +1636,13 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Samtal ringer även när fönstret är stängt.';
+
+  @override
   String get desktopTrayInCall => 'I samtal';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fortsätt köra';
 
   @override
   String get desktopTrayQuit => 'Avsluta';

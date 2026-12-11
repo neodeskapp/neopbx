@@ -6179,6 +6179,7 @@
       "dock_to_edge": "Ekran kenarına sabitle",
       "dock_where": "NeoPBX nereye sabitlensin?",
       "dock_where_text": "Bu ekranın iki yanında da başka monitörler başlıyor. Bir ekran ve bir kenar seç.",
+      "keep_in_tray": "Pencereyi kapatınca sistem tepsisinde çalışmaya devam et",
       "link_emergency": "Bu bir acil durum numarası. Aramadan önce kontrol et.",
       "link_from": "{scheme} bağlantısından",
       "link_no_system": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",
@@ -6206,7 +6207,9 @@
       "strip_open": "Aç",
       "strip_search": "Ad veya numara",
       "tray_call": "{name} ara",
-      "tray_call_from": "{system} üzerinden ara"
+      "tray_call_from": "{system} üzerinden ara",
+      "tray_close_text": "Pencere kapalıyken de aramalar çalar.",
+      "tray_keep_running": "Çalışmaya devam et"
     },
     "dial": {
       "call_again": "{name} yeniden ara, {number}",

@@ -6179,6 +6179,7 @@
       "dock_to_edge": "Dok ved skærmkanten",
       "dock_where": "Hvor skal NeoPBX dokkes?",
       "dock_where_text": "Der begynder andre skærme på begge sider af denne skærm. Vælg en skærm og en kant.",
+      "keep_in_tray": "Bliv ved med at køre i systembakken, når du lukker vinduet",
       "link_emergency": "Dette er et alarmnummer. Tjek det, før du ringer.",
       "link_from": "Fra et {scheme}-link",
       "link_no_system": "Tilføj først et telefonsystem, og åbn så linket igen.",
@@ -6206,7 +6207,9 @@
       "strip_open": "Åbn",
       "strip_search": "Navn eller nummer",
       "tray_call": "Ring til {name}",
-      "tray_call_from": "Ring fra {system}"
+      "tray_call_from": "Ring fra {system}",
+      "tray_close_text": "Opkald ringer stadig, mens vinduet er lukket.",
+      "tray_keep_running": "Bliv ved med at køre"
     },
     "dial": {
       "call_again": "Ring til {name} igen, {number}",

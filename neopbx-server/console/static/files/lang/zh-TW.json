@@ -6179,6 +6179,7 @@
       "dock_to_edge": "停靠在螢幕邊緣",
       "dock_where": "NeoPBX 要停靠在哪裡？",
       "dock_where_text": "此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。",
+      "keep_in_tray": "關閉視窗後在系統匣中繼續執行",
       "link_emergency": "這是緊急號碼。撥打前請核對。",
       "link_from": "來自 {scheme} 連結",
       "link_no_system": "請先新增電話系統，再重新開啟連結。",
@@ -6206,7 +6207,9 @@
       "strip_open": "開啟",
       "strip_search": "姓名或號碼",
       "tray_call": "撥打 {name}",
-      "tray_call_from": "透過 {system} 撥打"
+      "tray_call_from": "透過 {system} 撥打",
+      "tray_close_text": "關閉視窗後來電仍會響鈴。",
+      "tray_keep_running": "繼續執行"
     },
     "dial": {
       "call_again": "再次撥打給 {name}，{number}",

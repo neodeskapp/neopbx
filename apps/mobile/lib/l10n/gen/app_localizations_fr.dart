@@ -1535,6 +1535,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopIncomingTitle => 'Appel entrant';
 
   @override
+  String get desktopKeepInTray => 'Continuer dans la zone de notification quand vous fermez la fenêtre';
+
+  @override
   String get desktopLinkEmergency => 'C\'est un numéro d\'urgence. Vérifiez-le avant d\'appeler.';
 
   @override
@@ -1638,7 +1641,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Les appels sonnent toujours quand la fenêtre est fermée.';
+
+  @override
   String get desktopTrayInCall => 'En communication';
+
+  @override
+  String get desktopTrayKeepRunning => 'Continuer';
 
   @override
   String get desktopTrayQuit => 'Quitter';

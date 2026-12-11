@@ -1532,6 +1532,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopIncomingTitle => 'Bejövő hívás';
 
   @override
+  String get desktopKeepInTray => 'Az ablak bezárása után fusson tovább a tálcán';
+
+  @override
   String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
 
   @override
@@ -1635,7 +1638,13 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'A hívások akkor is csörögnek, ha az ablak zárva van.';
+
+  @override
   String get desktopTrayInCall => 'Hívásban';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fusson tovább';
 
   @override
   String get desktopTrayQuit => 'Kilépés';

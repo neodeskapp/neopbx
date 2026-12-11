@@ -6179,6 +6179,7 @@
       "dock_to_edge": "Dock to the screen edge",
       "dock_where": "Where should NeoPBX dock?",
       "dock_where_text": "Other monitors begin at both sides of this screen. Pick a screen and an edge.",
+      "keep_in_tray": "Keep running in the tray when you close the window",
       "link_emergency": "This is an emergency number. Check it before you call.",
       "link_from": "From a {scheme} link",
       "link_no_system": "Add a phone system first, then open the link again.",
@@ -6206,7 +6207,9 @@
       "strip_open": "Open",
       "strip_search": "Name or number",
       "tray_call": "Call {name}",
-      "tray_call_from": "Call from {system}"
+      "tray_call_from": "Call from {system}",
+      "tray_close_text": "Calls still ring while the window is closed.",
+      "tray_keep_running": "Keep running"
     },
     "dial": {
       "call_again": "Call {name} again, {number}",

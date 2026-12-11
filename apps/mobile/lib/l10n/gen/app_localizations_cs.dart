@@ -1526,6 +1526,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopIncomingTitle => 'Příchozí hovor';
 
   @override
+  String get desktopKeepInTray => 'Po zavření okna běžet dál v oznamovací oblasti';
+
+  @override
   String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override
@@ -1629,7 +1632,13 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get desktopTrayCloseText => 'Hovory zvoní, i když je okno zavřené.';
+
+  @override
   String get desktopTrayInCall => 'V hovoru';
+
+  @override
+  String get desktopTrayKeepRunning => 'Nechat běžet';
 
   @override
   String get desktopTrayQuit => 'Ukončit';

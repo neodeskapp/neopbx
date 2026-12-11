@@ -261,11 +261,23 @@ void MethodCall(FlMethodChannel* channel, FlMethodCall* call, gpointer) {
   fl_method_call_respond(call, response, nullptr);
 }
 
-// Closing the window while the tray is there hides it; the tray brings it
-// back and Quit ends the app.
-gboolean OnDelete(GtkWidget* widget, GdkEvent*, gpointer) {
+// The app's answer to onClose. Without one (no handler, an error) the
+// window hides, so a close never ends a call by accident.
+void OnCloseAnswered(GObject* object, GAsyncResult* result, gpointer) {
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(FlMethodResponse) response =
+      fl_method_channel_invoke_method_finish(FL_METHOD_CHANNEL(object), result, &error);
+  if (response == nullptr || !FL_IS_METHOD_SUCCESS_RESPONSE(response)) {
+    gtk_widget_hide(GTK_WIDGET(g_state.window));
+  }
+}
+
+// Closing the window while the tray is there asks the app, which keeps it
+// running in the tray or quits as the person's setting says
+// (lib/features/desktop/tray/tray_providers.dart).
+gboolean OnDelete(GtkWidget*, GdkEvent*, gpointer) {
   if (!g_state.close_to_tray) return FALSE;
-  gtk_widget_hide(widget);
+  fl_method_channel_invoke_method(g_state.channel, "onClose", nullptr, nullptr, OnCloseAnswered, nullptr);
   return TRUE;
 }
 
