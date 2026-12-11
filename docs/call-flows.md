@@ -212,6 +212,35 @@ most 50) and `callflow.allow_http` open more; they need `server.config` and a st
 sessions (`GET` and `PATCH /api/call-flows/settings`). Answers are read up to the node's byte limit
 and cut there.
 
+### Messages across calls
+
+The limit per call above bounds one call. Across calls, the texts, mails, team chat posts and
+webhook events of flows have caps of their own, in the same settings:
+
+| Setting | Default | What it caps |
+|---|---:|---|
+| `sms_per_flow_hour` | 20 | Texts one flow sends in an hour |
+| `sms_per_recipient_day` | 3 | Texts one number gets from the flows of a department in a day |
+| `mails_per_flow_hour` | 60 | Mails one flow sends in an hour |
+| `mails_per_recipient_day` | 100 | Mails one address gets from the flows of a department in a day |
+| `posts_per_flow_hour` | 120 | Team chat posts and webhook events of one flow together in an hour |
+
+Each is 1 to 10000. A message over a cap is not sent: the step takes `failed` (a webhook event
+goes on at `next`), the call's record gets a segment of kind `call_flow_message` with the result
+`refused` and the kind and reason as its detail (`sms:flow_hour`), and the home page lists the flow
+under Needs attention for a day. A text also passes the department's barring first, as a call of
+the department would and stricter: it goes to a mobile number of the server's country, or abroad
+only to a country the department's call limits name ([security.md](security.md)); refused ranges,
+outbound blocked numbers and emergency numbers never get one (`sms:barred`). That holds for a
+number the caller typed or said too. A call that tries a draft from one's own phone sends no text
+(`sms:draft`).
+
+Adding or changing an SMS step, publishing a flow that has one, putting a version with one back
+and moving such a flow to another department need the permission to send texts there
+(`chat.view` in the flow's department) besides `callflow.edit`; otherwise the request answers 403
+`call_flow_sms_not_allowed`. Removing an SMS step and changing the rest of the flow need only
+`callflow.edit`.
+
 ## Test runs
 
 `POST /api/call-flows/{id}/test` plays a call against the simulated phone system the engine tests

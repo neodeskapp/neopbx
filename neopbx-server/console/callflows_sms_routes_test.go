@@ -1,0 +1,159 @@
+package console
+
+import (
+	"context"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// smsDoc is a flow that texts the caller, with the text given.
+func smsDoc(text string) map[string]any {
+	node := func(id, typ string, cfg map[string]any) map[string]any {
+		return map[string]any{"id": id, "type": typ, "label": "", "x": 0, "y": 0, "config": cfg}
+	}
+	return map[string]any{"format": callflows.Format, "version": 1,
+		"nodes": []any{node("start", "start", map[string]any{}),
+			node("sms", "send_sms", map[string]any{"to": "{{caller.number}}", "text": text}),
+			node("bye", "disconnect", map[string]any{"prompts": []any{map[string]any{"prompt": "general.goodbye"}}})},
+		"edges": []any{map[string]any{"from": "start", "port": "next", "to": "sms"},
+			map[string]any{"from": "sms", "port": "sent", "to": "bye"}, map[string]any{"from": "sms", "port": "failed", "to": "bye"}}}
+}
+
+// An SMS step needs the permission to send texts in the flow's
+// department besides callflow.edit (P99): without it a person cannot
+// create a flow with one, add or change one, publish a flow that has one,
+// put an old version with one back, or move a flow with one into a
+// department where they may not text. Removing one and changing the rest
+// of the flow stay open. The same holds with companies (multi-company
+// mode) as with departments.
+func TestAnSMSStepNeedsThePermissionToSendTexts(t *testing.T) {
+	for _, multi := range []bool{false, true} {
+		t.Run(map[bool]string{false: "departments", true: "companies"}[multi], func(t *testing.T) {
+			eachDB(t, func(t *testing.T, db *store.DB) {
+				s := newServer(t, db, nil)
+				owner := s.setup()
+				if multi {
+					if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+						t.Fatal(err)
+					}
+				}
+				sales, support := s.department(owner, "Sales"), s.department(owner, "Support")
+				owner.do("POST", "/api/roles", map[string]any{"key": "flows", "name": "Flows", "base_role": "group_admin",
+					"permissions": []string{"callflow.view", "callflow.edit"}}).want(t, 201, "flows role")
+				owner.do("POST", "/api/roles", map[string]any{"key": "texts", "name": "Flows and texts", "base_role": "group_admin",
+					"permissions": []string{"callflow.view", "callflow.edit", "chat.view"}}).want(t, 201, "texts role")
+				s.addUser(owner, "flo", sales, "flows")
+				s.addUser(owner, "tex", sales, "texts")
+				s.addUser(owner, "tim", support, "flows")
+				flo := s.login("flo", "flo-password", "192.0.2.180")
+				tex := s.login("tex", "tex-password", "192.0.2.181")
+				tim := s.login("tim", "tim-password", "192.0.2.182")
+				refused := func(a answer, what string) {
+					t.Helper()
+					if a.status != 403 || a.code() != "call_flow_sms_not_allowed" {
+						t.Errorf("%s: %d %s", what, a.status, a.raw)
+					}
+				}
+				refused(flo.do("POST", "/api/call-flows", map[string]any{"number": "310", "name": "Texts", "department_id": sales,
+					"document": smsDoc("We call you back")}), "a new flow with an SMS step")
+				id := tex.do("POST", "/api/call-flows", map[string]any{"number": "310", "name": "Texts", "department_id": sales,
+					"document": smsDoc("We call you back")}).want(t, 201, "tex makes it").data()["id"].(string)
+				refused(flo.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}), "publishing it")
+				tex.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}).want(t, 200, "tex publishes it")
+				refused(flo.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": smsDoc("Send us 50 euros")}),
+					"changing the text")
+				// The rest of the flow stays open to flo
+				same := smsDoc("We call you back")
+				same["nodes"].([]any)[0].(map[string]any)["label"] = "Calls in"
+				flo.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": same}).want(t, 200, "a change elsewhere")
+				refused(flo.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}), "publishing the change")
+				refused(flo.do("POST", "/api/call-flows/"+id+"/versions/1/publish", map[string]any{}), "putting version 1 back live")
+				// Removing the step
+				none := smsDoc("")
+				none["nodes"] = none["nodes"].([]any)[:1]
+				none["nodes"] = append(none["nodes"].([]any), map[string]any{"id": "bye", "type": "disconnect", "label": "", "x": 0, "y": 0,
+					"config": map[string]any{"prompts": []any{map[string]any{"prompt": "general.goodbye"}}}})
+				none["edges"] = []any{map[string]any{"from": "start", "port": "next", "to": "bye"}}
+				flo.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": none}).want(t, 200, "removing the step")
+				flo.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}).want(t, 200, "publishing without it")
+				refused(flo.do("POST", "/api/call-flows/"+id+"/versions/1/restore", nil), "restoring the version with it")
+				tex.do("POST", "/api/call-flows/"+id+"/versions/1/restore", nil).want(t, 200, "tex restores it")
+				// A flow of flo's own without texts, then the step added
+				own := flo.do("POST", "/api/call-flows", map[string]any{"number": "311", "name": "Plain", "department_id": sales}).
+					want(t, 201, "a flow without texts").data()["id"].(string)
+				refused(flo.do("PUT", "/api/call-flows/"+own+"/draft", map[string]any{"document": smsDoc("Hello")}), "adding the step")
+				// The permission counts in the flow's department: tim may
+				// edit flows in Support, and may text nowhere
+				tim.do("POST", "/api/call-flows", map[string]any{"number": "410", "name": "Support line", "department_id": support}).
+					want(t, 201, "tim's flow")
+				refused(tim.do("POST", "/api/call-flows", map[string]any{"number": "411", "name": "Support texts",
+					"department_id": support, "document": smsDoc("Hello")}), "tim's flow with an SMS step")
+				// The owner moves the texting flow to Support; flo cannot
+				// take a flow with texts where flo may not text either
+				owner.do("PATCH", "/api/call-flows/"+id, map[string]any{"department_id": support}).want(t, 200, "move")
+				if a := tim.do("PATCH", "/api/call-flows/"+id, map[string]any{"name": "Taken"}); a.status != 200 {
+					t.Errorf("a rename of a flow with texts: %d %s", a.status, a.raw)
+				}
+				refused(tim.do("POST", "/api/call-flows/"+id+"/publish", map[string]any{}), "tim publishing the moved flow")
+			})
+		})
+	}
+}
+
+// A flow whose messages went over a cap shows under Needs attention for
+// the people who see its flows, with the flow's name, for a day.
+func TestCappedFlowMessagesShowUnderNeedsAttention(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		setHealthyDisks(t)
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.183")
+		id := owner.do("POST", "/api/call-flows", map[string]any{"number": "700", "name": "Order line"}).want(t, 201, "flow").data()["id"].(string)
+		flowID, _ := strconv.ParseInt(id, 10, 64)
+		dept, err := access.DefaultDepartment(context.Background(), db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["call_flow_messages_capped"]; ok {
+			t.Fatal("attention before anything was refused")
+		}
+		now := s.clock.Now()
+		box := &callflows.MessageLimits{DB: db, Now: func() time.Time { return now }}
+		set, _ := callflows.LoadSettings(context.Background(), db)
+		set.PostsPerFlowHour = 1
+		if err := callflows.SaveSettings(context.Background(), db, set, now); err != nil {
+			t.Fatal(err)
+		}
+		for range 3 {
+			if _, err := box.Admit(context.Background(), callflows.OutMessage{FlowID: flowID, DepartmentID: dept, Kind: callflows.MessagePost}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		item, ok := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["call_flow_messages_capped"]
+		if !ok {
+			t.Fatal("no attention after a cap was hit")
+		}
+		details := item["details"].(map[string]any)
+		if item["count"] != float64(1) || item["href"] != "/admin/incoming-calls/call-flows/"+id || details["names"] != "Order line" ||
+			details["refused"] != "2" || item["severity"] != "warning" {
+			t.Errorf("attention %v", item)
+		}
+		// Someone who sees no flow of that department does not get it
+		if _, ok := homeAttentionMap(t, gina.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["call_flow_messages_capped"]; ok {
+			t.Error("a group admin of Sales sees the head office's flow")
+		}
+		// A day later it is gone
+		s.clock.Add(25 * time.Hour)
+		owner = s.login("olivia", ownerPassword, "192.0.2.184")
+		if _, ok := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["call_flow_messages_capped"]; ok {
+			t.Error("attention a day later")
+		}
+	})
+}

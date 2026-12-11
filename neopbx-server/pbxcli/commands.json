@@ -10793,7 +10793,7 @@
     },
     {
       "name": "call-flows settings",
-      "summary": "Show which networks the HTTP requests of flows may reach.",
+      "summary": "Show which networks the HTTP requests of flows may reach, and the caps on their messages.",
       "route": "GET /api/call-flows/settings",
       "permission": "server.config",
       "examples": [
@@ -10802,7 +10802,7 @@
     },
     {
       "name": "call-flows settings-update",
-      "summary": "Change which networks the HTTP requests of flows may reach.",
+      "summary": "Change which networks the HTTP requests of flows may reach, and the caps on their messages.",
       "route": "PATCH /api/call-flows/settings",
       "permission": "server.config",
       "merge": "data",
@@ -10820,10 +10820,46 @@
           "type": "bool",
           "help": "allow plain http besides https",
           "field": "allow_http"
+        },
+        {
+          "name": "sms-per-flow-hour",
+          "in": "body",
+          "type": "int",
+          "help": "texts a flow may send in an hour",
+          "field": "sms_per_flow_hour"
+        },
+        {
+          "name": "sms-per-recipient-day",
+          "in": "body",
+          "type": "int",
+          "help": "texts one number may get from a department's flows in a day",
+          "field": "sms_per_recipient_day"
+        },
+        {
+          "name": "mails-per-flow-hour",
+          "in": "body",
+          "type": "int",
+          "help": "mails a flow may send in an hour",
+          "field": "mails_per_flow_hour"
+        },
+        {
+          "name": "mails-per-recipient-day",
+          "in": "body",
+          "type": "int",
+          "help": "mails one address may get from a department's flows in a day",
+          "field": "mails_per_recipient_day"
+        },
+        {
+          "name": "posts-per-flow-hour",
+          "in": "body",
+          "type": "int",
+          "help": "team chat posts and webhook events a flow may send in an hour",
+          "field": "posts_per_flow_hour"
         }
       ],
       "examples": [
-        "neopbx call-flows settings-update --allowed-networks 10.20.0.0/16 --plain-http=false"
+        "neopbx call-flows settings-update --allowed-networks 10.20.0.0/16 --plain-http=false",
+        "neopbx call-flows settings-update --sms-per-flow-hour 50 --sms-per-recipient-day 5"
       ]
     },
     {

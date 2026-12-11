@@ -144,6 +144,10 @@ type Runtime struct {
 	// texts and posts take "failed" and sends no event. It can be set
 	// after the engine started (SetMessages).
 	Messages Messenger
+	// Outbox admits each text, mail, team chat post and webhook event
+	// across calls (P99); nil admits every one. It can be set after the
+	// engine started (SetOutbox).
+	Outbox Outbox
 	// Speech is the speech engine; nil for none.
 	Speech Speech
 	// ExtensionState answers what an extension is doing (offline, idle,
@@ -250,6 +254,19 @@ func (r *Runtime) messages() Messenger {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.Messages
+}
+
+// SetOutbox sets the outbox once the store exists.
+func (r *Runtime) SetOutbox(o Outbox) {
+	r.mu.Lock()
+	r.Outbox = o
+	r.mu.Unlock()
+}
+
+func (r *Runtime) outbox() Outbox {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Outbox
 }
 
 func (r *Runtime) mailer() Mailer {

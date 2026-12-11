@@ -190,7 +190,15 @@ export const Secret = v.object({ name: v.string(), host: v.string() });
 export type Secret = v.InferOutput<typeof Secret>;
 export const SecretPage = pageOf(Secret);
 
-export const Settings = v.object({ allowed_networks: v.array(v.string()), allow_http: v.boolean() });
+export const Settings = v.object({
+	allowed_networks: v.array(v.string()),
+	allow_http: v.boolean(),
+	sms_per_flow_hour: v.number(),
+	sms_per_recipient_day: v.number(),
+	mails_per_flow_hour: v.number(),
+	mails_per_recipient_day: v.number(),
+	posts_per_flow_hour: v.number()
+});
 export type Settings = v.InferOutput<typeof Settings>;
 
 export interface ScriptResponse {

@@ -264,9 +264,13 @@ var (
 	ErrNotPublished     = &Problem{http.StatusConflict, "call_flow_not_published"}
 	ErrTemplateNotFound = &Problem{http.StatusBadRequest, "call_flow_template_not_found"}
 	ErrNoteInvalid      = &Problem{http.StatusBadRequest, "call_flow_note_invalid"}
+	// ErrTextNotAllowed: adding or changing an SMS step, or publishing a
+	// flow with one, needs the permission to send texts in the flow's
+	// department besides callflow.edit (P99).
+	ErrTextNotAllowed = &Problem{http.StatusForbidden, "call_flow_sms_not_allowed"}
 )
 
 // Refusals lists every refusal, so a test can check each has its text.
 var Refusals = []*Problem{ErrNotFound, ErrVersionNotFound, ErrDocumentInvalid, ErrDocumentTooLarge, ErrNotPublishable,
 	ErrSecretInvalid, ErrSecretNotFound, ErrTooManySecrets, ErrScriptInvalid, ErrSettingsInvalid, ErrNotPublished,
-	ErrTemplateNotFound, ErrNoteInvalid}
+	ErrTemplateNotFound, ErrNoteInvalid, ErrTextNotAllowed}

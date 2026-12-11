@@ -28964,8 +28964,8 @@
         "tags": [
           "callFlows"
         ],
-        "summary": "The settings of flows' HTTP requests",
-        "description": "Which private networks the HTTP requests of every flow may reach, and whether plain http is allowed.",
+        "summary": "The settings of flows' requests and messages",
+        "description": "Which private networks the HTTP requests of every flow may reach, whether plain http is allowed, and the caps on the messages flows send across calls.",
         "x-permission": "server.config",
         "security": [
           {
@@ -29015,7 +29015,7 @@
         "tags": [
           "callFlows"
         ],
-        "summary": "Change the settings of flows' HTTP requests",
+        "summary": "Change the settings of flows' requests and messages",
         "description": "Only the members given change. Loopback, link-local and private addresses stay closed unless their network is listed; cloud metadata addresses stay closed always. A browser session needs a step-up first (403 `step_up_required`); an API token with server.config does not (decisions P26, P43). Writes `call_flow.settings_updated`.",
         "x-permission": "server.config",
         "security": [
@@ -29043,6 +29043,36 @@
                   },
                   "allow_http": {
                     "type": "boolean"
+                  },
+                  "sms_per_flow_hour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "Texts a flow may send in an hour (1 to 10000, default 20)."
+                  },
+                  "sms_per_recipient_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "Texts one number may get from a department's flows in a day (1 to 10000, default 3)."
+                  },
+                  "mails_per_flow_hour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "Mails a flow may send in an hour (1 to 10000, default 60)."
+                  },
+                  "mails_per_recipient_day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "Mails one address may get from a department's flows in a day (1 to 10000, default 100)."
+                  },
+                  "posts_per_flow_hour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "Team chat posts and webhook events a flow may send together in an hour (1 to 10000, default 120)."
                   }
                 }
               }
@@ -75684,7 +75714,8 @@
               "directory_accounts_disabled",
               "directory_check_held",
               "directory_accounts_unchecked",
-              "rtp_blocked_port"
+              "rtp_blocked_port",
+              "call_flow_messages_capped"
             ]
           },
           "severity": {
@@ -79349,10 +79380,15 @@
       "CallFlowSettings": {
         "type": "object",
         "additionalProperties": false,
-        "description": "The settings of every flow's HTTP requests.",
+        "description": "The settings of every flow's HTTP requests, and the caps on the texts, mails, team chat posts and webhook events flows send across calls. A message over a cap is not sent; the call's record has a call_flow_message segment and the home page lists the flow under Needs attention (decision P99).",
         "required": [
           "allowed_networks",
-          "allow_http"
+          "allow_http",
+          "sms_per_flow_hour",
+          "sms_per_recipient_day",
+          "mails_per_flow_hour",
+          "mails_per_recipient_day",
+          "posts_per_flow_hour"
         ],
         "properties": {
           "allowed_networks": {
@@ -79365,6 +79401,36 @@
           "allow_http": {
             "type": "boolean",
             "description": "Plain http is allowed besides https."
+          },
+          "sms_per_flow_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Texts a flow may send in an hour (1 to 10000, default 20)."
+          },
+          "sms_per_recipient_day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Texts one number may get from a department's flows in a day (1 to 10000, default 3)."
+          },
+          "mails_per_flow_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Mails a flow may send in an hour (1 to 10000, default 60)."
+          },
+          "mails_per_recipient_day": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Mails one address may get from a department's flows in a day (1 to 10000, default 100)."
+          },
+          "posts_per_flow_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Team chat posts and webhook events a flow may send together in an hour (1 to 10000, default 120)."
           }
         }
       },

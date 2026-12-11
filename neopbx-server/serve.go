@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -490,6 +491,11 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	// Texts, team chat posts and webhook events of flows go through their
 	// parts' queues.
 	flowRuntime.SetMessages(callflows.Messages{Chat: srv.Chat(), Webhooks: webhookService})
+	// Each of them passes the department's barring and the caps across
+	// calls first (P99).
+	flowRuntime.SetOutbox(&callflows.MessageLimits{DB: db, Countries: func(departmentID int64) []string {
+		return callLimits.AllowedCountries(strconv.FormatInt(departmentID, 10))
+	}})
 	if sp := srv.Deps().Speech; sp != nil {
 		flowRuntime.SetSpeech(&transcripts.FlowSpeech{Service: sp, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir})
 	}

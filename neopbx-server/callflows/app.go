@@ -1442,14 +1442,53 @@ func (a *app) email(c *engine.Call, cfg *EmailConfig) {
 		a.leave(c, "failed", "no mail")
 		return
 	}
-	a.async2(c, 10*time.Second, func(ctx context.Context) any { return mailer.Send(ctx, to, subject, parts[2]) },
-		func(c *engine.Call, res any) {
-			if err, _ := res.(error); err != nil {
-				a.leave(c, "failed", clip(err.Error()))
-				return
-			}
-			a.leave(c, "sent", to)
-		})
+	callID := c.ID
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessageMail, to, callID); why != "" {
+			return refusal(why)
+		}
+		return mailer.Send(ctx, to, subject, parts[2])
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessageMail, string(why))
+			a.leave(c, "failed", "refused: "+string(why))
+			return
+		}
+		if err, _ := res.(error); err != nil {
+			a.leave(c, "failed", clip(err.Error()))
+			return
+		}
+		a.leave(c, "sent", to)
+	})
+}
+
+// refusal is the reason the outbox refused a message, as the result of
+// the work of async2.
+type refusal string
+
+// admit asks the outbox whether the flow may send a message; it runs
+// outside the engine's loop. An outbox that cannot answer refuses.
+func (a *app) admit(ctx context.Context, kind, to, callID string) string {
+	box := a.r.outbox()
+	if box == nil {
+		return ""
+	}
+	why, err := box.Admit(ctx, OutMessage{FlowID: a.run.Flow.ID, DepartmentID: a.run.Flow.DepartmentID, Kind: kind, To: to, CallID: callID})
+	if err != nil {
+		return "error"
+	}
+	return why
+}
+
+// refused notes a message the flow did not send in the call's record: a
+// finished segment after the flow's open one, its detail the kind and why
+// ("sms:flow_hour").
+func (a *app) refused(c *engine.Call, kind, why string) {
+	now := c.Now()
+	c.AppendSegment(engine.Segment{Kind: SegmentMessage, StartedAt: now, EndedAt: now, Result: "refused", Detail: kind + ":" + why,
+		Target: a.ref})
+	c.Logger().Warn("a call flow's message was not sent", "flow", a.ref.ID, "kind", kind, "why", why)
+	a.trace(c, "request", "", kind+" not sent: "+why)
 }
 
 // used counts one more request, message or placed call of this flow on
@@ -1497,15 +1536,32 @@ func (a *app) text(c *engine.Call, cfg *SendSMSConfig) {
 		a.leave(c, "failed", "no messages")
 		return
 	}
+	if d, _ := c.Value(valueDraft).(string); d != "" {
+		// A call that tries a draft from one's own phone texts nobody: the
+		// flow goes on as if the text went out
+		a.refused(c, MessageSMS, "draft")
+		a.leave(c, "sent", to)
+		return
+	}
 	t := Text{DepartmentID: a.run.Flow.DepartmentID, Flow: a.run.Flow.Name, DID: c.Record().DID, To: to, Body: body}
-	a.async2(c, 10*time.Second, func(ctx context.Context) any { return m.Text(ctx, t) },
-		func(c *engine.Call, res any) {
-			if err, _ := res.(error); err != nil {
-				a.leave(c, "failed", clip(err.Error()))
-				return
-			}
-			a.leave(c, "sent", to)
-		})
+	callID := c.ID
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessageSMS, to, callID); why != "" {
+			return refusal(why)
+		}
+		return m.Text(ctx, t)
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessageSMS, string(why))
+			a.leave(c, "failed", "refused: "+string(why))
+			return
+		}
+		if err, _ := res.(error); err != nil {
+			a.leave(c, "failed", clip(err.Error()))
+			return
+		}
+		a.leave(c, "sent", to)
+	})
 }
 
 // post writes into the team chat of the flow's department.
@@ -1524,15 +1580,24 @@ func (a *app) post(c *engine.Call, cfg *ChatPostConfig) {
 		a.leave(c, "failed", "no messages")
 		return
 	}
-	dept, flow := a.run.Flow.DepartmentID, a.run.Flow.Name
-	a.async2(c, 10*time.Second, func(ctx context.Context) any { return m.Post(ctx, dept, flow, body) },
-		func(c *engine.Call, res any) {
-			if err, _ := res.(error); err != nil {
-				a.leave(c, "failed", clip(err.Error()))
-				return
-			}
-			a.leave(c, "sent", "")
-		})
+	dept, flow, callID := a.run.Flow.DepartmentID, a.run.Flow.Name, c.ID
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessagePost, "", callID); why != "" {
+			return refusal(why)
+		}
+		return m.Post(ctx, dept, flow, body)
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessagePost, string(why))
+			a.leave(c, "failed", "refused: "+string(why))
+			return
+		}
+		if err, _ := res.(error); err != nil {
+			a.leave(c, "failed", clip(err.Error()))
+			return
+		}
+		a.leave(c, "sent", "")
+	})
 }
 
 // webhook queues the event call_flow.event with the variables the step
@@ -1551,17 +1616,25 @@ func (a *app) webhook(c *engine.Call, cfg *WebhookConfig) {
 	ev := FlowEvent{DepartmentID: a.run.Flow.DepartmentID, Name: cfg.Event, CallID: c.ID, FlowID: a.run.Flow.ID, Flow: a.run.Flow.Name,
 		CallerNumber: c.CallerNumber(), CallerName: rec.From.Name, DID: rec.DID, Values: values}
 	a.trace(c, "request", "", "webhooks "+cfg.Event)
-	if m := a.r.messages(); m != nil {
-		// Emit only writes the event into the webhook queue
-		a.r.pending.Add(1)
-		go func() {
-			defer a.r.pending.Done()
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			m.Emit(ctx, ev)
-		}()
+	m := a.r.messages()
+	if m == nil {
+		a.leave(c, "next", cfg.Event)
+		return
 	}
-	a.leave(c, "next", cfg.Event)
+	event := cfg.Event
+	a.async2(c, 10*time.Second, func(ctx context.Context) any {
+		if why := a.admit(ctx, MessageEvent, "", ev.CallID); why != "" {
+			return refusal(why)
+		}
+		// Emit only writes the event into the webhook queue
+		m.Emit(ctx, ev)
+		return nil
+	}, func(c *engine.Call, res any) {
+		if why, ok := res.(refusal); ok {
+			a.refused(c, MessageEvent, string(why))
+		}
+		a.leave(c, "next", event)
+	})
 }
 
 // subFlow runs another flow's published version with the values of the

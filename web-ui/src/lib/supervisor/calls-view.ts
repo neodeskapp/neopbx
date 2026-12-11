@@ -319,6 +319,21 @@ const HOURS_RESULT_KEY: Readonly<Record<string, string>> = {
 	holiday: 'officehours.state_holiday'
 };
 
+const FLOW_MESSAGE_KEY: Readonly<Record<string, string>> = {
+	sms: 'supervisor.path_flow_message_sms',
+	mail: 'supervisor.path_flow_message_mail',
+	chat_post: 'supervisor.path_flow_message_chat_post',
+	webhook_event: 'supervisor.path_flow_message_webhook_event'
+};
+
+const FLOW_MESSAGE_WHY_KEY: Readonly<Record<string, string>> = {
+	barred: 'supervisor.path_flow_message_why_barred',
+	flow_hour: 'supervisor.path_flow_message_why_flow_hour',
+	recipient_day: 'supervisor.path_flow_message_why_recipient_day',
+	draft: 'supervisor.path_flow_message_why_draft',
+	error: 'supervisor.path_flow_message_why_error'
+};
+
 export function buildCallPath(
 	c: Call,
 	names: CallNameLookup,
@@ -458,6 +473,16 @@ export function buildCallPath(
 				const rgDur = rgSec > 0 ? formatDuration(rgSec) : '';
 				const detail = rgDur ? t('supervisor.path_rang', { duration: rgDur }) : '';
 				steps.push({ at: s.started_at, title: rgLabel, detail, kind: 'step' });
+				break;
+			}
+			case 'call_flow_message': {
+				// A text, mail, post or event a call flow did not send (P99):
+				// detail is the kind and why, "sms:flow_hour"
+				const [what = '', why = ''] = s.detail.split(':');
+				const titleKey = FLOW_MESSAGE_KEY[what];
+				const title = titleKey ? t(titleKey) : s.detail;
+				const whyKey = FLOW_MESSAGE_WHY_KEY[why];
+				steps.push({ at: s.started_at, title, detail: whyKey ? t(whyKey) : why, kind: 'step' });
 				break;
 			}
 			case 'voicemail': {
