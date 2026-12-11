@@ -91,7 +91,11 @@ export const FaxDetection = v.object({
 	department_id: v.string(),
 	box_id: v.string(),
 	box_name: v.string(),
-	updated_at: v.string()
+	updated_at: v.string(),
+	/** The line's last inbound calls looked at, and how many were for this (an entered) number or none */
+	last_calls: v.number(),
+	last_calls_matched: v.number(),
+	last_calls_unmatched: v.number()
 });
 export type FaxDetection = v.InferOutput<typeof FaxDetection>;
 export const FaxDetectionPage = pageOf(FaxDetection);
@@ -103,7 +107,11 @@ export const FaxLineDetection = v.object({
 	department_id: v.string(),
 	box_id: v.string(),
 	box_name: v.string(),
-	updated_at: v.string()
+	updated_at: v.string(),
+	/** The line's last inbound calls looked at, and how many were for this (an entered) number or none */
+	last_calls: v.number(),
+	last_calls_matched: v.number(),
+	last_calls_unmatched: v.number()
 });
 export type FaxLineDetection = v.InferOutput<typeof FaxLineDetection>;
 export const FaxLineDetectionPage = pageOf(FaxLineDetection);

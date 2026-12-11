@@ -107,8 +107,12 @@ func TestAHandsetsExtensionMovesToAnotherDepartment(t *testing.T) {
 				base := mia.do("POST", "/api/phones", map[string]any{"mac": "00005e005302", "model": "grandstream-dp752", "device_id": baseDev}).want(t, 201, "base").data()["id"].(string)
 				mia.do("PUT", "/api/phones/"+base+"/handsets/2", map[string]any{"device_id": h2}).want(t, 200, "handset 2")
 				mia.do("PUT", "/api/phones/"+base+"/handsets/3", map[string]any{"device_id": h3}).want(t, 200, "handset 3")
-				if a := mia.do("GET", "/api/phones/"+base+"/provisioning", nil).want(t, 200, "logins"); !strings.Contains(string(a.raw), pass2) || !strings.Contains(string(a.raw), pass3) {
-					t.Fatalf("the by-hand logins lack a handset: %s", a.raw)
+				// The by-hand logins name the handsets' devices, without a
+				// password (decision P91)
+				has := func(raw []byte, dev string) bool { return strings.Contains(string(raw), `"device_id":"`+dev+`"`) }
+				if a := mia.do("GET", "/api/phones/"+base+"/provisioning", nil).want(t, 200, "logins"); !has(a.raw, h2) || !has(a.raw, h3) ||
+					strings.Contains(string(a.raw), pass2) || strings.Contains(string(a.raw), pass3) {
+					t.Fatalf("the by-hand logins: %s", a.raw)
 				}
 
 				ext := owner.do("GET", "/api/devices/"+h2, nil).want(t, 200, "device 2").data()["extension_id"].(string)
@@ -121,7 +125,7 @@ func TestAHandsetsExtensionMovesToAnotherDepartment(t *testing.T) {
 				}
 				mia.stepUp("mia-password")
 				prov := mia.do("GET", "/api/phones/"+base+"/provisioning", nil).want(t, 200, "logins after the move")
-				if strings.Contains(string(prov.raw), pass2) || strings.Contains(string(prov.raw), `"302"`) || !strings.Contains(string(prov.raw), pass3) {
+				if has(prov.raw, h2) || strings.Contains(string(prov.raw), `"302"`) || !has(prov.raw, h3) {
 					t.Errorf("the by-hand logins after the move: %s", prov.raw)
 				}
 				if a := mia.do("GET", "/api/devices/"+h2, nil); a.status != 404 {

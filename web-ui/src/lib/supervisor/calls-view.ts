@@ -513,6 +513,18 @@ export function buildCallPath(
 				steps.push({ at: s.started_at, title, detail, kind: 'step' });
 				break;
 			}
+			case 'fax_detect': {
+				// Listened for a fax machine before the call went on (docs/fax.md)
+				const heard =
+					s.result === 'fax'
+						? t('supervisor.path_fax_heard')
+						: s.result === 'hung_up'
+							? t('supervisor.path_fax_hung_up')
+							: t('supervisor.path_fax_none');
+				const detail = [durText, heard].filter(Boolean).join(', ');
+				steps.push({ at: s.started_at, title: t('supervisor.path_fax_detect'), detail, kind: 'step' });
+				break;
+			}
 			case 'park': {
 				const title = s.target_name
 					? [s.target_name, s.target_number].filter(Boolean).join(' ')

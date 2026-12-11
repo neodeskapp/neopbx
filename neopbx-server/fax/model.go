@@ -110,7 +110,23 @@ type Detection struct {
 	BoxID        int64      `json:"box_id,string"`
 	BoxName      string     `json:"box_name"`
 	UpdatedAt    httpx.Time `json:"updated_at"`
+	LastCalls
 }
+
+// LastCalls says what the last inbound calls of a line were for, so the
+// console can say when a number or line with detection got none of them:
+// Count is how many were looked at (at most LastCallsLimit), Matched how
+// many were for the number (for a line: for any entered number, which the
+// line's detection leaves to the number) and Unmatched how many were for
+// no entered number (for a line: the calls it listens to).
+type LastCalls struct {
+	Count     int `json:"last_calls"`
+	Matched   int `json:"last_calls_matched"`
+	Unmatched int `json:"last_calls_unmatched"`
+}
+
+// LastCallsLimit is how many of a line's last calls LastCalls looks at.
+const LastCallsLimit = 20
 
 // LineDetection is a trunk whose calls for a number no DID of it knows
 // listen for fax machines.
@@ -122,6 +138,7 @@ type LineDetection struct {
 	BoxID        int64      `json:"box_id,string"`
 	BoxName      string     `json:"box_name"`
 	UpdatedAt    httpx.Time `json:"updated_at"`
+	LastCalls
 }
 
 // Problem is a refusal with the HTTP status and the code of the answer.
