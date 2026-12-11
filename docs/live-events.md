@@ -74,6 +74,7 @@ is about.
 | `pbx.link` | `link` | everyone signed in |
 | `queue.changed` | `queue` | `queue.view` in the queue's department, the queue's supervisors (full view), and the queue's own agents (only `id`, `waiting`, `logged_in`, `state`) ([supervisor.md](supervisor.md#live-events)) |
 | `parking.changed` | `slot` | `parking.view` in the slot's department |
+| `emergency.changed` | none | everyone signed in: the server's country and so its emergency numbers changed; the apps read `GET /api/emergency/numbers` again |
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
 | `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
