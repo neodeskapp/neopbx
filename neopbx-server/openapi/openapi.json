@@ -69439,7 +69439,7 @@
           "ringing_device_ids",
           "remote",
           "on_hold",
-          "emergency",
+          "emergency", "help_line",
           "movable",
           "move",
           "started_at",
@@ -69482,6 +69482,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "movable": {
             "type": "boolean",
             "description": "You may move it now."
@@ -72396,7 +72397,7 @@
           "caller_id_received",
           "caller_id_presented",
           "anonymous",
-          "emergency",
+          "emergency", "help_line",
           "started_at",
           "answered_at",
           "ended_at",
@@ -72485,6 +72486,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "started_at": {
             "type": "string",
             "format": "date-time",
@@ -72596,7 +72598,7 @@
           "direction",
           "department_id",
           "trunk_id",
-          "emergency",
+          "emergency", "help_line",
           "from",
           "to",
           "answered_by",
@@ -72637,6 +72639,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "from": {
             "$ref": "#/components/schemas/LiveParty"
           },
@@ -82379,7 +82382,7 @@
           "state",
           "direction",
           "on_hold",
-          "emergency",
+          "emergency", "help_line",
           "peer",
           "since"
         ],
@@ -82401,6 +82404,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "peer": {
             "$ref": "#/components/schemas/SwitchboardParty"
           },
@@ -90665,7 +90669,7 @@
           "department_id",
           "trunk_id",
           "trunk_name",
-          "emergency",
+          "emergency", "help_line",
           "on_hold",
           "from",
           "to",
@@ -90713,6 +90717,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "on_hold": {
             "type": "boolean"
           },
