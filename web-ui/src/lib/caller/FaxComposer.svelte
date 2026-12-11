@@ -172,6 +172,12 @@
 	.hint {
 		color: var(--np-ink-2);
 	}
+	/* Phones have nothing to drag */
+	@media (max-width: 719px), (pointer: coarse) {
+		.hint {
+			display: none;
+		}
+	}
 	.icon {
 		display: inline-grid;
 		flex: none;
