@@ -1506,6 +1506,27 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Konfigurera Windows Hello eller Touch ID på den här datorn först.';
 
   @override
+  String get desktopDock => 'Docka';
+
+  @override
+  String get desktopDockMainScreen => 'Huvudskärm';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Skärm $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Docka vid skärmkanten';
+
+  @override
+  String get desktopDockWhere => 'Var ska NeoPBX dockas?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Andra skärmar börjar på båda sidor av den här skärmen. Välj en skärm och en kant.';
+
+  @override
   String get desktopIncomingTitle => 'Inkommande samtal';
 
   @override
@@ -2191,30 +2212,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recentFactWhen => 'När';
 
   @override
+  String get recentHelpLine => 'Stödlinje';
+
+  @override
   String get recentHiddenNumber => 'Dolt nummer';
 
   @override
   String get recentIncoming => 'Inkommande';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Inkommande, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Inkommande på $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Missat, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Utgående, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Samtalen kunde inte läsas in.';
@@ -2973,6 +2977,40 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Ange ditt lösenord.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Bekräfta hos $name att det är du. Det öppnas i din webbläsare, och sedan kommer du tillbaka till appen.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Fortsätt';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name bad dig inte logga in igen och kunde därför inte bekräfta att det är du. Logga ut hos $name, logga in där igen och försök en gång till.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Du loggade in hos $name som någon annan. Logga in där som dig själv och försök igen.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name bekräftade inte att det är du. Inloggningen där avbröts eller nekades.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'Du loggades ut under tiden. Logga in igen och gör ändringen en gång till.';
+
+  @override
+  String get stepUpProviderTooLate => 'Bekräftelsen tog för lång tid. Försök igen.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name går inte att nå just nu. Försök igen om en stund.';
+  }
 
   @override
   String get stepUpTitle => 'Bekräfta att det är du';

@@ -1496,6 +1496,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
 
   @override
+  String get desktopDock => 'ドッキング';
+
+  @override
+  String get desktopDockMainScreen => 'メイン画面';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '画面 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '画面の端にドッキング';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX をどこにドッキングしますか？';
+
+  @override
+  String get desktopDockWhereText => 'この画面の両側に別のモニターがあります。画面と端を選んでください。';
+
+  @override
   String get desktopIncomingTitle => '着信';
 
   @override
@@ -2165,30 +2185,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentFactWhen => '日時';
 
   @override
+  String get recentHelpLine => '相談窓口';
+
+  @override
   String get recentHiddenNumber => '非通知';
 
   @override
   String get recentIncoming => '着信';
-
-  @override
-  String recentKindIncoming(String number) {
-    return '着信、$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line への着信';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '不在着信、$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '発信、$number';
-  }
 
   @override
   String get recentLoadFailed => '通話を読み込めませんでした。';
@@ -2927,6 +2930,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'パスワードを入力してください。';
+
+  @override
+  String stepUpProvider(String name) {
+    return '$name で本人であることを確認してください。ブラウザーで開き、その後アプリに戻ります。';
+  }
+
+  @override
+  String get stepUpProviderContinue => '続ける';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name が再サインインを求めなかったため、本人であることを確認できませんでした。$name からサインアウトし、もう一度サインインしてから再度お試しください。';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '$name に別の人としてサインインしました。ご自身のアカウントでサインインしてから再度お試しください。';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name は本人であることを確認しませんでした。サインインがキャンセルまたは拒否されました。';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'その間にサインアウトされました。もう一度サインインして、変更をやり直してください。';
+
+  @override
+  String get stepUpProviderTooLate => '確認に時間がかかりすぎました。もう一度お試しください。';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '現在 $name に接続できません。しばらくしてからもう一度お試しください。';
+  }
 
   @override
   String get stepUpTitle => '本人確認';

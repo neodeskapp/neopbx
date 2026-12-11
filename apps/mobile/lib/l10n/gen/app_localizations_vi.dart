@@ -1503,6 +1503,26 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.';
 
   @override
+  String get desktopDock => 'Gắn';
+
+  @override
+  String get desktopDockMainScreen => 'Màn hình chính';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Màn hình $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Gắn vào cạnh màn hình';
+
+  @override
+  String get desktopDockWhere => 'Gắn NeoPBX ở đâu?';
+
+  @override
+  String get desktopDockWhereText => 'Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.';
+
+  @override
   String get desktopIncomingTitle => 'Cuộc gọi đến';
 
   @override
@@ -2190,30 +2210,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recentFactWhen => 'Khi nào';
 
   @override
+  String get recentHelpLine => 'Đường dây trợ giúp';
+
+  @override
   String get recentHiddenNumber => 'Số ẩn';
 
   @override
   String get recentIncoming => 'Gọi đến';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Gọi đến, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Gọi đến qua $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Gọi nhỡ, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Gọi đi, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Không thể tải cuộc gọi.';
@@ -2967,6 +2970,41 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Nhập mật khẩu.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Hãy xác nhận ở $name rằng đó là bạn. Việc này mở trong trình duyệt, sau đó bạn quay lại ứng dụng.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Tiếp tục';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name không yêu cầu bạn đăng nhập lại nên không thể xác nhận đó là bạn. Hãy đăng xuất khỏi $name, đăng nhập lại ở đó rồi thử thêm lần nữa.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Bạn đã đăng nhập vào $name bằng tài khoản của người khác. Hãy đăng nhập ở đó bằng tài khoản của bạn rồi thử lại.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name không xác nhận đó là bạn. Việc đăng nhập ở đó đã bị hủy hoặc bị từ chối.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Trong lúc đó bạn đã bị đăng xuất. Hãy đăng nhập lại và thực hiện thay đổi thêm lần nữa.';
+
+  @override
+  String get stepUpProviderTooLate => 'Việc xác nhận mất quá nhiều thời gian. Hãy thử lại.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return 'Hiện không thể kết nối tới $name. Hãy thử lại sau ít phút.';
+  }
 
   @override
   String get stepUpTitle => 'Xác nhận đó là bạn';

@@ -1511,6 +1511,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configurez d\'abord Windows Hello ou Touch ID sur cet ordinateur.';
 
   @override
+  String get desktopDock => 'Ancrer';
+
+  @override
+  String get desktopDockMainScreen => 'Écran principal';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Écran $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ancrer au bord de l\'écran';
+
+  @override
+  String get desktopDockWhere => 'Où ancrer NeoPBX ?';
+
+  @override
+  String get desktopDockWhereText =>
+      'D\'autres écrans commencent des deux côtés de celui-ci. Choisissez un écran et un bord.';
+
+  @override
   String get desktopIncomingTitle => 'Appel entrant';
 
   @override
@@ -2203,30 +2224,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recentFactWhen => 'Quand';
 
   @override
+  String get recentHelpLine => 'Ligne d\'aide';
+
+  @override
   String get recentHiddenNumber => 'Numéro masqué';
 
   @override
   String get recentIncoming => 'Entrant';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Entrant, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Entrant sur $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Manqué, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Sortant, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Les appels n\'ont pas pu être chargés.';
@@ -2989,6 +2993,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Saisissez votre mot de passe.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Confirmez chez $name que c\'est bien vous. Cela s\'ouvre dans votre navigateur, puis vous revenez dans l\'application.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Continuer';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name ne vous a pas demandé de vous reconnecter et n\'a donc pas pu confirmer que c\'est bien vous. Déconnectez-vous de $name, reconnectez-vous et réessayez.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Vous vous êtes connecté chez $name en tant que quelqu\'un d\'autre. Connectez-vous avec votre compte et réessayez.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name n\'a pas confirmé que c\'est bien vous. La connexion a été annulée ou refusée.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Vous avez été déconnecté entre-temps. Reconnectez-vous et refaites la modification.';
+
+  @override
+  String get stepUpProviderTooLate => 'La confirmation a pris trop de temps. Réessayez.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name est injoignable pour le moment. Réessayez dans un instant.';
+  }
 
   @override
   String get stepUpTitle => 'Confirmez que c\'est vous';

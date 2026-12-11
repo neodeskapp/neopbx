@@ -34,6 +34,11 @@ class Rules(unittest.TestCase):
         self.assertEqual(run("README.md"), {"checks"})
         self.assertEqual(run("CHANGELOG.md", "THIRD_PARTY_NOTICES.md"), {"checks"})
 
+    def test_the_emergency_forms_file_runs_every_client_that_reads_it(self):
+        got = run("neopbx-server/numbering/testdata/emergency_forms.json")
+        for job in ("go", "web", "apps", "mobile", "mobile-call-engine"):
+            self.assertIn(job, got)
+
     def test_a_number_plan_runs_every_client_that_reads_the_plans(self):
         got = run("neopbx-server/numbering/countries/fr.json")
         for job in ("go", "web", "apps", "mobile", "mobile-call-engine"):
@@ -558,6 +563,14 @@ class Workflow(unittest.TestCase):
         self.assertIn("      native_systems: ${{ steps.jobs.outputs.native_systems }}\n", text)
         self.assertIn('echo "native_systems=$(python3 -I .github/ci/jobs.py --native-systems --event "$GITHUB_EVENT_NAME"', text)
 
+    def test_a_pause_stops_pull_request_runs_only_and_the_verdict_still_runs(self):
+        text = ci_yml()
+        job = text[text.index("\n  changes:\n"):text.index("\n  checks:\n")]
+        self.assertIn("    if: github.event_name != 'pull_request' || vars.PR_RUNS_PAUSED != 'true'\n", job)
+        # a skipped "CI passed" would count as passed for a required check
+        verdict = text[text.index("\n  passed:\n"):]
+        self.assertIn("    if: always()\n", verdict[:verdict.index("    steps:")])
+
     def test_the_head_comment_holds_the_table_of_the_rules(self):
         text = ci_yml()
         a = text.index("# path-table-start\n") + len("# path-table-start\n")
@@ -616,6 +629,14 @@ class Verdict(unittest.TestCase):
         self.assertTrue(passed.verdict(n))
         n["changes"] = need("success", jobs="[]")
         self.assertTrue(passed.verdict(n))
+
+    def test_a_paused_run_fails_and_says_why(self):
+        n = {"changes": need("skipped")}
+        for job in jobs.JOBS:
+            n[job] = need("skipped")
+        problems = passed.verdict(n)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("PR_RUNS_PAUSED", problems[0])
 
     def test_a_named_job_ci_passed_does_not_wait_for_fails(self):
         n = needs_for(["checks", "mobile"])

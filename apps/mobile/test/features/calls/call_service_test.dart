@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/api/app_session.dart';
@@ -1103,6 +1103,98 @@ void main() {
       expect(dialer.openedNumbers, isEmpty);
     });
 
+    // The phone's country is its time zone's on an iPhone (P95, #1336),
+    // read at every call: the platform channel answers as iOS does (no
+    // telephony country), the region setting stays at home.
+    test('an iPhone hands the emergency numbers of the country its time zone is in to its dialer, read at every call (P95)', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('org.neopbx.app/phone_time_zone_test');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var zone = 'Europe/Paris';
+      var region = 'DE';
+      final opened = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'timeZone':
+            return zone;
+          case 'region':
+            return region;
+          case 'openDialer':
+            opened.add((call.arguments as Map)['number'] as String);
+            return true;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final phone = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: const PlatformPhoneDialer(channel),
+        connectivity: connectivity,
+        tonePlayer: tones,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await phone.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await phone.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()..emergencyNumbers = const ['110', '112']),
+      );
+      await _pumpMicrotasks();
+
+      // A German iPhone in France: 15 and 18 reach the French network.
+      await phone.call('15');
+      await phone.call('18');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+      expect(localUas['fernhill']!.dialedTargets, isEmpty);
+
+      // Back in Germany while the app runs: 15 is no German emergency number
+      // and goes to the phone system.
+      zone = 'Europe/Berlin';
+      await phone.call('15');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+      expect(localUas['fernhill']!.dialedTargets, ['15']);
+
+      // A French iPhone in Germany: 115 is the German public-service line,
+      // so it goes to the phone system, not to the phone's dialer.
+      region = 'FR';
+      await phone.call('115');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+
+      // A zone without a country: the region decides, France's 115.
+      zone = 'Etc/UTC';
+      await phone.call('115');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18', '115']);
+    });
+
     // A phone hands only its own country's emergency numbers to its dialer;
     // another country's go to the phone system, which routes them by its
     // own plan. Without the server's list every country's count (P90), so
@@ -1305,6 +1397,18 @@ void main() {
 
       final none = await computerOn(_FakeApiCaller()..emergencyUnreachable = true, prefs: MemoryPreferencesStore());
       expect(await placedWithoutMicrophone(none, '17'), isTrue);
+    });
+
+    test('a list over the limits counts as none and is not kept (#1363)', () async {
+      final prefs = MemoryPreferencesStore();
+      final c = await computerOn(
+        _FakeApiCaller()..emergencyForms = {for (var i = 0; i < 5001; i++) '0$i': '112'},
+        prefs: prefs,
+      );
+      // Every country's numbers count (P90): France's 17 goes out with the
+      // microphone off.
+      expect(await placedWithoutMicrophone(c, '17'), isTrue);
+      expect(prefs.values.keys.where((k) => k.contains('fernhill')), isEmpty);
     });
 
     test('every form the server lists counts, also of a country the app does not know (#1258)', () async {
@@ -1591,6 +1695,7 @@ void main() {
             'department_id': '',
             'trunk_id': '',
             'emergency': false,
+            'help_line': false,
             'from': <String, Object?>{
               'extension_id': 'ext-200',
               'extension': '200',
@@ -1980,6 +2085,7 @@ void main() {
           'department_id': '',
           'trunk_id': '',
           'emergency': false,
+          'help_line': false,
           'from': <String, Object?>{
             'extension_id': 'ext-200',
             'extension': '200',
@@ -2012,6 +2118,7 @@ void main() {
           'department_id': '',
           'trunk_id': '',
           'emergency': false,
+          'help_line': false,
           'from': <String, Object?>{
             'extension_id': 'ext-200',
             'extension': '200',
@@ -2096,6 +2203,7 @@ void main() {
           },
           'on_hold': false,
           'emergency': false,
+          'help_line': false,
           'movable': true,
           'started_at': now.toIso8601String(),
         },
@@ -2786,6 +2894,7 @@ void main() {
             },
             'on_hold': false,
             'emergency': false,
+            'help_line': false,
             'movable': true,
             'started_at': now.toIso8601String(),
           },
@@ -3127,6 +3236,7 @@ void main() {
           },
           'on_hold': false,
           'emergency': false,
+          'help_line': false,
           'movable': false,
           'started_at': now.toIso8601String(),
         },
@@ -3160,6 +3270,7 @@ void main() {
           },
           'on_hold': false,
           'emergency': false,
+          'help_line': false,
           'movable': false,
           'started_at': now.toIso8601String(),
         },

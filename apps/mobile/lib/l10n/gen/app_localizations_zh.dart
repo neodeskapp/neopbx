@@ -1496,6 +1496,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopAppLockUnavailable => '请先在此电脑上设置 Windows Hello 或 Touch ID。';
 
   @override
+  String get desktopDock => '停靠';
+
+  @override
+  String get desktopDockMainScreen => '主屏幕';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '屏幕 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '停靠在屏幕边缘';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX 停靠在哪里？';
+
+  @override
+  String get desktopDockWhereText => '此屏幕两侧都连着其他显示器。请选择屏幕和边缘。';
+
+  @override
   String get desktopIncomingTitle => '来电';
 
   @override
@@ -2165,30 +2185,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentFactWhen => '时间';
 
   @override
+  String get recentHelpLine => '求助热线';
+
+  @override
   String get recentHiddenNumber => '隐藏号码';
 
   @override
   String get recentIncoming => '来电';
-
-  @override
-  String recentKindIncoming(String number) {
-    return '来电，$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '经由 $line 来电';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '未接，$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '去电，$number';
-  }
 
   @override
   String get recentLoadFailed => '无法加载通话。';
@@ -2927,6 +2930,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => '输入你的密码。';
+
+  @override
+  String stepUpProvider(String name) {
+    return '请在 $name 确认是你本人。这会在浏览器中打开，之后你会回到应用。';
+  }
+
+  @override
+  String get stepUpProviderContinue => '继续';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name 没有要求你重新登录，因此无法确认是你本人。请退出 $name，再在那里重新登录，然后再试一次。';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '你在 $name 以其他人的身份登录。请在那里用你自己的账号登录，然后再试一次。';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name 没有确认是你本人。那里的登录已被取消或拒绝。';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => '在此期间你已被退出登录。请重新登录，再进行一次更改。';
+
+  @override
+  String get stepUpProviderTooLate => '确认花了太长时间。请再试一次。';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '目前无法连接到 $name。请稍后再试。';
+  }
 
   @override
   String get stepUpTitle => '确认是你本人';
@@ -4933,6 +4970,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopAppLockUnavailable => '請先在此電腦上設定 Windows Hello 或 Touch ID。';
 
   @override
+  String get desktopDock => '停靠';
+
+  @override
+  String get desktopDockMainScreen => '主螢幕';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '螢幕 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '停靠在螢幕邊緣';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX 要停靠在哪裡？';
+
+  @override
+  String get desktopDockWhereText => '此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。';
+
+  @override
   String get desktopIncomingTitle => '來電';
 
   @override
@@ -5602,30 +5659,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get recentFactWhen => '時間';
 
   @override
+  String get recentHelpLine => '求助專線';
+
+  @override
   String get recentHiddenNumber => '隱藏號碼';
 
   @override
   String get recentIncoming => '來電';
-
-  @override
-  String recentKindIncoming(String number) {
-    return '來電，$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '經由 $line 來電';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '未接，$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '去電，$number';
-  }
 
   @override
   String get recentLoadFailed => '無法載入通話。';
@@ -6364,6 +6404,40 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get stepUpPasswordRequired => '輸入你的密碼。';
+
+  @override
+  String stepUpProvider(String name) {
+    return '請在 $name 確認是你本人。這會在瀏覽器中開啟，之後你會回到 App。';
+  }
+
+  @override
+  String get stepUpProviderContinue => '繼續';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name 沒有要求你重新登入，因此無法確認是你本人。請登出 $name，再在那裡重新登入，然後再試一次。';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '你在 $name 以其他人的身分登入。請在那裡用你自己的帳號登入，然後再試一次。';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name 沒有確認是你本人。那裡的登入已被取消或拒絕。';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => '在此期間你已被登出。請重新登入，再進行一次變更。';
+
+  @override
+  String get stepUpProviderTooLate => '確認花了太久時間。請再試一次。';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '目前無法連線到 $name。請稍後再試。';
+  }
 
   @override
   String get stepUpTitle => '確認是你本人';

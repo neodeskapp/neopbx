@@ -1505,6 +1505,26 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
 
   @override
+  String get desktopDock => 'Telakoi';
+
+  @override
+  String get desktopDockMainScreen => 'Päänäyttö';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Näyttö $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Telakoi näytön reunaan';
+
+  @override
+  String get desktopDockWhere => 'Mihin NeoPBX telakoidaan?';
+
+  @override
+  String get desktopDockWhereText => 'Tämän näytön molemmin puolin alkaa toinen näyttö. Valitse näyttö ja reuna.';
+
+  @override
   String get desktopIncomingTitle => 'Saapuva puhelu';
 
   @override
@@ -2192,30 +2212,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recentFactWhen => 'Milloin';
 
   @override
+  String get recentHelpLine => 'Auttava puhelin';
+
+  @override
   String get recentHiddenNumber => 'Salainen numero';
 
   @override
   String get recentIncoming => 'Saapuva';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Saapunut, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Saapunut linjalla $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Vastaamaton, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Soitettu, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Puheluita ei voitu ladata.';
@@ -2972,6 +2975,41 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Anna salasanasi.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Vahvista palvelussa $name, että olet sinä. Se avautuu selaimeesi, ja sen jälkeen palaat sovellukseen.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Jatka';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name ei pyytänyt sinua kirjautumaan uudelleen, joten se ei voinut vahvistaa, että olet sinä. Kirjaudu ulos palvelusta $name, kirjaudu sinne uudelleen ja yritä vielä kerran.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Kirjauduit palveluun $name jonkun toisen tunnuksilla. Kirjaudu sinne omilla tunnuksillasi ja yritä uudelleen.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name ei vahvistanut, että olet sinä. Kirjautuminen siellä peruttiin tai hylättiin.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Sinut kirjattiin sillä välin ulos. Kirjaudu uudelleen ja tee muutos vielä kerran.';
+
+  @override
+  String get stepUpProviderTooLate => 'Vahvistus kesti liian kauan. Yritä uudelleen.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return 'Palveluun $name ei saada juuri nyt yhteyttä. Yritä hetken kuluttua uudelleen.';
+  }
 
   @override
   String get stepUpTitle => 'Vahvista, että se olet sinä';

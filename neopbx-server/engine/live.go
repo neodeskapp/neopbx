@@ -31,9 +31,11 @@ type CallSnapshot struct {
 	DepartmentID string
 	TrunkID      string
 	Emergency    bool
-	From         Party
-	To           Party
-	AnsweredBy   *Party
+	// HelpLine is set for a call to a help line: To has no number.
+	HelpLine   bool
+	From       Party
+	To         Party
+	AnsweredBy *Party
 	// Ringing lists the ids of the devices that ring now.
 	Ringing []string
 	// WakeDevices lists the sleeping devices offered this ring attempt.

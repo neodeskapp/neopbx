@@ -2111,7 +2111,7 @@
           "apps"
         ],
         "summary": "Confirm an app session",
-        "description": "Use a password with the account’s second factor, or a passkey that verified the person. The proof lasts five minutes.",
+        "description": "Use a password with the account’s second factor, a passkey that verified the person, or the code of a confirmation at the identity provider (startAppStepUpAtProvider) with its PKCE verifier, state and return URL; that code works once, for one minute, for the app session that started it. The proof lasts five minutes.",
         "security": [
           {
             "appAccess": [],
@@ -2146,6 +2146,9 @@
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/AppPasskeyProof"
+                  },
+                  "provider": {
+                    "$ref": "#/components/schemas/AppProviderStepUpProof"
                   }
                 }
               }
@@ -2200,6 +2203,156 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/provider/browser": {
+      "get": {
+        "operationId": "openAppStepUpAtProvider",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Open the provider for an app confirmation",
+        "description": "Uses the launch ticket of startAppStepUpAtProvider and redirects the system browser to the provider. The ticket works once and lasts two minutes.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The one-time launch ticket in the browser URL."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the provider, back to the app with an error, or to the local sign-in page.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/provider/start": {
+      "post": {
+        "operationId": "startAppStepUpAtProvider",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start an app confirmation at the identity provider",
+        "description": "For an account that signs in through a provider. Returns a URL for the system browser, which signs the person in again at the provider (prompt=login, max_age=300; the ID token's auth_time must be at most five minutes old). The browser comes back to the registered return URL with a one-time code and the state in the fragment, or with error and the state: not_signed_in_again, other_person, too_late, refused, unavailable or signed_out. The app hands the code in with POST /api/app/step-up. The return URL must be registered; the app supplies an S256 PKCE challenge and random state.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "return_url": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "return_url",
+                  "state",
+                  "code_challenge"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "browser_url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "browser_url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -14021,7 +14174,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error) or unavailable. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error), unavailable or signed_out (the session that asked ended first). The browser may have several sign-ins going at once; each callback takes only its own state. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -16606,7 +16759,7 @@
         "operationId": "updatePhone",
         "tags": ["phones"],
         "summary": "Change a desk phone",
-        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL and needs a step-up from a browser session (403 `step_up_required`, #579). The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL, gives the old device a new SIP password (the phone still holds the old one) and needs a step-up from a browser session (403 `step_up_required`, #579). The errors of POST /api/phones, and 404 `phone_not_found`.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16679,7 +16832,7 @@
         "operationId": "deletePhone",
         "tags": ["phones"],
         "summary": "Remove a desk phone",
-        "description": "Its URL stops working at once. A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused with redirect_failed unless keep_redirect is true.",
+        "description": "Its URL stops working at once, and its own device and every handset's device get new SIP passwords, since the phone still holds the old ones. A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused with redirect_failed unless keep_redirect is true.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -47258,7 +47411,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send) and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -47871,7 +48024,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads, or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
         "security": [
           {
             "session": []
@@ -47981,7 +48134,7 @@
           "fax"
         ],
         "summary": "Delete several faxes",
-        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
+        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department; one that waits in the queue needs the right to send from its box too) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
         "security": [
           {
             "session": []
@@ -48138,7 +48291,7 @@
           "fax"
         ],
         "summary": "Delete a fax",
-        "description": "With its files. Someone who reads its box, or fax.edit in its department. 409 `fax_box_in_use` while it is being sent or received.",
+        "description": "With its files. Someone who reads its box, or fax.edit in its department; a fax that waits in the queue needs the right to send from its box too. 409 `fax_box_in_use` while it is being sent or received.",
         "security": [
           {
             "session": []
@@ -63400,6 +63553,31 @@
           "methods"
         ]
       },
+      "AppProviderStepUpProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The answer of a confirmation at the identity provider (startAppStepUpAtProvider).",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "return_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier",
+          "state",
+          "return_url"
+        ]
+      },
       "AppPasskeyProof": {
         "type": "object",
         "additionalProperties": false,
@@ -69410,7 +69588,7 @@
           "ringing_device_ids",
           "remote",
           "on_hold",
-          "emergency",
+          "emergency", "help_line",
           "movable",
           "move",
           "started_at",
@@ -69453,6 +69631,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "movable": {
             "type": "boolean",
             "description": "You may move it now."
@@ -72367,7 +72546,7 @@
           "caller_id_received",
           "caller_id_presented",
           "anonymous",
-          "emergency",
+          "emergency", "help_line",
           "started_at",
           "answered_at",
           "ended_at",
@@ -72456,6 +72635,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "started_at": {
             "type": "string",
             "format": "date-time",
@@ -72567,7 +72747,7 @@
           "direction",
           "department_id",
           "trunk_id",
-          "emergency",
+          "emergency", "help_line",
           "from",
           "to",
           "answered_by",
@@ -72608,6 +72788,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "from": {
             "$ref": "#/components/schemas/LiveParty"
           },
@@ -82350,7 +82531,7 @@
           "state",
           "direction",
           "on_hold",
-          "emergency",
+          "emergency", "help_line",
           "peer",
           "since"
         ],
@@ -82372,6 +82553,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "peer": {
             "$ref": "#/components/schemas/SwitchboardParty"
           },
@@ -90636,7 +90818,7 @@
           "department_id",
           "trunk_id",
           "trunk_name",
-          "emergency",
+          "emergency", "help_line",
           "on_hold",
           "from",
           "to",
@@ -90684,6 +90866,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "on_hold": {
             "type": "boolean"
           },

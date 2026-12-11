@@ -124,6 +124,8 @@ export const Call = v.object({
 	caller_id_presented: v.string(),
 	anonymous: v.boolean(),
 	emergency: v.boolean(),
+	/** A call to a help line (decision P86): the server sends no number; show "Help line" */
+	help_line: v.boolean(),
 	started_at: v.string(),
 	answered_at: TimeOrNull,
 	ended_at: TimeOrNull,
@@ -236,6 +238,8 @@ export const LiveCall = v.object({
 	trunk_id: v.string(),
 	trunk_name: v.string(),
 	emergency: v.boolean(),
+	/** A call to a help line (decision P86): the server sends no number; show "Help line" */
+	help_line: v.boolean(),
 	on_hold: v.boolean(),
 	from: LiveParty,
 	to: LiveParty,

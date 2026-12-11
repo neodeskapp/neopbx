@@ -23,6 +23,9 @@ const (
 	PurposeSignIn    = "sign_in"
 	PurposeAppSignIn = "app_sign_in"
 	PurposeStepUp    = "step_up"
+	// PurposeAppStepUp confirms an app session (phone or desktop app)
+	// through the provider; the app's flow rides in ReturnTo.
+	PurposeAppStepUp = "app_step_up"
 )
 
 // SignInLifetime is how long a sign-in waits for the provider's answer.
@@ -45,6 +48,9 @@ var (
 	// ErrNotAgain: a step-up whose token says the person signed in at the
 	// provider earlier than StepUpMaxAge ago, or does not say when.
 	ErrNotAgain = errors.New("step_up_not_again")
+	// ErrSessionEnded: the session a step-up was for ended (signed out,
+	// timed out) before the provider answered.
+	ErrSessionEnded = errors.New("step_up_session_ended")
 )
 
 // HTTPClient is the client for a provider: through ssrfguard with its
@@ -122,7 +128,7 @@ func (s *Service) Start(ctx context.Context, r StartRequest) (authURL, state str
 	}
 	state, nonce := oidc.RandomText(32), oidc.RandomText(32)
 	verifier := ""
-	if p.UsePKCE || r.Purpose == PurposeAppSignIn {
+	if p.UsePKCE || r.Purpose == PurposeAppSignIn || r.Purpose == PurposeAppStepUp {
 		verifier = oidc.RandomText(48)
 	}
 	now := s.now()
@@ -144,7 +150,7 @@ func (s *Service) Start(ctx context.Context, r StartRequest) (authURL, state str
 	}
 	req := oidc.AuthRequest{RedirectURL: r.RedirectURL, State: state, Nonce: nonce, Verifier: verifier}
 	switch r.Purpose {
-	case PurposeStepUp:
+	case PurposeStepUp, PurposeAppStepUp:
 		// Both: a provider that honours prompt=login asks every time; one
 		// that honours it only once per session (authentik) still asks
 		// once its sign-in is older than max_age. max_age=0 is no use,
@@ -249,13 +255,13 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 		return f, ErrProviderOff
 	}
 	x := oidc.ExchangeRequest{Code: code, Verifier: st.verifier, Nonce: st.nonce, RedirectURL: st.redirect}
-	if st.purpose == PurposeStepUp {
+	if st.purpose == PurposeStepUp || st.purpose == PurposeAppStepUp {
 		x.MaxAge = StepUpMaxAge
 	}
 	id, err := client.Exchange(ctx, x)
 	if err != nil {
 		s.log("provider %d: %v", p.ID, err)
-		if st.purpose == PurposeStepUp && errors.Is(err, oidc.ErrNotSignedInAgain) {
+		if (st.purpose == PurposeStepUp || st.purpose == PurposeAppStepUp) && errors.Is(err, oidc.ErrNotSignedInAgain) {
 			return f, fmt.Errorf("%w: %w", ErrNotAgain, err)
 		}
 		if errors.Is(err, oidc.ErrToken) {
@@ -267,13 +273,33 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 	if err != nil {
 		return f, err
 	}
+	if st.purpose == PurposeAppStepUp {
+		// The person's account, if they have one: the app checks it is the
+		// app session's own before it counts
+		a, ok, err := findExternal(ctx, s.db, person)
+		if err != nil {
+			return f, err
+		}
+		if !ok {
+			return f, ErrNotYours
+		}
+		f.Account = a
+		return f, nil
+	}
 	if st.purpose == PurposeStepUp {
 		a, ok, err := findExternal(ctx, s.db, person)
 		if err != nil {
 			return f, err
 		}
 		var owner int64
-		if err := s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner); err != nil || !ok || owner != a.ID {
+		err = s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner)
+		if errors.Is(err, sql.ErrNoRows) {
+			return f, ErrSessionEnded
+		}
+		if err != nil {
+			return f, err
+		}
+		if !ok || owner != a.ID {
 			return f, ErrNotYours
 		}
 		if err := SignedInAtProvider(ctx, s.db, a.ID, s.now()); err != nil {

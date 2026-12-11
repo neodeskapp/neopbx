@@ -300,8 +300,9 @@ class ServerRecentRepository implements RecentRepository {
     final rawNumber = (outgoing ? call.toNumber : call.fromNumber).trim();
     final resolvedNumber = rawNumber.isNotEmpty ? rawNumber : (_extNumbers?[otherExtId] ?? '');
     final hidden = call.anonymous && !outgoing;
-    final number = hidden ? '' : resolvedNumber;
-    final name = hidden ? '' : (outgoing ? call.toName : call.fromName).trim();
+    final helpLine = outgoing && call.helpLine;
+    final number = hidden || helpLine ? '' : resolvedNumber;
+    final name = hidden || helpLine ? '' : (outgoing ? call.toName : call.fromName).trim();
 
     final elsewhere =
         !outgoing &&
@@ -355,6 +356,7 @@ class ServerRecentRepository implements RecentRepository {
       deviceName: deviceName,
       anonymous: hidden,
       hasRecording: hasRecording,
+      helpLine: helpLine,
     );
   }
 }

@@ -1504,6 +1504,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
 
   @override
+  String get desktopDock => 'Sabitle';
+
+  @override
+  String get desktopDockMainScreen => 'Ana ekran';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ekran $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ekran kenarına sabitle';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX nereye sabitlensin?';
+
+  @override
+  String get desktopDockWhereText => 'Bu ekranın iki yanında da başka monitörler başlıyor. Bir ekran ve bir kenar seç.';
+
+  @override
   String get desktopIncomingTitle => 'Gelen arama';
 
   @override
@@ -2190,30 +2210,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recentFactWhen => 'Ne zaman';
 
   @override
+  String get recentHelpLine => 'Yardım hattı';
+
+  @override
   String get recentHiddenNumber => 'Gizli numara';
 
   @override
   String get recentIncoming => 'Gelen';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Gelen, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line üzerinden gelen';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Cevapsız, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Giden, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Aramalar yüklenemedi.';
@@ -2970,6 +2973,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Parolanı gir.';
+
+  @override
+  String stepUpProvider(String name) {
+    return '$name üzerinde sen olduğunu onayla. Bu tarayıcında açılır, sonra uygulamaya geri dönersin.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Devam';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name senden yeniden giriş yapmanı istemedi, bu yüzden sen olduğunu onaylayamadı. $name oturumunu kapat, orada yeniden giriş yap ve bir kez daha dene.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '$name üzerinde başka biri olarak giriş yaptın. Orada kendi hesabınla giriş yap ve yeniden dene.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name sen olduğunu onaylamadı. Oradaki giriş iptal edildi veya reddedildi.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Bu arada oturumun kapatıldı. Yeniden giriş yap ve değişikliği bir kez daha yap.';
+
+  @override
+  String get stepUpProviderTooLate => 'Onay çok uzun sürdü. Yeniden dene.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name şu anda erişilemiyor. Biraz sonra yeniden dene.';
+  }
 
   @override
   String get stepUpTitle => 'Sen olduğunu onayla';

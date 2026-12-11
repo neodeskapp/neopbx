@@ -52,7 +52,7 @@ elseif(WIN32)
 endif()
 
 add_library(sipcore SHARED src/sipcore.c src/testaudio.c src/speexaec.c src/trust.c)
-target_include_directories(sipcore PRIVATE include ${CMAKE_INSTALL_PREFIX}/include ${BARESIP_INCLUDE}
+target_include_directories(sipcore PRIVATE include third_party/dart ${CMAKE_INSTALL_PREFIX}/include ${BARESIP_INCLUDE}
 	${RE_INCLUDE} ${RE_INCLUDE}/../rem)
 target_compile_definitions(sipcore PRIVATE ${defs} SIPCORE_BUILD)
 target_link_libraries(sipcore PRIVATE ${libs})

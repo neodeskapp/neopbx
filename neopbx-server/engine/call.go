@@ -242,6 +242,9 @@ type Call struct {
 	// shownNumber is the caller's number as devices show it, for calls
 	// from the outside world (the national form of the country).
 	shownNumber string
+	// helpLine is set for a call to a help line: its number is kept
+	// nowhere (helpline.go).
+	helpLine bool
 	// precall is set while a call the API made rings the extension's own
 	// devices; the caller leg is then the first of them.
 	precall bool
@@ -405,7 +408,11 @@ func (c *Call) setCaller(dev Device, from Extension) {
 // routeNumber places a call of a device to a dialled number: an internal
 // number, an emergency number or an outside number, as Decide says.
 func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
-	c.rec.To = Party{Number: number}
+	if e.isHelpLine(number) {
+		c.markHelpLine()
+	} else {
+		c.rec.To = Party{Number: number}
+	}
 	if !anonymous && e.featureCall(c, dev, from, number) {
 		return
 	}
@@ -420,7 +427,7 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	d, err := Decide(ctx, e.cfg.Directory, routing, from, dev, number, anonymous)
 	cancel()
 	if err != nil {
-		e.log.Error("directory failed", "call", c.ID, "number", number, "err", err)
+		e.log.Error("directory failed", "call", c.ID, "number", e.loggable(number), "err", err)
 		c.toFailsafe(number, err)
 		return
 	}
@@ -429,14 +436,20 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	case DecideInternal:
 	case DecideEmergency:
 		c.rec.Direction, c.rec.Emergency, c.rec.Anonymous = DirectionEmergency, true, false
-		c.rec.To = Party{Number: d.Number}
-		e.log.Warn("emergency call", "call", c.ID, "number", d.Number, "extension", from.Number, "device", dev.ID)
+		c.helpLineFor(d)
+		if !c.helpLine {
+			c.rec.To = Party{Number: d.Number}
+		}
+		e.log.Warn("emergency call", "call", c.ID, "number", e.loggable(d.Number), "extension", from.Number, "device", dev.ID)
 		c.save()
 		c.Enter(newOutboundDial(d, true))
 		return
 	case DecideOutbound:
 		c.rec.Direction, c.rec.OutboundRuleID = DirectionOutbound, d.RuleID
-		c.rec.To = Party{Number: d.Number}
+		c.helpLineFor(d)
+		if !c.helpLine {
+			c.rec.To = Party{Number: d.Number}
+		}
 		if reason := c.AdmitOutside(from, d.Number); reason != "" {
 			e.log.Warn("outside call refused by a call limit", "call", c.ID, "extension", from.Number, "reason", reason)
 			c.Refuse(OutcomeLimited, asterisk.CauseRejected, PromptCallLimit)
@@ -490,7 +503,7 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 // route and refuses every other number, so no emergency call is lost to a
 // database that cannot be read. The call ends here for the engine.
 func (c *Call) toFailsafe(number string, why error) {
-	c.Logger().Warn("no data to route with, the failsafe takes the call", "number", number, "err", why)
+	c.Logger().Warn("no data to route with, the failsafe takes the call", "number", c.e.loggable(number), "err", why)
 	ch := c.caller.Channel
 	err := c.Do("continue in the failsafe", func(ctx context.Context, p asterisk.Port) error {
 		return p.Continue(ctx, ch, asterisk.DialplanTarget{Context: astconf.FailsafeDeviceContext, Extension: number, Priority: 1})
@@ -503,7 +516,11 @@ func (c *Call) toFailsafe(number string, why error) {
 	c.caller.gone(c.e.now())
 	c.caller.left = true
 	c.syncLeg(c.caller)
-	c.rec.To = Party{Number: number}
+	if c.e.isHelpLine(number) {
+		c.markHelpLine()
+	} else {
+		c.rec.To = Party{Number: number}
+	}
 	c.End(OutcomeFailsafe, EndedBySystem, 0)
 }
 
@@ -532,6 +549,9 @@ func (c *Call) syncLeg(l *Leg) {
 		StartedAt: l.StartedAt, RingingAt: l.RingingAt, AnsweredAt: l.AnsweredAt, EndedAt: l.EndedAt,
 		Result: l.Result, Cause: l.Cause,
 	}
+	if c.helpLine && l != c.caller && n.ExtensionID == "" {
+		n.Number = ""
+	}
 	if *r != n {
 		*r = n
 		c.dirty = true
@@ -556,7 +576,11 @@ func (c *Call) Ended() bool { return c.ended }
 func (c *Call) Destination() Destination { return c.dest }
 
 // Record returns a copy of the call's journal record.
-func (c *Call) Record() CallRecord { return c.rec.clone() }
+func (c *Call) Record() CallRecord {
+	r := c.rec.clone()
+	c.scrubHelpLine(&r)
+	return r
+}
 
 // Now returns the engine clock's time.
 func (c *Call) Now() time.Time { return c.e.now() }
@@ -733,6 +757,9 @@ func (c *Call) Play(leg *Leg, media ...string) (asterisk.PlaybackID, error) {
 // into the file the request names. RecordingStarted and then
 // RecordingFinished or RecordingFailed go to the application's Event.
 func (c *Call) StartRecording(leg *Leg, req asterisk.RecordRequest) error {
+	if err := c.refuseOnHelpLine(); err != nil {
+		return err
+	}
 	if leg != nil {
 		req.Channel = leg.Channel
 	} else {
@@ -1179,7 +1206,9 @@ func (c *Call) save() {
 	c.dirty = false
 	ctx, cancel := context.WithTimeout(c.e.runCtx, c.e.cfg.CommandTimeout)
 	defer cancel()
-	if err := c.e.cfg.Journal.Save(ctx, c.rec.clone()); err != nil {
+	rec := c.rec.clone()
+	c.scrubHelpLine(&rec)
+	if err := c.e.cfg.Journal.Save(ctx, rec); err != nil {
 		c.Logger().Error("could not save the call record", "err", err)
 	}
 }
@@ -1192,7 +1221,7 @@ func (c *Call) publish(t LiveEventType) {
 func (c *Call) snapshot() CallSnapshot {
 	s := CallSnapshot{
 		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
-		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
+		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency, HelpLine: c.helpLine,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
 		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(), DeclinedWake: c.declinedWakeSnapshot(),
 	}

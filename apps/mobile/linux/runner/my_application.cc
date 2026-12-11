@@ -93,7 +93,7 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   self->window = window;
-  gtk_window_set_default_size(window, 400, 760);
+  gtk_window_set_default_size(window, 416, 720);
   gtk_window_set_title(window, "NeoPBX");
   desktop_window_prepare(window);
 

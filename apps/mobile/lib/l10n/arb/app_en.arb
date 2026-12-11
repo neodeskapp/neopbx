@@ -2199,6 +2199,35 @@
   "@desktopAppLockUnavailable": {
     "description": "Product key mobile.desktop.app_lock_unavailable"
   },
+  "desktopDock": "Dock",
+  "@desktopDock": {
+    "description": "Product key mobile.desktop.dock"
+  },
+  "desktopDockMainScreen": "Main screen",
+  "@desktopDockMainScreen": {
+    "description": "Product key mobile.desktop.dock_main_screen"
+  },
+  "desktopDockScreen": "Screen {number}",
+  "@desktopDockScreen": {
+    "description": "Product key mobile.desktop.dock_screen",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopDockToEdge": "Dock to the screen edge",
+  "@desktopDockToEdge": {
+    "description": "Product key mobile.desktop.dock_to_edge"
+  },
+  "desktopDockWhere": "Where should NeoPBX dock?",
+  "@desktopDockWhere": {
+    "description": "Product key mobile.desktop.dock_where"
+  },
+  "desktopDockWhereText": "Other monitors begin at both sides of this screen. Pick a screen and an edge.",
+  "@desktopDockWhereText": {
+    "description": "Product key mobile.desktop.dock_where_text"
+  },
   "desktopIncomingTitle": "Incoming call",
   "@desktopIncomingTitle": {
     "description": "Product key desktop.incoming_title"
@@ -3148,6 +3177,10 @@
   "@recentFactWhen": {
     "description": "Product key meetings.field_when"
   },
+  "recentHelpLine": "Help line",
+  "@recentHelpLine": {
+    "description": "Product key calls.help_line"
+  },
   "recentHiddenNumber": "Hidden number",
   "@recentHiddenNumber": {
     "description": "Product key webcaller.history.hidden_number"
@@ -3155,42 +3188,6 @@
   "recentIncoming": "Incoming",
   "@recentIncoming": {
     "description": "Product key webcaller.history.incoming"
-  },
-  "recentKindIncoming": "Incoming, {number}",
-  "@recentKindIncoming": {
-    "description": "Product key mobile.recent.kind_incoming",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindIncomingLine": "Incoming on {line}",
-  "@recentKindIncomingLine": {
-    "description": "Product key mobile.recent.kind_incoming_line",
-    "placeholders": {
-      "line": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindMissed": "Missed, {number}",
-  "@recentKindMissed": {
-    "description": "Product key mobile.recent.kind_missed",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindOutgoing": "Outgoing, {number}",
-  "@recentKindOutgoing": {
-    "description": "Product key mobile.recent.kind_outgoing",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
   },
   "recentLoadFailed": "The calls could not be loaded.",
   "@recentLoadFailed": {
@@ -4236,6 +4233,63 @@
   "stepUpPasswordRequired": "Enter your password.",
   "@stepUpPasswordRequired": {
     "description": "Product key stepup.password_required"
+  },
+  "stepUpProvider": "Confirm at {name} that it is you. It opens in your browser, and you come back to the app afterwards.",
+  "@stepUpProvider": {
+    "description": "Product key mobile.sign_in.step_up_provider",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderContinue": "Continue",
+  "@stepUpProviderContinue": {
+    "description": "Product key identity.step_up_continue"
+  },
+  "stepUpProviderNotAgain": "{name} did not ask you to sign in again, so it could not confirm it is you. Sign out at {name}, sign in there again and try once more.",
+  "@stepUpProviderNotAgain": {
+    "description": "Product key identity.step_up_not_again",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderOtherPerson": "You signed in at {name} as someone else. Sign in there as yourself and try again.",
+  "@stepUpProviderOtherPerson": {
+    "description": "Product key identity.step_up_other_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderRefused": "{name} did not confirm it is you. The sign-in there was cancelled or refused.",
+  "@stepUpProviderRefused": {
+    "description": "Product key identity.step_up_refused",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderSignedOut": "You were signed out meanwhile. Sign in again and make the change once more.",
+  "@stepUpProviderSignedOut": {
+    "description": "Product key identity.step_up_signed_out"
+  },
+  "stepUpProviderTooLate": "The confirmation took too long. Try again.",
+  "@stepUpProviderTooLate": {
+    "description": "Product key identity.step_up_too_late"
+  },
+  "stepUpProviderUnavailable": "{name} cannot be reached right now. Try again in a moment.",
+  "@stepUpProviderUnavailable": {
+    "description": "Product key identity.step_up_unavailable",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "stepUpTitle": "Confirm it is you",
   "@stepUpTitle": {

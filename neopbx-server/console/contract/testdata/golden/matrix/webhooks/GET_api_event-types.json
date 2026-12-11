@@ -87,6 +87,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "",
@@ -128,6 +129,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "",
@@ -178,6 +180,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "",
@@ -250,6 +253,7 @@
           "number": "",
           "trunk_id": ""
          },
+         "help_line": false,
          "id": "<id>",
          "on_hold": true,
          "outcome": "",
@@ -315,6 +319,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "",
@@ -380,6 +385,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "",
@@ -445,6 +451,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "answered",
@@ -493,6 +500,7 @@
           "trunk_id": ""
          },
          "held_by": null,
+         "help_line": false,
          "id": "<id>",
          "on_hold": false,
          "outcome": "answered",
@@ -535,6 +543,7 @@
          "from_extension_id": "",
          "from_name": "",
          "from_number": "+493023125017",
+         "help_line": false,
          "id": "<id>",
          "legs": [
           {
@@ -699,6 +708,7 @@
            "trunk_id": "<id>"
           },
           "held_by": null,
+          "help_line": false,
           "id": "<id>",
           "on_hold": false,
           "outcome": "",

@@ -7329,6 +7329,7 @@
         "direction",
         "from_number",
         "to_number",
+        "help_line",
         "outcome"
       ],
       "flags": [
@@ -22130,6 +22131,14 @@
     {
       "route": "POST /api/app/step-up/passkey/options",
       "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/step-up/provider/start",
+      "reason": "The native app calls it with its install key to confirm a sensitive action at the identity provider."
+    },
+    {
+      "route": "GET /api/app/step-up/provider/browser",
+      "reason": "The system browser opens the URL returned when an app confirms a sensitive action at the identity provider."
     },
     {
       "route": "POST /api/app/sip-credentials",

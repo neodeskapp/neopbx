@@ -1166,7 +1166,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     try {
       final answer = await slot.connection.api.getEmergencyNumbers();
       slot.setEmergency(answer);
-      await _preferences.setString(key, jsonEncode(answer.toJson()));
+      // A list over the limits counts as none and is not kept (#1363).
+      if (slot.emergencyNumbers.isEmpty) {
+        await _preferences.remove(key);
+      } else {
+        await _preferences.setString(key, jsonEncode(answer.toJson()));
+      }
     } on Object {
       // Not reachable: the kept list, or every country's numbers (P90).
     }
@@ -1273,7 +1278,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<String?> _matchEmergency(String target, {_SystemSlot? slot}) async {
     final trimmed = target.trim();
     if (trimmed.isEmpty) return null;
-    await _platformMetaReady;
+    final countryIso = await _currentCountry();
     final checkSlot = slot ?? _activeSlot();
     // Every form the servers take, as they listed them.
     final key = EmergencyNumbers.serverKey(trimmed);
@@ -1297,7 +1302,19 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final countries = unknown
         ? EmergencyNumbers.serverCountries
         : {for (final s in _slots.values) ?s.emergencyCountry, if (checkSlot != null) ?checkSlot.emergencyCountry};
-    return EmergencyNumbers.match(trimmed, countryIso: _countryIso, countries: countries, extraNumbers: extraEmergency);
+    return EmergencyNumbers.match(trimmed, countryIso: countryIso, countries: countries, extraNumbers: extraEmergency);
+  }
+
+  /// The country the phone is in now (P95), read at every emergency check:
+  /// the time zone changes when the person lands, while the app runs.
+  Future<String?> _currentCountry() async {
+    await _platformMetaReady;
+    try {
+      _countryIso = await _phoneDialer.countryIso();
+    } on Object {
+      // Keep the country read last.
+    }
+    return _countryIso;
   }
 
   /// Hands [target] to the phone's own dialer when it is an emergency number
@@ -1308,9 +1325,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<bool> _handoffEmergencyIfMatched(String target, {_SystemSlot? slot}) async {
     if (!emergencyToPhoneDialer) return false;
     if (target.trim().isEmpty) return false;
-    await _platformMetaReady;
-    final matched = EmergencyNumbers.match(target, countryIso: _countryIso);
-    if (matched == null || !EmergencyNumbers.isOwnNumberOf(_countryIso, matched)) return false;
+    final countryIso = await _currentCountry();
+    final matched = EmergencyNumbers.match(target, countryIso: countryIso);
+    if (matched == null || !EmergencyNumbers.isOwnNumberOf(countryIso, matched)) return false;
     await _phoneDialer.openDialer(matched);
     _emitNotice(CallNotice(kind: CallNoticeKind.emergencyHandedToDialer, number: matched));
     return true;
@@ -3255,6 +3272,13 @@ class _SystemSlot {
   Map<String, String> emergencyForms = const <String, String>{};
 
   void setEmergency(api.EmergencyNumbers e) {
+    if (!EmergencyNumbers.listFits(e.numbers, e.forms)) {
+      // None: every country's numbers count (P90).
+      emergencyNumbers = const <String>[];
+      emergencyCountry = null;
+      emergencyForms = const <String, String>{};
+      return;
+    }
     emergencyNumbers = e.numbers;
     emergencyCountry = e.country;
     emergencyForms = {

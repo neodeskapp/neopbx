@@ -1508,6 +1508,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configura primero Windows Hello o Touch ID en este ordenador.';
 
   @override
+  String get desktopDock => 'Acoplar';
+
+  @override
+  String get desktopDockMainScreen => 'Pantalla principal';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Pantalla $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Acoplar al borde de la pantalla';
+
+  @override
+  String get desktopDockWhere => '¿Dónde se acopla NeoPBX?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Hay otros monitores a ambos lados de esta pantalla. Elige una pantalla y un borde.';
+
+  @override
   String get desktopIncomingTitle => 'Llamada entrante';
 
   @override
@@ -2197,30 +2218,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recentFactWhen => 'Cuándo';
 
   @override
+  String get recentHelpLine => 'Línea de ayuda';
+
+  @override
   String get recentHiddenNumber => 'Número oculto';
 
   @override
   String get recentIncoming => 'Entrante';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Entrante, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Entrante en $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Perdida, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Saliente, $number';
-  }
 
   @override
   String get recentLoadFailed => 'No se pudieron cargar las llamadas.';
@@ -2980,6 +2984,41 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Introduce tu contraseña.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Confirma en $name que eres tú. Se abre en tu navegador y después vuelves a la app.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Continuar';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name no te pidió que volvieras a iniciar sesión, así que no pudo confirmar que eres tú. Cierra la sesión en $name, vuelve a iniciarla allí e inténtalo otra vez.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Iniciaste sesión en $name como otra persona. Inicia sesión allí con tu cuenta e inténtalo de nuevo.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name no confirmó que eres tú. El inicio de sesión allí se canceló o se rechazó.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Se cerró tu sesión mientras tanto. Vuelve a iniciar sesión y haz el cambio otra vez.';
+
+  @override
+  String get stepUpProviderTooLate => 'La confirmación tardó demasiado. Inténtalo de nuevo.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return 'No se puede contactar con $name ahora mismo. Inténtalo de nuevo en un momento.';
+  }
 
   @override
   String get stepUpTitle => 'Confirma que eres tú';

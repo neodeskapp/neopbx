@@ -1505,6 +1505,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Спершу налаштуйте Windows Hello або Touch ID на цьому комп\'ютері.';
 
   @override
+  String get desktopDock => 'Закріпити';
+
+  @override
+  String get desktopDockMainScreen => 'Головний екран';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Екран $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Закріпити біля краю екрана';
+
+  @override
+  String get desktopDockWhere => 'Де закріпити NeoPBX?';
+
+  @override
+  String get desktopDockWhereText => 'По обидва боки цього екрана починаються інші монітори. Виберіть екран і край.';
+
+  @override
   String get desktopIncomingTitle => 'Вхідний дзвінок';
 
   @override
@@ -2190,30 +2210,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recentFactWhen => 'Коли';
 
   @override
+  String get recentHelpLine => 'Лінія допомоги';
+
+  @override
   String get recentHiddenNumber => 'Прихований номер';
 
   @override
   String get recentIncoming => 'Вхідний';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Вхідний, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Вхідний на $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Пропущений, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Вихідний, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Не вдалося завантажити дзвінки.';
@@ -2970,6 +2973,41 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Введи пароль.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Підтвердьте в $name, що це ви. Це відкриється у браузері, а потім ви повернетеся до застосунку.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Продовжити';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name не попросив вас увійти знову, тому не зміг підтвердити, що це ви. Вийдіть із $name, увійдіть там знову і спробуйте ще раз.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Ви увійшли в $name як інша людина. Увійдіть там зі своїм обліковим записом і спробуйте знову.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name не підтвердив, що це ви. Вхід там було скасовано або відхилено.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Тим часом вас було виведено з облікового запису. Увійдіть знову і внесіть зміну ще раз.';
+
+  @override
+  String get stepUpProviderTooLate => 'Підтвердження тривало надто довго. Спробуйте знову.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name зараз недоступний. Спробуйте знову трохи згодом.';
+  }
 
   @override
   String get stepUpTitle => 'Підтверди, що це ти';

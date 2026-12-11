@@ -16,6 +16,7 @@ import 'package:neopbx/core/platform/passkey_sign_in.dart';
 import 'package:neopbx/core/storage/linux_secret_store.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/sign_in/provider_sign_in.dart';
+import 'package:neopbx/features/sign_in/provider_step_up.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../../tool/src/fake_server.dart';
@@ -778,5 +779,56 @@ void main() {
     );
     expect(res.outcome, ProviderOutcome.failed);
     expect(res.errorCode, 'sign_in_ended');
+  });
+
+  test('a signed-in app steps up through the identity provider in the system browser, with its reasons', () async {
+    await flow().checkAddress(url);
+    await flow().provider(state().providers.single);
+    expect(state().step, SignInStep.done);
+    final conn = (await container.read(activeConnectionProvider.future))!;
+    final stepUp = ProviderStepUp(browser);
+
+    final ok = await stepUp.run(conn);
+    expect(ok.outcome, ProviderStepUpOutcome.confirmed);
+    expect(browser.opened?.path, '/api/app/step-up/provider/browser');
+    expect(server.steppedUpAppSessions, hasLength(1));
+    expect(
+      server.requests,
+      containsAllInOrder([
+        'POST /api/app/step-up/provider/start',
+        'GET /api/app/step-up/provider/browser',
+        'POST /api/app/step-up',
+      ]),
+    );
+    expect(server.sawCookieOnAppRequest, isFalse);
+
+    for (final (code, reason) in const [
+      ('not_signed_in_again', ProviderStepUpReason.notSignedInAgain),
+      ('other_person', ProviderStepUpReason.otherPerson),
+      ('too_late', ProviderStepUpReason.tooLate),
+      ('unavailable', ProviderStepUpReason.unavailable),
+      ('signed_out', ProviderStepUpReason.signedOut),
+      ('refused', ProviderStepUpReason.refused),
+      ('something_new', ProviderStepUpReason.refused),
+    ]) {
+      server.stepUpBrowserError = code;
+      final res = await stepUp.run(conn);
+      expect(res.outcome, ProviderStepUpOutcome.failed, reason: code);
+      expect(res.reason, reason, reason: code);
+    }
+    server.stepUpBrowserError = null;
+    expect(server.steppedUpAppSessions, hasLength(1));
+
+    browser.cancel = true;
+    expect((await stepUp.run(conn)).outcome, ProviderStepUpOutcome.cancelled);
+    browser.cancel = false;
+
+    // An answer with another state is not this step-up's: the code is not handed in
+    browser.tamper = (u) =>
+        u.replace(fragment: u.fragment.replaceFirst(RegExp('state=[^&]*'), 'state=someone-elses-state-value'));
+    final tampered = await stepUp.run(conn);
+    expect(tampered.outcome, ProviderStepUpOutcome.failed);
+    expect(server.steppedUpAppSessions, hasLength(1));
+    browser.tamper = null;
   });
 }
