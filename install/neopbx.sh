@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.223"
+VERSION="0.0.228"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.212"
-PIN_COMMIT="2462959d7d77f093602c3b0a21f2b91d21732142"
-PIN_SERVER_AMD64="sha256:dfb20567e29641359c5041c076ac91245cf0218e329da89bea6e42b8237d0598"
-PIN_SERVER_ARM64="sha256:1382f6732e9bc374eee1ef1c3b9731ac03fcfbb95a6c901774f060ec1ade38cc"
+PIN_VERSION="0.0.225"
+PIN_COMMIT="eeb2560f3fac2d37c2ba49658464e96601839918"
+PIN_SERVER_AMD64="sha256:707b8430aca357c364a044f43c1c7bb78da0ef619375cacf98d213b10b76663b"
+PIN_SERVER_ARM64="sha256:8c2594fd6d09b32e6e329495ee154f9978842bf9fc42d8604e5c78b389aea1e1"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -1418,6 +1418,16 @@ console_url() {
 
 # ---- Checks before an install ----
 
+# port_holder PROTO PORT: " (name)" of the programs that listen on the port,
+# for the refusal of a port another program holds; nothing when ss cannot
+# say (it names other users' programs to root only)
+port_holder() {
+	local flags=-Hltnp names
+	[ "$1" = UDP ] && flags=-Hlunp
+	names=$(ss "$flags" "sport = :$2" 2>/dev/null | grep -o 'users:(("[^"]*' | sed 's/^users:(("//' | sort -u | paste -sd, -)
+	[ -z "$names" ] || printf ' (%s)' "$names"
+}
+
 # check_ports refuses ports another program listens on
 check_ports() {
 	if ! command -v ss >/dev/null 2>&1; then
@@ -1448,7 +1458,12 @@ check_ports() {
 		fi
 	done <<<"$udp"
 	if [ ${#busy[@]} -gt 0 ]; then
-		die "Another program uses ports NeoPBX needs: ${busy[*]}." \
+		local named=() b
+		for b in "${busy[@]}"; do
+			# shellcheck disable=SC2086
+			named+=("$b$(port_holder $b)")
+		done
+		die "Another program uses ports NeoPBX needs: ${named[*]}." \
 			"See which: ss -ltnup" \
 			"Or give NeoPBX other ports in $ENV_FILE and run the install again."
 	fi
