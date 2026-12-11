@@ -99,7 +99,7 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 
 		b := s.login("ben", "ben-password", "192.0.2.181")
 		tina := s.login("tina", "tina-password", "192.0.2.182")
-		if got := namesOf(b.do("GET", "/api/fax/boxes", nil).want(t, 200, "ben's boxes").items()); got != "Ben's fax" {
+		if got := namesOf(b.do("GET", "/api/fax/boxes", nil).want(t, 200, "ben's boxes").items()); got != "Ben's fax, Head office" {
 			t.Errorf("ben sees %q", got)
 		}
 		if got := namesOf(tina.do("GET", "/api/fax/boxes", nil).want(t, 200, "tina's boxes").items()); got != "Sales fax" {
@@ -266,12 +266,12 @@ func TestFaxBoxesOnesMaySendFrom(t *testing.T) {
 			name       string
 			all, sends string
 		}{
-			{b, "ben, who reads his own box and his department's", "Ben's fax, Office fax", "Ben's fax, Office fax"},
+			{b, "ben, who reads his own box and his department's", "Ben's fax, Head office, Office fax", "Ben's fax, Head office, Office fax"},
 			{vera, "vera, who sees the sales faxes and sends only from the box she reads", "Invoices, Sales fax", "Sales fax"},
 			{lea, "lea, who may send from every sales box", "Invoices, Sales fax", "Invoices, Sales fax"},
 			// The send route takes no box sam cannot see, so the list names none either
-			{sam, "sam, who may send but sees only his department's box", "Office fax", "Office fax"},
-			{owner, "the owner, everywhere", "Ben's fax, Board, Invoices, Office fax, Sales fax", "Ben's fax, Board, Invoices, Office fax, Sales fax"},
+			{sam, "sam, who may send but sees only his department's boxes", "Head office, Office fax", "Head office, Office fax"},
+			{owner, "the owner, everywhere", "Ben's fax, Board, Head office, Invoices, Office fax, Sales fax", "Ben's fax, Board, Head office, Invoices, Office fax, Sales fax"},
 		} {
 			if got := namesOf(c.who.do("GET", "/api/fax/boxes", nil).want(t, 200, c.name).items()); got != c.all {
 				t.Errorf("%s sees %q, want %q", c.name, got, c.all)

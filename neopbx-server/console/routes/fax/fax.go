@@ -1,14 +1,18 @@
 // Package fax holds the routes of the fax server (docs/fax.md): fax
 // boxes, the faxes received and sent with their PDF, sending a fax from an
-// upload, retries and cancelling, fax detection on DIDs and on lines and
-// the fax settings.
+// upload, retries and cancelling, fax detection on DIDs, on lines and on a
+// person's own numbers, and the fax settings.
 //
 // A person reads the boxes that are theirs (their user box, the boxes of
 // their departments, the shared boxes they are a member of) without a
 // permission; fax.view adds every box of the departments it reaches.
-// Sending from a box one reads needs no permission either, but for an API
-// token that does not hold fax.send; fax.send sends from the boxes of its
-// departments. fax.edit changes boxes. A box or fax the request may not see answers 404.
+// Sending from a box one reads, and deleting its faxes, needs no
+// permission either, but for an API token that does not hold fax.send;
+// fax.send sends from the boxes of its departments, fax.edit changes
+// boxes and deletes their faxes. A box or fax the request may not see
+// answers 404. Every person with an extension and every department has a
+// box the server makes itself (fax.EnsureBoxes); the routes that list or
+// pick boxes make the missing ones first.
 package fax
 
 import (
@@ -69,6 +73,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	r.Get("/api/fax/detection", h.listDetection, d.RequirePermission("number.view"))
 	r.Put("/api/fax/detection/{did}", h.setDetection, d.RequirePermission("number.edit"))
 	r.Delete("/api/fax/detection/{did}", h.deleteDetection, d.RequirePermission("number.edit"))
+	r.Get("/api/users/{id}/fax", h.getPerson, d.RequirePermission("number.view"))
+	r.Put("/api/users/{id}/fax", h.setPerson, d.RequirePermission("number.edit"))
+	r.Delete("/api/users/{id}/fax", h.deletePerson, d.RequirePermission("number.edit"))
 	r.Get("/api/fax/detection/lines", h.listLineDetection, d.RequirePermission("number.view"))
 	r.Put("/api/fax/detection/lines/{trunk}", h.setLineDetection, d.RequirePermission("number.edit"))
 	r.Delete("/api/fax/detection/lines/{trunk}", h.deleteLineDetection, d.RequirePermission("number.edit"))
@@ -96,6 +103,16 @@ func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
 }
 
 func idText(id int64) string { return strconv.FormatInt(id, 10) }
+
+// ensure makes the boxes of people and departments that have none yet,
+// so a person new to the server finds their own box without an admin.
+func (h *handlers) ensure(w http.ResponseWriter, r *http.Request) bool {
+	if err := h.s.Ensure(r.Context()); err != nil {
+		routeutil.Internal(w, r, "make boxes", err)
+		return false
+	}
+	return true
+}
 
 func audit(r *http.Request, tx *store.Tx, e auditlog.Entry) error {
 	return auditlog.Write(r.Context(), tx, authn.Actor(r), e)
@@ -156,7 +173,7 @@ func (h *handlers) editable(w http.ResponseWriter, r *http.Request, department i
 
 func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 500)
-	if !ok {
+	if !ok || !h.ensure(w, r) {
 		return
 	}
 	// sendable=true lists the boxes the request may send from instead: the
@@ -246,7 +263,7 @@ func (f boxFields) apply(b *fax.Box) error {
 		b.DepartmentID = id
 	}
 	if f.Name != nil {
-		b.Name = *f.Name
+		b.Rename(*f.Name)
 	}
 	if f.Kind != nil {
 		b.Kind = *f.Kind
@@ -295,6 +312,16 @@ func (h *handlers) createBox(w http.ResponseWriter, r *http.Request) {
 	if err := in.apply(&b); err != nil {
 		fail(w, r, "", err)
 		return
+	}
+	// Only a name and who reads the box are needed: a person's box is of
+	// their extension's department, any other of the default one.
+	if b.DepartmentID == 0 && b.Kind == fax.KindUser && b.ExtensionID != nil {
+		x, err := calling.GetExtension(r.Context(), h.d.Store, *b.ExtensionID)
+		if err != nil {
+			fail(w, r, "", fax.ErrExtensionInvalid)
+			return
+		}
+		b.DepartmentID = x.DepartmentID
 	}
 	if b.DepartmentID == 0 {
 		dept, err := access.DefaultDepartment(r.Context(), h.d.Store)
@@ -372,6 +399,11 @@ func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
 func (h *handlers) deleteBox(w http.ResponseWriter, r *http.Request) {
 	b, ok := h.pathBox(w, r)
 	if !ok || !h.editable(w, r, b.DepartmentID) {
+		return
+	}
+	// A person's or department's own box goes with them.
+	if b.Automatic {
+		fail(w, r, "", fax.ErrBoxAutomatic)
 		return
 	}
 	var folders []string
@@ -469,15 +501,16 @@ func (h *handlers) getFax(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// mayDelete reports whether the request may delete a fax: someone who
-// reads its box, or fax.edit in its department. Deleting a fax that waits
-// in the queue stops its sending, so there a token needs what cancelling
-// needs (sendsOwnBoxes).
-func (h *handlers) mayDelete(r *http.Request, f fax.Fax, b fax.Box) (bool, error) {
+// mayDelete reports whether the request may delete a fax, received or
+// sent: fax.edit in its box's department, or reading the box itself. Like
+// sending, the boxes one reads are a session's to change; an API token
+// changes them only when it holds fax.send (sendsOwnBoxes), so a token
+// made to read faxes deletes none.
+func (h *handlers) mayDelete(r *http.Request, b fax.Box) (bool, error) {
 	if authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
 		return true, nil
 	}
-	if f.Status == fax.StatusQueued && !sendsOwnBoxes(r) && !authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
+	if !sendsOwnBoxes(r) {
 		return false, nil
 	}
 	return fax.Reads(r.Context(), h.d.Store, accountID(r), b)
@@ -488,7 +521,7 @@ func (h *handlers) deleteOne(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	may, err := h.mayDelete(r, f, b)
+	may, err := h.mayDelete(r, b)
 	if err != nil {
 		routeutil.Internal(w, r, "delete fax", err)
 		return
@@ -537,7 +570,7 @@ func (h *handlers) deleteMany(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return
 		}
-		may, err := h.mayDelete(r, f, b)
+		may, err := h.mayDelete(r, b)
 		if err != nil {
 			routeutil.Internal(w, r, "delete faxes", err)
 			return
@@ -653,27 +686,54 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := routeutil.ParseID(form["box_id"])
-	if !ok {
-		fail(w, r, "", fax.ErrBoxNotFound)
-		return
+	var b fax.Box
+	if form["box_id"] == "" {
+		// Without a box the fax goes out from the person's own.
+		if !h.ensure(w, r) {
+			return
+		}
+		own, err := fax.OwnBox(r.Context(), h.d.Store, accountID(r))
+		if err != nil {
+			fail(w, r, "own box", err)
+			return
+		}
+		b = own
+	} else {
+		id, ok := routeutil.ParseID(form["box_id"])
+		if !ok {
+			fail(w, r, "", fax.ErrBoxNotFound)
+			return
+		}
+		if b, ok = h.box(w, r, id); !ok {
+			return
+		}
 	}
-	b, ok := h.box(w, r, id)
-	if !ok || !h.sendable(w, r, b) {
+	if !h.sendable(w, r, b) {
 		return
 	}
 	p := authn.From(r)
+	if ok, wait := h.s.AllowSend(p.Account.ID); !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.999))))
+		fail(w, r, "", fax.ErrRateLimited)
+		return
+	}
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
 		Cover: form["cover"] == "true" || form["cover"] == "1", Upload: upload}
 	f, err := h.s.Submit(r.Context(), in, func(tx *store.Tx, f fax.Fax) error {
 		details := map[string]any{"box": b.Name, "to": f.RemoteNumber, "pages": f.Pages, "cover": f.Cover}
+		if form["box_id"] == "" {
+			details["own_box"] = true
+		}
 		if f.Status == fax.StatusSent {
 			return audit(r, tx, auditlog.Entry{Action: "fax.sent_internal", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID, Details: details})
 		}
 		return audit(r, tx, auditlog.Entry{Action: "fax.queued", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID, Details: details})
 	})
 	if err != nil {
+		if errors.Is(err, fax.ErrBusy) {
+			w.Header().Set("Retry-After", "10")
+		}
 		fail(w, r, "send fax", err)
 		return
 	}
@@ -858,21 +918,37 @@ func (h *handlers) setDetection(w http.ResponseWriter, r *http.Request) {
 	if !kit.Bind(w, r, &in) {
 		return
 	}
-	id, ok := routeutil.ParseID(in.BoxID)
-	if !ok {
-		fail(w, r, "", fax.ErrBoxNotFound)
-		return
-	}
-	b, ok := h.box(w, r, id)
-	if !ok {
-		return
+	var b fax.Box
+	if in.BoxID == "" {
+		// Without a box: the person's own when the number leads straight
+		// to one, else the box of the number's department.
+		if !h.ensure(w, r) {
+			return
+		}
+		picked, err := fax.DetectionBox(r.Context(), h.d.Store, d)
+		if err != nil {
+			fail(w, r, "pick box", err)
+			return
+		}
+		if b, ok = h.box(w, r, picked.ID); !ok {
+			return
+		}
+	} else {
+		id, ok := routeutil.ParseID(in.BoxID)
+		if !ok {
+			fail(w, r, "", fax.ErrBoxNotFound)
+			return
+		}
+		if b, ok = h.box(w, r, id); !ok {
+			return
+		}
 	}
 	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		if err := fax.SetDetection(r.Context(), tx, d, b, h.a.Now()); err != nil {
 			return err
 		}
 		return audit(r, tx, auditlog.Entry{Action: "fax_detection.set", TargetType: "did", TargetID: idText(d.ID), DepartmentID: d.DepartmentID,
-			Details: map[string]any{"did": d.Number, "box": b.Name}})
+			Details: map[string]any{"did": d.Number, "box": b.Name, "chosen": in.BoxID == ""}})
 	})
 	if err != nil {
 		fail(w, r, "set detection", err)
@@ -1047,6 +1123,9 @@ type settingsFields struct {
 	RetryMinutes   *int    `json:"retry_minutes"`
 	DetectSeconds  *int    `json:"detect_seconds"`
 	CoverTemplate  *string `json:"cover_template"`
+	// DetectNewNumbers is what newly entered numbers do; numbers entered
+	// before keep what they have.
+	DetectNewNumbers *string `json:"detect_new_numbers"`
 }
 
 func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
@@ -1090,6 +1169,10 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 	if in.CoverTemplate != nil && *in.CoverTemplate != set.CoverTemplate {
 		set.CoverTemplate = *in.CoverTemplate
 		changed = append(changed, "cover_template")
+	}
+	if in.DetectNewNumbers != nil && *in.DetectNewNumbers != set.DetectNewNumbers {
+		set.DetectNewNumbers = *in.DetectNewNumbers
+		changed = append(changed, "detect_new_numbers")
 	}
 	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		if err := fax.SaveSettings(r.Context(), tx, set, h.a.Now()); err != nil {
