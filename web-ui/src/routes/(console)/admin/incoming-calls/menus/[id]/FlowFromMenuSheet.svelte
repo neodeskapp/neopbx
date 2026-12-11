@@ -1,12 +1,26 @@
 <!--
   Turn a voice menu into a call flow (#956): the flow's number, and
-  whether the numbers that send calls to the menu move to it. The server
-  makes the flow, publishes it when it checks clean and says what it left
-  out; the designer opens next. The menu stays.
+  whether the numbers that send calls to the menu move to it. The sheet
+  first asks the server what the flow would leave out and says it; then
+  moving the numbers starts unticked (P100, #1387). The server makes the
+  flow, publishes it when it checks clean; the designer opens next. The
+  menu stays.
 -->
+<script lang="ts" module>
+	/** The words of what a flow made from a menu leaves out (callflows.Left*) */
+	export const LEFT_KEY: Readonly<Record<string, string>> = {
+		recording: 'ivr.left_recording',
+		direct_dial: 'ivr.left_direct_dial',
+		language_rule: 'ivr.left_language_rule',
+		greeting: 'ivr.left_greeting',
+		back: 'ivr.left_back'
+	};
+</script>
+
 <script lang="ts">
 	import { flowFromMenu, type FromMenu } from '#lib/api/callflows.ts';
 	import { freeNumbers, type IVRMenu } from '#lib/api/ivr.ts';
+	import { formatWords } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -23,15 +37,33 @@
 
 	let { menu, onclose, ondone }: Props = $props();
 
+	// What the flow leaves out, from a dry run; null until it answered
+	let left = $state<string[] | null>(null);
 	const form = createForm({
-		initial: { number: '', move: true },
+		initial: { number: '', move: false },
 		validate: (v) => ({
 			number: /^[1-9][0-9]{1,7}$/.test(v.number.trim()) ? undefined : t('callflows.number_invalid')
 		}),
 		submit: async (v) => {
-			const made = await flowFromMenu({ menu_id: menu.id, number: v.number.trim(), move_numbers: v.move });
+			const made = await flowFromMenu({
+				menu_id: menu.id,
+				number: v.number.trim(),
+				move_numbers: v.move,
+				accept_left: v.move ? (left ?? []) : []
+			});
 			ondone(made);
 		}
+	});
+
+	$effect(() => {
+		flowFromMenu({ menu_id: menu.id, dry_run: true }).then(
+			(made) => {
+				left = made.left;
+				// An exact copy moves the numbers unless the person says not to
+				if (made.left.length === 0) form.values.move = true;
+			},
+			() => (left = null)
+		);
 	});
 
 	let suggestions = $state<string[]>([]);
@@ -70,9 +102,15 @@
 					bind:value={form.values.number}
 				/>{/snippet}
 		</Field>
+		{#if left?.length}
+			<p class="about">
+				{t('ivr.to_flow_left', { list: formatWords(left.map((x) => t(LEFT_KEY[x] ?? x))) })}
+			</p>
+		{/if}
 		<Checkbox
 			label={t('ivr.to_flow_move')}
-			hint={t('ivr.to_flow_move_hint')}
+			hint={left?.length ? t('ivr.to_flow_move_left_hint') : t('ivr.to_flow_move_hint')}
+			disabled={left === null}
 			bind:checked={form.values.move}
 		/>
 	</form>

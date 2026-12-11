@@ -263,10 +263,17 @@ export const FromMenu = v.object({
 });
 export type FromMenu = v.InferOutput<typeof FromMenu>;
 
+/**
+ * Makes a flow from a voice menu. dry_run makes nothing and answers what
+ * the flow would leave out; moving the numbers needs accept_left to name
+ * exactly that (P100).
+ */
 export function flowFromMenu(body: {
 	menu_id: string;
-	number: string;
-	move_numbers: boolean;
+	number?: string;
+	move_numbers?: boolean;
+	accept_left?: string[];
+	dry_run?: boolean;
 }): Promise<FromMenu> {
 	return api(wrapped(FromMenu), '/api/call-flows/from-menu', { method: 'POST', body });
 }

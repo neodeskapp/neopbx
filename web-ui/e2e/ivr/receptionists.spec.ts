@@ -127,11 +127,16 @@ test.describe('IVR menus as the owner', () => {
 		await page.getByRole('button', { name: 'Turn into a call flow' }).click();
 		const sheet = dialog(page, 'Turn into a call flow');
 		await sheet.getByRole('textbox', { name: 'Number' }).fill('811');
-		// The seeded numbers stay with the menu for the other tests
-		await sheet.getByRole('checkbox', { name: "Send the menu's numbers to the call flow" }).uncheck();
+		// What the flow leaves out shows before anything moves, and moving
+		// the numbers starts unticked then (P100); the seeded numbers stay
+		// with the menu for the other tests
+		await expect(sheet.getByText(/Left out: .*dialling an extension during the menu/)).toBeVisible();
+		const move = sheet.getByRole('checkbox', { name: "Send the menu's numbers to the call flow" });
+		await expect(move).toBeEnabled();
+		await expect(move).not.toBeChecked();
 		const req = nextRequest(page, 'POST', /\/api\/call-flows\/from-menu$/);
 		await sheet.getByRole('button', { name: 'Turn into a call flow' }).click();
-		expect(bodyOf(await req)).toMatchObject({ number: '811', move_numbers: false });
+		expect(bodyOf(await req)).toMatchObject({ number: '811', move_numbers: false, accept_left: [] });
 		await expect(page.getByText(/The call flow is published\./).first()).toBeVisible();
 		await expect(page.getByText(/Left out: .*dialling an extension during the menu/).first()).toBeVisible();
 		await expect(page.getByRole('list', { name: 'The flow, step by step' })).toBeVisible();

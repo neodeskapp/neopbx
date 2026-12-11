@@ -268,9 +268,12 @@ var (
 	// flow with one, needs the permission to send texts in the flow's
 	// department besides callflow.edit (P99).
 	ErrTextNotAllowed = &Problem{http.StatusForbidden, "call_flow_sms_not_allowed"}
+	// ErrMenuLeftOut: the numbers of a voice menu move to its flow only
+	// when the request names what the flow leaves out (P100).
+	ErrMenuLeftOut = &Problem{http.StatusConflict, "call_flow_menu_left_out"}
 )
 
 // Refusals lists every refusal, so a test can check each has its text.
 var Refusals = []*Problem{ErrNotFound, ErrVersionNotFound, ErrDocumentInvalid, ErrDocumentTooLarge, ErrNotPublishable,
 	ErrSecretInvalid, ErrSecretNotFound, ErrTooManySecrets, ErrScriptInvalid, ErrSettingsInvalid, ErrNotPublished,
-	ErrTemplateNotFound, ErrNoteInvalid, ErrTextNotAllowed}
+	ErrTemplateNotFound, ErrNoteInvalid, ErrTextNotAllowed, ErrMenuLeftOut}

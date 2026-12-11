@@ -28778,7 +28778,7 @@
           "callFlows"
         ],
         "summary": "Make a call flow from a voice menu",
-        "description": "Makes a flow that does what a voice menu does (its office hours, greeting, keys and destinations) on a number of its own, and publishes it when it checks clean. With move_numbers, the numbers that send calls to the menu send them to the flow, those the person may change with number.edit. The menu stays. A menu ivr.view does not reach answers ivr_menu_not_found.",
+        "description": "Makes a flow that does what a voice menu does (its office hours, greeting, keys and destinations) on a number of its own, and publishes it when it checks clean. With move_numbers, the numbers that send calls to the menu send them to the flow, those the person may change with number.edit. The menu stays. A menu ivr.view does not reach answers ivr_menu_not_found. With dry_run the answer (200) says what the flow would leave out and nothing is made. When the flow leaves something out, the numbers move only when accept_left names exactly that, else 409 call_flow_menu_left_out (decision P100).",
         "x-permission": "callflow.edit",
         "security": [
           {
@@ -28795,8 +28795,7 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "menu_id",
-                  "number"
+                  "menu_id"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -28805,7 +28804,7 @@
                   },
                   "number": {
                     "type": "string",
-                    "description": "The flow's number, free in the number space."
+                    "description": "The flow's number, free in the number space; needed unless dry_run."
                   },
                   "name": {
                     "type": "string",
@@ -28821,6 +28820,17 @@
                   "move_numbers": {
                     "type": "boolean",
                     "description": "Move the numbers that send calls to the menu to the flow, once it is published."
+                  },
+                  "accept_left": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What the flow leaves out of the menu, as a dry run answers it: with move_numbers it must name exactly that."
+                  },
+                  "dry_run": {
+                    "type": "boolean",
+                    "description": "Make nothing and answer what the flow would leave out."
                   }
                 }
               }
@@ -28828,6 +28838,29 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "A dry run: what the flow would leave out, and whether it would be published; id is empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowFromMenu"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "201": {
             "description": "Made.",
             "content": {

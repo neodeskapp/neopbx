@@ -326,9 +326,15 @@ it.
 
 The answer lists what the flow leaves out: an uploaded greeting (the flow says the greeting's
 prompt), dialling an extension during the menu, the language by the caller's number, greetings of
-other languages and a key that went back to the menu before (it says goodbye). Needs
-`callflow.edit` and `ivr.view` in the menu's department; a menu out of reach answers
-`ivr_menu_not_found`.
+other languages and a key that went back to the menu before (it says goodbye). `dry_run` makes
+nothing and answers only that list (200), which the sheet shows before anything moves. When the
+list is not empty, `move_numbers` needs `accept_left` to name exactly what it holds, else the answer
+is 409 `call_flow_menu_left_out`; the sheet leaves moving unticked then. Needs `callflow.edit` and
+`ivr.view` in the menu's department; a menu out of reach answers `ivr_menu_not_found`.
+
+A test runs the menu and the flow made from it on the fake Asterisk with the same keys (each key,
+the time-out, wrong keys up to the limit, a repeat, the back key, an extension's number) and
+compares what the caller hears and who rings: the only differences are those the list names.
 
 ## The designer
 

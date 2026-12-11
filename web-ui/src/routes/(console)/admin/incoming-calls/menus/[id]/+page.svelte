@@ -32,7 +32,7 @@
 	import { allSchedules, type Schedule } from '#lib/api/schedules.ts';
 	import { formatNumber, formatWords } from '#lib/i18n/format.ts';
 	import type { FromMenu } from '#lib/api/callflows.ts';
-	import FlowFromMenuSheet from './FlowFromMenuSheet.svelte';
+	import FlowFromMenuSheet, { LEFT_KEY } from './FlowFromMenuSheet.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import DestinationPicker from '#lib/ivr/DestinationPicker.svelte';
 	import HoursRouting from '#lib/ivr/HoursRouting.svelte';
@@ -294,13 +294,6 @@
 
 	/* ── Turn into a call flow ── */
 
-	const LEFT_KEY: Readonly<Record<string, string>> = {
-		recording: 'ivr.left_recording',
-		direct_dial: 'ivr.left_direct_dial',
-		language_rule: 'ivr.left_language_rule',
-		greeting: 'ivr.left_greeting',
-		back: 'ivr.left_back'
-	};
 	let toFlow = $state(false);
 	function flowMade(made: FromMenu) {
 		toFlow = false;

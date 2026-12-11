@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
@@ -21,8 +22,13 @@ type fromMenuBody struct {
 	// MenuID is the voice menu the flow is made from.
 	MenuID string `json:"menu_id"`
 	// MoveNumbers moves the numbers that send calls to the menu to the
-	// flow, once it is published.
-	MoveNumbers bool `json:"move_numbers"`
+	// flow, once it is published. When the flow leaves something of the
+	// menu out, AcceptLeft must name exactly what (P100): numbers move
+	// only once the person saw it.
+	MoveNumbers bool     `json:"move_numbers"`
+	AcceptLeft  []string `json:"accept_left"`
+	// DryRun makes nothing and answers what the flow would leave out.
+	DryRun bool `json:"dry_run"`
 }
 
 // FromMenu is the answer of POST /api/call-flows/from-menu.
@@ -86,6 +92,17 @@ func (h *handlers) fromMenu(w http.ResponseWriter, r *http.Request) {
 	}
 	_, fs := callflows.Check(doc, env)
 	out := FromMenu{Published: !callflows.HasErrors(fs), Left: left}
+	if out.Left == nil {
+		out.Left = []string{}
+	}
+	if in.DryRun {
+		kit.OK(w, r, out)
+		return
+	}
+	if in.MoveNumbers && !sameSet(in.AcceptLeft, out.Left) {
+		fail(w, r, "", callflows.ErrMenuLeftOut)
+		return
+	}
 	if !h.write(w, r, "from_menu", func(tx *store.Tx) error {
 		ctx := r.Context()
 		id, err := h.s.Create(ctx, tx, f, doc, authn.Actor(r).Name)
@@ -94,7 +111,7 @@ func (h *handlers) fromMenu(w http.ResponseWriter, r *http.Request) {
 		}
 		f.ID = id
 		out.ID = routeutil.IDText(id)
-		if err := audit(r, tx, f, "call_flow.created", map[string]any{"from_menu": in.MenuID}); err != nil {
+		if err := audit(r, tx, f, "call_flow.created", map[string]any{"from_menu": in.MenuID, "left": out.Left}); err != nil {
 			return err
 		}
 		if !out.Published {
@@ -114,10 +131,13 @@ func (h *handlers) fromMenu(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
-	if out.Left == nil {
-		out.Left = []string{}
-	}
 	kit.Created(w, r, out)
+}
+
+// sameSet reports whether two lists hold the same words.
+func sameSet(a, b []string) bool {
+	a, b = slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b))
+	return slices.Equal(slices.Compact(a), slices.Compact(b))
 }
 
 // moveNumbers sends the numbers that sent calls to the menu to the flow,

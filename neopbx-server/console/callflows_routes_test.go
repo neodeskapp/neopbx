@@ -309,8 +309,10 @@ func TestEveryCallFlowRefusalAndFindingHasAText(t *testing.T) {
 
 // A voice menu becomes a call flow on a number of its own (#956): it is
 // published when it checks clean, says what it leaves out, and takes over
-// the numbers that sent calls to the menu when asked. Someone who cannot
-// see the menu gets 404.
+// the numbers that sent calls to the menu when asked. A dry run says what
+// the flow would leave out and makes nothing; the numbers move only when
+// the request names exactly that (P100, #1387). Someone who cannot see
+// the menu gets 404.
 func TestACallFlowIsMadeFromAVoiceMenu(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
@@ -333,8 +335,24 @@ func TestACallFlowIsMadeFromAVoiceMenu(t *testing.T) {
 		if kept["moved"] != float64(0) || kept["published"] != true {
 			t.Errorf("without moving %v", kept)
 		}
-		made := owner.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "number": "702", "move_numbers": true}).
-			want(t, 201, "from menu").data()
+		dry := owner.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "dry_run": true}).want(t, 200, "dry run").data()
+		if dry["id"] != "" || dry["published"] != true || len(dry["left"].([]any)) != 1 || dry["left"].([]any)[0] != "direct_dial" {
+			t.Errorf("dry run %v", dry)
+		}
+		if list := owner.do("GET", "/api/call-flows", nil).want(t, 200, "list").items(); len(list) != 1 {
+			t.Errorf("a dry run made a flow: %v", list)
+		}
+		for _, accept := range [][]string{nil, {}, {"back"}, {"direct_dial", "back"}} {
+			if a := owner.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "number": "702", "move_numbers": true,
+				"accept_left": accept}); a.status != 409 || a.code() != "call_flow_menu_left_out" {
+				t.Errorf("moving with %v accepted: %d %s", accept, a.status, a.raw)
+			}
+		}
+		if dest := owner.do("GET", "/api/dids/"+did, nil).want(t, 200, "number").data()["destination"].(map[string]any); dest["kind"] != "ivr_menu" {
+			t.Errorf("a refused move moved the number: %v", dest)
+		}
+		made := owner.do("POST", "/api/call-flows/from-menu", map[string]any{"menu_id": menu, "number": "702", "move_numbers": true,
+			"accept_left": []string{"direct_dial"}}).want(t, 201, "from menu").data()
 		id := made["id"].(string)
 		if made["published"] != true || made["moved"] != float64(1) || len(made["left"].([]any)) != 1 || made["left"].([]any)[0] != "direct_dial" {
 			t.Fatalf("made %v", made)

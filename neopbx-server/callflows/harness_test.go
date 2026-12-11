@@ -14,6 +14,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
@@ -171,6 +172,19 @@ type harness struct {
 	multi      bool
 	routing    *engine.Routing
 	states     map[string]string
+	// menus are voice menus the test runs beside its flows (ivr.Kind).
+	menus ivrMenus
+}
+
+// ivrMenus gives the voice menus of a test.
+type ivrMenus map[int64]ivr.Menu
+
+func (m ivrMenus) Menu(_ context.Context, id int64) (ivr.Menu, error) {
+	x, ok := m[id]
+	if !ok {
+		return ivr.Menu{}, ivr.ErrNotFound
+	}
+	return x, nil
 }
 
 var tones = map[string]float64{
@@ -223,6 +237,11 @@ func newHarness(t *testing.T, docs ...Document) *harness {
 	dests := engine.NewDestinations(30 * time.Second)
 	dests.Register(Kind, h.rt)
 	dests.Register(KindExternal, external{refs: &h.externals})
+	h.menus = ivrMenus{}
+	dests.Register(ivr.Kind, &ivr.Resolver{Menus: h.menus, Speaker: ivr.ToneSpeaker{Dir: "/t", Tones: tones},
+		Extensions: func(context.Context) ([]engine.Extension, error) {
+			return []engine.Extension{{ID: "alice", Number: "201", DepartmentID: "1"}, {ID: "bob", Number: "202", DepartmentID: "1"}}, nil
+		}})
 	h.eng, err = engine.New(engine.Config{
 		Asterisk: h.ast, Directory: directory{h.dir, numbers}, Journal: h.journal, Clock: h.clk,
 		Routing: engine.StaticRouting{R: routing}, Destinations: dests,

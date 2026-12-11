@@ -10327,8 +10327,7 @@
           "name": "number",
           "in": "body",
           "type": "string",
-          "help": "the flow's internal number",
-          "required": true
+          "help": "the flow's internal number; not needed with --dry-run"
         },
         {
           "name": "name",
@@ -10342,11 +10341,26 @@
           "type": "bool",
           "help": "send the numbers that point at the menu to the flow",
           "field": "move_numbers"
+        },
+        {
+          "name": "accept-left",
+          "in": "body",
+          "type": "list",
+          "help": "what the flow leaves out, as --dry-run says it; needed to move the numbers when the flow leaves anything out",
+          "field": "accept_left"
+        },
+        {
+          "name": "dry-run",
+          "in": "body",
+          "type": "bool",
+          "help": "make nothing and say what the flow would leave out",
+          "field": "dry_run"
         }
       ],
       "examples": [
         "neopbx call-flows from-menu --menu 3 --number 702",
-        "neopbx call-flows from-menu --menu 3 --number 702 --move-numbers"
+        "neopbx call-flows from-menu --menu 3 --dry-run",
+        "neopbx call-flows from-menu --menu 3 --number 702 --move-numbers --accept-left direct_dial"
       ]
     },
     {
