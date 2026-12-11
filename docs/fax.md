@@ -106,6 +106,18 @@ rules and every destination kind). On a line without a default destination such 
 as before, only after the listening. A caller who hangs up while the call listens ends it as
 cancelled.
 
+The listening is a step of the call in the call log (segment `fax_detect`, its target the box): how
+long it listened and what it heard, `fax` for a calling tone, `none` when the time ran out and
+`hung_up` when the caller hung up first. The console says "Listened for a fax machine" with "5 s,
+no fax machine heard".
+
+The detection lists answer, for each number and line, what the line's last 20 inbound calls were
+for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The fax page says under a number
+when none of them reached it while some were for no entered number, and under a line when they
+all matched an entered number, so the line never listened. Both mean the called number arrives
+somewhere the line does not read, or a number of a block is not entered
+([lines.md](lines.md#where-the-called-number-arrives)).
+
 Who may change it:
 
 | Detection on | Seen with | Changed with |
