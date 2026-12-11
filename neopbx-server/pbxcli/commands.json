@@ -7132,6 +7132,14 @@
       ]
     },
     {
+      "name": "emergency numbers",
+      "summary": "Show the server's emergency numbers and every form it takes them in.",
+      "route": "GET /api/emergency/numbers",
+      "examples": [
+        "neopbx emergency numbers"
+      ]
+    },
+    {
       "name": "emergency set",
       "summary": "Set the server's emergency trunk and caller ID.",
       "route": "PUT /api/emergency",

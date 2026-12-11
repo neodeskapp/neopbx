@@ -228,7 +228,11 @@ the plan alone, so a new country's file brings them with it. For Germany's 112:
 The clients take every one of these forms and send it to the server as dialled: the web caller,
 the phone and desktop apps, the browser extension and `neopbx calls make` keep a plus right after
 `#31#`, `*31#` or a plan's anonymous prefix (`3651 +33 17`), and each of their tests builds the
-forms from the plans and fails when one is refused.
+forms from the plans and fails when one is refused. Every signed-in person reads the server's
+country, its emergency numbers and these forms at `GET /api/emergency/numbers` (`neopbx emergency
+numbers`): the apps decide by them which calls go out with the microphone off and which links say
+they may be an emergency number, and keep them for when the server cannot be reached. The routes,
+lines and caller IDs behind the numbers stay behind route.view (`GET /api/emergency`).
 
 Only these whole forms match, and a number with any other character is no emergency number
 (`112,1`, `11x2`). `1120`, `112112`, `+491120`, `+4930112`, `049112` (which reads as a national
@@ -464,6 +468,7 @@ follows it over its events socket ([live-events.md](live-events.md)). The consol
 | Outbound rules | `/api/outbound-rules`, `/api/outbound-rules/{id}`, `/api/outbound-rules/order`, `/api/outbound-rules/dry-run` | route.view, route.edit |
 | Blocked numbers, refused ranges | `/api/blocked-numbers`, `/api/refused-ranges` | route.view, route.edit |
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
+| Emergency numbers | `/api/emergency/numbers` | any signed-in person |
 | Settings | `/api/calling/settings`, `/api/calling/countries` | server.config |
 | Destinations | `/api/destinations` | any of number.view, route.view, trunk.view, extension.view |
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup`, `/api/calls/export`, `/api/calls/filters` | own calls, call.view, call.control |
