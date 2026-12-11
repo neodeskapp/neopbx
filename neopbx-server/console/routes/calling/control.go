@@ -210,7 +210,7 @@ func (h *handlers) transfer(w http.ResponseWriter, r *http.Request) {
 	case (in.Number == "") == (in.CallID == ""):
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.transfer_target_missing", "transfer_target_missing")
 		return
-	case len(in.Number) > 40:
+	case !numberFits(in.Number):
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.number_invalid", "number_invalid")
 		return
 	case in.Number != "":

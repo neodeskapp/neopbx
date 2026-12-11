@@ -53,6 +53,10 @@ OPENAPI = "neopbx-server/openapi/openapi.json"
 COMMANDS = "neopbx-server/pbxcli/commands.json"
 LANG = "neopbx-server/console/static/files/lang/"
 APP_KEYS = "apps/mobile/l10n/keys.json"
+# The server's number plans: the apps' and the web caller's tests build
+# every emergency form from them and fail when a client refuses or misses
+# one, so a change to a plan runs them in its own pull request.
+PLANS = "neopbx-server/numbering/countries/**"
 
 # openapi.json describes the API; the server serves it as it is and checks
 # nothing against it at run time. It is read by the repo checks (merge check),
@@ -206,6 +210,7 @@ JOBS = {
         "apps/desktop/src/**",
         "apps/browser-extension/**",
         "apps/mobile/l10n/keys.json",
+        PLANS,
     ],
     "calls": [SERVER],
     "browser-calls": [SERVER, WEB],
@@ -219,7 +224,7 @@ JOBS = {
     "apps": [SERVER, WEB, "apps/desktop/**", "apps/browser-extension/**"],
     "apps-macos": ["!", "apps/desktop/**", "web-ui/static/fonts/**"],
     "sbc": [SERVER, INSTALL],
-    "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls"],
+    "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls", PLANS],
     "mobile-car-android": ["!", "apps/mobile/packages/car/**"],
     "mobile-car-ios": ["!", "apps/mobile/packages/car/**"],
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
@@ -241,7 +246,7 @@ JOBS = {
     "mobile": [
         APP,
         "neopbx-server/console/contract/testdata/golden/cases/**",
-        "neopbx-server/numbering/countries/**",
+        PLANS,
         "web-ui/tests/fixtures/smart-paste.json",
         "@sign-in",
     ],
