@@ -3,6 +3,22 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Calls to help lines keep no number (migration 0058)
+
+Calls to help lines of the server's country (116 123, the TelefonSeelsorge, the Swiss 143 and the
+others of [calling.md](calling.md#help-lines)) now keep their place in the call log without the
+number: the log, a person's own calls, exports, reports, webhooks and the live board say "Help
+line", and such a call is never recorded and cannot be listened to. Nothing needs doing. Calls in
+the journal from before the update keep the number they had; the update rewrites no history.
+NeoPBX has no way to delete single calls: to remove the older ones sooner, shorten **Call journal**
+in the calling settings (`neopbx emergency update-settings --journal-retention-days <days>`), and
+the next hourly clean-up deletes the calls older than that with their legs. Entries of the audit
+log from before the update that name a number (a call started or transferred through the API) stay
+for the audit log's year, recordings of earlier calls until their own retention removes them, and
+backups made before the update hold all of it until you delete them. Help lines are also
+refused as internal numbers from now on; an extension that already has the number of a short code
+help line (116 123 in Germany) still gets calls dialled to it, so give it another number.
+
 ## The caller's language reaches queues and voicemail
 
 A language the caller picked, with a voice menu's language key, a caller-number rule or a call

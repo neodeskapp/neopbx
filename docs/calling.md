@@ -319,6 +319,75 @@ At call time the engine tries the trunks in order (`engine.OutboundDial`):
   chan_pjsip writes From and P-Asserted-Identity from the outgoing channel's connected line. A
   provider that reads P-Preferred-Identity gets it through `PJSIP_HEADER(add,...)`.
 
+### Help lines
+
+Calls to help lines keep their place in the call log, but the number they went to is stored and
+shown nowhere (decision P86): nobody at the company, admins and system roles included, can see who
+called which help line. Emergency numbers stay visible.
+
+A country's help lines are data in its number plan (`help_lines` in
+`numbering/countries/<country>.json`), each with the regulator's or the service's own document that
+names it:
+
+| Country | Help lines (also emergency numbers of the plan in **bold**) | Where the list comes from |
+|---|---|---|
+| Germany | 116 000, 116 006, 116 016, 116 111, 116 117, 116 123; 0800 111 0 111 and 0800 111 0 222 (TelefonSeelsorge), 0800 111 0 550 (parents' line of Nummer gegen Kummer), 0800 22 55 530 (help line on sexual abuse) | the Bundesnetzagentur's 116xyz assignments, the services' own pages |
+| Austria | **141** (doctor on call), **142** (Telefonseelsorge), **147** (children and young people), and the 116 numbers of KEM-V 2009 section 31 | KEM-V 2009 sections 18 and 31 |
+| Switzerland | **142**, **143**, **145**, **147** (AEFV Art. 28a) and the 116 numbers (AEFV Art. 31b) | FDV Art. 81 para. 2 forbids listing calls to both |
+| France | **115**, **119**, **116 000**, **116 117**; 116 111, 116 006, 3114, 3919, 3133 (and 3977, which 3133 replaced on 1 March 2026) | Arcep decision 2022-2372 (its annex and art. 3), the Ministry of the Interior's national useful numbers |
+| Italy | **114**; 1522, 116 000, 116 006, 116 111, 116 117, 116 123 | AGCOM delibera 8/15/CIR, Allegato A, art. 12, 13 and 14 |
+| Luxembourg | 116 000, 116 111, 116 123 | ILR's register of 116 numbers (the assigned ones) |
+
+**What stays visible (decision P92):** only an emergency number that calls out help to a place:
+police, fire, ambulance and rescue at sea, in the air or in the mountains, the general 112, their
+accessible forms (France's 114), alert lines (France's 197) and Austria's 128 (gas leaks). A help or
+counselling line is hidden whatever list a country's law puts it on: a crisis, child,
+missing-children, social or medical advice line. Where the plan treats such a number as an emergency
+number (the numbers in bold) it keeps the emergency route: it is never refused or held back (P84),
+only hidden, never recorded and not listened in on. Each plan says per number which it is: a help
+line on the emergency list has `"emergency": true` in `help_lines`, and the plan is refused when
+that does not agree with its emergency numbers.
+
+116 116 (blocking a card) is no help line. A help line counts in every form, the same forms as an
+emergency number (`numbering.Plan.HelpLineForms`, the twin of `EmergencyForms`): `+41 143`,
+`0033 3114`, `0800-111-0-111`, after an outside-line 0 or `#31#`.
+
+A call to a help line is an ordinary call by every rule: barring, block lists, outbound rules and
+call limits apply, and a short code goes out as it is (116 123 is no local number after the area
+code, 3114 and 1522 are no numbers the plan would refuse: `Plan.Dialled` and the national dial
+format keep a help line's short code bare). Other short service numbers that are no help lines
+still cannot be dialled (#1283). The engine marks the call
+(`engine.Call.HelpLine`, `CallRecord.HelpLine`) when the number is dialled from a phone, the web
+caller or an app, placed by click-to-call, reached by a blind transfer, a forward or a call flow,
+also when an outbound rule's digits to strip or prepend make the number that goes out a help line,
+and then keeps the number out of everything the call keeps: the dialled party, the trunk's leg,
+the answering party, `outside_number`, the live call, the log lines. The call keeps who called, its
+times, the trunk and its outcome, so counts, trunk use and the call limits stay right; help lines
+are free, so no daily minutes count them.
+
+What people see:
+
+- The call log, a call's page, a person's own calls in the web caller and the apps, the live board
+  and the switchboard say "Help line" where the number would be, with no call back. The API
+  answers `help_line: true` with an empty `to_number` (`to` without a number on live calls); the
+  CSV export has a `help_line` column; reports count the calls, never by number; webhooks and the
+  events socket carry the same; the audit log of a call started or transferred through the API
+  names `help_line: true` instead of the number. Searching the log for the number finds nothing.
+- Such a call is never recorded or transcribed, whatever the recording rules say, and nobody can
+  listen in, whisper or barge from the live board: the engine refuses with "That is not possible
+  for this call." A call that becomes one by a transfer, or that a call to a help line joins (an
+  attended transfer or a call of three), ends its recording and the calls that listened to it.
+- A help line cannot be an internal number, a fax recipient or a forwarding target, since each of
+  those keeps its number where the console shows it.
+
+The store makes sure of it: a record that names a help line is written without the number and
+marked, also when the engine did not mark it. A database dump or a backup holds no help line's
+number from the version on that does this; calls written before keep what they had
+([upgrade-notes.md](upgrade-notes.md)). What a phone or an app keeps on the device of its own dial
+is the person's own; NeoPBX provisions no call list or redial list to desk phones. The trunk is
+dialled with the number, which the provider needs; Asterisk keeps no call records (CDR and CEL are
+off) and logs only notices, warnings and errors.
+
 ### Numbers in SIP URIs
 
 A phone names what it calls or transfers to with a SIP URI, such as `sip:203@pbx.example`.

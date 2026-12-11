@@ -75,6 +75,7 @@ class RecentCallItem {
     this.deviceName = '',
     this.anonymous = false,
     this.hasRecording = false,
+    this.helpLine = false,
   });
 
   final String id;
@@ -104,6 +105,10 @@ class RecentCallItem {
   final String deviceName;
   final bool anonymous;
   final bool hasRecording;
+
+  /// A call to a help line: the server keeps no number of it (decision
+  /// P86), the list shows "Help line" and offers no call back.
+  final bool helpLine;
 
   bool get canCallBack => callbackNumber.isNotEmpty;
 }
