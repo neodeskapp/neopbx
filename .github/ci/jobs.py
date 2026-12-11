@@ -90,6 +90,35 @@ LEAVES = {
 NATIVE_SYSTEMS = ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04"]
 NATIVE_ONE = ["debian:13"]
 NATIVE_ALL = ["install/**", "appliance/**", "deploy/**", ".github/**"]
+# The phone app's Android part ("phone app (android)"): the debug build and
+# the sign-in test on an emulator against a seeded server (second factor
+# over the app routes, a restart that keeps the session, sign-out). The
+# emulator jobs (mobile calling, push and car) build the same app and sign
+# in through the same screen for every change of the app, so a pull request
+# runs this part for what the sign-in test alone proves: the code it goes
+# through, Android's own files, the API client and the seeded accounts. The
+# checks part runs for every change of the app; main runs the checks part
+# alone, the nightly run both.
+MOBILE_ANDROID = [
+    "apps/mobile/lib/features/sign_in/**",
+    "apps/mobile/lib/features/settings/**",
+    "apps/mobile/lib/features/dialpad/**",
+    "apps/mobile/lib/core/**",
+    "apps/mobile/lib/app/**",
+    "apps/mobile/lib/design/**",
+    "apps/mobile/android/**",
+    "apps/mobile/pubspec.yaml",
+    "apps/mobile/pubspec.lock",
+    "apps/mobile/packages/*/android/**",
+    "apps/mobile/packages/*/pubspec.yaml",
+    "apps/mobile/integration_test/sign_in_test.dart",
+    "apps/mobile/tool/**",
+    "neopbx-server/openapi/openapi.json",
+    "neopbx-server/cmd/devseed/**",
+    "@sign-in",
+]
+MOBILE_CHECKS = {"part": "checks", "os": "ubuntu-latest"}
+MOBILE_BOTH = [MOBILE_CHECKS, {"part": "android", "os": "ubuntu-latest"}]
 
 # openapi.json describes the API; the server serves it as it is and checks
 # nothing against it at run time. It is read by the repo checks (merge check),
@@ -501,6 +530,21 @@ def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
     ]
 
 
+def mobile_parts(files, event="pull_request"):
+    """The parts of the phone app's job (MOBILE_ANDROID), as its matrix."""
+    files = [f.strip() for f in files if f.strip()]
+    if event == "push":
+        return [MOBILE_CHECKS]
+    if event != "pull_request" or not files:
+        return list(MOBILE_BOTH)
+    android = [q for p in MOBILE_ANDROID for q in GROUPS.get(p, [p])]
+    for f in files:
+        if (any(matches(f, p) for p in android + SHARED + [".github/**"])
+                or not any(matches(f, p) for p in KNOWN)):
+            return list(MOBILE_BOTH)
+    return [MOBILE_CHECKS]
+
+
 def native_systems(files, event="pull_request"):
     """The systems the native install runs on (NATIVE_SYSTEMS)."""
     files = [f.strip() for f in files if f.strip()]
@@ -608,16 +652,18 @@ def main(argv):
     ap.add_argument("--event", default="pull_request")
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--native-systems", action="store_true", help="the systems of the native install, as JSON")
+    ap.add_argument("--mobile-parts", action="store_true", help="the parts of the phone app's job, as its matrix in JSON")
     ap.add_argument("--base-rev", help="the commit the change is made on (git), to read ci.yml and the texts as they were")
     args = ap.parse_args(argv)
     if args.table:
         print("\n".join(table()))
         return 0
     files = [f.strip() for f in sys.stdin.read().splitlines() if f.strip()]
-    if args.native_systems:
+    if args.native_systems or args.mobile_parts:
         import json
 
-        print(json.dumps(native_systems(files, args.event)))
+        print(json.dumps(native_systems(files, args.event) if args.native_systems else mobile_parts(files, args.event),
+                         separators=(",", ":")))
         return 0
     workflow, keys = None, None
     if args.base_rev:

@@ -215,6 +215,7 @@ jobs:
     outputs:
       jobs: ${{ steps.jobs.outputs.jobs }}
       native_systems: ${{ steps.jobs.outputs.native_systems }}
+      mobile_parts: ${{ steps.jobs.outputs.mobile_parts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -254,6 +255,7 @@ jobs:
           cat "$RUNNER_TEMP/jobs.txt"
           echo "jobs=$(python3 -I -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))' <"$RUNNER_TEMP/jobs.txt")" >>"$GITHUB_OUTPUT"
           echo "native_systems=$(python3 -I .github/ci/jobs.py --native-systems --event "$GITHUB_EVENT_NAME" <"$RUNNER_TEMP/changed.txt")" >>"$GITHUB_OUTPUT"
+          echo "mobile_parts=$(python3 -I .github/ci/jobs.py --mobile-parts --event "$GITHUB_EVENT_NAME" <"$RUNNER_TEMP/changed.txt")" >>"$GITHUB_OUTPUT"
 
   checks:
     needs: changes
@@ -2427,9 +2429,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # On main (after a merge) the checks part alone: format, analyzer,
-        # unit and golden tests
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"part":"checks","os":"ubuntu-latest"}]' || '[{"part":"checks","os":"ubuntu-latest"},{"part":"android","os":"ubuntu-latest"}]') }}
+        # The checks part (format, analyzer, unit and golden tests) always;
+        # the Android part for what its sign-in test alone proves, and at
+        # night; on main the checks part alone (jobs.py, MOBILE_ANDROID)
+        include: ${{ fromJSON(needs.changes.outputs.mobile_parts) }}
     defaults:
       run:
         shell: bash

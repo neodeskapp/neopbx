@@ -420,6 +420,30 @@ class Rules(unittest.TestCase):
             self.assertEqual(jobs.native_systems(["neopbx-server/calling/trunks.go"], event), every)
         self.assertEqual(jobs.native_systems([]), every)
 
+    def test_the_phone_app_s_android_part_runs_for_what_its_sign_in_test_alone_proves(self):
+        parts = lambda *files, event="pull_request": [p["part"] for p in jobs.mobile_parts(list(files), event)]
+        for f in ("apps/mobile/lib/features/sign_in/sign_in_screen.dart",
+                  "apps/mobile/lib/features/settings/settings_screen.dart",
+                  "apps/mobile/lib/core/storage/stores.dart", "apps/mobile/android/app/build.gradle.kts",
+                  "apps/mobile/pubspec.lock", "apps/mobile/packages/telecom/android/src/main/Foo.kt",
+                  "apps/mobile/integration_test/sign_in_test.dart", "neopbx-server/openapi/openapi.json",
+                  "neopbx-server/console/routes/appsignin/routes.go", "neopbx-server/cmd/devseed/main.go",
+                  "docker/asterisk/versions.env", ".github/workflows/ci.yml", "a/path/no/rule/names.txt"):
+            with self.subTest(f=f):
+                self.assertEqual(parts("apps/mobile/lib/features/chat/chat_screen.dart", f), ["checks", "android"])
+        # the emulator jobs build the app and sign in through the same screen
+        for f in ("apps/mobile/lib/features/chat/chat_screen.dart", "apps/mobile/test/features/chat/chat_test.dart",
+                  "apps/mobile/packages/call_engine/lib/engine.dart", "apps/mobile/integration_test/calling_test.dart",
+                  "neopbx-server/console/contract/testdata/golden/cases/auth/state.json"):
+            with self.subTest(f=f):
+                self.assertEqual(parts(f), ["checks"])
+                if f.startswith(("apps/mobile/lib/", "apps/mobile/packages/")):
+                    self.assertTrue(MOBILE_CALLS <= run(f), f)
+        self.assertEqual(parts("apps/mobile/lib/core/api/client.dart", event="push"), ["checks"])
+        for event in ("schedule", "workflow_dispatch"):
+            self.assertEqual(parts("apps/mobile/lib/features/chat/chat_screen.dart", event=event), ["checks", "android"])
+        self.assertEqual(parts(), ["checks", "android"])
+
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
         self.assertEqual(run("web-ui-kit/a.ts"), ALL - OWN - set(jobs.NIGHTLY))
@@ -567,13 +591,13 @@ class Workflow(unittest.TestCase):
         text = ci_yml()
         self.assertIn("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n", text)
 
-    def test_main_runs_the_phone_app_s_checks_part_alone(self):
+    def test_the_phone_app_takes_its_parts_from_the_changes_job(self):
         text = ci_yml()
         job = text[text.index("\n  mobile:\n"):]
-        include = re.search(r"^        include: (.*)$", job, re.M).group(1)
-        on_push, otherwise = re.search(r"github\.event_name == 'push' && '([^']*)' \|\| '([^']*)'", include).groups()
-        self.assertEqual([p["part"] for p in json.loads(on_push)], ["checks"])
-        self.assertEqual([p["part"] for p in json.loads(otherwise)], ["checks", "android"])
+        self.assertEqual(re.search(r"^        include: (.*)$", job, re.M).group(1),
+                         "${{ fromJSON(needs.changes.outputs.mobile_parts) }}")
+        self.assertIn("      mobile_parts: ${{ steps.jobs.outputs.mobile_parts }}\n", text)
+        self.assertIn('echo "mobile_parts=$(python3 -I .github/ci/jobs.py --mobile-parts --event "$GITHUB_EVENT_NAME"', text)
 
     def test_the_native_install_takes_its_systems_from_the_changes_job(self):
         text = ci_yml()
