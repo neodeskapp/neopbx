@@ -148,8 +148,11 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		ago                         time.Duration
 		read, cover, letter, t38    bool
 		attempts, maxAttempts, rate int
-		sentBy                      string
-		text                        string
+		// done is the pages that went out of a fax that failed or was
+		// cancelled; a fax sent or received has all of them.
+		done   int
+		sentBy string
+		text   string
 	}
 	faxes := []seeded{
 		{box: 0, direction: "in", status: "received", remote: "+493023125993", station: "+49 30 23125993", ago: 20 * time.Minute, letter: true, t38: true, rate: 14400,
@@ -169,6 +172,20 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		{box: 1, direction: "out", status: "queued", remote: "03023125990", name: "Caller from Berlin", ago: 3 * time.Minute, letter: true,
 			attempts: 1, maxAttempts: 3, errCode: "no_answer", detail: "NO_ANSWER", sentBy: "e2e_user",
 			text: "Quote 2026-118\n\nFernhill IT Support"},
+		// A fax that waits for its first try, one stopped mid-page, one whose
+		// line dropped and one to a number that is no fax machine
+		// (docs/fax.md, Progress).
+		{box: 1, direction: "out", status: "queued", remote: "03023125997", name: "Stadtwerke", subj: "Meter reading", ago: time.Minute,
+			attempts: 0, maxAttempts: 3, sentBy: "e2e_user", text: "Meter reading\n\nFernhill IT, building B"},
+		{box: 1, direction: "out", status: "cancelled", remote: "03023125996", name: "Druckerei Weber", subj: "Proof", ago: 7 * time.Hour,
+			attempts: 1, maxAttempts: 3, done: 1, rate: 14400, sentBy: "e2e_user", letter: true,
+			text: "Proof for the new letterhead\n\nPlease check the colours"},
+		{box: 0, direction: "out", status: "failed", remote: "03023125998", name: "Archive service", subj: "Contracts", ago: 30 * time.Hour,
+			attempts: 3, maxAttempts: 3, done: 1, rate: 9600, errCode: "line_dropped", detail: "The call dropped prematurely", sentBy: "e2e_user", letter: true,
+			text: "Contracts 2026\n\nFernhill IT"},
+		{box: 1, direction: "out", status: "failed", remote: "03023125999", name: "Reception", subj: "Visitor list", ago: 2 * 24 * time.Hour,
+			attempts: 1, maxAttempts: 3, errCode: "not_a_fax", detail: "Timed out waiting for initial communication", sentBy: "e2e_user",
+			text: "Visitor list\n\nMonday 9:00"},
 		{box: 2, direction: "in", status: "received", remote: "+493023125992", station: "+49 30 23125992", ago: 50 * time.Minute, letter: true, rate: 14400,
 			text: "Invoice 2026-0912\n\nBüro Krause\nAmount due within 14 days"},
 	}
@@ -186,6 +203,10 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 				return "", err
 			}
 			size, pages = len(pdf), n
+		}
+		done := f.done
+		if f.status == "sent" || f.status == "received" {
+			done = pages
 		}
 		var readAt, finished, next any
 		if f.read {
@@ -205,9 +226,9 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 			maxAttempts = 1
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO faxes (box_id, department_id, direction, status, remote_number, remote_name, remote_station_id,
-			subject, pages, rate_bps, ecm, t38, error, detail, call_id, file, file_bytes, cover, attempts, max_attempts, next_attempt_at,
-			sent_by, read_at, created_at, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			ids[f.box], boxes[f.box].DepartmentID, f.direction, f.status, f.remote, f.name, f.station, f.subj, pages, f.rate, boolInt(f.t38),
+			subject, pages, pages_done, rate_bps, ecm, t38, error, detail, call_id, file, file_bytes, cover, attempts, max_attempts, next_attempt_at,
+			sent_by, read_at, created_at, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ids[f.box], boxes[f.box].DepartmentID, f.direction, f.status, f.remote, f.name, f.station, f.subj, pages, done, f.rate, boolInt(f.t38),
 			f.errCode, f.detail, token, size, boolInt(f.cover), f.attempts, maxAttempts, next, sentBy, readAt,
 			store.TimeValue(at), store.TimeValue(at), finished); err != nil {
 			return "", err
