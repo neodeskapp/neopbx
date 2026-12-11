@@ -704,7 +704,13 @@ without a line gets no account and cannot call with somebody else's login. Pairi
 on the base. The DP755 (1.0.3.27) binds the other way round: each account's Account Assignment names
 the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its handset's number, and of
 its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
-on. An account without a line is off and rings on no handset. Every handset gets its name
+on. An account without a line is off and rings on no handset. Because account N moves to another person's handset when a handset before it leaves, every account
+also gets, at each fetch, no secondary SIP server and no outbound proxies, the template's dial plan
+without a prefix, and the incoming checks at Grandstream's defaults. Accept Incoming SIP from Proxy
+Only and Check SIP User ID for Incoming INVITE are off, as in every Grandstream file NeoPBX writes: the
+guide says the first rejects a call whose Request-URI does not name the SIP server, and Asterisk sends
+calls to the base's own address (whether either can be on is #1384). Authenticate Incoming INVITE
+stays off, because the handset would challenge NeoPBX's own calls. Every handset gets its name
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
 
@@ -738,11 +744,12 @@ login. Secondary bases and repeaters stay set up on the bases (#1224).
 | Another device in place of a handset's old one gives the base a new URL | the route |
 | The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
 | A handset whose device is turned off, deleted or now in another department gets no line | `Service.Profile`; a deleted device takes its handset row with it |
-| An extension that moves to another department takes its handsets off the bases of the department it left, and a base whose extension moves leaves the handsets that stay, in the move's transaction; the device is free in its new department at once (#1118). Rows an older move left behind go with migration 0056, and the base's page offers Remove on a handset whose extension is in another department | `calling.RegisterMoveHook` in the phone store |
+| An extension that moves to another department takes its handsets off the bases of the department it left, and a base whose extension moves leaves the handsets that stay, in the move's transaction; the device is free in its new department at once (#1118). Each device the move takes off a base gets a new SIP password in the same transaction, since the base still holds the old one (audit `device.password_regenerated`, reason `extension_moved`, #1246). Rows an older move left behind go with migration 0056, and the base's page offers Remove on a handset whose extension is in another department | `calling.RegisterMoveHook` in the phone store |
 | A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
 | A change of a phone made on a copy read before another change landed is refused (412 `changed_meanwhile`), so an edit of the base cannot write back a handset removed in the meantime or an older URL (#1119) | `UpdatePhone` compares the phone's `updated_at` with the copy's (`Phone.Version`) and holds the row (`FOR UPDATE` on PostgreSQL); every write moves `updated_at` |
 | A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and device) for every handset the base's file carries, after the same step-up, and the console's provisioning dialog lists them with a **Show password** each (#1121, decision P91) | the provisioning route |
 | The device that leaves a handset (removed, or replaced by another device) gets a new SIP password at the moment of the change, so a base that keeps its old file cannot go on registering or calling with it; the audit line is `device.password_regenerated` with the reason `handset_left`. The base is then told to fetch its file again (the check-sync NOTIFY, as `POST /api/phones/{id}/resync`). When the base cannot be told (no Asterisk, not registered), the change stands, the answer has `resync_error` and the console says the base takes it at its next fetch (#1120) | the handset routes |
+| A phone that lets go of a login ends it the same way: the old device of a phone moved to another device (reason `phone_device_changed`), and the own device and every handset's device of a deleted phone or base (reason `phone_deleted`), which can no longer fetch a file without them (#1246) | `PATCH` and `DELETE /api/phones/{id}` |
 
 `PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
 (`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
