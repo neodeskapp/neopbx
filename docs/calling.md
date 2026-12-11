@@ -348,6 +348,7 @@ format keep a help line's short code bare). Other short service numbers that are
 still cannot be dialled (#1283). The engine marks the call
 (`engine.Call.HelpLine`, `CallRecord.HelpLine`) when the number is dialled from a phone, the web
 caller or an app, placed by click-to-call, reached by a blind transfer, a forward or a call flow,
+also when an outbound rule's digits to strip or prepend make the number that goes out a help line,
 and then keeps the number out of everything the call keeps: the dialled party, the trunk's leg,
 the answering party, `outside_number`, the live call, the log lines. The call keeps who called, its
 times, the trunk and its outcome, so counts, trunk use and the call limits stay right; help lines
@@ -363,8 +364,8 @@ What people see:
   names `help_line: true` instead of the number. Searching the log for the number finds nothing.
 - Such a call is never recorded or transcribed, whatever the recording rules say, and nobody can
   listen in, whisper or barge from the live board: the engine refuses with "That is not possible
-  for this call." A call that becomes one by a transfer ends its recording and the calls that
-  listened to it.
+  for this call." A call that becomes one by a transfer, or that a call to a help line joins (an
+  attended transfer or a call of three), ends its recording and the calls that listened to it.
 - A help line cannot be an internal number, a fax recipient or a forwarding target, since each of
   those keeps its number where the console shows it.
 
