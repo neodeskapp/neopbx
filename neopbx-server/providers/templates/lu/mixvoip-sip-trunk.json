@@ -1,0 +1,116 @@
+{
+  "format": 1,
+  "id": "mixvoip-sip-trunk",
+  "country": "LU",
+  "provider": "Mixvoip",
+  "product": "SIP Trunk",
+  "sources": [
+    {
+      "url": "https://www.mixvoip.com/faq/",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.mixvoip.com/sip-trunk/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sipregister.mixvoip.com",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "nat": {
+        "notes": [
+          "Let 85.93.219.224/27 and 185.125.183.0/24 through the firewall; Mixvoip asks for both ranges so registration and calls keep working."
+        ]
+      },
+      "quirks": [
+        "Mixvoip names sipregister.mixvoip.com as the SIP server; it publishes SRV records for SIP over UDP and TCP on port 5060 (DNS, 2026-12-10).",
+        "Mixvoip identifies a system by user name and password or by its IP address, and offers TLS for signalling; this template registers with a user name and password.",
+        "Fax is not part of the flat-rate call packages."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.mixvoip.com/faq/"
+        ],
+        "/mode": [
+          "https://www.mixvoip.com/faq/"
+        ],
+        "/nat": [
+          "https://www.mixvoip.com/faq/"
+        ],
+        "/quirks": [
+          "https://www.mixvoip.com/faq/",
+          "https://www.mixvoip.com/sip-trunk/"
+        ],
+        "/recommended_transport": [
+          "https://www.mixvoip.com/faq/"
+        ],
+        "/registrar": [
+          "https://www.mixvoip.com/faq/"
+        ],
+        "/transports": [
+          "https://www.mixvoip.com/faq/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
