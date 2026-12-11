@@ -1,6 +1,6 @@
 //go:build calls
 
-package calls_test
+package faxcalls_test
 
 import (
 	"bytes"
