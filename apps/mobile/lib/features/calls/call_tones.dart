@@ -25,6 +25,24 @@ class CallToneGenerator {
     });
   }
 
+  /// German call-waiting tone, quiet under the call: 425 Hz, 0.2 s on,
+  /// 0.2 s off, 0.2 s on, then 5 s off (loops cleanly).
+  static Uint8List callWaitingWav() {
+    const totalMs = 5600;
+    return _buildWav(totalMs, (t) {
+      final second = t - 0.4;
+      final double local;
+      if (t < 0.2) {
+        local = t;
+      } else if (second >= 0 && second < 0.2) {
+        local = second;
+      } else {
+        return 0.0;
+      }
+      return 0.12 * _edgeEnvelope(local, 0.2, fade: 0.01) * math.sin(2 * math.pi * 425.0 * local);
+    });
+  }
+
   /// Speaker test tone: pleasant two-note chime (523.25 Hz -> 659.25 Hz).
   static Uint8List testToneWav() {
     const totalMs = 900;
@@ -148,6 +166,11 @@ abstract interface class CallTonePlayer {
   Future<void> stopEndTone();
   Future<void> playRingtone(RingToneChoice tone, {bool loop = true});
   Future<void> stopRingtone();
+
+  /// The call-waiting tone while a second call rings during a call, where
+  /// no call system plays one (a computer).
+  Future<void> playCallWaiting();
+  Future<void> stopCallWaiting();
   Future<void> playTestTone();
   Future<void> stopTestTone();
   Future<void> dispose();
@@ -238,6 +261,13 @@ class TelecomCallTonePlayer implements CallTonePlayer {
   @override
   Future<void> stopRingtone() => _fallback.stopRingtone();
 
+  // The phone's call system plays the call-waiting tone itself.
+  @override
+  Future<void> playCallWaiting() async {}
+
+  @override
+  Future<void> stopCallWaiting() async {}
+
   @override
   Future<void> playTestTone() => _fallback.playTestTone();
 
@@ -268,6 +298,7 @@ class JustAudioCallTonePlayer implements CallTonePlayer {
   AudioPlayer? _ringbackPlayer;
   AudioPlayer? _ringtonePlayer;
   AudioPlayer? _testPlayer;
+  AudioPlayer? _waitingPlayer;
   final Map<String, File> _tempFiles = <String, File>{};
   bool _disposed = false;
 
@@ -335,6 +366,29 @@ class JustAudioCallTonePlayer implements CallTonePlayer {
   }
 
   @override
+  Future<void> playCallWaiting() async {
+    if (_disposed) return;
+    try {
+      final player = _waitingPlayer ??= _createInCallPlayer();
+      final file = await _wavFile('call_waiting', CallToneGenerator.callWaitingWav);
+      await player.setFilePath(file.path);
+      await player.setLoopMode(LoopMode.one);
+      unawaited(player.play());
+    } on Object {
+      // Non-audio hosts ignore playback errors.
+    }
+  }
+
+  @override
+  Future<void> stopCallWaiting() async {
+    try {
+      await _waitingPlayer?.stop();
+    } on Object {
+      // Ignore stop errors.
+    }
+  }
+
+  @override
   Future<void> playTestTone() async {
     if (_disposed) return;
     try {
@@ -364,6 +418,8 @@ class JustAudioCallTonePlayer implements CallTonePlayer {
     await _ringbackPlayer?.dispose();
     await _ringtonePlayer?.dispose();
     await _testPlayer?.dispose();
+    await _waitingPlayer?.dispose();
+    _waitingPlayer = null;
     _ringbackPlayer = null;
     _ringtonePlayer = null;
     _testPlayer = null;
@@ -386,6 +442,8 @@ class FakeCallTonePlayer implements CallTonePlayer {
   final List<EndTone> endTones = <EndTone>[];
   RingToneChoice? ringtonePlaying;
   bool testTonePlaying = false;
+  bool callWaitingPlaying = false;
+  int callWaitingStarts = 0;
   int ringbackStarts = 0;
   int ringtoneStarts = 0;
   int testToneStarts = 0;
@@ -421,6 +479,17 @@ class FakeCallTonePlayer implements CallTonePlayer {
   @override
   Future<void> stopRingtone() async {
     ringtonePlaying = null;
+  }
+
+  @override
+  Future<void> playCallWaiting() async {
+    callWaitingPlaying = true;
+    callWaitingStarts++;
+  }
+
+  @override
+  Future<void> stopCallWaiting() async {
+    callWaitingPlaying = false;
   }
 
   @override

@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/features/calls/call_tones.dart';
 import 'package:neopbx/features/desktop/desktop_tone_player.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
 
@@ -75,6 +78,39 @@ void main() {
 
     await tones.dispose();
     expect(dir.existsSync(), isFalse, reason: 'the tone files go with the player');
+  });
+
+  test('the call-waiting tone loops quietly: 425 Hz twice 0.2 s, then 5 s of quiet (#1289)', () async {
+    final sound = _Recorder();
+    final tones = DesktopTonePlayer(sound, folder: () async => dir);
+    await tones.playCallWaiting();
+    expect(sound.played.single.$1, endsWith('call_waiting.wav'));
+    expect(sound.played.single.$2, isTrue, reason: 'repeated while the second call rings');
+    await tones.stopRingtone();
+    expect(sound.stops, 0, reason: 'stopping another tone leaves it alone');
+    await tones.stopCallWaiting();
+    expect(sound.stops, 1);
+
+    final wav = CallToneGenerator.callWaitingWav();
+    final samples = ByteData.sublistView(wav, 44);
+    double peak(double from, double to) {
+      var p = 0;
+      for (
+        var i = (from * CallToneGenerator.sampleRate).round();
+        i < (to * CallToneGenerator.sampleRate).round();
+        i++
+      ) {
+        p = math.max(p, samples.getInt16(i * 2, Endian.little).abs());
+      }
+      return p / 32768;
+    }
+
+    expect(samples.lengthInBytes ~/ 2, 5600 * CallToneGenerator.sampleRate ~/ 1000);
+    expect(peak(0.05, 0.15), inInclusiveRange(0.05, 0.15), reason: 'first beep, quiet under the call');
+    expect(peak(0.22, 0.38), 0, reason: 'the gap');
+    expect(peak(0.45, 0.55), greaterThan(0.05), reason: 'second beep');
+    expect(peak(0.65, 5.6), 0, reason: 'then quiet');
+    await tones.dispose();
   });
 
   test('a stop while the tone file is still being written keeps the ringer silent', () async {
