@@ -862,7 +862,7 @@ func (s *Service) Control(ctx context.Context, withCall WithCall, callID, action
 		if err := r.control(c, action, ext, account); err != nil {
 			return err
 		}
-		st = r.state(ext)
+		st = r.state(c, ext)
 		return nil
 	})
 	return st, err
@@ -877,7 +877,7 @@ func (s *Service) CallState(ctx context.Context, withCall WithCall, callID, ext 
 			st = State{Announcement: AnnounceNone}
 			return nil
 		}
-		st = r.state(ext)
+		st = r.state(c, ext)
 		return nil
 	})
 	return st, err

@@ -113,7 +113,8 @@ no recording companion and refuses on-demand recording ([calling.md](calling.md#
   the call with `call.control` may control it unless a party is protected.
 - The strictest announcement of the rules that do not say `never` plays.
 - A call flow can ask the caller first (`record_call`, [call-flows.md](call-flows.md)): "no" records
-  nothing on the call whatever the rules say; "yes" records it once someone answers, with the reason
+  nothing on the call whatever the rules say, also on demand, and the no goes with the caller into
+  the call an attended transfer joins them to; "yes" records it once someone answers, with the reason
   `call_flow` and the announcement the rules ask for.
 - **Emergency calls are matched only by rules with the direction `emergency`.** No other rule
   records them, on demand neither, and without such a rule nobody may start a recording of one,
