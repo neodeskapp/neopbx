@@ -227,8 +227,10 @@ the plan alone, so a new country's file brings them with it. For Germany's 112:
 
 The clients take every one of these forms and send it to the server as dialled: the web caller,
 the phone and desktop apps, the browser extension and `neopbx calls make` keep a plus right after
-`#31#`, `*31#` or a plan's anonymous prefix (`3651 +33 17`), and each of their tests builds the
-forms from the plans and fails when one is refused. Every signed-in person reads the server's
+`#31#`, `*31#` or a plan's anonymous prefix (`3651 +33 17`). Each of their tests reads every form
+from `numbering/testdata/emergency_forms.json`, which the server's own code writes
+(`NEOPBX_UPDATE_FORMS=1 go test ./numbering`; `TestEmergencyFormsFileIsCurrent` fails while it is
+stale), and fails when one is refused. Every signed-in person reads the server's
 country, its emergency numbers and these forms at `GET /api/emergency/numbers` (`neopbx emergency
 numbers`): the apps decide by them which calls go out with the microphone off and which links say
 they may be an emergency number, and keep them for when the server cannot be reached. The routes,
