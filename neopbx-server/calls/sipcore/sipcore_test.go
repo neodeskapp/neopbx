@@ -130,7 +130,11 @@ func startEngine(t *testing.T, args ...string) *sipcore {
 			s.mu.Unlock()
 		}
 	})
-	if _, err := s.waitFrom(context.Background(), 0, "start", func(e event) bool { return e.str("type") == "started" }); err != nil {
+	// A program that cannot start (a library missing in the container)
+	// fails the test with its output instead of hanging it.
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := s.waitFrom(ctx, 0, "start", func(e event) bool { return e.str("type") == "started" }); err != nil {
 		t.Fatal(err)
 	}
 	return s
