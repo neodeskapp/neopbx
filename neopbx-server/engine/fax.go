@@ -28,12 +28,6 @@ const DestinationFax DestinationKind = "fax"
 // SegmentFax is the journal segment of a fax being received or sent.
 const SegmentFax = "fax"
 
-// SegmentFaxDetect is the journal segment of a call listened to for a fax
-// machine: its target is the fax box, its result "fax" when the calling
-// tone was heard, "none" when the time ran out without it and "hung_up"
-// when the caller hung up first.
-const SegmentFaxDetect = "fax_detect"
-
 // FaxSettings are what a fax may use.
 type FaxSettings struct {
 	// ECM turns on error correction.
@@ -296,6 +290,7 @@ func (a *FaxReceive) Name() string { return "fax_receive" }
 
 // Enter answers the caller and hands it to the receive helper.
 func (a *FaxReceive) Enter(c *Call) {
+	c.markFax()
 	a.s = &faxSession{leg: c.caller, done: a.spec.Done}
 	vars, err := faxVars(a.spec.File, a.spec.Settings, false)
 	if err != nil {
@@ -392,110 +387,6 @@ func mergeVars(a, b map[string]string) map[string]string {
 		}
 	}
 	return a
-}
-
-// FaxDetect listens for a fax machine on a call for a voice number: it
-// answers, lets the caller hear ringing and turns on fax detection for a
-// few seconds. A fax machine's calling tone sends the call to the fax
-// destination; silence or a voice sends it to the voice destination when
-// the time is up. The call is answered from the start, so the voice
-// destination's ringing is heard in-band.
-type FaxDetect struct {
-	voice, fax Ref
-	seconds    int
-	// refuse is the cause a call without the tone ends with when there is
-	// no voice destination.
-	refuse   asterisk.Cause
-	playback asterisk.PlaybackID
-	done     bool
-}
-
-// NewFaxDetect returns the application that tells fax from voice.
-func NewFaxDetect(voice, fax Ref, seconds int) *FaxDetect {
-	if seconds <= 0 {
-		seconds = 5
-	}
-	return &FaxDetect{voice: voice, fax: fax, seconds: seconds}
-}
-
-// Name returns "fax_detect".
-func (a *FaxDetect) Name() string { return "fax_detect" }
-
-// Enter answers and turns detection on.
-func (a *FaxDetect) Enter(c *Call) {
-	if err := c.Answer(); err != nil {
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
-		return
-	}
-	c.OpenSegment(SegmentFaxDetect, a.fax)
-	ch := c.caller.Channel
-	value := fmt.Sprintf("cng,%d", a.seconds)
-	if err := c.Do("fax detect", func(ctx context.Context, p asterisk.Port) error {
-		return p.SetVariable(ctx, ch, "FAXOPT(faxdetect)", value)
-	}); err != nil {
-		// No detection: the call goes where a voice call goes.
-		a.toVoice(c)
-		return
-	}
-	// Fax detection jumps out of Stasis to the "fax" extension, which
-	// brings the call back with FaxDetectedArg.
-	c.caller.expectLeave = true
-	a.playback, _ = c.Play(c.caller, "tone:ring")
-	c.After("detect", time.Duration(a.seconds)*time.Second+500*time.Millisecond)
-}
-
-// Event sends the call to the fax destination when detection heard a fax.
-func (a *FaxDetect) Event(c *Call, leg *Leg, ev asterisk.Event) {
-	if leg != c.caller || a.done {
-		return
-	}
-	if isArg(ev, astconf.FaxDetectedArg) {
-		a.done = true
-		leg.expectLeave = false
-		c.Logger().Info("fax machine detected")
-		c.CloseSegmentWith("fax", "")
-		c.sendTo(a.fax)
-		return
-	}
-	if leg.Gone {
-		c.CloseSegmentWith("hung_up", "")
-		c.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
-	}
-}
-
-// Timer sends the call to the voice destination.
-func (a *FaxDetect) Timer(c *Call, name string) {
-	if name == "detect" && !a.done {
-		a.toVoice(c)
-	}
-}
-
-func (a *FaxDetect) toVoice(c *Call) {
-	a.done = true
-	c.CloseSegmentWith("none", "")
-	c.caller.expectLeave = false
-	ch := c.caller.Channel
-	c.Do("fax detect off", func(ctx context.Context, p asterisk.Port) error {
-		return p.SetVariable(ctx, ch, "FAXOPT(faxdetect)", "no")
-	})
-	if a.voice.IsZero() {
-		refuse := a.refuse
-		if refuse == 0 {
-			refuse = asterisk.CauseUnallocated
-		}
-		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
-		return
-	}
-	c.sendTo(a.voice)
-}
-
-// Leave stops the ringing tone.
-func (a *FaxDetect) Leave(c *Call) {
-	if a.playback != "" {
-		id := a.playback
-		a.playback = ""
-		c.Do("stop ringing tone", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
-	}
 }
 
 // FaxSendRequest asks the engine to send a fax for an extension: the

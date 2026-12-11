@@ -5,7 +5,7 @@
 // numbers, retention and the pbx.Part that turns on the dialplan helpers.
 //
 // The pages themselves are package fax/document; the calls are the call
-// engine's (engine.FaxReceive, engine.FaxDetect, Engine.SendFax).
+// engine's (engine.FaxReceive, Call.ListenForFax, Engine.SendFax).
 package fax
 
 import (
