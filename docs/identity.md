@@ -257,8 +257,9 @@ callback sets the session's step-up only when the ID token names the same person
 | `too_late` | the step-up took longer than the sign-in waits (ten minutes) |
 | `refused` | the provider answered with an error (also when the person cancelled there) or its token failed a check |
 | `unavailable` | the provider could not be reached or is switched off |
+| `signed_out` | the session that asked ended (signed out, timed out, or this browser signed in anew) before the provider answered; the console offers the sign-in page |
 
-Each failure writes `auth.step_up_failed` with the answer as `reason`.
+Each failure writes `auth.step_up_failed` with the answer as `reason`. The browser's `neopbx_oidc` cookie holds the states of up to four sign-ins at once (two tabs that each confirm a change); each callback takes out only its own. A stored step-up outlives its session (`session_id` becomes NULL), so the callback still knows where it came from.
 
 The two parameters together work with the providers we know of. One that honours `prompt=login`
 asks every time. authentik honours `prompt=login` only once per session (its authorize view keeps

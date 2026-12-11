@@ -111,7 +111,9 @@ export function schemeOfLink(link: string): LinkScheme | null {
  * Examples: "tel:+49-30-23125000", "callto://202", "sip:202@pbx.example.com".
  */
 export function numberOfLink(link: string): string | null {
-	const m = /^(tel|callto|sip):(?:\/\/)?([^?;#]*)/i.exec(link.trim());
+	// A raw # belongs to the number ("tel:*31#112", as the phone app reads it),
+	// not to a fragment: RFC 3966 wants %23, but pages and apps write it raw.
+	const m = /^(tel|callto|sip):(?:\/\/)?([^?;]*)/i.exec(link.trim());
 	if (!m) return null;
 	const scheme = m[1]!.toLowerCase();
 	let target = m[2]!;

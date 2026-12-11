@@ -40,6 +40,7 @@
 		windowsWork,
 		type StepUpAnswer
 	} from '#lib/identity/provider-step-up.ts';
+	import { loginUrl } from '#lib/shell/session-guard.svelte.ts';
 	import Notice from '#lib/ui/Notice.svelte';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -280,6 +281,13 @@
 			<Button onclick={cancel}>{t('common.cancel')}</Button>
 			{#if provider && refusal === 'no_sign_in_time'}
 				<!-- Only an administrator can change this: another try fails the same way -->
+			{:else if provider && refusal === 'signed_out'}
+				<!-- The session that asked has ended: a new step-up would fail the same way -->
+				<Button
+					class="step-up-continue"
+					variant="primary"
+					onclick={() => location.assign(loginUrl(null, false))}>{t('errors.go_sign_in')}</Button
+				>
 			{:else if provider}
 				<Button class="step-up-continue" variant="primary" onclick={toProvider}
 					>{refusal

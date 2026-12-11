@@ -444,7 +444,9 @@ A call from a trunk:
    calls refuses it.
 2. The called number is read where the trunk's profile says (Request-URI, To, or a header); a
    call to the registered contact (`s`, `inbound-calls`) is read from `P-Called-Party-ID` when it
-   holds a number (RFC 3455), else from To. What To names there is shown and looked up only when
+   holds a number (RFC 3455), else from To. A header holds a `sip:` URI (its user part is read) or
+   a `tel:` URI (its number without parameters and separators; a local number with a
+   `phone-context` that is a global number prefix is that prefix and the number). What To names there is shown and looked up only when
    it is a number: providers put their account's name there too. The engine keeps what the
    request, To and `P-Called-Party-ID` carried on each trunk's last 10 calls
    (`GET /api/trunks/{id}/called-places`, `trunk.edit` for every department, since To may hold the
