@@ -1,0 +1,129 @@
+{
+  "format": 1,
+  "id": "ovhcloud-sip-trunk",
+  "country": "FR",
+  "provider": "OVHcloud",
+  "product": "SIP Trunk line",
+  "aliases": [
+    "OVH",
+    "OVH Telecom"
+  ],
+  "sources": [
+    {
+      "url": "https://docs.ovhcloud.com/fr/guides/web-cloud/phone-and-fax/voip/configuration-basique-dun-sip-trunk-ovh-sur-3cx-phone-system",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://github.com/ovh/docs/blob/develop/pages/web_cloud/phone_and_fax/voip/asterisk_configuration_et_utilisation/guide.fr-fr.md",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "outbound_proxy": {
+        "input": "proxy"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "ulaw",
+          "alaw"
+        ],
+        "codec_order": "listed"
+      },
+      "registration": {
+        "expiry_seconds": 1800
+      },
+      "quirks": [
+        "The login (0033…), the Domain and the outbound proxy (Proxy sortant) of the SIP Trunk line are in the OVHcloud control panel under VoIP & Fax, the line, Informations SIP; OVHcloud's Asterisk example registers at siptrunk.ovh.net.",
+        "OVHcloud's 3CX guide writes the main number and the presented number in the form 0033…; its Asterisk example dials national numbers (01 to 07, 09) and receives calls for the numbers in the national form.",
+        "OVHcloud's Asterisk example allows G.711 only and registers for 1800 seconds."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://docs.ovhcloud.com/fr/guides/web-cloud/phone-and-fax/voip/configuration-basique-dun-sip-trunk-ovh-sur-3cx-phone-system"
+        ],
+        "/media": [
+          "https://github.com/ovh/docs/blob/develop/pages/web_cloud/phone_and_fax/voip/asterisk_configuration_et_utilisation/guide.fr-fr.md"
+        ],
+        "/mode": [
+          "https://docs.ovhcloud.com/fr/guides/web-cloud/phone-and-fax/voip/configuration-basique-dun-sip-trunk-ovh-sur-3cx-phone-system"
+        ],
+        "/outbound_proxy": [
+          "https://docs.ovhcloud.com/fr/guides/web-cloud/phone-and-fax/voip/configuration-basique-dun-sip-trunk-ovh-sur-3cx-phone-system"
+        ],
+        "/quirks": [
+          "https://docs.ovhcloud.com/fr/guides/web-cloud/phone-and-fax/voip/configuration-basique-dun-sip-trunk-ovh-sur-3cx-phone-system",
+          "https://github.com/ovh/docs/blob/develop/pages/web_cloud/phone_and_fax/voip/asterisk_configuration_et_utilisation/guide.fr-fr.md"
+        ],
+        "/registrar": [
+          "https://docs.ovhcloud.com/fr/guides/web-cloud/phone-and-fax/voip/configuration-basique-dun-sip-trunk-ovh-sur-3cx-phone-system"
+        ],
+        "/registration": [
+          "https://github.com/ovh/docs/blob/develop/pages/web_cloud/phone_and_fax/voip/asterisk_configuration_et_utilisation/guide.fr-fr.md"
+        ],
+        "/transports": [
+          "https://github.com/ovh/docs/blob/develop/pages/web_cloud/phone_and_fax/voip/asterisk_configuration_et_utilisation/guide.fr-fr.md"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/session_timers"
+      ]
+    }
+  ]
+}

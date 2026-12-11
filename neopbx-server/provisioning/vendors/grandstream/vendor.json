@@ -118,6 +118,21 @@
       "url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf"
     },
     {
+      "title": "Configuration Template archive, GDS3710 and GDS3712 1.0.13.15, GDS3702 and GDS3705 1.0.3.18 P-values",
+      "version": "archive 2026-12-02",
+      "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
+    },
+    {
+      "title": "GDS371x firmware release notes (GDS3710, GDS3712; firmware file gds37xx_fw.bin)",
+      "version": "1.0.13.15, 2025-07-07",
+      "url": "https://firmware.grandstream.com/Release_Note_GDS371x_1.0.13.15.pdf"
+    },
+    {
+      "title": "GDS370x firmware release notes (GDS3702, GDS3705; firmware files gds3702fw.bin, gds3705fw.bin)",
+      "version": "1.0.3.18, 2025-04-15",
+      "url": "https://firmware.grandstream.com/Release_Note_GDS370x_1.0.3.18.pdf"
+    },
+    {
       "title": "GXP16xx Series Administration Guide (technical specifications: accounts, line keys, BLF keys)",
       "version": "online edition, read 2026-12-10",
       "url": "https://documentation.grandstream.com/knowledge-base/gxp16xx-series-administration-guide/"
@@ -1531,6 +1546,78 @@
         "firmware_file": "gds372xfw.bin"
       },
       "firmware": "gds372x"
+    },
+    {
+      "id": "grandstream-gds3710",
+      "name": "GDS3710",
+      "family": "GDS37xx",
+      "user_agent_model": "GDS3710",
+      "lines": 4,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "firmware_file": "gds37xx_fw.bin",
+        "call_mode": "yes"
+      },
+      "firmware": "gds3710"
+    },
+    {
+      "id": "grandstream-gds3712",
+      "name": "GDS3712",
+      "family": "GDS37xx",
+      "user_agent_model": "GDS3712",
+      "lines": 4,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "firmware_file": "gds37xx_fw.bin",
+        "call_mode": "no"
+      },
+      "firmware": "gds3712"
+    },
+    {
+      "id": "grandstream-gds3702",
+      "name": "GDS3702",
+      "family": "GDS37xx",
+      "user_agent_model": "GDS3702",
+      "lines": 4,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "firmware_file": "gds3702fw.bin",
+        "call_mode": "yes"
+      },
+      "firmware": "gds3702"
+    },
+    {
+      "id": "grandstream-gds3705",
+      "name": "GDS3705",
+      "family": "GDS37xx",
+      "user_agent_model": "GDS3705",
+      "lines": 4,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "firmware_file": "gds3705fw.bin",
+        "call_mode": "yes"
+      },
+      "firmware": "gds3705"
     }
   ]
 }

@@ -65,8 +65,8 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 |---|---|---|
 | Models | [yealink.md](provisioning/yealink.md) | [snom.md](provisioning/snom.md) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
-| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>` |
-| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base |
+| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>`; the C620 and C520 conference phones `<module>.<setting> = <value>` lines |
+| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base; `snomC620-<MAC>.htm` or `C620_<MAC>.cfg`, and `snomC620.htm` or `C620.cfg`, for the C620; `C520-WiMi_<MAC>.cfg` and `C520-WiMi.cfg` for the C520 |
 | Moving a phone to its own URL | `static.auto_provision.server.url` and a one-time `reboot_force` | a `<setting-files>` list naming its own file, which sets `setting_server` |
 | User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)`; a base `Mozilla/69.0 (compatible; Snom M900 4.50.0005 <MAC>)` |
 | Resync, reboot | NOTIFY `check-sync;reboot=false`, `check-sync;reboot=true` (with `sip.notify_reboot_enable = 0`) | the same events |
@@ -87,7 +87,25 @@ every parameter that is not obvious:
   comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
   M700, M300 v1.06 (firmware 4.50 and higher), the Service Hub page DECT M-Series Provisioning and
   the datasheets; the M400 datasheet says it shares the M900's architecture, and its manual points to
-  the same guide.
+  the same guide. For the C620: its Administrator and Provisioning Manual (Rev. 3 12/24). For the C520: the C520 WiMi
+  Administrator and Provisioning Manual (Rev. 2 6/17, software 1.1.6 and newer) and its datasheet.
+
+The C620 is a wireless conference phone with three SIP accounts. Its manual gives two pairs of names
+for the MAC path, `snomC620.htm` and `snomC620-<MAC>.htm` (provisioning.server_address) and
+`C620.cfg` and `C620_<MAC>.cfg` (The Provisioning Process); NeoPBX answers both. The MAC file
+sets `provisioning.server_address` to the phone's own file with the MAC address written in, because
+the C620 fetches exactly the file its URL names. That file is `snom-<MAC>.xml` like every Snom
+phone's, in the C620's own text format. Unused accounts are switched off with their password set to
+`%NULL`, which clears it. A value with spaces at either end, or `%NULL` itself, is refused, because
+the line cannot carry it as written.
+
+The C520 WiMi takes the same file with the same settings and three accounts. Its manual names
+`<model>.cfg` and `<model>_<MAC>.cfg` for a URL without a file name, with `C520-WiMi` as the model,
+and no MAC macro. So the URL NeoPBX gives a C520, for setting it up by hand, names its own file with
+the MAC address written in (`.../snom-<MAC>.xml`), and the MAC path answers `C520-WiMi.cfg` (empty)
+and `C520-WiMi_<MAC>.cfg`, which moves it to that file. The C520 has five codec slots, a web
+interface in English, French and Spanish only (another language stays as the phone has it, with a
+warning) and takes an IPv4 syslog address.
 
 ### Older Yealink phones
 
@@ -253,9 +271,23 @@ transport and folder, `P145` for its DHCP override, and `P22030` and `P8463` for
 checks. GDS372x uses the opposite polarity for `P8463`. Both XML formats escape values before
 writing them. Unused accounts are disabled and their password fields are cleared.
 
+The GDS3710 and GDS3712 video door stations (1.0.13.15) and the GDS3702 and GDS3705 audio ones
+(1.0.3.18) share one layout, the GDS37xx family: four accounts with the GDS372x numbers plus a
+fourth in the 600 block, four vocoder choices each, and none of the settings their templates lack
+(`P31` registration, the account label, `P2367` certificate chain, `P22030` hostname check,
+`P238`). Auto answer is one switch for the station, `P14580` Disable Auto Answer, set from line 1.
+The bell calls what key 1 dials: a speed dial to an extension or ring group goes into `P10462`
+Number Called When Doorbell Pressed, with `P14856` Call Mode on SIP number where the model has a
+keypad (not the GDS3712). A station whose key 1 is not set keeps the number set on it by hand, an
+emptied key 1 empties it, and any other key kind or a number with more than digits is refused.
+Their time zones are numbered fixed offsets and stay on the station; `P5006` turns NTP on with the
+server, `P10006` sets its interval (60 to 1440 minutes) and `P194` = 1 checks every `P193` minutes.
+Opening the door from a call (#1197) and the camera picture (#1198) are not provisioned.
+
 Grandstream firmware uses a server folder and a model-specific basename. The cited firmware
 release notes give examples including `grp2600fw.bin`, `grp26xxafw.bin`, `grp26xxbfw.bin`,
-`grp26xx_profw.bin`, `ht80xv2fw.bin`, `ht81xv2fw.bin` and `gds372xfw.bin`. The engine omits the
+`grp26xx_profw.bin`, `ht80xv2fw.bin`, `ht81xv2fw.bin`, `gds372xfw.bin`, `gds37xx_fw.bin` (GDS3710,
+GDS3712), `gds3702fw.bin` and `gds3705fw.bin`. The engine omits the
 firmware settings once the recorded firmware equals the configured target version. A model
 shared by multiple hardware generations can require a transition image. Follow the release
 notes for that hardware before switching the firmware server. The renderer does not select an
@@ -365,6 +397,15 @@ owner's acceptance run):
   pairing stays on the base. TLS versions: the documents name none, the catalog says 1.2. Whether
   the bases carry a device certificate from Snom's CA: with `client_certificates = require` a base
   without one is refused.
+- Snom C620: the HTTP User-Agent (the manual names only the SIP form `snomC620/1.0.5.17
+  (MAC=...)`). That the C620 moves to the URL the MAC file sets at once. That the header comment
+  `#Model Number = C620` is enough without `#SW Version`. TLS versions. Over SIP PnP NeoPBX hands a
+  Snom phone `snom-<MAC>.xml` on the MAC path, which is the desk phones' XML: set a C620 up through
+  DHCP option 66 or by hand.
+- Snom C520: the HTTP and SIP User-Agent (no document names either; the guard takes the C620's
+  form with C520). Whether `#Model Number` is `C520` or `C520-WiMi`. Whether
+  `log.syslog_server_address` takes a host name (the manual says IPv4). That firmware newer than the
+  manual's 1.1.6 still reads every setting.
 - SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
@@ -957,14 +998,18 @@ roles reach it.
   certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
   a warning when phones came through an untrusted proxy.
 
-`/admin/devices/phones/by-hand/<device id>` (`device.view`) shows what to type into a phone set up by
-hand, each with Copy: the server, the port of the device's transport, the transport, the user name
+`/admin/devices/phones/by-hand/<device id>` (`device.view`) names under its title whose phone it is
+(the extension) and whether it is registered now, kept current by the `device.registration` events,
+and shows what to type into a phone set up by hand, each with Copy: the server, the port of the device's transport, the transport, the user name
 (also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
 password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
-person's page). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+person's page; one account shows at most 30 passwords an hour, more get 429
+`password_reveal_limited` and the audit entry `device.password_reveal_refused`). NeoPBX's devices register at the server directly, so there is no outbound proxy to
 give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
 makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
-the device's keys and its history stay. A device that a provisioned phone uses links to that
+the device's keys and its history stay. When the model holds fewer keys than the device has, the
+page says before the switch which keys will not show on the phone (by position and label); the
+phone's Edit sheet says the same for a model change. A device that a provisioned phone uses links to that
 phone's page instead. The command line has the same: `neopbx phones list`, `neopbx devices create
 --kind desk_phone`, `neopbx phones sip <device id>`, `neopbx devices password <device id>`.
 

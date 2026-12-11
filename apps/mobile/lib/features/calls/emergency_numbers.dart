@@ -50,13 +50,21 @@ class EmergencyNumbers {
 
   /// The countries a NeoPBX server can be in: its number plans in
   /// neopbx-server/numbering/countries, whose emergency numbers [byCountry]
-  /// holds the same (emergency_forms_test.dart fails when they differ).
-  static const Set<String> serverCountries = {'DE', 'AT', 'CH'};
+  /// and anonymous prefixes [anonymousPrefixes] hold the same
+  /// (emergency_forms_test.dart fails when they differ). An app that does
+  /// not have its server's list of emergency numbers takes those of all of
+  /// them (P90): `match(..., countries: serverCountries)`.
+  static const Set<String> serverCountries = {'DE', 'AT', 'CH', 'FR', 'IT', 'LU'};
 
-  /// Every emergency number of [serverCountries]. A computer knows no
-  /// country of its own, and a person without route.view does not get the
-  /// server's list, so it takes all of them rather than miss one.
-  static final Set<String> serverCountryNumbers = {for (final c in serverCountries) ...byCountry[c]!};
+  /// Codes of [serverCountries] that hide the caller's number for one call
+  /// and come before the number, such as France's 3651 ("3651 17"), beside
+  /// #31# and *31#, which every country has. The server reads an emergency
+  /// number after one of them as one.
+  static const Map<String, List<String>> anonymousPrefixes = {
+    'FR': ['3651'],
+  };
+
+  static final Set<String> _anonymousPrefixDigits = {for (final p in anonymousPrefixes.values) ...p};
 
   /// ITU-T E.164 country calling codes mapped to ISO 3166-1 alpha-2 countries
   /// in [byCountry] (empty list for other valid calling codes, which still
@@ -176,7 +184,12 @@ class EmergencyNumbers {
       final ch = s[i];
       final code = ch.codeUnitAt(0);
       final isDigit = code >= 0x30 && code <= 0x39;
-      if (ch == '+' && allowPlus) {
+      // A plus right after an anonymous prefix starts the number it hides
+      // ("3651 +33 17").
+      if (ch == '+' && buf.length == 4 && _anonymousPrefixDigits.contains(buf.toString())) {
+        buf.write('+');
+        allowPlus = false;
+      } else if (ch == '+' && allowPlus) {
         buf.write('+');
         allowPlus = false;
       } else if (isDigit) {
@@ -195,35 +208,64 @@ class EmergencyNumbers {
   /// wrapper, international prefix (`+49 112`, `0049 112`, `+112`), outside-line
   /// `0` prefix (`0112`, `00049 112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
   /// `null` when [input] is not an emergency number.
-  static String? match(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) {
+  ///
+  /// [countryIso] is the phone's own country. The emergency numbers and
+  /// anonymous prefixes of [countries] count too: [serverCountries] when the
+  /// app does not know its server's list (P90).
+  static String? match(
+    String input, {
+    String? countryIso,
+    Iterable<String> countries = const <String>[],
+    Iterable<String> extraNumbers = const <String>[],
+  }) {
     final cleaned = normalize(input);
     if (cleaned.isEmpty) return null;
 
     final iso = _cleanIso(countryIso);
+    final scope = <String>{?iso, for (final c in countries) ?_cleanIso(c)};
     final extras = <String>{
       for (final raw in extraNumbers)
         if (normalize(raw).isNotEmpty) normalize(raw),
     };
-    final localAllowed = _allowedForCountry(iso, extras);
-    // An outside-line '0' may come before any form, also an international
-    // one ("00049112", "000430122"), as the server takes it.
-    return _matchCleaned(cleaned, iso, extras, localAllowed) ??
-        (cleaned.startsWith('0') && cleaned.length > 1
-            ? _matchCleaned(cleaned.substring(1), iso, extras, localAllowed)
-            : null);
+    final localAllowed = _allowedFor(scope, extras);
+    final anonymous = [for (final c in scope) ...?anonymousPrefixes[c]];
+    return _matchWithOutsideLine(cleaned, iso, extras, localAllowed, anonymous);
   }
 
-  static String? _matchCleaned(String cleaned, String? iso, Set<String> extras, Set<String> localAllowed) {
+  // An outside-line '0' may come before any form, also an international
+  // one ("00049112", "000430122"), as the server takes it.
+  static String? _matchWithOutsideLine(
+    String cleaned,
+    String? iso,
+    Set<String> extras,
+    Set<String> localAllowed,
+    List<String> anonymous,
+  ) =>
+      _matchCleaned(cleaned, iso, extras, localAllowed, anonymous) ??
+      (cleaned.startsWith('0') && cleaned.length > 1
+          ? _matchCleaned(cleaned.substring(1), iso, extras, localAllowed, anonymous)
+          : null);
+
+  static String? _matchCleaned(
+    String cleaned,
+    String? iso,
+    Set<String> extras,
+    Set<String> localAllowed,
+    List<String> anonymous,
+  ) {
     // 1. Direct short-code match (e.g. "112", "911", "000" in AU, "091" in ES).
     if (localAllowed.contains(cleaned)) {
       return cleaned;
     }
 
-    // France's 3651 hides the caller's number for one call; the server's
-    // number plan reads an emergency number after it as one ("365115").
-    if (iso == 'FR' && cleaned.length > 4 && cleaned.startsWith('3651')) {
-      final rest = match(cleaned.substring(4), countryIso: iso, extraNumbers: extras);
-      if (rest != null) return rest;
+    // An anonymous prefix such as France's 3651 hides the caller's number
+    // for one call; the server's number plan reads an emergency number
+    // after it as one ("365115", "3651+33112").
+    for (final pre in anonymous) {
+      if (cleaned.length > pre.length && cleaned.startsWith(pre)) {
+        final rest = _matchWithOutsideLine(cleaned.substring(pre.length), iso, extras, localAllowed, const []);
+        if (rest != null) return rest;
+      }
     }
 
     // 2. Outside-line leading '0' prefix (e.g. "0112" -> "112", "0110" -> "110").
@@ -287,6 +329,14 @@ class EmergencyNumbers {
     return null;
   }
 
+  /// True when [number], as [match] returns it, is an emergency number in
+  /// [countryIso] itself: one of [universal] or the country's own. "+44 999"
+  /// matches "999", which a phone in Germany does not know.
+  static bool isOwnNumberOf(String? countryIso, String number) {
+    final iso = _cleanIso(countryIso);
+    return universal.contains(number) || (iso != null && (byCountry[iso]?.contains(number) ?? false));
+  }
+
   /// True when [input] matches an emergency number for [countryIso] or any
   /// server-configured [extraNumbers].
   static bool isEmergency(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) =>
@@ -298,9 +348,9 @@ class EmergencyNumbers {
     return trimmed;
   }
 
-  static Set<String> _allowedForCountry(String? iso, Set<String> extras) => <String>{
+  static Set<String> _allowedFor(Set<String> countries, Set<String> extras) => <String>{
     ...universal,
-    if (iso != null && byCountry[iso] != null) ...byCountry[iso]!,
+    for (final c in countries) ...?byCountry[c],
     ...extras,
   };
 
