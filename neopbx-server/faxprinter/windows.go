@@ -130,7 +130,10 @@ func windowsRemoveScript(spool string, r Registration) (string, error) {
 		"    if ($mine.Count -eq 0) { throw ('the printer ' + $p.Name + ' is not the account''s') }",
 		"    Remove-Printer -Name $p.Name",
 		"  }",
-		"  if (Get-PrinterPort -Name $port -ErrorAction SilentlyContinue) { Remove-PrinterPort -Name $port }",
+		// The port goes when the spooler lets go of it; one left behind is taken again at the next set-up
+		"  for ($i = 0; $i -lt 10 -and (Get-PrinterPort -Name $port -ErrorAction SilentlyContinue); $i++) {",
+		"    try { Remove-PrinterPort -Name $port } catch { Start-Sleep -Milliseconds 500 }",
+		"  }",
 		"  Write-Output 'OK'",
 		"} catch {",
 		"  if ($_.Exception.Message -match 'Access is denied|0x80070005|denied') { Write-Output 'DENIED' } else { Write-Output ('FAILED ' + $_.Exception.Message) }",
