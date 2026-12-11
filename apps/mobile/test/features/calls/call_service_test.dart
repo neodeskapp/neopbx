@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/api/app_session.dart';
@@ -271,6 +271,32 @@ class _FakeSipUa implements ce.SipUserAgent {
 
   @override
   void updateCredentials({required String password, Map<String, String>? socketHeaders}) {}
+
+  @override
+  void reconnectIfStuck() {}
+
+  // A half-open socket: the check finds no answer and the engine connects
+  // again, which then registers
+  bool alive = true;
+  int aliveChecks = 0;
+  void Function()? whenRegisteredAgain;
+
+  @override
+  Future<bool> checkAlive(Duration timeout) async {
+    aliveChecks++;
+    if (stopped) return false;
+    if (alive) return true;
+    alive = true;
+    onUnregistered?.call();
+    onDisconnected?.call(1006, 'half-open');
+    Future<void>.delayed(const Duration(milliseconds: 5), () {
+      if (stopped) return;
+      whenRegisteredAgain?.call();
+      onConnected?.call();
+      onRegistered?.call();
+    });
+    return false;
+  }
 
   @override
   void reconnectNow() {
@@ -1103,6 +1129,98 @@ void main() {
       expect(dialer.openedNumbers, isEmpty);
     });
 
+    // The phone's country is its time zone's on an iPhone (P95, #1336),
+    // read at every call: the platform channel answers as iOS does (no
+    // telephony country), the region setting stays at home.
+    test('an iPhone hands the emergency numbers of the country its time zone is in to its dialer, read at every call (P95)', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('org.neopbx.app/phone_time_zone_test');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var zone = 'Europe/Paris';
+      var region = 'DE';
+      final opened = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'timeZone':
+            return zone;
+          case 'region':
+            return region;
+          case 'openDialer':
+            opened.add((call.arguments as Map)['number'] as String);
+            return true;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final phone = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: const PlatformPhoneDialer(channel),
+        connectivity: connectivity,
+        tonePlayer: tones,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await phone.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await phone.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()..emergencyNumbers = const ['110', '112']),
+      );
+      await _pumpMicrotasks();
+
+      // A German iPhone in France: 15 and 18 reach the French network.
+      await phone.call('15');
+      await phone.call('18');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+      expect(localUas['fernhill']!.dialedTargets, isEmpty);
+
+      // Back in Germany while the app runs: 15 is no German emergency number
+      // and goes to the phone system.
+      zone = 'Europe/Berlin';
+      await phone.call('15');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+      expect(localUas['fernhill']!.dialedTargets, ['15']);
+
+      // A French iPhone in Germany: 115 is the German public-service line,
+      // so it goes to the phone system, not to the phone's dialer.
+      region = 'FR';
+      await phone.call('115');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+
+      // A zone without a country: the region decides, France's 115.
+      zone = 'Etc/UTC';
+      await phone.call('115');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18', '115']);
+    });
+
     // A phone hands only its own country's emergency numbers to its dialer;
     // another country's go to the phone system, which routes them by its
     // own plan. Without the server's list every country's count (P90), so
@@ -1307,6 +1425,35 @@ void main() {
       expect(await placedWithoutMicrophone(none, '17'), isTrue);
     });
 
+    for (final type in ['emergency.changed', 'resync']) {
+      test(
+        'the server turns French: on $type the app reads the list again and 17 is an emergency number (#1362)',
+        () async {
+          final caller = _FakeApiCaller();
+          final c = await computerOn(caller, prefs: MemoryPreferencesStore());
+          expect(await placedWithoutMicrophone(c, '17'), isFalse);
+          caller
+            ..emergencyCountry = 'FR'
+            ..emergencyNumbers = const ['112', '15', '17', '18'];
+          c.$1.handleLiveMessage('fernhill', LiveMessage(type, DateTime.utc(2026, 12, 11), const <String, Object?>{}));
+          await _pumpMicrotasks();
+          expect(await placedWithoutMicrophone(c, '17'), isTrue);
+        },
+      );
+    }
+
+    test('a list over the limits counts as none and is not kept (#1363)', () async {
+      final prefs = MemoryPreferencesStore();
+      final c = await computerOn(
+        _FakeApiCaller()..emergencyForms = {for (var i = 0; i < 5001; i++) '0$i': '112'},
+        prefs: prefs,
+      );
+      // Every country's numbers count (P90): France's 17 goes out with the
+      // microphone off.
+      expect(await placedWithoutMicrophone(c, '17'), isTrue);
+      expect(prefs.values.keys.where((k) => k.contains('fernhill')), isEmpty);
+    });
+
     test('every form the server lists counts, also of a country the app does not know (#1258)', () async {
       final c = await computerOn(
         _FakeApiCaller()
@@ -1472,13 +1619,33 @@ void main() {
       await _pumpMicrotasks();
       expect(localTones.ringtonePlaying, isNull, reason: 'answered');
 
-      // A second call while talking does not ring over the call.
+      // A second call while talking does not ring over the call; the
+      // call-waiting tone says it is there (#1289), until its caller gives up.
       final starts = localTones.ringtoneStarts;
       final second = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
       await _pumpMicrotasks();
       expect(localTones.ringtoneStarts, starts);
-      desktop.hangUp();
+      expect(localTones.callWaitingPlaying, isTrue, reason: 'a computer has no call system that plays it');
       second.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isFalse, reason: 'the second caller gave up');
+
+      // Declined, it stops too.
+      localUas['fernhill']!.simulateIncoming(number: '205', displayName: 'Jonas');
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isTrue);
+      desktop.decline();
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isFalse, reason: 'declined');
+
+      // Under do not disturb the second call shows, silently.
+      doNotDisturb = true;
+      final third = localUas['fernhill']!.simulateIncoming(number: '206', displayName: 'Mira');
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isFalse);
+      doNotDisturb = false;
+      desktop.hangUp();
+      third.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
       await _pumpMicrotasks();
 
       // Do not disturb: the call shows, silently.
@@ -2177,6 +2344,33 @@ void main() {
         expect(telecom.calls['wake-provisional-1']?.state, tc.FakeCallState.active);
       },
     );
+
+    test('a wake over a half-open socket asks to answer only after the app registered again (#1296)', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()..deviceId = 'dev-app-1';
+      callers['fernhill'] = api;
+      await sync([s1]);
+      final ua = uas['fernhill']!;
+      ua.alive = false;
+      int? requestsWhenRegistered;
+      ua.whenRegisteredAgain = () => requestsWhenRegistered = api.requests.length;
+
+      await telecom.reportIncomingCall(const tc.IncomingCallRequest(callId: 'wake-half', handle: 'Incoming call'));
+      final result = await service.handleWake(
+        callId: 'pending-half',
+        systemId: 'fernhill',
+        provisionalCallId: 'wake-half',
+      );
+      expect(result.accepted, isTrue);
+      expect(ua.aliveChecks, 1);
+      final answer = api.requests.indexWhere(
+        (r) => r.method == 'POST' && r.path == '/api/me/calls/pending-half/answer',
+      );
+      expect(requestsWhenRegistered, isNotNull);
+      expect(answer, greaterThanOrEqualTo(requestsWhenRegistered!));
+      // The engine reconnects by itself; the wake asks for no second socket
+      expect(ua.reconnectCalls, 0);
+    });
 
     test('push wake seam handles 409 call_not_ringing by dismissing provisional call cleanly', () async {
       final s1 = _system('fernhill');

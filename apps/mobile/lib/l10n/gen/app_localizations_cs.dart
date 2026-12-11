@@ -2217,26 +2217,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recentIncoming => 'Příchozí';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Příchozí, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Příchozí na $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Zmeškaný, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Odchozí, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Hovory se nepodařilo načíst.';
 
   @override
@@ -2987,6 +2967,41 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Zadej heslo.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Potvrďte u $name, že jste to vy. Otevře se to v prohlížeči a potom se vrátíte do aplikace.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Pokračovat';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name vás nepožádal o nové přihlášení, a proto nemohl potvrdit, že jste to vy. Odhlaste se u $name, znovu se tam přihlaste a zkuste to ještě jednou.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'U $name jste se přihlásili jako někdo jiný. Přihlaste se tam svým účtem a zkuste to znovu.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name nepotvrdil, že jste to vy. Přihlášení tam bylo zrušeno nebo odmítnuto.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Mezitím jste byli odhlášeni. Přihlaste se znovu a proveďte změnu ještě jednou.';
+
+  @override
+  String get stepUpProviderTooLate => 'Potvrzení trvalo příliš dlouho. Zkuste to znovu.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name teď není dostupný. Zkuste to za chvíli znovu.';
+  }
 
   @override
   String get stepUpTitle => 'Potvrď, že jsi to ty';

@@ -2219,26 +2219,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recentIncoming => 'Вхідний';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Вхідний, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Вхідний на $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Пропущений, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Вихідний, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Не вдалося завантажити дзвінки.';
 
   @override
@@ -2993,6 +2973,41 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Введи пароль.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Підтвердьте в $name, що це ви. Це відкриється у браузері, а потім ви повернетеся до застосунку.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Продовжити';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name не попросив вас увійти знову, тому не зміг підтвердити, що це ви. Вийдіть із $name, увійдіть там знову і спробуйте ще раз.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Ви увійшли в $name як інша людина. Увійдіть там зі своїм обліковим записом і спробуйте знову.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name не підтвердив, що це ви. Вхід там було скасовано або відхилено.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Тим часом вас було виведено з облікового запису. Увійдіть знову і внесіть зміну ще раз.';
+
+  @override
+  String get stepUpProviderTooLate => 'Підтвердження тривало надто довго. Спробуйте знову.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name зараз недоступний. Спробуйте знову трохи згодом.';
+  }
 
   @override
   String get stepUpTitle => 'Підтверди, що це ти';

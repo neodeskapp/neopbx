@@ -2216,26 +2216,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentIncoming => 'आने वाली';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'इनकमिंग, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line पर इनकमिंग';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'मिस्ड, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'आउटगोइंग, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'कॉल लोड नहीं हो सकीं।';
 
   @override
@@ -2988,6 +2968,40 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'अपना पासवर्ड डालें।';
+
+  @override
+  String stepUpProvider(String name) {
+    return '$name पर पुष्टि करें कि यह आप हैं। यह आपके ब्राउज़र में खुलता है, और उसके बाद आप ऐप पर लौट आते हैं।';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'जारी रखें';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name ने आपसे दोबारा साइन इन करने को नहीं कहा, इसलिए वह पुष्टि नहीं कर सका कि यह आप हैं। $name से साइन आउट करें, वहाँ फिर से साइन इन करें और एक बार और कोशिश करें।';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'आपने $name पर किसी और के रूप में साइन इन किया। वहाँ अपने खाते से साइन इन करें और फिर से कोशिश करें।';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name ने पुष्टि नहीं की कि यह आप हैं। वहाँ साइन इन रद्द या अस्वीकार हुआ।';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'इस बीच आप साइन आउट हो गए। फिर से साइन इन करें और बदलाव एक बार और करें।';
+
+  @override
+  String get stepUpProviderTooLate => 'पुष्टि में बहुत समय लगा। फिर से कोशिश करें।';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name से अभी संपर्क नहीं हो पा रहा है। थोड़ी देर में फिर से कोशिश करें।';
+  }
 
   @override
   String get stepUpTitle => 'पुष्टि करें कि यह आप हैं';

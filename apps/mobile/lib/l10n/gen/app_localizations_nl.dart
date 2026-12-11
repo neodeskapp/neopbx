@@ -2226,26 +2226,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recentIncoming => 'Inkomend';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Inkomend, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Inkomend op $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Gemist, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Uitgaand, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'De gesprekken konden niet worden geladen.';
 
   @override
@@ -3003,6 +2983,41 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Voer je wachtwoord in.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Bevestig bij $name dat jij het bent. Dit opent in je browser, daarna kom je terug in de app.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Doorgaan';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name vroeg je niet om opnieuw aan te melden en kon dus niet bevestigen dat jij het bent. Meld je af bij $name, meld je daar opnieuw aan en probeer het nog een keer.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Je hebt je bij $name aangemeld als iemand anders. Meld je daar aan met je eigen account en probeer het opnieuw.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name heeft niet bevestigd dat jij het bent. De aanmelding daar is geannuleerd of geweigerd.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Je bent intussen afgemeld. Meld je opnieuw aan en voer de wijziging nog een keer uit.';
+
+  @override
+  String get stepUpProviderTooLate => 'De bevestiging duurde te lang. Probeer het opnieuw.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name is nu niet bereikbaar. Probeer het zo opnieuw.';
+  }
 
   @override
   String get stepUpTitle => 'Bevestig dat jij het bent';

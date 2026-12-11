@@ -2111,7 +2111,7 @@
           "apps"
         ],
         "summary": "Confirm an app session",
-        "description": "Use a password with the account’s second factor, or a passkey that verified the person. The proof lasts five minutes.",
+        "description": "Use a password with the account’s second factor, a passkey that verified the person, or the code of a confirmation at the identity provider (startAppStepUpAtProvider) with its PKCE verifier, state and return URL; that code works once, for one minute, for the app session that started it. The proof lasts five minutes.",
         "security": [
           {
             "appAccess": [],
@@ -2146,6 +2146,9 @@
                   },
                   "passkey": {
                     "$ref": "#/components/schemas/AppPasskeyProof"
+                  },
+                  "provider": {
+                    "$ref": "#/components/schemas/AppProviderStepUpProof"
                   }
                 }
               }
@@ -2200,6 +2203,156 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/provider/browser": {
+      "get": {
+        "operationId": "openAppStepUpAtProvider",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Open the provider for an app confirmation",
+        "description": "Uses the launch ticket of startAppStepUpAtProvider and redirects the system browser to the provider. The ticket works once and lasts two minutes.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The one-time launch ticket in the browser URL."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the provider, back to the app with an error, or to the local sign-in page.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/provider/start": {
+      "post": {
+        "operationId": "startAppStepUpAtProvider",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start an app confirmation at the identity provider",
+        "description": "For an account that signs in through a provider. Returns a URL for the system browser, which signs the person in again at the provider (prompt=login, max_age=300; the ID token's auth_time must be at most five minutes old). The browser comes back to the registered return URL with a one-time code and the state in the fragment, or with error and the state: not_signed_in_again, other_person, too_late, refused, unavailable or signed_out. The app hands the code in with POST /api/app/step-up. The return URL must be registered; the app supplies an S256 PKCE challenge and random state.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "return_url": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "return_url",
+                  "state",
+                  "code_challenge"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "browser_url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "browser_url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -14021,7 +14174,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error) or unavailable. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is older than five minutes), other_person, too_late, refused (also when the provider answers with an error), unavailable, signed_out (the session that asked ended first) or no_sign_in_time (the ID token has no auth_time). The browser may have several sign-ins going at once; each callback takes only its own state. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -16488,7 +16641,7 @@
         "operationId": "createPhone",
         "tags": ["phones"],
         "summary": "Add a desk phone",
-        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach), `device_kind` (a web caller or app device; a phone needs a desk phone, adapter or SIP device), `device_choice` (both device_id and new_device) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`. A phone with a device (device_id or new_device) needs a step-up from a browser session (403 `step_up_required`), because its open window hands out the SIP password; an API token with the permission does not (decision P26, #579).",
+        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach), `device_kind` (a web caller or app device; a phone needs a desk phone, adapter or SIP device), `device_choice` (both device_id and new_device) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`. A phone with a device (device_id or new_device) needs a step-up from a browser session (403 `step_up_required`), because its open window hands out the SIP password; an API token with the permission does not (decision P26, #579). That login counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16606,7 +16759,7 @@
         "operationId": "updatePhone",
         "tags": ["phones"],
         "summary": "Change a desk phone",
-        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL, gives the old device a new SIP password (the phone still holds the old one) and needs a step-up from a browser session (403 `step_up_required`, #579). The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL, gives the old device a new SIP password (the phone still holds the old one) and needs a step-up from a browser session (403 `step_up_required`, #579); the new device's login counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98). The errors of POST /api/phones, and 404 `phone_not_found`.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16731,7 +16884,7 @@
         "operationId": "setPhoneHandset",
         "tags": ["phones"],
         "summary": "Give a DECT handset an extension",
-        "description": "Puts an existing device (`device_id`) or a new desk phone device on an extension (`new_device`) on handset `slot` of a DECT base. The device must be in the base's department (400 `handset_department`), of a kind a phone may use (400 `device_kind`) and on no other phone or handset (409 `device_taken`). Its SIP password goes into the base's files, so a browser session needs a step-up first (403 `step_up_required`). Another device in place of the handset's old one gives the base a new URL. 404 `handset_not_found` for a slot the model lacks or a phone that is no DECT base, 409 `phone_not_ready` for a base without a device.",
+        "description": "Puts an existing device (`device_id`) or a new desk phone device on an extension (`new_device`) on handset `slot` of a DECT base. The device must be in the base's department (400 `handset_department`), of a kind a phone may use (400 `device_kind`) and on no other phone or handset (409 `device_taken`). Its SIP password goes into the base's files, so it counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98) and a browser session needs a step-up first (403 `step_up_required`). Another device in place of the handset's old one gives the base a new URL. 404 `handset_not_found` for a slot the model lacks or a phone that is no DECT base, 409 `phone_not_ready` for a base without a device.",
         "x-permission": "device.edit",
         "security": [{ "session": [] }, { "apiToken": [] }],
         "parameters": [
@@ -16820,7 +16973,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. The URL opens the phone's file, so it counts against the account's hourly SIP login limit once per device the phone's file can hold, once an hour per device (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16865,7 +17018,7 @@
         "operationId": "getPhoneProvisioningQR",
         "tags": ["phones"],
         "summary": "The phone's URL as a QR code",
-        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
+        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log and counts like GET /api/phones/{id}/provisioning (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16902,7 +17055,7 @@
         "operationId": "rotatePhoneURL",
         "tags": ["phones"],
         "summary": "Give the phone a new URL",
-        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window). The answer holds the new URL and the phone's secrets: a browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
+        "description": "The old URL stops working at once, also when the account is past its hourly SIP login limit; the new one is answered within the limit, counted like GET /api/phones/{id}/provisioning (429 `password_reveal_limited` after the rotation, decision P98). The phone needs the new URL (by hand, a redirect service, or the MAC path in its window). The answer holds the new URL and the phone's secrets: a browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16947,7 +17100,7 @@
         "operationId": "openPhoneWindow",
         "tags": ["phones"],
         "summary": "Open the phone's provisioning window",
-        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
+        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. Opening it counts against the account's hourly SIP login limit once per device the phone's file can hold, once an hour per device (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -17129,7 +17282,7 @@
         "operationId": "redirectPhone",
         "tags": ["phones"],
         "summary": "Point the phone here through its vendor's redirect service",
-        "description": "Hands the phone's own URL to the vendor's service (Yealink RPS) and opens the phone's window. 409 `redirect_not_set_up` without an account, `redirect_not_available` for a service NeoPBX has no client for yet (Snom SRAPS); 502 `redirect_failed` when the service refused.",
+        "description": "Hands the phone's own URL to the vendor's service (Yealink RPS) and opens the phone's window, which counts like POST /api/phones/{id}/provisioning/window (429 `password_reveal_limited`, decision P98). 409 `redirect_not_set_up` without an account, `redirect_not_available` for a service NeoPBX has no client for yet (Snom SRAPS); 502 `redirect_failed` when the service refused.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18506,7 +18659,7 @@
         "operationId": "createDevice",
         "tags": ["extensions"],
         "summary": "Add a device",
-        "description": "The server makes the SIP password (40 hex digits) and answers it this once. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
+        "description": "The server makes the SIP password (40 hex digits) and answers it this once. An account adds at most 100 devices an hour (429 `device_add_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -47258,7 +47411,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send) and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -47871,7 +48024,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads, or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
         "security": [
           {
             "session": []
@@ -47981,7 +48134,7 @@
           "fax"
         ],
         "summary": "Delete several faxes",
-        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
+        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department; one that waits in the queue needs the right to send from its box too) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
         "security": [
           {
             "session": []
@@ -48138,7 +48291,7 @@
           "fax"
         ],
         "summary": "Delete a fax",
-        "description": "With its files. Someone who reads its box, or fax.edit in its department. 409 `fax_box_in_use` while it is being sent or received.",
+        "description": "With its files. Someone who reads its box, or fax.edit in its department; a fax that waits in the queue needs the right to send from its box too. 409 `fax_box_in_use` while it is being sent or received.",
         "security": [
           {
             "session": []
@@ -62851,7 +63004,7 @@
         }
       },
       "RateLimited": {
-        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, acme_rate_limited when the ACME directory limits certificate orders, and report_send_rate_limited when a scheduled report was sent by hand too often.",
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, acme_rate_limited when the ACME directory limits certificate orders, report_send_rate_limited when a scheduled report was sent by hand too often, password_reveal_limited when an account got its SIP logins of the hour (Show password, New password, a phone's URL or QR code, a phone's window, a login put into a phone's file; decisions P91 and P98), and device_add_limited when it added its devices of the hour.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until a request may be sent again.",
@@ -63398,6 +63551,31 @@
           "second_factor_required",
           "challenge",
           "methods"
+        ]
+      },
+      "AppProviderStepUpProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The answer of a confirmation at the identity provider (startAppStepUpAtProvider).",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "return_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier",
+          "state",
+          "return_url"
         ]
       },
       "AppPasskeyProof": {
@@ -64824,6 +65002,7 @@
           "identity_source",
           "identity_provider_id",
           "identity_provider_name",
+          "identity_provider_kind",
           "system_role",
           "system_role_label",
           "second_factor",
@@ -64857,6 +65036,11 @@
           },
           "identity_provider_id": { "type": "string", "description": "The provider of an oidc account, \"\" otherwise." },
           "identity_provider_name": { "type": "string", "description": "That provider's name, \"\" otherwise." },
+          "identity_provider_kind": {
+            "type": "string",
+            "enum": ["", "microsoft_entra_id", "keycloak", "authentik"],
+            "description": "Names a provider the console's help knows by its issuer address: microsoft_entra_id, keycloak or authentik; \"\" for any other."
+          },
           "system_role": { "type": "string" },
           "system_role_label": { "type": "string" },
           "second_factor": {
@@ -67416,7 +67600,9 @@
           "linked_accounts",
           "redirect_url",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "auth_time_claim",
+          "kind"
         ],
         "properties": {
           "id": { "type": "string", "description": "An id: digits as text." },
@@ -67492,6 +67678,16 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "auth_time_claim": {
+            "type": "string",
+            "enum": ["sent", "missing", "unknown"],
+            "description": "Whether the ID token of the last sign-in through the provider carried auth_time; unknown before the first. Confirmations of protected changes need it. Nothing else of the token is kept."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["", "microsoft_entra_id", "keycloak", "authentik"],
+            "description": "Names a provider the console's help knows by its issuer address: microsoft_entra_id, keycloak or authentik; \"\" for any other."
           }
         }
       },
@@ -67524,7 +67720,9 @@
           "userinfo_endpoint",
           "jwks_uri",
           "end_session_endpoint",
-          "signing_keys"
+          "signing_keys",
+          "kind",
+          "asks_auth_time"
         ],
         "properties": {
           "issuer": { "type": "string" },
@@ -67533,7 +67731,16 @@
           "userinfo_endpoint": { "type": "string" },
           "jwks_uri": { "type": "string" },
           "end_session_endpoint": { "type": "string" },
-          "signing_keys": { "type": "integer", "description": "Public signing keys in the provider's key set." }
+          "signing_keys": { "type": "integer", "description": "Public signing keys in the provider's key set." },
+          "kind": {
+            "type": "string",
+            "enum": ["", "microsoft_entra_id", "keycloak", "authentik"],
+            "description": "Names a provider the console's help knows by its issuer address: microsoft_entra_id, keycloak or authentik; \"\" for any other."
+          },
+          "asks_auth_time": {
+            "type": "boolean",
+            "description": "The provider says it takes the claims parameter (claims_parameter_supported), so every sign-in asks it for auth_time as an essential claim."
+          }
         }
       },
       "LDAPSettings": {
@@ -68726,7 +68933,8 @@
           "result",
           "reason",
           "secure",
-          "certificate"
+          "certificate",
+          "identity_changed"
         ],
         "additionalProperties": false,
         "properties": {
@@ -68761,13 +68969,18 @@
               "needs_https",
               "first_contact",
               "not_ready",
+              "identity_changed",
               "untrusted_proxy",
               "error",
               "tls_refused"
             ]
           },
           "secure": { "type": "boolean" },
-          "certificate": { "enum": ["verified", "none", "invalid"] }
+          "certificate": { "enum": ["verified", "none", "invalid"] },
+          "identity_changed": {
+            "type": "boolean",
+            "description": "The phone identified itself differently from its last fetch: another form of user agent, model, MAC or firmware line. Outside a window a person opened such a fetch is refused with the reason identity_changed (decision P98)."
+          }
         }
       },
       "PhoneFetchPage": {

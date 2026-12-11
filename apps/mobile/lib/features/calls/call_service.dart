@@ -113,6 +113,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// disturb is on (the call still shows, silently).
   final Future<bool> Function()? mayRing;
   bool _ringing = false;
+  bool _waiting = false;
 
   void _syncOwnRinging() {
     if (!ringsItself) return;
@@ -120,17 +121,35 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final ringing = live.any((c) => c.snapshot.state == ce.CallState.ringingIn);
     final talking = live.any((c) => c.snapshot.state != ce.CallState.ringingIn);
     final ring = ringing && !talking;
-    if (ring == _ringing) return;
-    _ringing = ring;
-    if (ring) {
-      unawaited(
-        () async {
-          if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
-          if (_ringing && !_disposed) await _tonePlayer.playRingtone(_settings.ringTone);
-        }().catchError((Object _) {}),
-      );
-    } else {
-      unawaited(_tonePlayer.stopRingtone().catchError((Object _) {}));
+    if (ring != _ringing) {
+      _ringing = ring;
+      if (ring) {
+        unawaited(
+          () async {
+            if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
+            if (_ringing && !_disposed) await _tonePlayer.playRingtone(_settings.ringTone);
+          }().catchError((Object _) {}),
+        );
+      } else {
+        unawaited(_tonePlayer.stopRingtone().catchError((Object _) {}));
+      }
+    }
+    // A second call during a call: the call-waiting tone, which a phone's
+    // call system plays and a computer has none of (#1289). Silent under do
+    // not disturb, as the ringer is.
+    final waiting = ringing && talking;
+    if (waiting != _waiting) {
+      _waiting = waiting;
+      if (waiting) {
+        unawaited(
+          () async {
+            if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
+            if (_waiting && !_disposed) await _tonePlayer.playCallWaiting();
+          }().catchError((Object _) {}),
+        );
+      } else {
+        unawaited(_tonePlayer.stopCallWaiting().catchError((Object _) {}));
+      }
     }
   }
 
@@ -606,6 +625,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       unawaited(_refreshSlotOwnState(systemId));
       unawaited(_refreshConference(systemId));
     }
+    // Another country, or a socket that was away while it changed: read the
+    // emergency numbers again (#1362).
+    if (message.type == LiveMessage.emergencyChanged || message.type == LiveMessage.resync) {
+      final slot = _slots[systemId];
+      if (slot != null) unawaited(_loadEmergencyNumbers(slot));
+    }
   }
 
   /// Push-wake seam (#654): given a woken [callId] on [systemId], ensures SIP
@@ -651,7 +676,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
 
     // Bring up SIP registration if not already registered.
-    final registered = await _waitForRegistration(slot, timeout: wakeRegistrationTimeout);
+    final registered = await _waitForRegistration(slot, timeout: wakeRegistrationTimeout, confirm: true);
     if (_disposed || !identical(_slots[systemId], slot)) {
       await _endProvisional(provisionalCallId, tc.TelecomEndReason.failed);
       return const WakeAnswerResult(accepted: false, errorCode: 'signed_out');
@@ -948,9 +973,16 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
-  Future<bool> _waitForRegistration(_SystemSlot slot, {required Duration timeout}) async {
+  Future<bool> _waitForRegistration(_SystemSlot slot, {required Duration timeout, bool confirm = false}) async {
+    var reconnecting = false;
     if (slot.engine.state.registration == ce.RegistrationState.registered && slot.deviceId != null) {
-      return true;
+      // A wake must not trust a socket that may be half-open: the server
+      // would send the call's INVITE where nobody reads it (#1296)
+      if (!confirm || await slot.engine.confirmRegistered()) {
+        return true;
+      }
+      // The engine opens a new socket by itself
+      reconnecting = true;
     }
     final completer = Completer<bool>();
     late final StreamSubscription<ce.CallEngineState> sub;
@@ -973,7 +1005,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (slot.engine.state.registration == ce.RegistrationState.off ||
         slot.engine.state.registration == ce.RegistrationState.failed) {
       unawaited(slot.engine.start());
-    } else {
+    } else if (!reconnecting) {
       unawaited(slot.engine.reconnectNow());
     }
     try {
@@ -1166,7 +1198,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     try {
       final answer = await slot.connection.api.getEmergencyNumbers();
       slot.setEmergency(answer);
-      await _preferences.setString(key, jsonEncode(answer.toJson()));
+      // A list over the limits counts as none and is not kept (#1363).
+      if (slot.emergencyNumbers.isEmpty) {
+        await _preferences.remove(key);
+      } else {
+        await _preferences.setString(key, jsonEncode(answer.toJson()));
+      }
     } on Object {
       // Not reachable: the kept list, or every country's numbers (P90).
     }
@@ -1273,7 +1310,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<String?> _matchEmergency(String target, {_SystemSlot? slot}) async {
     final trimmed = target.trim();
     if (trimmed.isEmpty) return null;
-    await _platformMetaReady;
+    final countryIso = await _currentCountry();
     final checkSlot = slot ?? _activeSlot();
     // Every form the servers take, as they listed them.
     final key = EmergencyNumbers.serverKey(trimmed);
@@ -1297,7 +1334,19 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final countries = unknown
         ? EmergencyNumbers.serverCountries
         : {for (final s in _slots.values) ?s.emergencyCountry, if (checkSlot != null) ?checkSlot.emergencyCountry};
-    return EmergencyNumbers.match(trimmed, countryIso: _countryIso, countries: countries, extraNumbers: extraEmergency);
+    return EmergencyNumbers.match(trimmed, countryIso: countryIso, countries: countries, extraNumbers: extraEmergency);
+  }
+
+  /// The country the phone is in now (P95), read at every emergency check:
+  /// the time zone changes when the person lands, while the app runs.
+  Future<String?> _currentCountry() async {
+    await _platformMetaReady;
+    try {
+      _countryIso = await _phoneDialer.countryIso();
+    } on Object {
+      // Keep the country read last.
+    }
+    return _countryIso;
   }
 
   /// Hands [target] to the phone's own dialer when it is an emergency number
@@ -1308,9 +1357,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<bool> _handoffEmergencyIfMatched(String target, {_SystemSlot? slot}) async {
     if (!emergencyToPhoneDialer) return false;
     if (target.trim().isEmpty) return false;
-    await _platformMetaReady;
-    final matched = EmergencyNumbers.match(target, countryIso: _countryIso);
-    if (matched == null || !EmergencyNumbers.isOwnNumberOf(_countryIso, matched)) return false;
+    final countryIso = await _currentCountry();
+    final matched = EmergencyNumbers.match(target, countryIso: countryIso);
+    if (matched == null || !EmergencyNumbers.isOwnNumberOf(countryIso, matched)) return false;
     await _phoneDialer.openDialer(matched);
     _emitNotice(CallNotice(kind: CallNoticeKind.emergencyHandedToDialer, number: matched));
     return true;
@@ -3255,6 +3304,13 @@ class _SystemSlot {
   Map<String, String> emergencyForms = const <String, String>{};
 
   void setEmergency(api.EmergencyNumbers e) {
+    if (!EmergencyNumbers.listFits(e.numbers, e.forms)) {
+      // None: every country's numbers count (P90).
+      emergencyNumbers = const <String>[];
+      emergencyCountry = null;
+      emergencyForms = const <String, String>{};
+      return;
+    }
     emergencyNumbers = e.numbers;
     emergencyCountry = e.country;
     emergencyForms = {

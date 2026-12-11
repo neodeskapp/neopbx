@@ -2217,26 +2217,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get recentIncoming => 'Innkommende';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Innkommende, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Innkommende på $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Tapt, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Utgående, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Samtalene kunne ikke lastes inn.';
 
   @override
@@ -2993,6 +2973,40 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Skriv inn passordet ditt.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Bekreft hos $name at det er deg. Det åpnes i nettleseren din, og etterpå kommer du tilbake til appen.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Fortsett';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name ba deg ikke logge inn på nytt og kunne derfor ikke bekrefte at det er deg. Logg ut hos $name, logg inn der igjen og prøv en gang til.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Du logget inn hos $name som noen andre. Logg inn der som deg selv og prøv igjen.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name bekreftet ikke at det er deg. Innloggingen der ble avbrutt eller avvist.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'Du ble logget ut i mellomtiden. Logg inn igjen og gjør endringen en gang til.';
+
+  @override
+  String get stepUpProviderTooLate => 'Bekreftelsen tok for lang tid. Prøv igjen.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name kan ikke nås akkurat nå. Prøv igjen om litt.';
+  }
 
   @override
   String get stepUpTitle => 'Bekreft at det er deg';

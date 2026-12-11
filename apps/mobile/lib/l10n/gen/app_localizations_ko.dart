@@ -2194,26 +2194,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentIncoming => '수신';
 
   @override
-  String recentKindIncoming(String number) {
-    return '수신, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line 수신';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '부재중, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '발신, $number';
-  }
-
-  @override
   String get recentLoadFailed => '통화를 불러올 수 없습니다.';
 
   @override
@@ -2951,6 +2931,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => '비밀번호를 입력하세요.';
+
+  @override
+  String stepUpProvider(String name) {
+    return '$name에서 본인임을 확인하세요. 브라우저에서 열리며, 그다음 앱으로 돌아옵니다.';
+  }
+
+  @override
+  String get stepUpProviderContinue => '계속';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name이(가) 다시 로그인하라고 요청하지 않아 본인임을 확인할 수 없었습니다. $name에서 로그아웃한 뒤 다시 로그인하고 한 번 더 시도하세요.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '$name에 다른 사람으로 로그인했습니다. 본인 계정으로 로그인한 뒤 다시 시도하세요.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name이(가) 본인임을 확인하지 않았습니다. 그곳의 로그인이 취소되었거나 거부되었습니다.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => '그 사이에 로그아웃되었습니다. 다시 로그인한 뒤 변경을 한 번 더 하세요.';
+
+  @override
+  String get stepUpProviderTooLate => '확인에 시간이 너무 오래 걸렸습니다. 다시 시도하세요.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '지금은 $name에 연결할 수 없습니다. 잠시 후 다시 시도하세요.';
+  }
 
   @override
   String get stepUpTitle => '본인 확인';

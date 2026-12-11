@@ -2041,7 +2041,15 @@ class PhonePlatformPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           result(ok)
         }
       }
-    case "countryIso":
+    case "telephonyCountry":
+      // iOS 16 and later give no carrier country (CTCarrier is deprecated).
+      result(nil)
+    case "timeZone":
+      // Foundation keeps the zone it read first; read it anew so a zone the
+      // phone took on landing counts (P95).
+      NSTimeZone.resetSystemTimeZone()
+      result(TimeZone.current.identifier)
+    case "region":
       if #available(iOS 16.0, *) {
         result(Locale.current.region?.identifier.uppercased())
       } else {

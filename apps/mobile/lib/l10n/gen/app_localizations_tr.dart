@@ -2219,26 +2219,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recentIncoming => 'Gelen';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Gelen, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line üzerinden gelen';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Cevapsız, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Giden, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Aramalar yüklenemedi.';
 
   @override
@@ -2993,6 +2973,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Parolanı gir.';
+
+  @override
+  String stepUpProvider(String name) {
+    return '$name üzerinde sen olduğunu onayla. Bu tarayıcında açılır, sonra uygulamaya geri dönersin.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Devam';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name senden yeniden giriş yapmanı istemedi, bu yüzden sen olduğunu onaylayamadı. $name oturumunu kapat, orada yeniden giriş yap ve bir kez daha dene.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '$name üzerinde başka biri olarak giriş yaptın. Orada kendi hesabınla giriş yap ve yeniden dene.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name sen olduğunu onaylamadı. Oradaki giriş iptal edildi veya reddedildi.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Bu arada oturumun kapatıldı. Yeniden giriş yap ve değişikliği bir kez daha yap.';
+
+  @override
+  String get stepUpProviderTooLate => 'Onay çok uzun sürdü. Yeniden dene.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name şu anda erişilemiyor. Biraz sonra yeniden dene.';
+  }
 
   @override
   String get stepUpTitle => 'Sen olduğunu onayla';

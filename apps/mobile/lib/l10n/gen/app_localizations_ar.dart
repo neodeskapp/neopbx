@@ -2208,26 +2208,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recentIncoming => 'واردة';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'واردة، $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'واردة على $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'فائتة، $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'صادرة، $number';
-  }
-
-  @override
   String get recentLoadFailed => 'تعذر تحميل المكالمات.';
 
   @override
@@ -2978,6 +2958,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'أدخل كلمة مرورك.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'أكّد لدى $name أنك أنت. يُفتح ذلك في متصفحك، ثم تعود إلى التطبيق.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'متابعة';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return 'لم يطلب منك $name تسجيل الدخول مرة أخرى، لذا لم يستطع التأكد من أنك أنت. سجّل الخروج من $name ثم سجّل الدخول هناك مجددًا وحاول مرة أخرى.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'سجّلت الدخول لدى $name بحساب شخص آخر. سجّل الدخول هناك بحسابك وحاول مرة أخرى.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return 'لم يؤكد $name أنك أنت. أُلغي تسجيل الدخول هناك أو رُفض.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'تم تسجيل خروجك في هذه الأثناء. سجّل الدخول مرة أخرى وأجرِ التغيير من جديد.';
+
+  @override
+  String get stepUpProviderTooLate => 'استغرق التأكيد وقتًا طويلًا. حاول مرة أخرى.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return 'تعذّر الوصول إلى $name الآن. حاول مرة أخرى بعد قليل.';
+  }
 
   @override
   String get stepUpTitle => 'أكّد أنك أنت';

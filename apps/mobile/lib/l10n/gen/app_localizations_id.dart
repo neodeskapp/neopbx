@@ -2222,26 +2222,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get recentIncoming => 'Masuk';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Masuk, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Masuk di $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Tak terjawab, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Keluar, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Panggilan tidak dapat dimuat.';
 
   @override
@@ -2999,6 +2979,41 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Masukkan kata sandi kamu.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Konfirmasikan di $name bahwa ini kamu. Ini terbuka di browsermu, lalu kamu kembali ke aplikasi.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Lanjutkan';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name tidak memintamu masuk lagi, jadi tidak bisa memastikan bahwa ini kamu. Keluar dari $name, masuk lagi di sana, lalu coba sekali lagi.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Kamu masuk ke $name sebagai orang lain. Masuk di sana dengan akunmu sendiri, lalu coba lagi.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name tidak mengonfirmasi bahwa ini kamu. Proses masuk di sana dibatalkan atau ditolak.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Kamu keluar dari akun sementara itu. Masuk lagi dan lakukan perubahannya sekali lagi.';
+
+  @override
+  String get stepUpProviderTooLate => 'Konfirmasi terlalu lama. Coba lagi.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name tidak dapat dihubungi saat ini. Coba lagi sebentar lagi.';
+  }
 
   @override
   String get stepUpTitle => 'Pastikan ini kamu';
