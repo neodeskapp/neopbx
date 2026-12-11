@@ -304,12 +304,16 @@ func TestADraftCallFromOnesPhoneTextsNobody(t *testing.T) {
 	if texts != 0 {
 		t.Errorf("a draft call sent %d texts", texts)
 	}
-	found := false
+	found, marked := false, false
 	for _, s := range h.record(callID).Segments {
 		found = found || (s.Kind == SegmentMessage && s.Detail == "sms:draft")
+		marked = marked || (s.Kind == SegmentDraft && s.Target.ID == "1")
 	}
 	if !found {
 		t.Error("the record does not say the text was left out")
+	}
+	if !marked {
+		t.Error("the record does not say the call tried the draft, so the figures would count it")
 	}
 	h.alice.HangUp()
 	h.advance(5 * time.Second)

@@ -314,6 +314,9 @@ type TraceEvent struct {
 // The journal segment of a flow and its results.
 const (
 	SegmentCallFlow = "call_flow"
+	// SegmentDraft marks a call that tried a flow's draft from one's own
+	// phone; its target is the flow.
+	SegmentDraft = "call_flow_draft"
 
 	ResultTransfer     = "transfer"
 	ResultDisconnect   = "disconnect"
@@ -444,6 +447,10 @@ func (d draftStart) Name() string { return "call_flow_draft" }
 
 func (d draftStart) Enter(c *engine.Call) {
 	c.SetValue(valueDraft, d.id)
+	// The record says it tried the draft, so the flow's figures leave
+	// the call out (#1390)
+	now := c.Now()
+	c.AppendSegment(engine.Segment{Kind: SegmentDraft, StartedAt: now, EndedAt: now, Target: engine.Ref{Kind: Kind, ID: d.id}})
 	app, err := d.r.Resolve(c, engine.Ref{Kind: Kind, ID: d.id})
 	if err != nil {
 		c.Logger().Warn("the draft does not run", "flow", d.id, "err", err)

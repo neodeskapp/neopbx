@@ -43,9 +43,13 @@ var FigureDays = []int{7, 30}
 func CountFigures(ctx context.Context, q store.Querier, flowID int64, days int, now time.Time) (Figures, error) {
 	out := Figures{Days: days, Steps: map[string]int{}, Ways: []WayFigure{}, Results: map[string]int{}}
 	since := now.Add(-time.Duration(days) * 24 * time.Hour)
+	// A call that tried the draft from one's own phone is no real call
+	id := strconv.FormatInt(flowID, 10)
 	rows, err := q.Query(ctx, `SELECT call_id, result, detail FROM call_segments
-		WHERE target_kind = ? AND target_id = ? AND kind = ? AND started_at >= ? ORDER BY call_id, position`,
-		Kind, strconv.FormatInt(flowID, 10), SegmentCallFlow, store.TimeValue(since))
+		WHERE target_kind = ? AND target_id = ? AND kind = ? AND started_at >= ?
+		AND call_id NOT IN (SELECT call_id FROM call_segments WHERE target_kind = ? AND target_id = ? AND kind = ?)
+		ORDER BY call_id, position`,
+		Kind, id, SegmentCallFlow, store.TimeValue(since), Kind, id, SegmentDraft)
 	if err != nil {
 		return out, err
 	}

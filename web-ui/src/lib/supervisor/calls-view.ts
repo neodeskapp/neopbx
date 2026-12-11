@@ -475,6 +475,15 @@ export function buildCallPath(
 				steps.push({ at: s.started_at, title: rgLabel, detail, kind: 'step' });
 				break;
 			}
+			case 'call_flow_draft':
+				// The call tried a flow's draft from one's own phone
+				steps.push({
+					at: s.started_at,
+					title: t('supervisor.path_flow_message_why_draft'),
+					detail: s.target_name ?? '',
+					kind: 'step'
+				});
+				break;
 			case 'call_flow_message': {
 				// A text, mail, post or event a call flow did not send (P99):
 				// detail is the kind and why, "sms:flow_hour"

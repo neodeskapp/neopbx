@@ -15,8 +15,8 @@ import (
 
 // The figures count each call once per step and way, also a call that
 // went round a menu twice or came back to the flow after a transfer; they
-// leave out older calls, other flows and a node the journal cut in half
-// (#954).
+// leave out older calls, other flows, a node the journal cut in half
+// (#954) and a call that tried the draft from one's own phone (#1390).
 func TestFiguresCountEachCallOncePerStepAndWay(t *testing.T) {
 	storetest.EachMigrated(t, func(t *testing.T, db *store.DB) {
 		ctx := context.Background()
@@ -44,6 +44,8 @@ func TestFiguresCountEachCallOncePerStepAndWay(t *testing.T) {
 		call("c5", time.Hour, seg("5", "start,menu,sales", "transfer"))
 		long := "start," + strings.Repeat("ask,", 248) + "lon"
 		call("c6", time.Hour, seg("4", long[:1000], "left"))
+		draft := engine.Segment{Kind: SegmentDraft, Target: engine.Ref{Kind: Kind, ID: "4"}}
+		call("c7", time.Hour, draft, seg("4", "start,menu,draftonly", "transfer"))
 		if err := j.Flush(ctx); err != nil {
 			t.Fatal(err)
 		}

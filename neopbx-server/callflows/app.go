@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/audio"
@@ -424,7 +425,14 @@ func (a *app) goTo(c *engine.Call, id string) {
 			a.fail(c, err)
 			return
 		}
-		name = strings.Join(strings.Fields(name), " ")
+		// Whitespace folds to one space; other control characters, from a
+		// caller's name or speech, go as in a tag (#1390)
+		name = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) && !unicode.IsSpace(r) {
+				return -1
+			}
+			return r
+		}, name)), " ")
 		if r := []rune(name); len(r) > 80 {
 			name = string(r[:80])
 		}

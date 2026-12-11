@@ -79,3 +79,23 @@ func TestTheTagAndNameStepsAreChecked(t *testing.T) {
 		}
 	}
 }
+
+// The shown name folds whitespace and drops other control characters that
+// a template brings in, from a caller's name or speech (#1390).
+func TestTheShownNameHasNoControlCharacters(t *testing.T) {
+	d := newFlow().variable("who", "string", "Ann\x1b[2J\x00 \tSmith\u0085\x07").node("start", TypeStart, StartConfig{}).
+		node("show", TypeShowCallerAs, ShowCallerAsConfig{Name: "VIP {{who}}"}).
+		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: toBob()}).
+		edge("start", "next", "show").edge("show", "next", "sales").Document
+	h := newHarness(t, d)
+	h.callIn()
+	if got := h.bob.ShownCaller().Name; got != "VIP Ann[2J Smith" {
+		t.Errorf("bob sees %q", got)
+	}
+	h.trunk.HangUp()
+	h.settle()
+	if got := h.record("c1").From.Name; got != "VIP Ann[2J Smith" {
+		t.Errorf("the record names %q", got)
+	}
+	h.clean()
+}

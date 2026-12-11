@@ -92,7 +92,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `webhook_event` | tools | `next` | Queues the webhook event `call_flow.event` ([webhooks.md](webhooks.md)) with the step's name for it, the call, and the values of the variables the step names, for the webhooks of the flow's department and of the whole server |
 | `make_call` | phone system | `next` | Rings an extension and calls a number from it, now or after the caller hung up |
 | `tag_call` | phone system | `next` | Tags the call with a word or a few (1 to 40 characters), kept in the journal as a segment of kind `tag` with the tag as its detail; the call log filters by it (`GET /api/calls?tag=`, whole tag, without case) and its search finds it. A tag is kept once per call |
-| `show_caller_as` | phone system | `next` | Sets the caller's name the phones show from here, a template such as `VIP {{caller.name}}`: in the record, on the live call, on the phones of the call and on those it rings later. A lookup provider's name that arrives afterwards does not replace it |
+| `show_caller_as` | phone system | `next` | Sets the caller's name the phones show from here, a template such as `VIP {{caller.name}}`: in the record, on the live call, on the phones of the call and on those it rings later. Whitespace folds to one space and other control characters are dropped, at most 80 characters. A lookup provider's name that arrives afterwards does not replace it |
 | `record_call` | phone system | `next` | Says what the caller agreed to about recording (`engine.ValueRecording`): `yes` records the call once someone answers, reason `call_flow`; `no` records nothing on it, whatever the recording rules say. A yes is for the call: a later conversation, after the way after the call, is recorded too. The check warns (`record_without_yes`) at a `yes` reached when the caller says nothing or presses a wrong key, since silence then counts as agreement |
 | `queue_status` | phone system | `available`, `busy`, `nobody`, `error` | Goes on by a queue's agents: one free, all logged-in ones busy, or nobody logged in; keeps the callers waiting and the longest wait in seconds. A queue out of the flow's reach (another company's in multi-company mode) takes `error` without being read, also on a draft called from one's own phone |
 | `extension_status` | phone system | `next` | Keeps what an extension is doing in a variable |
@@ -274,7 +274,8 @@ published version. It needs `callflow.edit`, an extension of one's own with a de
 log's flow segments and their paths: how many calls came through each step, how many went from one
 step straight to another, and how the flow's visits ended. A call counts once per step and way,
 also when it went round a menu twice or came back after a transfer. The journal cuts a path after
-1000 characters; the step cut in half is left out. The story shows the counts at each step and way
+1000 characters; the step cut in half is left out. A call that tried the draft from one's own
+phone has a segment of kind `call_flow_draft` and does not count. The story shows the counts at each step and way
 when "Calls" is set to the last 7 or 30 days.
 
 ## The API
