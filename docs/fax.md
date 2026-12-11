@@ -129,7 +129,7 @@ A fax that finds the line busy, no answer or an unreachable number is tried agai
 minutes, up to the attempts of the settings (`fax.retry_scheduled`). A fax that went out is `sent`
 and its TIFF is removed; the PDF stays. One that ran out of attempts or failed in the fax protocol is
 `failed` (`fax.send_failed`) and keeps its TIFF, so `POST /api/faxes/{id}/retry` can send it again.
-`POST /api/faxes/{id}/cancel` stops a fax in the queue. The sender gets a delivery report by mail
+`POST /api/faxes/{id}/cancel` stops a fax in the queue; cancelling, sending again and deleting a fax in the queue need the right to send from its box. The sender gets a delivery report by mail
 with the sent pages, and the console shows the state, the tries and the next try.
 
 ### Drawing PDFs

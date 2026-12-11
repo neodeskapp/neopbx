@@ -80,7 +80,9 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 		owner.stepUp(ownerPassword)
 		main := defaultDepartment(t, owner)
 		sales := s.department(owner, "Sales")
-		ben := s.addUser(owner, "ben", main, "user")
+		owner.do("POST", "/api/roles", map[string]any{"key": "scripting_user", "name": "Scripting user", "base_role": "user",
+			"permissions": []string{"token.create"}}).want(t, 201, "a user who makes API tokens")
+		ben := s.addUser(owner, "ben", main, "scripting_user")
 		s.addUser(owner, "tina", sales, "user")
 		benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
 
@@ -159,6 +161,23 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 		}
 		if got := b.do("POST", "/api/faxes/"+qid+"/retry", nil).want(t, 200, "retry").data(); got["status"] != "queued" {
 			t.Errorf("retried fax %v", got)
+		}
+		// A token of ben's without fax.send neither stops nor resends the fax waiting in his box (#1216)
+		script := s.client("192.0.2.183")
+		script.bearer = b.do("POST", "/api/tokens", map[string]any{"name": "tokens only", "permissions": []string{"token.create"}}).
+			want(t, 201, "a token without fax.send").data()["token"].(string)
+		for _, c := range []struct {
+			name, method, path string
+			body               any
+		}{
+			{"cancel", "POST", "/api/faxes/" + qid + "/cancel", nil},
+			{"retry", "POST", "/api/faxes/" + qid + "/retry", nil},
+			{"delete", "DELETE", "/api/faxes/" + qid, nil},
+			{"bulk delete", "POST", "/api/faxes/delete", map[string]any{"ids": []string{qid}}},
+		} {
+			if a := script.do(c.method, c.path, c.body); a.status != 403 {
+				t.Errorf("a token without fax.send may %s the queued fax: %d %s", c.name, a.status, a.raw)
+			}
 		}
 		if a := tina.do("POST", "/api/faxes/delete", map[string]any{"ids": []string{qid}}); a.status != 404 {
 			t.Errorf("tina deletes ben's fax: %d", a.status)

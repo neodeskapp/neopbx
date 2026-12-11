@@ -467,10 +467,15 @@ func (h *handlers) getFax(w http.ResponseWriter, r *http.Request) {
 }
 
 // mayDelete reports whether the request may delete a fax: someone who
-// reads its box, or fax.edit in its department.
-func (h *handlers) mayDelete(r *http.Request, b fax.Box) (bool, error) {
+// reads its box, or fax.edit in its department. Deleting a fax that waits
+// in the queue stops its sending, so there a token needs what cancelling
+// needs (sendsOwnBoxes).
+func (h *handlers) mayDelete(r *http.Request, f fax.Fax, b fax.Box) (bool, error) {
 	if authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
 		return true, nil
+	}
+	if f.Status == fax.StatusQueued && !sendsOwnBoxes(r) && !authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
+		return false, nil
 	}
 	return fax.Reads(r.Context(), h.d.Store, accountID(r), b)
 }
@@ -480,7 +485,7 @@ func (h *handlers) deleteOne(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	may, err := h.mayDelete(r, b)
+	may, err := h.mayDelete(r, f, b)
 	if err != nil {
 		routeutil.Internal(w, r, "delete fax", err)
 		return
@@ -529,7 +534,7 @@ func (h *handlers) deleteMany(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return
 		}
-		may, err := h.mayDelete(r, b)
+		may, err := h.mayDelete(r, f, b)
 		if err != nil {
 			routeutil.Internal(w, r, "delete faxes", err)
 			return
