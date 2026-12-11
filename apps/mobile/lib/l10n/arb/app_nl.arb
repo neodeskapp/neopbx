@@ -446,6 +446,7 @@
   "deleteLabel": "Verwijderen",
   "desktopAppLockHint": "Vergrendelt het openen van de app met Windows Hello, Touch ID of het wachtwoord van de computer. Inkomende gesprekken en meldingen verschijnen nog steeds.",
   "desktopAppLockUnavailable": "Stel eerst Windows Hello of Touch ID in op deze computer.",
+  "desktopIncomingTitle": "Inkomend gesprek",
   "desktopLinkEmergency": "Dit is een alarmnummer. Controleer het voordat je belt.",
   "desktopLinkFrom": "Van een {scheme}-link",
   "desktopLinkNoSystem": "Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.",

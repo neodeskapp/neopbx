@@ -17440,11 +17440,18 @@
           "type": "string",
           "help": "only this department's boxes",
           "field": "department_id"
+        },
+        {
+          "name": "sendable",
+          "in": "query",
+          "type": "bool",
+          "help": "only the boxes you may send from"
         }
       ],
       "examples": [
         "neopbx fax box-list",
-        "neopbx fax box-list --kind shared"
+        "neopbx fax box-list --kind shared",
+        "neopbx fax box-list --sendable"
       ]
     },
     {
@@ -17951,6 +17958,64 @@
       "destructive": true,
       "examples": [
         "neopbx fax detection-remove 4 --yes"
+      ]
+    },
+    {
+      "name": "fax detection-lines",
+      "summary": "List the lines that listen for fax machines on calls for no entered number.",
+      "route": "GET /api/fax/detection/lines",
+      "permission": "number.view",
+      "list": true,
+      "columns": [
+        "trunk_id",
+        "trunk_name",
+        "box_id",
+        "box_name"
+      ],
+      "examples": [
+        "neopbx fax detection-lines"
+      ]
+    },
+    {
+      "name": "fax detection-line-set",
+      "summary": "Let a line listen for fax machines on calls that match no entered number.",
+      "description": "Such calls are answered and checked for a fax machine's calling tone first; everything else goes to the line's default destination. Needs number.edit in every department that uses the line.",
+      "route": "PUT /api/fax/detection/lines/{trunk}",
+      "permission": "number.edit",
+      "args": [
+        {
+          "name": "trunk",
+          "help": "the line's id, from neopbx trunks list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "box",
+          "in": "body",
+          "type": "string",
+          "help": "the box faxes go to",
+          "field": "box_id",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx fax detection-line-set 2 --box 3"
+      ]
+    },
+    {
+      "name": "fax detection-line-remove",
+      "summary": "Stop a line listening for fax machines.",
+      "route": "DELETE /api/fax/detection/lines/{trunk}",
+      "permission": "number.edit",
+      "args": [
+        {
+          "name": "trunk",
+          "help": "the line's id, from neopbx trunks list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx fax detection-line-remove 2 --yes"
       ]
     },
     {

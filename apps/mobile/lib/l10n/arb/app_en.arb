@@ -2199,6 +2199,10 @@
   "@desktopAppLockUnavailable": {
     "description": "Product key mobile.desktop.app_lock_unavailable"
   },
+  "desktopIncomingTitle": "Incoming call",
+  "@desktopIncomingTitle": {
+    "description": "Product key desktop.incoming_title"
+  },
   "desktopLinkEmergency": "This is an emergency number. Check it before you call.",
   "@desktopLinkEmergency": {
     "description": "Product key mobile.desktop.link_emergency"

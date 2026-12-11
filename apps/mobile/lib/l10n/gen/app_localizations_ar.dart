@@ -1501,6 +1501,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'اضبط Windows Hello أو Touch ID على هذا الكمبيوتر أولًا.';
 
   @override
+  String get desktopIncomingTitle => 'مكالمة واردة';
+
+  @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override

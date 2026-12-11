@@ -446,6 +446,7 @@
   "deleteLabel": "Törlés",
   "desktopAppLockHint": "Windows Hellóval, Touch ID-val vagy a számítógép jelszavával zárja az alkalmazás megnyitását. A bejövő hívások és értesítések továbbra is megjelennek.",
   "desktopAppLockUnavailable": "Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.",
+  "desktopIncomingTitle": "Bejövő hívás",
   "desktopLinkEmergency": "Ez egy segélyhívó szám. Hívás előtt ellenőrizd.",
   "desktopLinkFrom": "Ebből: {scheme} hivatkozás",
   "desktopLinkNoSystem": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",

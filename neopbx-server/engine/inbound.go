@@ -151,14 +151,24 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.lookUpName(caller, true)
 	}
 	dest := routing.InboundDestination(t, did, hasDID, func(pattern string) bool { return numbering.Match(pattern, caller) }, c.Hours)
-	if dest.IsZero() {
+	// A DID listens for fax machines by its own detection; a call for a
+	// number no DID knows by the trunk's.
+	detect, seconds := t.FaxDetect, t.FaxDetectSeconds
+	if hasDID {
+		detect, seconds = did.FaxDetect, did.FaxDetectSeconds
+	}
+	if dest.IsZero() && (hasDID || detect.IsZero()) {
 		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
 		return
 	}
-	if hasDID && !did.FaxDetect.IsZero() && dest.Kind != DestinationFax {
-		// One number for voice and fax: listen first.
+	if !detect.IsZero() && dest.Kind != DestinationFax {
+		// One number for voice and fax: listen first. A trunk without a
+		// default destination still takes faxes; a call without the tone
+		// is then refused after the listening, as it is without detection.
 		c.save()
-		c.Enter(NewFaxDetect(dest, did.FaxDetect, did.FaxDetectSeconds))
+		a := NewFaxDetect(dest, detect, seconds)
+		a.refuse = refuse
+		c.Enter(a)
 		return
 	}
 	c.sendTo(dest)

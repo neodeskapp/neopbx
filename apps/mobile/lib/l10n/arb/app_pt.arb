@@ -446,6 +446,7 @@
   "deleteLabel": "Excluir",
   "desktopAppLockHint": "Bloqueia a abertura da app com Windows Hello, Touch ID ou a palavra-passe do computador. As chamadas recebidas e as notificações continuam a aparecer.",
   "desktopAppLockUnavailable": "Configure primeiro o Windows Hello ou o Touch ID neste computador.",
+  "desktopIncomingTitle": "Chamada recebida",
   "desktopLinkEmergency": "Este é um número de emergência. Verifique-o antes de ligar.",
   "desktopLinkFrom": "A partir de um link {scheme}",
   "desktopLinkNoSystem": "Adiciona primeiro um sistema telefónico e depois abre a ligação de novo.",

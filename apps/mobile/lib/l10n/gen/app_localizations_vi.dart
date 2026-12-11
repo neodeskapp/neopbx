@@ -1503,6 +1503,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.';
 
   @override
+  String get desktopIncomingTitle => 'Cuộc gọi đến';
+
+  @override
   String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
 
   @override

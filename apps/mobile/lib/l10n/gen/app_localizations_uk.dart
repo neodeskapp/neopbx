@@ -1505,6 +1505,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Спершу налаштуйте Windows Hello або Touch ID на цьому комп\'ютері.';
 
   @override
+  String get desktopIncomingTitle => 'Вхідний дзвінок';
+
+  @override
   String get desktopLinkEmergency => 'Це номер екстреної служби. Перевірте його перед дзвінком.';
 
   @override

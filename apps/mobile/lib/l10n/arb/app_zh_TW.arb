@@ -446,6 +446,7 @@
   "deleteLabel": "刪除",
   "desktopAppLockHint": "使用 Windows Hello、Touch ID 或電腦密碼鎖定 App 的開啟。來電和通知仍會顯示。",
   "desktopAppLockUnavailable": "請先在此電腦上設定 Windows Hello 或 Touch ID。",
+  "desktopIncomingTitle": "來電",
   "desktopLinkEmergency": "這是緊急號碼。撥打前請核對。",
   "desktopLinkFrom": "來自 {scheme} 連結",
   "desktopLinkNoSystem": "請先新增電話系統，再重新開啟連結。",

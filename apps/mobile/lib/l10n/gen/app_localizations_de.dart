@@ -1511,6 +1511,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Richte zuerst Windows Hello oder Touch ID auf diesem Computer ein.';
 
   @override
+  String get desktopIncomingTitle => 'Eingehender Anruf';
+
+  @override
   String get desktopLinkEmergency => 'Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.';
 
   @override

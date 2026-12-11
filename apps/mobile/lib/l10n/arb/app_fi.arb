@@ -446,6 +446,7 @@
   "deleteLabel": "Poista",
   "desktopAppLockHint": "Lukitsee sovelluksen avaamisen Windows Hellolla, Touch ID:llä tai tietokoneen salasanalla. Saapuvat puhelut ja ilmoitukset näkyvät silti.",
   "desktopAppLockUnavailable": "Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.",
+  "desktopIncomingTitle": "Saapuva puhelu",
   "desktopLinkEmergency": "Tämä on hätänumero. Tarkista se ennen soittamista.",
   "desktopLinkFrom": "Linkistä {scheme}",
   "desktopLinkNoSystem": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",

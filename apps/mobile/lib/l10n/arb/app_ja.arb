@@ -446,6 +446,7 @@
   "deleteLabel": "削除",
   "desktopAppLockHint": "Windows Hello、Touch ID またはコンピューターのパスワードでアプリを開くことをロックします。着信と通知は引き続き表示されます。",
   "desktopAppLockUnavailable": "まずこのコンピューターで Windows Hello または Touch ID を設定してください。",
+  "desktopIncomingTitle": "着信",
   "desktopLinkEmergency": "これは緊急番号です。発信する前に確認してください。",
   "desktopLinkFrom": "{scheme} リンクから",
   "desktopLinkNoSystem": "先に電話システムを追加してから、もう一度リンクを開いてください。",

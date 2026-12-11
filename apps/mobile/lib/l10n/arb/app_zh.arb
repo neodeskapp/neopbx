@@ -446,6 +446,7 @@
   "deleteLabel": "删除",
   "desktopAppLockHint": "使用 Windows Hello、Touch ID 或电脑密码锁定应用的打开。来电和通知仍会显示。",
   "desktopAppLockUnavailable": "请先在此电脑上设置 Windows Hello 或 Touch ID。",
+  "desktopIncomingTitle": "来电",
   "desktopLinkEmergency": "这是紧急号码。拨打前请核对。",
   "desktopLinkFrom": "来自 {scheme} 链接",
   "desktopLinkNoSystem": "请先添加电话系统，然后重新打开链接。",

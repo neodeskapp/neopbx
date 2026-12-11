@@ -1505,6 +1505,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
 
   @override
+  String get desktopIncomingTitle => 'Saapuva puhelu';
+
+  @override
   String get desktopLinkEmergency => 'Tämä on hätänumero. Tarkista se ennen soittamista.';
 
   @override

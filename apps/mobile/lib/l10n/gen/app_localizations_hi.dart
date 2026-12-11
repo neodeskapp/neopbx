@@ -1504,6 +1504,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।';
 
   @override
+  String get desktopIncomingTitle => 'आने वाली कॉल';
+
+  @override
   String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
 
   @override

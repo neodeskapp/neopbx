@@ -1500,6 +1500,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopAppLockUnavailable => 'ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน';
 
   @override
+  String get desktopIncomingTitle => 'สายเรียกเข้า';
+
+  @override
   String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
 
   @override

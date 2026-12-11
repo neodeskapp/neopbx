@@ -1496,6 +1496,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
 
   @override
+  String get desktopIncomingTitle => '着信';
+
+  @override
   String get desktopLinkEmergency => 'これは緊急番号です。発信する前に確認してください。';
 
   @override

@@ -1496,6 +1496,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopAppLockUnavailable => '请先在此电脑上设置 Windows Hello 或 Touch ID。';
 
   @override
+  String get desktopIncomingTitle => '来电';
+
+  @override
   String get desktopLinkEmergency => '这是紧急号码。拨打前请核对。';
 
   @override
@@ -4931,6 +4934,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopAppLockUnavailable => '請先在此電腦上設定 Windows Hello 或 Touch ID。';
+
+  @override
+  String get desktopIncomingTitle => '來電';
 
   @override
   String get desktopLinkEmergency => '這是緊急號碼。撥打前請核對。';

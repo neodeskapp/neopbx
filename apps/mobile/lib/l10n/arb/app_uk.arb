@@ -446,6 +446,7 @@
   "deleteLabel": "Видалити",
   "desktopAppLockHint": "Блокує відкриття застосунку за допомогою Windows Hello, Touch ID або пароля комп'ютера. Вхідні дзвінки й сповіщення все одно з'являються.",
   "desktopAppLockUnavailable": "Спершу налаштуйте Windows Hello або Touch ID на цьому комп'ютері.",
+  "desktopIncomingTitle": "Вхідний дзвінок",
   "desktopLinkEmergency": "Це номер екстреної служби. Перевірте його перед дзвінком.",
   "desktopLinkFrom": "Із посилання {scheme}",
   "desktopLinkNoSystem": "Спершу додай телефонну систему, а потім відкрий посилання знову.",
