@@ -158,6 +158,12 @@ phone with only the older suites gets no handshake.
 | Redirect service | FDPS requires partner API documentation | GAPS is offered through certified partners. The public GDMS API guide covers device enrollment, which has different inputs and behavior |
 | SIP PnP | The phone supports SIP PnP. Set up static provisioning for NeoPBX | GRP and GDS manuals describe multicast provisioning. NeoPBX's PnP exchange still needs a phone test |
 
+The Fanvil door stations and intercoms (i61, i62, i63 and i64 from the i6X User Manual and their
+data sheets, the i10, i10S and i12 families and the i16S from theirs) get the same file as the desk
+phones: their two accounts register with NeoPBX. Their call button is a DSS key, and like every
+Fanvil key it is set on the device, as are door opening, SRTP and the rest (#380, #1197). The i61
+and i62 sheets name no SRTP, so the catalog lists none for them.
+
 See each vendor's `vendor.json` for the document links and revisions. Use the vendor's exact hardware
 revision when comparing published capabilities. The count of Grandstream SIP accounts is separate
 from the number of fixed keys, virtual keys and module keys. DP750 and DP752 take 10 SIP accounts
