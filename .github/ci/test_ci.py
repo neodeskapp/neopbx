@@ -347,6 +347,54 @@ def ci_yml():
         return f.read()
 
 
+class CrossTreeReads(unittest.TestCase):
+    """A test in one tree that reads a file of another must run when that
+    file changes: the phone app's tests read the server's country plans,
+    the web unit tests the server's Go sources."""
+
+    def test_the_files_the_phone_app_s_tests_read_run_them(self):
+        for f in ("neopbx-server/numbering/countries/de.json", "web-ui/tests/fixtures/smart-paste.json",
+                  "neopbx-server/console/contract/testdata/golden/cases/people/list.json",
+                  "neopbx-server/console/appsession/testdata/dpop_vectors.json"):
+            with self.subTest(f=f):
+                self.assertIn("mobile", run(f))
+
+    def test_the_files_the_web_unit_tests_read_run_them(self):
+        for f in ("neopbx-server/console/routes/people/people.go", "neopbx-server/auth/permissions.go",
+                  "neopbx-server/console/access/nav.go", "neopbx-server/providers/templates/sipgate.json",
+                  "neopbx-server/provisioning/catalog.go", "neopbx-server/widget/assets/widget.js",
+                  "neopbx-server/console/branding/testdata/contrast-cases.json",
+                  "apps/desktop/src/main.ts", "apps/browser-extension/build.ts", "apps/mobile/l10n/keys.json"):
+            with self.subTest(f=f):
+                self.assertIn("web", run(f))
+
+    def test_every_path_a_test_names_in_another_tree_runs_its_job(self):
+        # Paths written as '../../<tree>/...' in the tests of the phone app
+        # and of the web app; a bare tree name ('../../neopbx-server' joined
+        # later) is named by the tests above instead
+        top = r"(neopbx-server|web-ui|apps|docs|design|install|appliance|deploy|docker|relay)"
+        literal = re.compile(r"['\"`](?:\.\./)+" + top + r"(/[A-Za-z0-9_./-]+)['\"`]")
+        trees = {
+            "mobile": ["apps/mobile/test", "apps/mobile/tool", "apps/mobile/integration_test"],
+            "web": ["web-ui/tests"],
+        }
+        missing = []
+        for job, dirs in trees.items():
+            for d in dirs:
+                for base, _, names in os.walk(os.path.join(ROOT, d)):
+                    for n in names:
+                        if not n.endswith((".dart", ".ts", ".js")):
+                            continue
+                        with open(os.path.join(base, n), encoding="utf-8", errors="replace") as f:
+                            text = f.read()
+                        for m in literal.finditer(text):
+                            p = (m.group(1) + m.group(2)).rstrip("/")
+                            probe = p if os.path.isfile(os.path.join(ROOT, p)) else p + "/x"
+                            if job not in run(probe):
+                                missing.append("%s reads %s, which does not run %s" % (n, p, job))
+        self.assertEqual(missing, [])
+
+
 class Workflow(unittest.TestCase):
     def test_the_head_comment_holds_the_table_of_the_rules(self):
         text = ci_yml()
