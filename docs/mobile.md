@@ -683,6 +683,12 @@ in the test (`test/features/sign_in/sign_in_flow_test.dart`); `dart run tool/fak
 runs it alone for an emulator. A route the app starts to use gets an answer here from its golden
 case.
 
+Signed in, it also fills the lists beside the strip: calls, contacts, voicemail boxes and their
+messages, the person's queues and departments, from the goldens of the person's role, several of
+one list joined into a page, each `<id>` a new id and each named id (`{ownerbox}`) the same every
+time (`test/tool/fake_server_lists_test.dart`). The chat and the team come from
+`tool/src/fake_chat.dart`.
+
 ## Tests and CI
 
 - `test/` holds unit, widget and golden tests; `test/support/harness.dart` pumps the whole app
