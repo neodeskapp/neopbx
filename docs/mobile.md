@@ -905,9 +905,17 @@ Who else can use the install key and the session on the same computer:
   microphone off it goes out with the note on the call screen instead of being refused; a link to it
   says it may be an emergency number; before the app was ever allowed the microphone, it does not
   ask with its own question before the call. A phone does not hand such a number to its own dialer
-  unless it is an emergency number of the country the phone is in. That country is the mobile
-  network's on Android (the SIM's, then the language's region, when there is no network), and the
-  region setting on iOS, which stays at home when the person travels.
+  unless it is an emergency number of the country the phone is in (P95, `phoneCountry` in
+  `lib/core/platform/phone_country.dart`), read anew at every call: on Android the mobile
+  network's country, else the SIM's; then, and first on iPhone, which tells no carrier country, the
+  country of the phone's time zone, which the phone sets from where it is unless the person fixed
+  it by hand; then the region setting, for a zone of no country (UTC). A German iPhone in France
+  hands 15 and 18 to its dialer; back home with the app still open it sends 15 to its phone system.
+  A time zone fixed by hand keeps the country it names, wherever the phone is. The table of zones
+  and countries (`time_zone_countries.dart`) is written by `dart run tool/gen_time_zones.dart` from
+  the tz database's `zone.tab`, which gives each zone the one country it lies in (`zone1970.tab`
+  joins countries in one zone, Germany and Denmark in Europe/Berlin); a test fails when the
+  machine's own tz database has a zone the table lacks.
 - A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
   app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
   hidden, and chat stays in front while the window is visible.
