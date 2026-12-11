@@ -48217,6 +48217,143 @@
         }
       }
     },
+    "/api/faxes/preview": {
+      "post": {
+        "operationId": "previewFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Preview a fax",
+        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 600 when left out), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. The checks and refusals are those of sending, so a number or a file that sending would refuse is refused here before anything is dialled; nothing is stored or queued. Several `file` parts (at most 20) become one fax, their pages in the order of the form. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "box_id",
+                  "number"
+                ],
+                "properties": {
+                  "box_id": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "recipient_name": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "cover": {
+                    "type": "string",
+                    "description": "true or false."
+                  },
+                  "width": {
+                    "type": "string",
+                    "description": "The pictures' width in pixels, 120 to 1728."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A document; repeat the part for several."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "pages",
+                        "width",
+                        "images"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "pages": {
+                          "type": "integer",
+                          "description": "How many pages the fax has."
+                        },
+                        "width": {
+                          "type": "integer",
+                          "description": "The pictures' width in pixels."
+                        },
+                        "images": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "One PNG per page as a data URL, first page first."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/faxes/delete": {
       "post": {
         "operationId": "deleteFaxes",
@@ -48494,6 +48631,84 @@
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/pages/{page}": {
+      "get": {
+        "operationId": "getFaxPage",
+        "tags": [
+          "fax"
+        ],
+        "summary": "A page of a fax as a picture",
+        "description": "One page of the fax's document as a PNG, drawn when asked for. Looking at a page does not mark the fax read. 400 `filter_invalid` for a width outside 120 to 1728; 404 `fax_no_document` for a page the fax does not have; 422 `fax_pdf_unsupported` on a server without poppler-utils.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The page, 1 for the first."
+          },
+          {
+            "name": "width",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The picture's width in pixels, 120 to 1728; 600 when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
             "$ref": "#/components/responses/Error"
           },
           "429": {

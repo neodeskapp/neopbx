@@ -22056,6 +22056,14 @@
   ],
   "excluded": [
     {
+      "route": "GET /api/faxes/{id}/pages/{page}",
+      "reason": "Pictures of a fax's pages for the web caller's reader; neopbx fax download saves the whole fax as PDF."
+    },
+    {
+      "route": "POST /api/faxes/preview",
+      "reason": "The web caller shows the pages before sending; neopbx fax send sends at once and refuses with the same checks."
+    },
+    {
       "route": "GET /api/phones",
       "reason": "neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full."
     },

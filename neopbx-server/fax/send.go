@@ -167,58 +167,79 @@ func internalBox(ctx context.Context, q store.Querier, number string) (Box, bool
 	return b, err == nil, err
 }
 
-// Submit turns an upload into a fax and queues it, or hands it straight to
-// a fax box of this server when the number is one's. audit writes the
-// entry of the person's action in the same transaction; it gets the fax.
-// The pages are made before anything is written, so a refused upload
-// leaves nothing behind.
-func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store.Tx, f Fax) error) (Fax, error) {
+// prepared is a fax to send after its checks: the number to dial, the
+// box it goes to when the number is one of this server's, and the pages.
+type prepared struct {
+	set      Settings
+	number   string
+	internal bool
+	target   Box
+	pages    []*document.Page
+}
+
+// prepare checks a fax to send and makes its pages; Submit and Preview
+// share it, so a preview refuses what sending would.
+func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
 	set, err := LoadSettings(ctx, s.o.DB)
 	if err != nil {
-		return Fax{}, err
+		return prepared{}, err
 	}
 	number := normalDial(in.Number)
 	if len(number) < 2 || len(number) > 32 || !checkText(in.RecipientName, 80, false) || !checkText(in.Subject, 120, false) || len(in.Note) > 2000 {
-		return Fax{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientInvalid
 	}
 	plan, err := calling.Plan(ctx, s.o.DB)
 	if err != nil {
-		return Fax{}, err
+		return prepared{}, err
 	}
 	if _, emergency := plan.Emergency(number); emergency {
-		return Fax{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientInvalid
 	}
 	if _, help := plan.HelpLine(number); help {
 		// A fax keeps its recipient's number; a help line's is kept
 		// nowhere (decision P86).
-		return Fax{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientInvalid
 	}
 	target, internal, err := internalBox(ctx, s.o.DB, number)
 	if err != nil {
-		return Fax{}, err
+		return prepared{}, err
 	}
 	if internal && target.ID == in.Box.ID {
-		return Fax{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientInvalid
 	}
 	// In multi-company mode another company's box is a number this one
 	// does not know (#493).
 	if internal && target.DepartmentID != in.Box.DepartmentID {
 		multi, err := access.MultiCompany(ctx, s.o.DB)
 		if err != nil {
-			return Fax{}, err
+			return prepared{}, err
 		}
 		if multi {
-			return Fax{}, ErrRecipientInvalid
+			return prepared{}, ErrRecipientInvalid
 		}
 	}
 	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
 	if err != nil && !internal {
-		return Fax{}, err
+		return prepared{}, err
 	}
 	pages, err := s.pagesOf(ctx, in, set, ext, number)
 	if err != nil {
+		return prepared{}, err
+	}
+	return prepared{set: set, number: number, internal: internal, target: target, pages: pages}, nil
+}
+
+// Submit turns an upload into a fax and queues it, or hands it straight to
+// a fax box of this server when the number is one's. audit writes the
+// entry of the person's action in the same transaction; it gets the fax.
+// The pages are made before anything is written, so a refused upload
+// leaves nothing behind.
+func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store.Tx, f Fax) error) (Fax, error) {
+	p, err := s.prepare(ctx, in)
+	if err != nil {
 		return Fax{}, err
 	}
+	set, number, internal, target, pages := p.set, p.number, p.internal, p.target, p.pages
 	pdf, err := pdfOf(pages, in.Subject)
 	if err != nil {
 		return Fax{}, err
