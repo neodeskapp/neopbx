@@ -4371,7 +4371,7 @@
     {
       "name": "phones provisioning",
       "summary": "Show how the phone finds its files: its URL, the DHCP option 66 address and its admin login.",
-      "description": "The URL opens the phone's files and the answer holds the phone's admin password. SIP passwords are not in it: manual.device_id and each handset's device_id name the device for neopbx devices password. Reading it is written to the audit log.",
+      "description": "The URL opens the phone's files and the answer holds the phone's admin password. SIP passwords are not in it: manual.device_id and each handset's device_id name the device for neopbx devices password. Reading it is written to the audit log and counts against the account's hourly SIP login limit once per line the phone's file holds, once an hour per phone.",
       "route": "GET /api/phones/{id}/provisioning",
       "permission": "device.edit",
       "args": [
@@ -4419,6 +4419,7 @@
     {
       "name": "phones open-window",
       "summary": "Open the phone's provisioning window, so it gets its files from a new address.",
+      "description": "Counts against the account's hourly SIP login limit like neopbx phones provisioning.",
       "route": "POST /api/phones/{id}/provisioning/window",
       "permission": "device.edit",
       "args": [
@@ -5411,6 +5412,7 @@
     {
       "name": "devices create",
       "summary": "Add a device; its SIP password is shown this once.",
+      "description": "One account adds at most 100 devices an hour, through every session and API token of the account; past that the server answers device_add_limited.",
       "route": "POST /api/devices",
       "permission": "device.edit",
       "flags": [
@@ -5573,7 +5575,7 @@
     {
       "name": "devices password",
       "summary": "Show a device's SIP password.",
-      "description": "One account gets at most 30 SIP passwords an hour, this and new-password together, through every session and API token of the account; past that the server answers password_reveal_limited. Each one is written to the audit log.",
+      "description": "One account gets at most 30 SIP logins an hour, through every session and API token of the account: this, new-password, and a phone's URL or window once per line its file holds. Past that the server answers password_reveal_limited and says in how many minutes it can go on. Each one is written to the audit log.",
       "route": "POST /api/devices/{id}/password/reveal",
       "permission": "device.edit",
       "args": [
