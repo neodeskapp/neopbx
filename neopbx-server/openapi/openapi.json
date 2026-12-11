@@ -16820,7 +16820,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18720,7 +18720,7 @@
         "operationId": "regenerateDevicePassword",
         "tags": ["extensions"],
         "summary": "Make a new SIP password",
-        "description": "The old one stops working when Asterisk's configuration is applied, within seconds. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
+        "description": "The old one stops working when Asterisk's configuration is applied, within seconds. Counts against the same hourly limit of the acting account as Show password (429 `password_reveal_limited`, decision P91). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18808,7 +18808,7 @@
         "operationId": "revealDevicePassword",
         "tags": ["extensions"],
         "summary": "Show a device's SIP password",
-        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account shows at most 30 passwords an hour; more get 429 password_reveal_limited and an audit entry device.password_reveal_refused.",
+        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account gets at most 30 SIP passwords an hour, Show password and New password together, through its sessions and its API tokens; during \"sign in as\" the admin who acts counts. More get 429 password_reveal_limited and an audit entry device.password_reveal_refused (decision P91).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -20429,6 +20429,94 @@
                     },
                     "data": {
                       "$ref": "#/components/schemas/TrunkEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/trunks/{id}/called-places": {
+      "get": {
+        "operationId": "listTrunkCalledPlaces",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "List where a line's last calls carried the called number",
+        "description": "What the request, To and P-Called-Party-ID (and the header the line reads, when it reads one) carried on the line's last inbound calls since the server started, at most 10, newest first, and the place the called number was taken from. To may hold the provider account's name, so only trunk.edit for every department sees it.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrunkCalledPlacePage"
                     }
                   }
                 }
@@ -68566,29 +68654,29 @@
           },
           "manual": {
             "type": "object",
-            "required": ["sip_server", "sip_port", "transport", "user", "password", "handsets"],
+            "required": ["sip_server", "sip_port", "transport", "user", "device_id", "handsets"],
             "additionalProperties": false,
             "properties": {
               "sip_server": { "type": "string" },
               "sip_port": { "type": "integer" },
               "transport": { "type": "string" },
               "user": { "type": "string" },
-              "password": {
+              "device_id": {
                 "type": "string",
-                "description": "The device's SIP password; empty while the phone has no usable device."
+                "description": "The device whose SIP password the phone uses; empty while the phone has no usable device. The password itself is not in this answer: ask for it with POST /api/devices/{id}/password/reveal (decision P91)."
               },
               "handsets": {
                 "type": "array",
-                "description": "A DECT base's handsets past the first, each with the login the base's file carries, for a base set up by hand; a handset whose device is turned off or in another department has none. Empty on a desk phone.",
+                "description": "A DECT base's handsets past the first, each with the user name the base's file carries and its device, for a base set up by hand; a handset whose device is turned off or in another department has none. Empty on a desk phone.",
                 "items": {
                   "type": "object",
-                  "required": ["slot", "extension_number", "user", "password"],
+                  "required": ["slot", "extension_number", "user", "device_id"],
                   "additionalProperties": false,
                   "properties": {
                     "slot": { "type": "integer", "minimum": 2 },
                     "extension_number": { "type": "string" },
                     "user": { "type": "string" },
-                    "password": { "type": "string", "description": "The handset's SIP password." }
+                    "device_id": { "type": "string", "description": "The handset's device, whose password POST /api/devices/{id}/password/reveal gives." }
                   }
                 }
               }
@@ -70691,6 +70779,73 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/TrunkEvent"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "TrunkCalledPlace": {
+        "type": "object",
+        "required": [
+          "at",
+          "request",
+          "to",
+          "called_party",
+          "header",
+          "header_value",
+          "used"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "request": {
+            "type": "string",
+            "description": "The user part of the request: the called number, or s when the provider calls the line's registration."
+          },
+          "to": {
+            "type": "string",
+            "description": "The user part of To."
+          },
+          "called_party": {
+            "type": "string",
+            "description": "The user part of P-Called-Party-ID, empty without the header."
+          },
+          "header": {
+            "type": "string",
+            "description": "The header the line reads the number from (inbound_source header), empty otherwise."
+          },
+          "header_value": {
+            "type": "string",
+            "description": "The user part of that header."
+          },
+          "used": {
+            "type": "string",
+            "enum": [
+              "request_uri",
+              "to",
+              "header",
+              "called_party"
+            ],
+            "description": "Where the called number was taken from."
+          }
+        },
+        "description": "What the places of the called number carried on one inbound call of a line."
+      },
+      "TrunkCalledPlacePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrunkCalledPlace"
             }
           }
         },
@@ -75253,7 +75408,8 @@
               "emails_duplicate",
               "directory_accounts_disabled",
               "directory_check_held",
-              "directory_accounts_unchecked"
+              "directory_accounts_unchecked",
+              "rtp_blocked_port"
             ]
           },
           "severity": {
@@ -83450,7 +83606,10 @@
           "department_id",
           "box_id",
           "box_name",
-          "updated_at"
+          "updated_at",
+          "last_calls",
+          "last_calls_matched",
+          "last_calls_unmatched"
         ],
         "additionalProperties": false,
         "properties": {
@@ -83477,6 +83636,18 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_calls": {
+            "type": "integer",
+            "description": "How many of the line's last inbound calls were looked at, at most 20."
+          },
+          "last_calls_matched": {
+            "type": "integer",
+            "description": "Of those, how many were for this number."
+          },
+          "last_calls_unmatched": {
+            "type": "integer",
+            "description": "Of those, how many were for no entered number of the line."
           }
         },
         "description": "A DID whose calls are checked for a fax machine first."
@@ -83505,7 +83676,10 @@
           "department_id",
           "box_id",
           "box_name",
-          "updated_at"
+          "updated_at",
+          "last_calls",
+          "last_calls_matched",
+          "last_calls_unmatched"
         ],
         "additionalProperties": false,
         "properties": {
@@ -83531,6 +83705,18 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_calls": {
+            "type": "integer",
+            "description": "How many of the line's last inbound calls were looked at, at most 20."
+          },
+          "last_calls_matched": {
+            "type": "integer",
+            "description": "Of those, how many were for an entered number, which the line's detection leaves to the number."
+          },
+          "last_calls_unmatched": {
+            "type": "integer",
+            "description": "Of those, how many were for no entered number: the calls the line listens to."
           }
         },
         "description": "A line whose calls for a number no DID knows are checked for a fax machine first."
