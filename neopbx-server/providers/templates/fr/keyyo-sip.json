@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "id": "keyyo-sip",
+  "country": "FR",
+  "provider": "Keyyo",
+  "product": "SIP account (expert)",
+  "sources": [
+    {
+      "url": "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "keyyo.net"
+      },
+      "outbound_proxy": {
+        "host": "keyyo.net"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "keyyo.net"
+        },
+        "realm": "keyyo.net"
+      },
+      "dial_formats": [
+        "e164",
+        "e164_no_plus"
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "g729",
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "nat": {
+        "notes": [
+          "Switch SIP ALGs off, keep NAT bindings alive (30 seconds suits most routers) and leave STUN off. Voice comes from 83.136.161.0/24 to 83.136.164.0/24 on UDP 5060, 8060 and 35000 to 64999."
+        ]
+      },
+      "quirks": [
+        "Numbers go to and from Keyyo in E.164 with or without the plus (33ZABPQMCDU or +33ZABPQMCDU for a French 0ZABPQMCDU).",
+        "Authentication is MD5 digest with the user name and password, in the realm keyyo.net. Fax starts as G.711 A-law and goes on as T.38 with G.711 A-law as the fallback.",
+        "Keyyo gives its SIP parameters to VoIP experts only and does not support devices set up by hand."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/dial_formats": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/media": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/mode": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/nat": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/quirks": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/registrar": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ],
+        "/transports": [
+          "https://docs.keyyo.com/docs/files/2024/01/Keyyo-SIP-Parameters-VoIP-Recommendations.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
