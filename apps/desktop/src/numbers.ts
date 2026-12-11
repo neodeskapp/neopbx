@@ -139,7 +139,11 @@ export interface EmergencyList {
 	forms: Record<string, string>;
 }
 
-/** The data of a GET /api/emergency/numbers answer, or null when it is not one. */
+/**
+ * The data of a GET /api/emergency/numbers answer, or null when it is not
+ * one. A list without numbers or forms counts as none, so every country's
+ * numbers count (P90), as in the phone app.
+ */
 export function parseEmergencyList(data: unknown): EmergencyList | null {
 	if (!data || typeof data !== 'object') return null;
 	const d = data as Record<string, unknown>;
@@ -151,6 +155,7 @@ export function parseEmergencyList(data: unknown): EmergencyList | null {
 		if (typeof v !== 'string') return null;
 		forms[k] = v;
 	}
+	if (d.numbers.length === 0 || Object.keys(forms).length === 0) return null;
 	return { country: d.country, numbers: d.numbers as string[], forms };
 }
 

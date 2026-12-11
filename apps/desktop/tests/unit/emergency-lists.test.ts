@@ -82,5 +82,15 @@ describe('emergency numbers in the desktop app (#1258, P90)', () => {
 		expect(await fetchEmergencyList('https://one.example.com', answer(401, { success: false }))).toBeNull();
 		expect(parseEmergencyList({ country: 'DE', numbers: ['112'], forms: { '112': 1 } })).toBeNull();
 		expect(parseEmergencyList({ country: 'DE', numbers: '112', forms: {} })).toBeNull();
+		// An empty list is none: every country's numbers count, and a link
+		// to 112 still asks
+		expect(parseEmergencyList({ country: 'DE', numbers: [], forms: {} })).toBeNull();
+		expect(parseEmergencyList({ country: 'DE', numbers: ['112'], forms: {} })).toBeNull();
+		expect(
+			await fetchEmergencyList(
+				'https://one.example.com',
+				answer(200, { success: true, data: { country: 'DE', numbers: [], forms: {} } })
+			)
+		).toBeNull();
 	});
 });
