@@ -123,6 +123,36 @@
       "url": "https://www.fanvil.com/upload/files/20261113/1110dvzjpr.pdf"
     },
     {
+      "title": "i61 data sheet",
+      "version": "2024-12-06 edition",
+      "url": "https://www.fanvil.com/upload/files/20241206/16122vtvf4.pdf"
+    },
+    {
+      "title": "i62 data sheet",
+      "version": "V1.0, 2026-04-14 edition",
+      "url": "https://www.fanvil.com/upload/files/20260414/1722j2x68v.pdf"
+    },
+    {
+      "title": "i64 data sheet",
+      "version": "2026-08-27 edition",
+      "url": "https://www.fanvil.com/upload/files/20260827/12030h6r64.pdf"
+    },
+    {
+      "title": "i10, i10V and i10D data sheet",
+      "version": "2021-12-11 edition",
+      "url": "https://www.fanvil.com/upload/files/20211211/1529txt8px.pdf"
+    },
+    {
+      "title": "i10S, i10SV and i10SD data sheet",
+      "version": "2025-03-24 edition",
+      "url": "https://www.fanvil.com/upload/files/20250324/1717j4fll4.pdf"
+    },
+    {
+      "title": "i12 data sheet",
+      "version": "2025-06-25 edition",
+      "url": "https://www.fanvil.com/upload/files/20250625/10358d26l4.pdf"
+    },
+    {
       "title": "X1S data sheet",
       "version": "2023-07-27 edition",
       "url": "https://www.fanvil.com/upload/files/20230727/1114n6b8zt.pdf"
@@ -1149,6 +1179,166 @@
       "srtp": false,
       "vars": {
         "capabilities_source": "i63 data sheet, V1.0, 2026-04-14 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i61",
+      "name": "i61",
+      "family": "i",
+      "user_agent_model": "i61",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": false,
+      "vars": {
+        "capabilities_source": "i61 data sheet, 2024-12-06 edition; lines, codecs and the DSS key from the i6X User Manual"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i62",
+      "name": "i62",
+      "family": "i",
+      "user_agent_model": "i62",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": false,
+      "vars": {
+        "capabilities_source": "i62 data sheet, V1.0, 2026-04-14 edition; lines and codecs from the i6X User Manual"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i64",
+      "name": "i64",
+      "family": "i",
+      "user_agent_model": "i64",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i64 data sheet, 2026-08-27 edition; the speed dial key from the i6X User Manual"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i10",
+      "name": "i10",
+      "family": "i",
+      "user_agent_model": "i10",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i10, i10V and i10D data sheet, 2021-12-11 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i10v",
+      "name": "i10V",
+      "family": "i",
+      "user_agent_model": "i10V",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i10, i10V and i10D data sheet, 2021-12-11 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i10d",
+      "name": "i10D",
+      "family": "i",
+      "user_agent_model": "i10D",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i10, i10V and i10D data sheet, 2021-12-11 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i10s",
+      "name": "i10S",
+      "family": "i",
+      "user_agent_model": "i10S",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i10S, i10SV and i10SD data sheet, 2025-03-24 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i10sv",
+      "name": "i10SV",
+      "family": "i",
+      "user_agent_model": "i10SV",
+      "lines": 2,
+      "line_keys": 1,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i10S, i10SV and i10SD data sheet, 2025-03-24 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i10sd",
+      "name": "i10SD",
+      "family": "i",
+      "user_agent_model": "i10SD",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i10S, i10SV and i10SD data sheet, 2025-03-24 edition"
+      },
+      "firmware": "2"
+    },
+    {
+      "id": "fanvil-i12",
+      "name": "i12",
+      "family": "i",
+      "user_agent_model": "i12",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "capabilities_source": "i12 data sheet, 2025-06-25 edition"
       },
       "firmware": "2"
     }

@@ -52,6 +52,7 @@ Environment of `start`:
 | `STACK_SEED=0`            | No seed: a new server, for the first-run setup                                          |
 | `STACK_SESSION_LIMIT=off` | 1000 sessions per account instead of 10, for suites that sign one account in many times |
 | `FAKEIDP_BROWSER_URL`     | The address browsers reach the fake provider at when a proxy is in front of it, such as a dev instance on a tailnet |
+| `FAKEIDP_BEHAVIOUR`       | How the fake provider answers a request for a fresh sign-in: empty asks every time, `authentik` follows authentik's rules (`prompt=login` once per session, `max_age` above 0 when its sign-in is older), `never_again` never asks again. A browser test switches it with `POST <provider>/test/behaviour` and `behaviour=<value>`, which also ends its sessions |
 
 Every instance runs with the rate limits and the per-address failure limit raised, because the
 suites send everything from one address. The account lockout keeps its default (10 failures).
@@ -234,7 +235,7 @@ Why each piece is there:
 - **The network:** `NEOPBX_EXTERNAL_ADDRESS` is the address phones reach the machine at, and
   `NEOPBX_LOCAL_NETWORKS` the networks that reach it directly. With either set the seed leaves
   its made-up network out (see [The seed](#the-seed)). The transports bind every address on
-  `NEOPBX_SIP_PORT` (5060), 5061 for TLS and the RTP range (10000 to 10999 by default); a
+  `NEOPBX_SIP_PORT` (5060), 5061 for TLS and the RTP range (10082 to 10999 by default); a
   firewall decides who reaches them. Pick other ports with `NEOPBX_SIP_PORT`,
   `NEOPBX_RTP_PORT_START` and `NEOPBX_RTP_PORT_END` when the host's are taken.
 - **SIP over TLS** needs a certificate that names the public host: `NEOPBX_CERT_SOURCE=files`

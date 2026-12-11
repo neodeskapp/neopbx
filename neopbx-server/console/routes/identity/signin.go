@@ -249,8 +249,15 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	if q.Get("error") != "" || q.Get("code") == "" {
 		// The provider said no; the stored sign-in is used up all the same
-		if f, ok := h.id.Drop(ctx, state); ok && f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
+		f, ok := h.id.Drop(ctx, state)
+		if ok && f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
 			h.appComplete(w, r, f, identity.ErrRefused)
+			return
+		}
+		if ok && f.Purpose == identity.PurposeStepUp {
+			// Back to the page the step-up started on, which still has
+			// the change
+			h.finishStepUp(w, r, f, identity.ErrRefused)
 			return
 		}
 		refuse(identity.ErrRefused.Error(), 0)
@@ -318,6 +325,42 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, f.ReturnTo, http.StatusFound)
 }
 
+// The answers of a step-up through a provider, in ?step_up= of the page
+// it comes back to. The console says each in the person's words.
+const (
+	StepUpDone = "done"
+	// StepUpNotAgain: the provider let the person through on an older
+	// sign-in instead of asking them to sign in again.
+	StepUpNotAgain = "not_signed_in_again"
+	// StepUpOtherPerson: someone else signed in at the provider.
+	StepUpOtherPerson = "other_person"
+	// StepUpTooLate: the step-up took longer than the sign-in waits.
+	StepUpTooLate = "too_late"
+	// StepUpRefused: the provider said no, the person cancelled there,
+	// or its answer did not pass the checks.
+	StepUpRefused = "refused"
+	// StepUpUnavailable: the provider could not be reached or is off.
+	StepUpUnavailable = "unavailable"
+)
+
+// stepUpAnswer is the answer of a failed step-up, "" for an error that is
+// none of the known refusals.
+func stepUpAnswer(err error) string {
+	switch {
+	case errors.Is(err, identity.ErrNotAgain):
+		return StepUpNotAgain
+	case errors.Is(err, identity.ErrNotYours):
+		return StepUpOtherPerson
+	case errors.Is(err, identity.ErrSignInEnded):
+		return StepUpTooLate
+	case errors.Is(err, identity.ErrProviderOff):
+		return StepUpUnavailable
+	case errors.Is(err, identity.ErrRefused), errors.Is(err, identity.ErrUnusableName):
+		return StepUpRefused
+	}
+	return ""
+}
+
 func (h *handlers) finishStepUp(w http.ResponseWriter, r *http.Request, f identity.Finished, err error) {
 	back := SafeReturn(f.ReturnTo)
 	p := authn.From(r)
@@ -325,12 +368,16 @@ func (h *handlers) finishStepUp(w http.ResponseWriter, r *http.Request, f identi
 		err = identity.ErrNotYours
 	}
 	if err != nil {
-		if !errors.Is(err, identity.ErrNotYours) && !errors.Is(err, identity.ErrRefused) && !errors.Is(err, identity.ErrProviderOff) &&
-			!errors.Is(err, identity.ErrSignInEnded) && !errors.Is(err, identity.ErrUnusableName) {
+		answer := stepUpAnswer(err)
+		if answer == "" {
 			routeutil.Internal(w, r, "provider step-up", err)
 			return
 		}
-		http.Redirect(w, r, withQuery(back, "step_up", "failed"), http.StatusFound)
+		if p != nil && p.Session != nil {
+			_ = auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.step_up_failed", TargetType: "session",
+				TargetID: routeutil.IDText(p.Session.ID), Details: map[string]any{"identity_source": authn.SourceOIDC, "reason": answer}})
+		}
+		http.Redirect(w, r, withQuery(back, "step_up", answer), http.StatusFound)
 		return
 	}
 	ctx := r.Context()
@@ -340,7 +387,7 @@ func (h *handlers) finishStepUp(w http.ResponseWriter, r *http.Request, f identi
 	}
 	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session",
 		TargetID: routeutil.IDText(f.SessionID), Details: map[string]any{"identity_source": authn.SourceOIDC}})
-	http.Redirect(w, r, withQuery(back, "step_up", "done"), http.StatusFound)
+	http.Redirect(w, r, withQuery(back, "step_up", StepUpDone), http.StatusFound)
 }
 
 func idOrEmpty(id int64) string {

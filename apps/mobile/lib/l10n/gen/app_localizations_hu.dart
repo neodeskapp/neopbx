@@ -1508,6 +1508,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
 
   @override
+  String get desktopIncomingTitle => 'Bejövő hívás';
+
+  @override
   String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
 
   @override

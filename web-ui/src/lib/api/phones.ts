@@ -154,6 +154,7 @@ export const FETCH_REASONS = [
 	'first_contact',
 	'not_ready',
 	'untrusted_proxy',
+	'tls_refused',
 	'error'
 ] as const;
 export type FetchReason = (typeof FETCH_REASONS)[number];

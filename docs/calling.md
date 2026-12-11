@@ -225,6 +225,11 @@ the plan alone, so a new country's file brings them with it. For Germany's 112:
 - each written with spaces, also no-break spaces, tabs, hyphens, dots, slashes or brackets, as a
   `tel:` link or a contact carries them (`+49 (0) 112`, `0049-112`).
 
+The clients take every one of these forms and send it to the server as dialled: the web caller,
+the phone and desktop apps, the browser extension and `neopbx calls make` keep a plus right after
+`#31#`, `*31#` or a plan's anonymous prefix (`3651 +33 17`), and each of their tests builds the
+forms from the plans and fails when one is refused.
+
 Only these whole forms match, and a number with any other character is no emergency number
 (`112,1`, `11x2`). `1120`, `112112`, `+491120`, `+4930112`, `049112` (which reads as a national
 number) and other countries' emergency numbers (`+43112`) are ordinary numbers. So is E.164
@@ -365,7 +370,12 @@ A call from a trunk:
 1. The trunk is the endpoint it came in on (`trk-<id>`). A trunk that is off or takes no inbound
    calls refuses it.
 2. The called number is read where the trunk's profile says (Request-URI, To, or a header); a
-   call to the registered contact (`s`, `inbound-calls`) is read from To. The caller's number is
+   call to the registered contact (`s`, `inbound-calls`) is read from `P-Called-Party-ID` when it
+   holds a number (RFC 3455), else from To. What To names there is shown and looked up only when
+   it is a number: providers put their account's name there too. The engine keeps what the
+   request, To and `P-Called-Party-ID` carried on each trunk's last 10 calls
+   (`GET /api/trunks/{id}/called-places`, `trunk.edit` for every department, since To may hold the
+   account's name). The caller's number is
    read in the trunk's format and kept in E.164; the devices show it in the national form, which
    they can dial back.
 3. A trunk at its call limit refuses the call as busy.
@@ -378,6 +388,9 @@ A call from a trunk:
 6. Otherwise the DID's destination, or the destination of the state of the DID's office hours
    while they are not open; a DID without one, or a number nobody owns, goes to the trunk's
    default destination, or is refused with cause 1 (Asterisk sends 404).
+7. A DID with fax detection, or a number no DID knows on a trunk with fax detection, is answered
+   and listened to first; a fax machine goes to the fax box, every other call where step 5 or 6
+   sends it ([fax.md](fax.md#fax-detection)).
 
 A trunk brings calls only for its own DIDs. A call on one trunk for a DID of another is a number
 this trunk does not know: it goes to the trunk's default destination or is refused, and counts

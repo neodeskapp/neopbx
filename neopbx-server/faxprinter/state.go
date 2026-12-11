@@ -1,0 +1,98 @@
+package faxprinter
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"os"
+	"path/filepath"
+	"regexp"
+)
+
+// State is the printer's own settings, in state.json of its folder (the
+// app's data folder), readable by the account only: the secret in the
+// printer's address, the port, the printer's UUID, and whether the printer
+// was put into the system. Nothing of a print job is ever written.
+type State struct {
+	Secret     string `json:"secret"`
+	Port       int    `json:"port"`
+	UUID       string `json:"uuid"`
+	Registered bool   `json:"registered"`
+	// Queue is the printer's name in the system (CUPS's queue, Windows' printer)
+	Queue string `json:"queue,omitempty"`
+}
+
+// The ports a printer takes: above the usual services, below the systems' ephemeral range.
+const portLow, portHigh = 20000, 32000
+
+// RandomPort picks a port.
+func RandomPort() int {
+	n, _ := rand.Int(rand.Reader, big.NewInt(portHigh-portLow))
+	return portLow + int(n.Int64())
+}
+
+var uuidRE = regexp.MustCompile(`^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// LoadState reads the state of a folder, makes what is missing or broken and
+// saves it. A missing or broken secret stays empty.
+func LoadState(dir string) (State, error) {
+	var s State
+	raw, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	if err == nil {
+		_ = json.Unmarshal(raw, &s)
+	}
+	fixed := s
+	// A secret is made each time the printer goes into the system (Control.Fresh)
+	if !SecretOK(fixed.Secret) {
+		fixed.Secret = ""
+	}
+	if fixed.Port < 1024 || fixed.Port > 65535 {
+		fixed.Port = RandomPort()
+	}
+	if !uuidRE.MatchString(fixed.UUID) {
+		fixed.UUID = newUUID()
+	}
+	if fixed != s || err != nil {
+		if err := SaveState(dir, fixed); err != nil {
+			return fixed, err
+		}
+	}
+	return fixed, nil
+}
+
+// SaveState writes the state, readable by the account only.
+func SaveState(dir string, s State) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("faxprinter: %w", err)
+	}
+	b, _ := json.MarshalIndent(s, "", "  ")
+	tmp := filepath.Join(dir, "state.json.tmp")
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return fmt.Errorf("faxprinter: %w", err)
+	}
+	return os.Rename(tmp, filepath.Join(dir, "state.json"))
+}
+
+// HasState reports whether a folder holds the printer's state, that is
+// whether the printer ever ran there.
+func HasState(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, "state.json"))
+	return err == nil
+}
+
+// Forget deletes the printer's state and the Windows printer's spool from
+// its folder once the printer is out of the system: the secret goes with it.
+func Forget(dir string) error {
+	for _, name := range []string{"state.json", "state.json.tmp"} {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("faxprinter: %w", err)
+		}
+	}
+	for _, name := range []string{"spool", "taken"} {
+		if err := os.RemoveAll(filepath.Join(dir, name)); err != nil {
+			return fmt.Errorf("faxprinter: %w", err)
+		}
+	}
+	return nil
+}

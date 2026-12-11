@@ -70,6 +70,7 @@ export const REASON_KEY: Record<FetchReason, string> = {
 	first_contact: 'phones.reason_first_contact',
 	not_ready: 'phones.reason_not_ready',
 	untrusted_proxy: 'phones.reason_untrusted_proxy',
+	tls_refused: 'phones.reason_tls_refused',
 	error: 'phones.reason_error'
 };
 

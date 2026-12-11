@@ -1,0 +1,46 @@
+# A real authentik for the step-up test (docs/identity.md, "Step-up with
+# authentik"). up.sh starts it with a project name of its own; nothing here
+# is meant for production. The image tag is the version the test pins.
+services:
+  postgresql:
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${AK_PG_PASS:?}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d authentik -U authentik"]
+      interval: 2s
+      retries: 60
+    tmpfs:
+      - /var/lib/postgresql/data
+  server:
+    image: ghcr.io/goauthentik/server:${AK_TAG:?}
+    command: server
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    environment: &env
+      AUTHENTIK_POSTGRESQL__HOST: postgresql
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${AK_PG_PASS:?}
+      AUTHENTIK_SECRET_KEY: ${AK_SECRET_KEY:?}
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+      AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+      AK_USER_PASSWORD: ${AK_USER_PASSWORD:?}
+      AK_CLIENT_SECRET: ${AK_CLIENT_SECRET:?}
+    ports:
+      - "127.0.0.1:${AK_PORT:?}:9000"
+    volumes:
+      - ./blueprint.yaml:/blueprints/custom/neopbx-stepup.yaml:ro
+  worker:
+    image: ghcr.io/goauthentik/server:${AK_TAG:?}
+    command: worker
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    environment: *env
+    volumes:
+      - ./blueprint.yaml:/blueprints/custom/neopbx-stepup.yaml:ro
