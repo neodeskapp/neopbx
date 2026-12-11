@@ -1,6 +1,6 @@
 #!version:1.0.0.1
 ## NeoPBX writes this file for the {{.ModelName}} {{.MACColons}}. It holds the SIP passwords and is
-## sent only over HTTPS. Sections name the chapters of Yealink's Administrator's Guide V86.60.
+## sent only over HTTPS. Sections name the chapters of Yealink's {{.Guide}}.
 {{- range .Accounts}}
 
 ## Account {{.N}} ("Account Settings"): transport 0 UDP, 1 TCP, 2 TLS; SRTP 0 off, 1 optional,
