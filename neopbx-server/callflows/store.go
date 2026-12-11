@@ -165,7 +165,7 @@ func (s *Store) DraftRunning(ctx context.Context, id int64) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
-	prog, fs := Check(doc, Env{Secrets: slices.Collect(maps.Keys(secrets)), Providers: []string{"phonebook"}, TextToSpeech: true,
+	prog, fs := Check(doc, Env{Secrets: slices.Collect(maps.Keys(secrets)), Providers: Providers, TextToSpeech: true,
 		SpeechToText: true})
 	if HasErrors(fs) {
 		return nil, ErrDraftHasProblems
@@ -197,7 +197,7 @@ func (s *Store) load(ctx context.Context) (map[int64]*Running, error) {
 		for n := range secrets {
 			names = append(names, n)
 		}
-		prog, _ := Check(doc, Env{Secrets: names, Providers: []string{"phonebook"}, TextToSpeech: true, SpeechToText: true})
+		prog, _ := Check(doc, Env{Secrets: names, Providers: Providers, TextToSpeech: true, SpeechToText: true})
 		r.Program, r.Secrets, r.Hosts = prog, secrets, hosts
 	}
 	return out, nil

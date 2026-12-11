@@ -43,7 +43,7 @@ type handlers struct {
 }
 
 // Providers are the lookup providers the server has.
-var Providers = []string{"phonebook", callflows.ProvidersName}
+var Providers = callflows.Providers
 
 // Register adds the group's routes. flows is nil on a server without a
 // store.

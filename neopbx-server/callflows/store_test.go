@@ -371,3 +371,37 @@ func TestADestinationAPublishedFlowNamesIsNotDeleted(t *testing.T) {
 		}
 	})
 }
+
+// A draft whose lookup asks the server's lookup providers runs on a call
+// that tries it, as the published version would (#954 with #953).
+func TestADraftThatAsksTheLookupProvidersRuns(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		dept, err := access.DefaultDepartment(ctx, db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := New(db, testSecret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := newFlow().variable("name", "string", "").node("start", TypeStart, StartConfig{}).
+			node("who", TypeLookup, LookupConfig{Provider: ProvidersName, NameVariable: "name"}).
+			node("bye", TypeDisconnect, bye()).
+			edge("start", "next", "who").edge("who", "found", "bye").edge("who", "not_found", "bye").Document
+		var id int64
+		if err := db.InTx(ctx, func(tx *store.Tx) error {
+			id, err = s.Create(ctx, tx, Flow{Number: "700", DepartmentID: dept, Name: "Known callers"}, d, "owner")
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		run, err := s.DraftRunning(ctx, id)
+		if err != nil || run.Program == nil || run.Program.Start != "start" {
+			t.Fatalf("the draft does not run: %+v %v", run, err)
+		}
+	})
+}

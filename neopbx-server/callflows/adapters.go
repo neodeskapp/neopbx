@@ -94,6 +94,10 @@ func (p PhonebookLookup) Lookup(ctx context.Context, departmentID int64, number 
 // number winning. Each provider keeps its own address guard and cache.
 const ProvidersName = "providers"
 
+// Providers are the lookup providers a flow's lookup step may name: the
+// company phonebook and the server's lookup providers.
+var Providers = []string{"phonebook", ProvidersName}
+
 // LookupProviders answers the lookup step from the lookup part.
 type LookupProviders struct {
 	Service *lookup.Service
