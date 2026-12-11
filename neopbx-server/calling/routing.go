@@ -111,9 +111,19 @@ func (s *Store) CreateDID(ctx context.Context, tx *store.Tx, d DID) (int64, erro
 	kind, dest := destParts(d.Destination)
 	now := store.TimeValue(s.now())
 	args := append([]any{d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest}, d.OfficeHours.values()...)
-	return tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, name, destination_kind, destination_id,
+	id, err := tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, name, destination_kind, destination_id,
 		schedule_id, closed_kind, closed_id, break_kind, break_id, holiday_kind, holiday_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, append(args, now, now)...)
+	if err != nil {
+		return 0, err
+	}
+	d.ID = id
+	for _, fn := range s.onDIDCreated {
+		if err := fn(ctx, tx, d, s.now()); err != nil {
+			return 0, err
+		}
+	}
+	return id, nil
 }
 
 // UpdateDID saves a DID.

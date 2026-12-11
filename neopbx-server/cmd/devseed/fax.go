@@ -81,8 +81,10 @@ func writeFaxFile(pdf, tif []byte) (string, error) {
 	return token, os.WriteFile(filepath.Join(dir, "fax.pdf"), pdf, 0o640)
 }
 
-// seedFax adds fax boxes, faxes received and sent, a DID that points at
-// the office box and fax detection on the main number.
+// seedFax sets up the boxes the server made for the company and for Ben
+// (fax.EnsureBoxes, as the server does at its start), adds a team's box,
+// faxes received and sent, a DID that points at the office box and fax
+// detection on the main number.
 func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	d := s.departments
 	var accounts = map[string]int64{}
@@ -93,23 +95,43 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		}
 		accounts[name] = id
 	}
-	ben := s.extensions["301"]
-	boxes := []fax.Box{
-		{DepartmentID: d["Fernhill IT"], Name: "Office fax", Kind: fax.KindDepartment, Number: "888", FaxNumber: "+493023125009",
-			Header: "Fernhill IT", MailTo: []string{"office@fernhill.example"}, MailMembers: false},
-		{DepartmentID: d["Support"], Name: "Ben Schulz", Kind: fax.KindUser, ExtensionID: &ben, FaxNumber: "+493023125004",
-			Header: "Fernhill IT Support", MailMembers: true},
-		{DepartmentID: d["Accounting"], Name: "Invoices", Kind: fax.KindShared, Number: "887", FaxNumber: "+493023125008",
-			MemberIDs: []string{fmt.Sprint(accounts["e2e_manager"]), fmt.Sprint(accounts["e2e_owner"])}, MailMembers: true},
+	// Every person with an extension and every department has a box the
+	// server made; the company's becomes the office fax with a number of
+	// its own, Ben's goes out under his number.
+	if _, err := fax.EnsureBoxes(ctx, tx, s.now); err != nil {
+		return "", err
 	}
-	ids := make([]int64, len(boxes))
-	for i, b := range boxes {
-		id, err := fax.CreateBox(ctx, tx, b, s.now)
-		if err != nil {
-			return "", fmt.Errorf("box %s: %w", b.Name, err)
-		}
-		ids[i] = id
+	var officeID, benID int64
+	if err := tx.QueryRow(ctx, `SELECT id FROM fax_boxes WHERE automatic = 1 AND kind = 'department' AND department_id = ?`, d["Fernhill IT"]).Scan(&officeID); err != nil {
+		return "", fmt.Errorf("the company's box: %w", err)
 	}
+	if err := tx.QueryRow(ctx, `SELECT id FROM fax_boxes WHERE automatic = 1 AND kind = 'user' AND extension_id = ?`, s.extensions["301"]).Scan(&benID); err != nil {
+		return "", fmt.Errorf("ben's box: %w", err)
+	}
+	office, err := fax.GetBox(ctx, tx, officeID)
+	if err != nil {
+		return "", err
+	}
+	office.Rename("Office fax")
+	office.Number, office.FaxNumber, office.Header, office.MailTo, office.MailMembers = "888", "+493023125009", "Fernhill IT", []string{"office@fernhill.example"}, false
+	if err := fax.UpdateBox(ctx, tx, office, s.now); err != nil {
+		return "", fmt.Errorf("the office box: %w", err)
+	}
+	benBox, err := fax.GetBox(ctx, tx, benID)
+	if err != nil {
+		return "", err
+	}
+	benBox.FaxNumber, benBox.Header = "+493023125004", "Fernhill IT Support"
+	if err := fax.UpdateBox(ctx, tx, benBox, s.now); err != nil {
+		return "", fmt.Errorf("ben's box: %w", err)
+	}
+	invoices, err := fax.CreateBox(ctx, tx, fax.Box{DepartmentID: d["Accounting"], Name: "Invoices", Kind: fax.KindShared, Number: "887",
+		FaxNumber: "+493023125008", MemberIDs: []string{fmt.Sprint(accounts["e2e_manager"]), fmt.Sprint(accounts["e2e_owner"])}, MailMembers: true}, s.now)
+	if err != nil {
+		return "", fmt.Errorf("box Invoices: %w", err)
+	}
+	ids := []int64{officeID, benID, invoices}
+	boxDepts := []int64{d["Fernhill IT"], benBox.DepartmentID, d["Accounting"]}
 	// The office fax number points at the office box; the main number
 	// listens for fax machines and sends them there too.
 	var didID, mainID int64
@@ -132,8 +154,7 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	office, err := fax.GetBox(ctx, tx, ids[0])
-	if err != nil {
+	if office, err = fax.GetBox(ctx, tx, ids[0]); err != nil {
 		return "", err
 	}
 	if err := fax.SetDetection(ctx, tx, main, office, s.now); err != nil {
@@ -207,15 +228,19 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 		if _, err := tx.Exec(ctx, `INSERT INTO faxes (box_id, department_id, direction, status, remote_number, remote_name, remote_station_id,
 			subject, pages, rate_bps, ecm, t38, error, detail, call_id, file, file_bytes, cover, attempts, max_attempts, next_attempt_at,
 			sent_by, read_at, created_at, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			ids[f.box], boxes[f.box].DepartmentID, f.direction, f.status, f.remote, f.name, f.station, f.subj, pages, f.rate, boolInt(f.t38),
+			ids[f.box], boxDepts[f.box], f.direction, f.status, f.remote, f.name, f.station, f.subj, pages, f.rate, boolInt(f.t38),
 			f.errCode, f.detail, token, size, boolInt(f.cover), f.attempts, maxAttempts, next, sentBy, readAt,
 			store.TimeValue(at), store.TimeValue(at), finished); err != nil {
 			return "", err
 		}
 	}
-	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.fax_seeded", TargetType: "fax_box",
-		Details: map[string]any{"boxes": len(boxes), "faxes": len(faxes)}}); err != nil {
+	var boxes int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM fax_boxes`).Scan(&boxes); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%d fax boxes with %d faxes, the office fax number and fax detection on the main number", len(boxes), len(faxes)), nil
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.fax_seeded", TargetType: "fax_box",
+		Details: map[string]any{"boxes": boxes, "faxes": len(faxes)}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d fax boxes with %d faxes, the office fax number and fax detection on the main number", boxes, len(faxes)), nil
 }

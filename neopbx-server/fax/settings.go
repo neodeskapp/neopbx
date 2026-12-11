@@ -45,13 +45,31 @@ type Settings struct {
 	// of CoverFields; empty uses the built-in one in the sender's
 	// language.
 	CoverTemplate string `json:"cover_template"`
+	// DetectNewNumbers says which newly entered numbers listen for fax
+	// machines from the start: DetectAll, DetectDirect or DetectOff.
+	// Numbers entered before are never changed by it.
+	DetectNewNumbers string `json:"detect_new_numbers"`
 }
+
+// The values of DetectNewNumbers: every new number, only a number that
+// leads straight to a person, none.
+const (
+	DetectAll    = "all"
+	DetectDirect = "direct"
+	DetectOff    = "off"
+)
+
+// DefaultDetectNewNumbers is what a new server does with newly entered
+// numbers (decision P104). A server updated from before keeps "off"
+// (migration 0063).
+const DefaultDetectNewNumbers = DetectAll
 
 // DefaultSettings are the settings of a new server.
 func DefaultSettings() Settings {
 	return Settings{
 		ECM: true, MinRateBPS: 2400, MaxRateBPS: 14400, T38: true, AdapterT38: true, Resolution: "fine",
 		RetentionDays: 365, MaxUploadBytes: 20_000_000, MaxPages: 50, Attempts: 3, RetryMinutes: 5, DetectSeconds: 5,
+		DetectNewNumbers: DefaultDetectNewNumbers,
 	}
 }
 
@@ -75,7 +93,8 @@ func (s Settings) Check() error {
 		s.Attempts < 1, s.Attempts > 10,
 		s.RetryMinutes < 1, s.RetryMinutes > 1440,
 		s.DetectSeconds < 2, s.DetectSeconds > 15,
-		len(s.CoverTemplate) > maxCoverTemplate:
+		len(s.CoverTemplate) > maxCoverTemplate,
+		s.DetectNewNumbers != DetectAll && s.DetectNewNumbers != DetectDirect && s.DetectNewNumbers != DetectOff:
 		return ErrSettingsInvalid
 	}
 	if strings.ContainsRune(s.CoverTemplate, 0) {

@@ -199,7 +199,8 @@ func TestBoxesKeepTheirNumberAndWhoReadsThem(t *testing.T) {
 			}
 			return strings.Join(out, ", ")
 		}
-		if got := names(jana, access.Scope{}); got != "Jana's fax" {
+		// The default department has the box the server made for it (migration 0063).
+		if got := names(jana, access.Scope{}); got != "Jana's fax, Main" {
 			t.Errorf("Jana reads %q", got)
 		}
 		if got := names(tom, access.Scope{}); got != "Sales fax, Team fax" {

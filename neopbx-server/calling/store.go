@@ -35,6 +35,9 @@ type Store struct {
 	// onChange runs after Changed: the directory's cache and the link to
 	// Asterisk (pbx.Service.Changed) hang here.
 	onChange []func()
+	// onDIDCreated runs in the transaction of every DID made (fax
+	// detection on new numbers).
+	onDIDCreated []func(ctx context.Context, tx *store.Tx, d DID, now time.Time) error
 
 	dirOnce sync.Once
 	dir     *Directory
@@ -108,6 +111,13 @@ func (s *Store) Open(sealed string) (string, error) { return s.sealer.Open(seale
 
 // OnChange adds a function Changed runs.
 func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
+
+// OnDIDCreated adds a function that runs in the transaction of every DID
+// CreateDID makes, with the DID and its id; an error refuses the DID.
+// Register it before the store is used.
+func (s *Store) OnDIDCreated(fn func(ctx context.Context, tx *store.Tx, d DID, now time.Time) error) {
+	s.onDIDCreated = append(s.onDIDCreated, fn)
+}
 
 type guardBox struct{ g engine.CallGuard }
 

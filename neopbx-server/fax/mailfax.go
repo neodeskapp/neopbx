@@ -194,6 +194,10 @@ func (s *Service) PollMail(ctx context.Context) (err error) {
 	if !set.Enabled {
 		return ErrMailOff
 	}
+	// A person new since the last reading sends from their own box.
+	if err := s.Ensure(ctx); err != nil {
+		return err
+	}
 	limit := maxMailBytes(s.Settings())
 	c, err := s.connect(ctx, set, limit+64<<10)
 	if err != nil {
@@ -299,11 +303,11 @@ func accountByMail(ctx context.Context, q store.Querier, address string) (sender
 }
 
 // sendingBox is the box a person's faxes by mail go out from: their own
-// box, else the first box by id they read.
+// box (the automatic one first), else the first box by id they read.
 func sendingBox(ctx context.Context, q store.Querier, accountID int64) (Box, bool, error) {
 	cond, args := readable(accountID)
 	var id int64
-	err := q.QueryRow(ctx, `SELECT b.id FROM fax_boxes b WHERE `+cond+` ORDER BY CASE WHEN b.kind = 'user' THEN 0 ELSE 1 END, b.id LIMIT 1`, args...).Scan(&id)
+	err := q.QueryRow(ctx, `SELECT b.id FROM fax_boxes b WHERE `+cond+` ORDER BY CASE WHEN b.kind = 'user' THEN 0 ELSE 1 END, b.automatic DESC, b.id LIMIT 1`, args...).Scan(&id)
 	if isNoRows(err) {
 		return Box{}, false, nil
 	}
