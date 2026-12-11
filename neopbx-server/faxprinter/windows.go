@@ -167,15 +167,12 @@ func (w Windows) mine(rows []winPrinter, _ Registration) *winPrinter {
 	return nil
 }
 
-// Pick is "NeoPBX Fax", or "NeoPBX Fax (<account>)" when another account's printer has that name.
-func (w Windows) Pick(r Registration) string {
-	for _, p := range w.list() {
-		if p.Name == PrinterName && !strings.EqualFold(p.Port, w.Spool) {
-			return fmt.Sprintf("%s (%s)", PrinterName, r.User)
-		}
-	}
-	return PrinterName
-}
+// Pick is "NeoPBX Fax". Windows adds a printer only in an administrator's
+// step, and that step, which sees every printer, names the account's
+// "NeoPBX Fax (<account>)" when another account's printer has the plain
+// name (WindowsAddScript): an account may not see a printer it has no
+// rights on. The program reads the name back by the port (Actual).
+func (w Windows) Pick(Registration) string { return PrinterName }
 
 // Taken reports whether a printer of the account's printer's name writes elsewhere: another account's.
 func (w Windows) Taken(r Registration) bool {

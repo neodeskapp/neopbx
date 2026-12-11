@@ -284,7 +284,9 @@ test("another account of the computer cannot print through this account's printe
 /** Prints a text file with a system program: Out-Printer on Windows, lp on macOS. */
 function printText(file: string): void {
 	if (win) {
-		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
+		// This account's printer: the one writing into its folder (another account's may be there too)
+		const own = path.join(userData(), 'fax-printer', 'spool', 'printout.pdf');
+		const name = printers().split('\n').find((l) => l.includes(own))!.split(' | ')[0]!.trim();
 		ps(`Get-Content -Raw '${file}' | Out-Printer -Name '${name}'`);
 	} else execFileSync('lp', ['-d', ourQueue(), file]);
 }
@@ -348,7 +350,7 @@ async function asAccount(name: string, pw: string, body: string): Promise<string
 	return fs.readFileSync(out, 'utf8').replace('END-OF-RUN', '').trim();
 }
 
-test('a standard account gets its printer from an administrator once, prints, and removes it itself', async () => {
+test('a second, standard account gets its own printer from an administrator, prints only to itself, and removes it itself', async () => {
 	test.setTimeout(600_000);
 	test.skip(!win, 'Windows: on macOS a standard account sets the printer up through the system password dialog');
 	const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a!`;
@@ -371,6 +373,10 @@ test('a standard account gets its printer from an administrator once, prints, an
 		console.log(self);
 		expect(self).toContain('"state":"needs-admin"');
 		expect(printers()).not.toContain('NeoPBX Fax (faxstd)');
+		// What Windows shows a second account of the first account's printer, which it has no rights on
+		const seen = await asAccount('faxstd', pw, "Get-Printer | ForEach-Object { 'seen: ' + $_.Name }");
+		console.log(`the second account's printers: ${seen.replace(/\r?\n/g, ', ')}`);
+		console.log(`WINDOWS: a second account ${/seen: NeoPBX Fax(\r?\n|$)/.test(seen) ? 'sees' : 'does not see'} the first account's "NeoPBX Fax"`);
 		// A junction the account puts in its folder does not lead the administrator's step elsewhere
 		const elsewhere = 'C:\\neopbx-elsewhere';
 		const spoolDir = path.join(dir, 'spool');
@@ -391,6 +397,9 @@ test('a standard account gets its printer from an administrator once, prints, an
 		const admin = execFileSync(program, ['add', '--dir', dir, '--account', 'faxstd'], { encoding: 'utf8' });
 		console.log(admin);
 		expect(admin).toContain('"state":"ready"');
+		// The first account's printer has the plain name: the administrator's step names this one after the account
+		expect(admin).toContain('"name":"NeoPBX Fax (faxstd)"');
+		expect(printers()).toContain(path.join(userData(), 'fax-printer', 'spool', 'printout.pdf'));
 		expect(printers()).toContain(path.join(dir, 'spool', 'printout.pdf'));
 		const name = printers().split('\n').find((l) => l.includes(path.join(dir, 'spool')))!.split(' | ')[0]!.trim();
 		// The account prints to it, and the spooler writes the printout into its folder as the account
@@ -402,6 +411,19 @@ test('a standard account gets its printer from an administrator once, prints, an
 		const owner = ps(`(Get-Acl '${file}').Owner`).trim();
 		console.log(`printout owner: ${owner}`);
 		expect(owner).toMatch(/faxstd$/i);
+		// Each account gets only its own printouts: this account's print opened nothing in the first account's app,
+		// and the first account's print reaches its own window and leaves this account's folder alone
+		await new Promise((r) => setTimeout(r, 15_000));
+		expect(pages().some((p) => !p.isClosed() && p.url().endsWith('/fax.html'))).toBe(false);
+		const before = fs.statSync(file).mtimeMs;
+		const own = path.join(work, 'own.txt');
+		fs.writeFileSync(own, 'The first account prints while the second one has its printer too');
+		printText(own);
+		const w = await faxWindow();
+		await expect(w.locator('.fax-pages img')).toHaveCount(1);
+		await w.getByRole('button', { name: 'Cancel' }).click();
+		expect(fs.statSync(file).mtimeMs).toBe(before);
+		expect(fs.readdirSync(path.join(dir, 'spool'))).toEqual(['printout.pdf']);
 		// An administrator's own app aimed at this account's folder removes nothing: the elevated step acts
 		// only on the asking account's own printer
 		const aimed = (() => {
