@@ -46,6 +46,10 @@ The defaults and maximums of the limits:
 | Mails, SMS, team chat posts and webhook events together | 3 | 10 |
 | Calls placed | 2 | 5 |
 
+Requests, messages and calls placed count over all the flow's entries on one call: a flow the
+call comes back to (after a call, from a sub-flow, through a transfer to itself) goes on counting
+where it left off.
+
 A call also stops after 100 steps in a row without waiting for the caller, and after it entered
 flows 20 times (a flow that sends the call to itself, or flows that send it to each other; each
 entry of a sub-flow and each way back counts): then the flow's fallback takes the call, once per call

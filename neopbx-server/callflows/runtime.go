@@ -324,6 +324,10 @@ const MaxVisits = 20
 
 const valueVisits = "callflow.visits"
 
+// valueUsed and the kind and flow id after it count a flow's requests,
+// messages and placed calls on one call (app.used).
+const valueUsed = "callflow.used."
+
 // maxCallSteps bounds the steps one call runs in all its flows together,
 // on top of the visit limit and each flow's own limits, so no call keeps
 // the engine's loop busy without end. A variable for the tests.

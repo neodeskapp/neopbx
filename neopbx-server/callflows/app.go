@@ -48,9 +48,6 @@ type app struct {
 	path      []string
 	steps     int
 	quick     int
-	requests  int
-	mails     int
-	calls     int
 	loops     map[string]int
 
 	node      *CompiledNode
@@ -1214,8 +1211,7 @@ func (a *app) asyncFailed(c *engine.Call, why string) {
 }
 
 func (a *app) http(c *engine.Call, cfg *HTTPConfig) {
-	a.requests++
-	if a.requests > a.p.Limits.MaxRequests {
+	if a.used(c, "requests") > a.p.Limits.MaxRequests {
 		a.limit(c, "max_requests")
 		return
 	}
@@ -1375,8 +1371,7 @@ func scrubSecrets(s string, secrets map[string]string) string {
 }
 
 func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
-	a.requests++
-	if a.requests > a.p.Limits.MaxRequests {
+	if a.used(c, "requests") > a.p.Limits.MaxRequests {
 		a.limit(c, "max_requests")
 		return
 	}
@@ -1451,11 +1446,23 @@ func (a *app) email(c *engine.Call, cfg *EmailConfig) {
 		})
 }
 
+// used counts one more request, message or placed call of this flow on
+// the call and answers how many there are now. The count is kept with the
+// call, not with this entry of the flow, so a flow the call comes back to
+// (after a call, from a sub-flow, through a transfer to itself) goes on
+// counting against the same limit of its call.
+func (a *app) used(c *engine.Call, what string) int {
+	key := valueUsed + what + "." + a.ref.ID
+	n, _ := strconv.Atoi(c.StringValue(key))
+	n++
+	c.SetValue(key, strconv.Itoa(n))
+	return n
+}
+
 // message counts one more mail, text, post or event against the flow's
 // limit, and ends the flow when it is used up.
 func (a *app) message(c *engine.Call) bool {
-	a.mails++
-	if a.mails > a.p.Limits.MaxMails {
+	if a.used(c, "mails") > a.p.Limits.MaxMails {
 		a.limit(c, "max_mails")
 		return false
 	}
@@ -1617,8 +1624,7 @@ func (a *app) goBack(c *engine.Call) {
 }
 
 func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {
-	a.calls++
-	if a.calls > a.p.Limits.MaxCalls {
+	if a.used(c, "calls") > a.p.Limits.MaxCalls {
 		a.limit(c, "max_calls")
 		return
 	}
