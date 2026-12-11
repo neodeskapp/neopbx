@@ -1920,7 +1920,9 @@ void main() {
       );
       expect(result.accepted, isTrue);
       expect(ua.aliveChecks, 1);
-      final answer = api.requests.indexWhere((r) => r.method == 'POST' && r.path == '/api/me/calls/pending-half/answer');
+      final answer = api.requests.indexWhere(
+        (r) => r.method == 'POST' && r.path == '/api/me/calls/pending-half/answer',
+      );
       expect(requestsWhenRegistered, isNotNull);
       expect(answer, greaterThanOrEqualTo(requestsWhenRegistered!));
       // The engine reconnects by itself; the wake asks for no second socket
