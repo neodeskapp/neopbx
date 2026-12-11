@@ -13,17 +13,25 @@ class LateSockets {
   /// server's 4000 for the current socket may arrive just after.
   final Duration settleWindow;
 
-  int _count = 0;
+  // Left handshakes that are open or settled within [settleWindow]
+  final Set<LateSocketAttempt> _counting = <LateSocketAttempt>{};
 
-  /// Whether a left handshake is open or settled within [settleWindow].
-  bool get any => _count > 0;
+  /// Takes a 4000 as caused by a left handshake: true when one is open or
+  /// settled within [settleWindow]. Each left handshake explains one 4000
+  /// at most, so a server or another app that keeps replacing this one
+  /// cannot make it connect again without end.
+  bool take() {
+    if (_counting.isEmpty) return false;
+    final settled = _counting.where((a) => a._settled);
+    _counting.remove(settled.isNotEmpty ? settled.first : _counting.first);
+    return true;
+  }
 
-  void _left() => _count++;
+  void _left(LateSocketAttempt attempt) => _counting.add(attempt);
 
-  void _settled() {
-    Timer(settleWindow, () {
-      if (_count > 0) _count--;
-    });
+  void _settled(LateSocketAttempt attempt) {
+    if (!_counting.contains(attempt)) return;
+    Timer(settleWindow, () => _counting.remove(attempt));
   }
 }
 
@@ -36,13 +44,13 @@ class LateSocketAttempt {
   void leave(LateSockets late) {
     if (_left || _settled) return;
     _left = true;
-    late._left();
+    late._left(this);
   }
 
   /// The handshake opened or failed.
   void settle(LateSockets late) {
     if (_settled) return;
     _settled = true;
-    if (_left) late._settled();
+    if (_left) late._settled(this);
   }
 }
