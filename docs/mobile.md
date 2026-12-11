@@ -928,6 +928,9 @@ Who else can use the install key and the session on the same computer:
   `just_audio`. There is no audio engine of the app's; devices come with the call engine.
 - Ringing: a phone's call system rings (CallKit, the Android ringer); a computer has none, so the
   app rings itself while a call rings and no other call runs (`MobileCallService.ringsItself`).
+  A call that rings during a call plays the call-waiting tone instead (425 Hz, twice 0.2 s, then
+  5 s quiet, low under the call; `CallToneGenerator.callWaitingWav`), silent under do not disturb
+  like the ringer (#1289). A phone's call system plays its own.
 - **The incoming-call window** (`incomingPopupProvider`, `IncomingPopup`): while the app is in the
   tray, a ringing call turns the window into concept C's small window, 360 by 104, at the lower
   corner on the strip's side, on top of other programs and without taking the keyboard: who
