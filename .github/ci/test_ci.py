@@ -72,6 +72,12 @@ class Rules(unittest.TestCase):
         self.assertIn("sip-core-linux", got)
         self.assertNotIn("sip-core-ios", got)
         self.assertNotIn("sip-core-linux", run("apps/mobile/packages/car/lib/car.dart"))
+        # The call engine on it, and the interface it implements.
+        got = run("apps/mobile/packages/native_call_engine/lib/src/native_call_engine.dart")
+        self.assertIn("sip-core-linux", got)
+        self.assertNotIn("sip-core-ios", got)
+        self.assertIn("sip-core-linux", run("apps/mobile/packages/call_engine/lib/src/engine/call_engine.dart"))
+        self.assertNotIn("sip-core-linux", run("apps/mobile/packages/call_engine/test/fakes.dart"))
 
     def test_the_desktop_app_runs_for_the_app_and_the_calling_stack(self):
         self.assertIn("desktop-app", run("apps/mobile/lib/main.dart"))

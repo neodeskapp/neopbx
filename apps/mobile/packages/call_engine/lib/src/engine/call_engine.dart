@@ -19,11 +19,12 @@ import '../sip/io_sip_socket.dart';
 import '../sip/sip_client.dart';
 import '../sip/sip_socket.dart';
 import '../sip/sip_ua.dart';
+import 'call_engine_interface.dart';
 import 'call_match.dart';
 import 'dial_target.dart';
 import 'end_reason.dart';
 
-/// Configuration and injected ports for [CallEngine].
+/// Configuration and injected ports for [WebRtcCallEngine].
 class CallEngineConfig {
   CallEngineConfig({
     required this.socketBase,
@@ -121,12 +122,12 @@ const Map<int, CallEngineErrorCode> _fatalCloseErrors =
   1009: CallEngineErrorCode.server,
 };
 
-/// Signalling, media and call state engine for NeoPBX mobile apps.
+/// The [CallEngine] for NeoPBX servers: SIP over WebSocket with WebRTC media.
 ///
 /// Exposes immutable [CallEngineState] snapshots via [state] and [states].
 /// Contains no UI, CallKit, ConnectionService or push code.
-class CallEngine {
-  CallEngine(this._config)
+class WebRtcCallEngine implements CallEngine {
+  WebRtcCallEngine(this._config)
       : _iceServers = List<IceServer>.from(_config.iceServers),
         _noiseSuppressionEnabled = _config.noiseSuppressionController.isEnabled,
         _audioRoute = _config.audioRouteController.currentRoute,
@@ -173,23 +174,28 @@ class CallEngine {
   late CallEngineState _state;
 
   /// Current immutable state snapshot.
+  @override
   CallEngineState get state => _state;
 
   /// Broadcast stream emitting every state transition.
+  @override
   Stream<CallEngineState> get states => _stateController.stream;
 
   /// Emits [state] immediately, then every subsequent [CallEngineState].
+  @override
   Stream<CallEngineState> watchState() async* {
     yield _state;
     yield* _stateController.stream;
   }
 
   /// Replaces the STUN and TURN servers used for subsequent calls.
+  @override
   void setIceServers(List<IceServer> servers) {
     _iceServers = List<IceServer>.from(servers);
   }
 
   /// Starts credential fetch, SIP WebSocket connection and registration.
+  @override
   Future<void> start() async {
     _ensureNotDisposed();
     if (_started) {
@@ -210,6 +216,7 @@ class CallEngine {
   }
 
   /// Ends live calls, unregisters cleanly and closes the SIP WebSocket.
+  @override
   Future<void> stop() async {
     if (!_started && _registration == RegistrationState.off) {
       return;
@@ -221,6 +228,7 @@ class CallEngine {
   }
 
   /// Stops the engine and closes its state stream permanently.
+  @override
   Future<void> dispose() async {
     if (_disposed) {
       return;
@@ -247,6 +255,7 @@ class CallEngine {
   ///
   /// Throws [ArgumentError] if [input] is not a dialable number, or
   /// [CallEngineException] when not registered.
+  @override
   Future<String> dial(String input, {bool microphoneOptional = false}) async {
     _ensureNotDisposed();
     final target = dialTarget(input);
@@ -330,6 +339,7 @@ class CallEngine {
   }
 
   /// Answers a ringing incoming call; holds any currently active call.
+  @override
   Future<void> answer(String callId) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
@@ -421,6 +431,7 @@ class CallEngine {
   ///
   /// Pass `statusCode: 486, reasonPhrase: 'Busy Here'` when rejecting a second
   /// incoming call locally (call waiting off) so other devices stay ringing.
+  @override
   Future<void> decline(
     String callId, {
     int statusCode = 603,
@@ -441,6 +452,7 @@ class CallEngine {
   }
 
   /// Cancels a dialling/ringing outgoing call, declines an incoming call, or hangs up.
+  @override
   Future<void> hangup(String callId) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
@@ -449,6 +461,7 @@ class CallEngine {
   }
 
   /// Puts a talking call on hold via an in-dialog re-INVITE (`sendonly`/`inactive`).
+  @override
   Future<void> hold(String callId) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
@@ -491,6 +504,7 @@ class CallEngine {
   }
 
   /// Resumes a locally held call via re-INVITE (`sendrecv`/`recvonly`), holding other calls.
+  @override
   Future<void> resume(String callId) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
@@ -539,6 +553,7 @@ class CallEngine {
   }
 
   /// Switches the active call to [callId], holding all other live calls.
+  @override
   Future<void> switchTo(String callId) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
@@ -565,6 +580,7 @@ class CallEngine {
   }
 
   /// Swaps between the active call and another held live call.
+  @override
   Future<void> swap() async {
     _ensureNotDisposed();
     final live = _liveCalls();
@@ -583,6 +599,7 @@ class CallEngine {
   }
 
   /// Sends DTMF tones (`0-9`, `*`, `#`, `A-D`) as RFC 4733 events with SIP INFO fallback.
+  @override
   Future<void> sendDtmf(String callId, String tones) async {
     _ensureNotDisposed();
     final normalized = normalizeDtmfTones(tones);
@@ -619,6 +636,7 @@ class CallEngine {
   }
 
   /// Hands [callId] to [target] via SIP REFER (blind transfer).
+  @override
   Future<void> blindTransfer(String callId, String target) async {
     _ensureNotDisposed();
     final cleaned = dialTarget(target);
@@ -635,6 +653,7 @@ class CallEngine {
   ///
   /// Matches the web caller (`softphone.ts`). See open issue #403 for Asterisk
   /// handling of WebSocket attended transfers.
+  @override
   Future<void> attendedTransfer(String callId, String consultCallId) async {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
@@ -659,6 +678,7 @@ class CallEngine {
 
   /// Merges two calls into a three-way conference using [CallEngineConfig.mergeDelegate],
   /// then resumes [firstCallId] where all three parties talk.
+  @override
   Future<void> mergeCalls(String firstCallId, String secondCallId) async {
     _ensureNotDisposed();
     final delegate = _config.mergeDelegate;
@@ -691,6 +711,7 @@ class CallEngine {
   // ---- Audio controls ------------------------------------------------------
 
   /// Mutes or unmutes the microphone across active calls.
+  @override
   Future<void> setMuted({required bool muted}) async {
     _ensureNotDisposed();
     _muted = muted;
@@ -702,6 +723,7 @@ class CallEngine {
   }
 
   /// Requests an audio route change through the app's [AudioRouteController].
+  @override
   Future<void> setAudioRoute(AudioRoute route) async {
     _ensureNotDisposed();
     await _config.audioRouteController.setRoute(route);
@@ -710,6 +732,7 @@ class CallEngine {
   }
 
   /// Switches the on-device noise suppression stage on or off.
+  @override
   Future<void> setNoiseSuppression({required bool enabled}) async {
     _ensureNotDisposed();
     _noiseSuppressionEnabled = enabled;
@@ -1038,6 +1061,7 @@ class CallEngine {
 
   /// Forces an immediate reconnect or retries startup after connectivity returns
   /// or the app resumes from background.
+  @override
   Future<void> reconnectNow() async {
     if (_disposed || !_started) {
       return;
@@ -1619,6 +1643,7 @@ class CallEngine {
 
   /// Tries the microphone again for a call that runs without one (after
   /// the person turned it on). True when the call has it now.
+  @override
   Future<bool> retryMicrophone(String callId) async {
     _ensureNotDisposed();
     final call = _calls[callId];
@@ -1831,7 +1856,7 @@ class CallEngine {
 
   void _ensureNotDisposed() {
     if (_disposed) {
-      throw StateError('CallEngine has been disposed');
+      throw StateError('WebRtcCallEngine has been disposed');
     }
   }
 }

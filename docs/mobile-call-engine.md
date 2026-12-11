@@ -31,8 +31,11 @@ G.722 and `telephone-event`. ICE candidates are gathered before sending an offer
 
 ## Public API
 
-`CallEngine` takes a `CallEngineConfig` and publishes immutable `CallEngineState` snapshots on
-`state`, `states` and `watchState()`.
+`CallEngine` is an interface with two implementations. `WebRtcCallEngine` is the one for NeoPBX
+servers described here; `CallEngine(config)` builds it. `NativeCallEngine` (package
+`native_call_engine`, see docs/sip-core.md) runs one plain SIP account on the native engine. The app
+drives both the same way and gets the same immutable `CallEngineState` snapshots on `state`,
+`states` and `watchState()`.
 
 ```dart
 import 'package:call_engine/call_engine.dart';

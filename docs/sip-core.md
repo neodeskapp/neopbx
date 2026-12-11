@@ -54,6 +54,32 @@ core.hold(call);
 core.attendedTransfer(call, consult);
 ```
 
+## The call engine on it
+
+`apps/mobile/packages/native_call_engine` is `NativeCallEngine`, the app's `CallEngine` interface
+(docs/mobile-call-engine.md) for one plain SIP account on this engine. Each one adds its account
+when it starts and takes it out when it stops; all of them share `SipCore.instance`, which stops
+with the last. Numbers are dialled at the account's own server (`201` from
+`sip:200@pbx.example.com;transport=tls` calls `sip:201@pbx.example.com` over TLS); SIP addresses
+are dialled as they are. Answering or dialling holds the other calls, merging puts two calls in the
+engine's own mix, and the account's STUN or TURN server comes from its `SipAccountConfig`.
+
+```dart
+final engine = NativeCallEngine(NativeCallEngineConfig(
+  accountId: 'office',
+  account: const SipAccountConfig(aor: 'sip:201@pbx.example.com', password: '…',
+      transport: SipTransport.tls, mediaEncryption: SipMediaEncryption.sdes),
+  audioRouteController: myAudioRouteController,
+));
+await engine.start();
+final call = await engine.dial('202');
+```
+
+Its tests: `test/native_call_engine_test.dart` with a stand-in for the engine, and
+`test/loopback_test.dart`, where two accounts call each other through the real engine and the test
+audio checks what each side hears, also while muted (`flutter test`; the build hook builds the
+engine first).
+
 ## Building
 
 Flutter and Dart run the build hook when a build or test needs the library. The first build of a
@@ -94,6 +120,7 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
 - `test/sip_core_test.dart` (`dart test`) and `example/integration_test` (`flutter test
   integration_test -d <device>`): the loopback call through the Dart interface.
 
-CI runs them in the jobs "sip core on Linux", "… on macOS", "… on Windows", "… on Android" (the
-example app built for arm, arm64 and x86_64, the call in the emulator) and "… on iOS" (built for
-devices; the self-test and the example app's call in the simulator).
+CI runs them in the jobs "sip core on Linux" (with the call engine's tests), "… on macOS", "… on
+Windows", "… on Android" (the example app built for arm, arm64 and x86_64, the call in the
+emulator) and "… on iOS" (built for devices; the self-test and the example app's call in the
+simulator).

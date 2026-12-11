@@ -61,6 +61,8 @@
 #   desktop-app-macos       @macos, (not for shared files)
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   sip-core-linux          apps/mobile/packages/sip_core,
+#                           apps/mobile/packages/native_call_engine,
+#                           apps/mobile/packages/call_engine/lib,
 #                           neopbx-server/calls, neopbx-server/phonefarm
 #   sip-core-macos          apps/mobile/packages/sip_core,
 #                           (not for shared files)
@@ -3592,8 +3594,9 @@ jobs:
   # The apps' native SIP engine (apps/mobile/packages/sip_core): on Linux
   # its calls through NeoPBX's Asterisk with the phone farm
   # (neopbx-server/calls/sipcore), the tests of its baresip patches, its
-  # self-test, Dart through FFI, and the example app's call over the
-  # loopback with the engine the build hook built and bundled.
+  # self-test, Dart through FFI, the example app's call over the loopback
+  # with the engine the build hook built and bundled, and the call engine
+  # for plain SIP accounts on it (apps/mobile/packages/native_call_engine).
   sip-core-linux:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.jobs), 'sip-core-linux')
@@ -3678,6 +3681,16 @@ jobs:
           flutter pub get
           flutter analyze --fatal-infos
           xvfb-run -a flutter test integration_test -d linux
+
+      # The call engine for plain SIP accounts on this engine: two accounts
+      # call each other over the loopback through CallEngine's interface.
+      - name: The native call engine
+        working-directory: apps/mobile/packages/native_call_engine
+        run: |
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test --reporter expanded
 
   sip-core-macos:
     needs: changes
