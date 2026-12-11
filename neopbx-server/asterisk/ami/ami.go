@@ -5,8 +5,8 @@
 // to AMI's "security" class and to the "security" log channel, and the
 // state of a running fax (res_fax's FAXSessions and FAXSession actions,
 // docs/fax.md). The manager user the configuration writer makes may read
-// the security class and send the actions of the "reporting" class
-// (asterisk/astconf, AMIServer).
+// the security class and send the actions of the "call" class, which the
+// fax actions need (asterisk/astconf, AMIServer).
 //
 // The client logs in with "Events: security", reads messages and hands
 // each event to a function; Action sends an action on the same connection

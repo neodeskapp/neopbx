@@ -787,8 +787,8 @@ func sortedNetworks(list []string) []string {
 
 // renderManager writes the manager interface: off, or on the HTTP
 // server's address with one user that reads the security events and may
-// send the actions of the reporting class, which tell how far a running
-// fax got (FAXSessions, FAXSession).
+// send the actions of the call class, of which FAXSessions and FAXSession
+// tell how far a running fax got.
 func renderManager(cfg Config) *confWriter {
 	w := newConfWriter(FileManager)
 	s := cfg.System
@@ -815,10 +815,14 @@ func renderManager(cfg Config) *confWriter {
 	w.set("secret", s.AMI.Secret)
 	w.set("read", "security")
 	// The user may send Login, Logoff and Ping, which need no class, and
-	// the actions of the reporting class: res_fax's FAXSessions and
-	// FAXSession, the only place a running fax's page is known
-	// (docs/fax.md). Nothing of that class changes a call or a setting.
-	w.set("write", "reporting")
+	// the actions of the call class: res_fax's FAXSessions and FAXSession
+	// need it, and they are the only place a running fax's page is known
+	// (docs/fax.md). Asterisk lets a user run an action when it holds any
+	// one of the action's classes, so the class also allows Hangup,
+	// Redirect, Setvar and Getvar on channels; Originate, Command and the
+	// other classes stay refused (docs/security.md). The server's ARI user
+	// can do all of that already, from the same address.
+	w.set("write", "call")
 	return w
 }
 
