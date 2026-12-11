@@ -695,3 +695,146 @@ func TestAProviderStepUpAfterSigningOutSaysSo(t *testing.T) {
 		}
 	})
 }
+
+// A step-up whose session ended never steps up anything: not when another
+// person signs in in the same browser (whoever the provider names), not a
+// session that timed out, not a disabled account's. Its stored sign-in
+// outlives the session only until the callback or its ten minutes.
+func TestAnEndedSessionsProviderStepUpStepsUpNobody(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		ctx := context.Background()
+		held := func() (all, orphaned int) {
+			t.Helper()
+			if err := db.QueryRow(ctx, `SELECT COUNT(*), COUNT(*) - COUNT(session_id) FROM oidc_sign_ins WHERE purpose = 'step_up'`).Scan(&all, &orphaned); err != nil {
+				t.Fatal(err)
+			}
+			return all, orphaned
+		}
+		steppedUp := func() int {
+			t.Helper()
+			var n int
+			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM sessions WHERE step_up_at IS NOT NULL
+				AND account_id IN (SELECT id FROM accounts WHERE identity_source = 'oidc')`).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		c := s.client("192.0.2.98")
+		providerSignIn(t, c, p, id, ben)
+		c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+		for _, answers := range []fakeoidc.Person{mira, ben} {
+			providerSignIn(t, c, p, id, mira)
+			a := c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+			p.Next(answers)
+			back := browse(t, a.header.Get("Location"))
+			c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+			if all, orphaned := held(); all != 1 || orphaned != 1 {
+				t.Fatalf("stored step-ups after the sign-out: %d, without a session %d", all, orphaned)
+			}
+			providerSignIn(t, c, p, id, ben)
+			if got := c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location"); got != "/account?step_up=signed_out" {
+				t.Errorf("provider answers %s, browser signed in as ben: %s", answers.Username, got)
+			}
+			if n := steppedUp(); n != 0 {
+				t.Fatalf("%d sessions stepped up by another session's step-up", n)
+			}
+			if all, _ := held(); all != 0 {
+				t.Errorf("%d stored step-ups left after the callback", all)
+			}
+			c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+		}
+
+		// Signed in anew without signing out: the old session is still
+		// there, its step-up is no use to the browser's new one
+		for _, again := range []fakeoidc.Person{mira, ben} {
+			providerSignIn(t, c, p, id, mira)
+			a := c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+			p.Next(mira)
+			back := browse(t, a.header.Get("Location"))
+			providerSignIn(t, c, p, id, again)
+			if got := c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location"); got != "/account?step_up=signed_out" {
+				t.Errorf("signed in anew as %s without signing out: %s", again.Username, got)
+			}
+			if n := steppedUp(); n != 0 {
+				t.Fatalf("signed in anew as %s: %d sessions stepped up", again.Username, n)
+			}
+			c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+		}
+
+		// Timed out: the session row is still there, the browser's cookie no longer counts
+		providerSignIn(t, c, p, id, mira)
+		a := c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(mira)
+		back := browse(t, a.header.Get("Location"))
+		if _, err := db.Exec(ctx, `UPDATE sessions SET expires_at = created_at, last_seen_at = created_at`); err != nil {
+			t.Fatal(err)
+		}
+		s.clock.Add(time.Minute)
+		if got := c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location"); got != "/account?step_up=signed_out" {
+			t.Errorf("timed out: %s", got)
+		}
+		if n := steppedUp(); n != 0 {
+			t.Fatal("a session that timed out was stepped up")
+		}
+
+		// Disabled in between
+		c = s.client("192.0.2.99")
+		providerSignIn(t, c, p, id, mira)
+		a = c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(mira)
+		back = browse(t, a.header.Get("Location"))
+		if _, err := db.Exec(ctx, `UPDATE accounts SET status = 'disabled' WHERE username = 'mira.novak'`); err != nil {
+			t.Fatal(err)
+		}
+		if got := c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location"); got != "/account?step_up=signed_out" {
+			t.Errorf("disabled: %s", got)
+		}
+		if n := steppedUp(); n != 0 {
+			t.Fatal("a disabled account's session was stepped up")
+		}
+	})
+}
+
+// A callback with a state this browser does not hold (a crafted link, or
+// another browser's) is refused and leaves the browser's own sign-ins
+// going: its pending step-up still gets its answer.
+func TestAForeignCallbackLeavesThePendingStepUp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		victim := s.client("192.0.2.100")
+		providerSignIn(t, victim, p, id, mira)
+		a := victim.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(mira)
+		mine := browse(t, a.header.Get("Location"))
+
+		attacker := s.client("192.0.2.101")
+		start := attacker.do("GET", "/api/auth/oidc/"+id+"/start", nil)
+		p.Next(ben)
+		crafted := browse(t, start.header.Get("Location"))
+		if got := victim.do("GET", crafted.Path+"?"+crafted.RawQuery, nil).header.Get("Location"); got != "/login?error=sign_in_ended" {
+			t.Errorf("crafted callback: %s", got)
+		}
+		swapped := crafted.Query()
+		swapped.Set("code", mine.Query().Get("code"))
+		if got := victim.do("GET", crafted.Path+"?"+swapped.Encode(), nil).header.Get("Location"); got != "/login?error=sign_in_ended" {
+			t.Errorf("the victim's code with the attacker's state: %s", got)
+		}
+		if got := victim.do("GET", mine.Path+"?"+mine.RawQuery, nil).header.Get("Location"); got != "/account?step_up=done" {
+			t.Errorf("the victim's own step-up after a crafted callback: %s", got)
+		}
+		// The attacker's own browser still holds its state; the code it
+		// carries was never redeemed by the victim
+		if got := attacker.do("GET", crafted.Path+"?"+crafted.RawQuery, nil).header.Get("Location"); got != "/users" && got != "/" {
+			t.Errorf("the attacker's own sign-in: %s", got)
+		}
+	})
+}
