@@ -42,6 +42,9 @@ type SendInput struct {
 	// with several attachments). The size and page limits apply to all
 	// of them together.
 	Uploads [][]byte
+	// routeChecked says the number's routing was checked already (mail
+	// to fax, which answers each refusal in its own words).
+	routeChecked bool
 }
 
 // normalDial keeps what can be dialled of a typed number: digits, a
@@ -161,7 +164,7 @@ func internalBox(ctx context.Context, q store.Querier, number string) (Box, bool
 		return Box{}, false, err
 	}
 	if kind != NumberKind {
-		return Box{}, false, ErrRecipientInvalid
+		return Box{}, false, ErrRecipientInternal
 	}
 	b, err := GetBox(ctx, q, owner)
 	return b, err == nil, err
@@ -193,19 +196,19 @@ func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
 		return prepared{}, err
 	}
 	if _, emergency := plan.Emergency(number); emergency {
-		return prepared{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientEmergency
 	}
 	if _, help := plan.HelpLine(number); help {
 		// A fax keeps its recipient's number; a help line's is kept
 		// nowhere (decision P86).
-		return prepared{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientHelpLine
 	}
 	target, internal, err := internalBox(ctx, s.o.DB, number)
 	if err != nil {
 		return prepared{}, err
 	}
 	if internal && target.ID == in.Box.ID {
-		return prepared{}, ErrRecipientInvalid
+		return prepared{}, ErrRecipientOwnBox
 	}
 	// In multi-company mode another company's box is a number this one
 	// does not know (#493).
@@ -221,6 +224,11 @@ func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
 	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
 	if err != nil && !internal {
 		return prepared{}, err
+	}
+	if !internal && !in.routeChecked {
+		if err := s.checkRoute(ctx, ext, number); err != nil {
+			return prepared{}, err
+		}
 	}
 	pages, err := s.pagesOf(ctx, in, set, ext, number)
 	if err != nil {

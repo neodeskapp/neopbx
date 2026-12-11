@@ -440,6 +440,9 @@
     "fax_box_not_found": "A faxdoboz nem létezik.",
     "fax_extension_invalid": "Egy személy faxdobozához a saját részlegéből kell egy mellék.",
     "fax_form_invalid": "A faxküldő űrlap hiányos, vagy olyan mezői vannak, amelyeket a szerver nem ismer.",
+    "fax_forward_invalid": "Adj meg 1–5 egyszerű e-mail-címet.",
+    "fax_forward_limited": "Az elmúlt órában 20 faxot továbbítottál. Próbáld később.",
+    "fax_forward_too_large": "Ez a fax nagyobb 10 MiB-nál, ezért nem mehet e-mailben. Töltsd le a PDF-et, és oszd meg máshogy.",
     "fax_ids_invalid": "Válassz 1 és 500 fax között.",
     "fax_kind_invalid": "Egy faxdoboz egy személyé, egy részlegé vagy egy csapaté.",
     "fax_line_not_covered": "Ez a vonal olyan osztályok hívásait is fogadja, amelyeket nem te kezelsz. Kérj meg valakit, aki mindegyiket kezeli.",
@@ -458,9 +461,16 @@
     "fax_not_found": "A fax nem létezik.",
     "fax_not_retryable": "Csak a sikertelen vagy megszakított elküldött fax indítható újra, és csak amíg az oldalai megvannak.",
     "fax_number_invalid": "Add meg a faxszámot E.164 formátumban, például +493023125000.",
+    "fax_number_not_allowed": "A melléked nem hívhatja ezt a számot, így faxot sem kaphat tőled. Kérdezz meg egy rendszergazdát.",
+    "fax_number_unreachable": "Egyik vonal sem éri el ezt a számot. Ellenőrizd a számot, vagy kérdezz meg egy rendszergazdát.",
     "fax_own_box_missing": "Nincs saját faxdobozod. Egy rendszergazda hozzáadhatja a Fax alatt.",
+    "fax_pages_busy": "A szerver most sok faxoldalt rajzol. Próbáld újra néhány másodperc múlva.",
     "fax_pdf_unsupported": "Ez a szerver nem tud PDF-fájlokat olvasni. Küldj képet, vagy kérd meg egy rendszergazdát, hogy telepítse a poppler-utils csomagot.",
+    "fax_recipient_emergency": "Fax soha nem megy segélyhívó számra. Inkább hívd fel a számot.",
+    "fax_recipient_help_line": "Fax soha nem megy segélyvonalra. Inkább hívd fel a számot.",
+    "fax_recipient_internal": "Ez a belső szám nem faxfiók. Adj meg egy faxszámot.",
     "fax_recipient_invalid": "A faxok külső számokra vagy e szerver másik faxdobozába mennek, segélyhívó számra soha.",
+    "fax_recipient_own_box": "Ez a fiók saját száma. Add meg a címzett faxszámát.",
     "fax_settings_invalid": "Néhány faxbeállítás a tartományon kívül esik.",
     "fax_station_id_invalid": "Az állomásazonosító legfeljebb 20 számjegyet, pluszjelet és szóközt fogad el.",
     "fax_upload_corrupt": "A fájlt nem sikerült beolvasni.",
@@ -8783,6 +8793,11 @@
         "subject": "A faxodat nem sikerült elküldeni ide: {to}"
       },
       "fax_footer": "A NeoPBX-ed faxszervere küldte.",
+      "fax_forwarded": {
+        "lead": "{name} továbbította neked ezt a faxot.",
+        "subject_in": "Fax innen: {number}",
+        "subject_out": "Fax ide: {number}"
+      },
       "fax_mail_refused": {
         "how_address": "Fax küldéséhez írj a(z) {address} címre úgy, hogy a <number> helyén a faxszám áll, és csatold a dokumentumot PDF-ként vagy képként.",
         "how_subject": "Fax küldéséhez írj a(z) {address} címre a faxszámmal a tárgyban, és csatold a dokumentumot PDF-ként vagy képként.",

@@ -440,6 +440,9 @@
     "fax_box_not_found": "La boîte de fax n'existe pas.",
     "fax_extension_invalid": "La boîte de fax d'une personne a besoin d'un poste de son service.",
     "fax_form_invalid": "Le formulaire d'envoi de fax est incomplet ou contient des champs inconnus du serveur.",
+    "fax_forward_invalid": "Saisissez de 1 à 5 adresses e-mail simples.",
+    "fax_forward_limited": "Vous avez transféré 20 fax au cours de la dernière heure. Réessayez plus tard.",
+    "fax_forward_too_large": "Ce fax dépasse 10 Mio et ne peut pas partir par e-mail. Téléchargez le PDF et partagez-le autrement.",
     "fax_ids_invalid": "Choisissez entre 1 et 500 fax.",
     "fax_kind_invalid": "Une boîte de fax appartient à une personne, un service ou une équipe.",
     "fax_line_not_covered": "Cette ligne reçoit aussi des appels de services que vous ne gérez pas. Demandez à quelqu'un qui les gère tous.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Le fax n'existe pas.",
     "fax_not_retryable": "Seul un fax envoyé qui a échoué ou a été annulé peut repartir, et seulement tant que ses pages sont conservées.",
     "fax_number_invalid": "Saisissez le numéro de fax au format E.164, par exemple +493023125000.",
+    "fax_number_not_allowed": "Votre poste ne peut pas appeler ce numéro, il ne peut donc pas recevoir de fax de votre part. Demandez à un administrateur.",
+    "fax_number_unreachable": "Aucune ligne n'atteint ce numéro. Vérifiez le numéro ou demandez à un administrateur.",
     "fax_own_box_missing": "Vous n'avez pas de boîte de fax à vous. Un administrateur peut en ajouter une sous Fax.",
+    "fax_pages_busy": "Le serveur dessine beaucoup de pages de fax en ce moment. Réessayez dans quelques secondes.",
     "fax_pdf_unsupported": "Ce serveur ne peut pas lire les fichiers PDF. Envoyez une image ou demandez à un administrateur d'installer poppler-utils.",
+    "fax_recipient_emergency": "Un fax ne part jamais vers un numéro d'urgence. Appelez plutôt ce numéro.",
+    "fax_recipient_help_line": "Un fax ne part jamais vers une ligne d'aide. Appelez plutôt ce numéro.",
+    "fax_recipient_internal": "Ce numéro interne n'est pas une boîte de fax. Saisissez un numéro de fax.",
     "fax_recipient_invalid": "Les fax vont vers des numéros extérieurs ou vers une autre boîte de fax de ce serveur, jamais vers des numéros d'urgence.",
+    "fax_recipient_own_box": "C'est le numéro de la boîte elle-même. Saisissez le numéro de fax du destinataire.",
     "fax_settings_invalid": "Certains réglages de fax sont hors limites.",
     "fax_station_id_invalid": "L'identifiant de poste prend au plus 20 chiffres, signes plus et espaces.",
     "fax_upload_corrupt": "Le fichier n'a pas pu être lu.",
@@ -8783,6 +8793,11 @@
         "subject": "Votre fax à {to} n'a pas pu être envoyé"
       },
       "fax_footer": "Envoyé par le serveur de fax de votre NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} vous a transféré ce fax.",
+        "subject_in": "Fax de {number}",
+        "subject_out": "Fax à {number}"
+      },
       "fax_mail_refused": {
         "how_address": "Pour envoyer un fax, écrivez à {address} avec le numéro de fax à la place de <number> et joignez le document en PDF ou en image.",
         "how_subject": "Pour envoyer un fax, écrivez à {address} avec le numéro de fax comme objet et joignez le document en PDF ou en image.",

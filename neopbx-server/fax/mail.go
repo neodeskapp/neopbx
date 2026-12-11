@@ -132,35 +132,6 @@ func (s *Service) mailReceived(ctx context.Context, f Fax, pdf []byte) error {
 	return s.queue(ctx, mails)
 }
 
-// Forward sends a fax as PDF to addresses a person typed (at most ten),
-// in the person's language. Without mail settings it answers ErrMailOff.
-func (s *Service) Forward(ctx context.Context, f Fax, to []string, lang string) ([]string, error) {
-	list, err := checkMail(to)
-	if err != nil {
-		return nil, err
-	}
-	if len(list) == 0 {
-		return nil, ErrMailInvalid
-	}
-	if !s.ready(ctx) {
-		return nil, ErrMailOff
-	}
-	pdf, err := s.Document(f)
-	if err != nil {
-		return nil, err
-	}
-	mails := make([]mail.Mail, 0, len(list))
-	for _, a := range list {
-		m, err := s.receivedMail(ctx, f, pdf, recipient{address: a, lang: lang})
-		if err != nil {
-			return nil, err
-		}
-		m.Kind = "fax_forwarded"
-		mails = append(mails, m)
-	}
-	return list, s.queue(ctx, mails)
-}
-
 func (s *Service) queue(ctx context.Context, mails []mail.Mail) error {
 	if len(mails) == 0 {
 		return nil

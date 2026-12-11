@@ -440,6 +440,9 @@
     "fax_box_not_found": "そのファクスボックスはありません。",
     "fax_extension_invalid": "個人のファクスボックスには、その部署の内線が必要です。",
     "fax_form_invalid": "ファクス送信フォームが不完全か、サーバーが知らない項目があります。",
+    "fax_forward_invalid": "メールアドレスを 1〜5 件入力してください。",
+    "fax_forward_limited": "直近 1 時間に 20 件のファクスを転送しました。しばらくしてからお試しください。",
+    "fax_forward_too_large": "このファクスは 10 MiB を超えるためメールで送れません。PDF をダウンロードして別の方法で共有してください。",
     "fax_ids_invalid": "1～500 件のファクスを選んでください。",
     "fax_kind_invalid": "ファクスボックスは個人、部署、チームのいずれかに属します。",
     "fax_line_not_covered": "この回線は、あなたが管理していない部署の着信も受けています。すべての部署を管理している人に依頼してください。",
@@ -458,9 +461,16 @@
     "fax_not_found": "そのファクスはありません。",
     "fax_not_retryable": "再送できるのは、失敗またはキャンセルされた送信済みファクスで、ページが保存されている間だけです。",
     "fax_number_invalid": "ファクス番号を E.164 形式で入力してください（例: +493023125000）。",
+    "fax_number_not_allowed": "あなたの内線はこの番号に発信できないため、ファクスも送れません。管理者に問い合わせてください。",
+    "fax_number_unreachable": "この番号に届く回線がありません。番号を確認するか、管理者に問い合わせてください。",
     "fax_own_box_missing": "自分のファクスボックスがありません。管理者が「ファクス」で追加できます。",
+    "fax_pages_busy": "サーバーがいま多くのファクスページを描画しています。数秒後にもう一度お試しください。",
     "fax_pdf_unsupported": "このサーバーは PDF ファイルを読めません。画像を送るか、管理者に poppler-utils のインストールを依頼してください。",
+    "fax_recipient_emergency": "ファクスは緊急番号には送れません。代わりにその番号に電話してください。",
+    "fax_recipient_help_line": "ファクスは相談窓口には送れません。代わりにその番号に電話してください。",
+    "fax_recipient_internal": "この内線番号はファクスボックスではありません。ファクス番号を入力してください。",
     "fax_recipient_invalid": "ファクスは外線番号か、このサーバーの別のファクスボックスに送られます。緊急番号には送れません。",
+    "fax_recipient_own_box": "これはボックス自身の番号です。受信者のファクス番号を入力してください。",
     "fax_settings_invalid": "ファクス設定の一部が範囲外です。",
     "fax_station_id_invalid": "ステーション ID には数字、プラス記号、スペースを 20 文字まで使えます。",
     "fax_upload_corrupt": "ファイルを読み取れませんでした。",
@@ -8783,6 +8793,11 @@
         "subject": "{to} へのファクスを送信できませんでした"
       },
       "fax_footer": "NeoPBX のファクスサーバーから送信されました。",
+      "fax_forwarded": {
+        "lead": "{name} さんがこのファクスを転送しました。",
+        "subject_in": "{number} からのファクス",
+        "subject_out": "{number} へのファクス"
+      },
       "fax_mail_refused": {
         "how_address": "FAXを送るには、<number> の部分をFAX番号にして {address} 宛てに書き、文書をPDFまたは画像で添付してください。",
         "how_subject": "FAXを送るには、件名をFAX番号にして {address} 宛てに書き、文書をPDFまたは画像で添付してください。",

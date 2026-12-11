@@ -440,6 +440,9 @@
     "fax_box_not_found": "Das Faxpostfach gibt es nicht.",
     "fax_extension_invalid": "Das Faxpostfach einer Person braucht eine Nebenstelle ihrer Abteilung.",
     "fax_form_invalid": "Das Formular zum Senden eines Faxes ist unvollständig oder hat Felder, die der Server nicht kennt.",
+    "fax_forward_invalid": "Gib 1 bis 5 einfache E-Mail-Adressen ein.",
+    "fax_forward_limited": "Du hast in der letzten Stunde 20 Faxe weitergeleitet. Versuch es später noch mal.",
+    "fax_forward_too_large": "Dieses Fax ist größer als 10 MiB und kann nicht per Mail raus. Lade das PDF herunter und teil es auf anderem Weg.",
     "fax_ids_invalid": "Wähle zwischen 1 und 500 Faxen.",
     "fax_kind_invalid": "Ein Faxpostfach gehört einer Person, einer Abteilung oder einem Team.",
     "fax_line_not_covered": "Diese Leitung nimmt auch Anrufe von Abteilungen an, die du nicht verwaltest. Frag jemanden, der alle verwaltet.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Das Fax gibt es nicht.",
     "fax_not_retryable": "Nur ein gesendetes Fax, das fehlgeschlagen ist oder abgebrochen wurde, kann noch einmal gehen, und nur solange seine Seiten aufbewahrt sind.",
     "fax_number_invalid": "Gib die Faxnummer im Format E.164 ein, zum Beispiel +493023125000.",
+    "fax_number_not_allowed": "Deine Nebenstelle darf diese Nummer nicht anrufen, also kann sie auch kein Fax von dir bekommen. Frag eine Administratorin oder einen Administrator.",
+    "fax_number_unreachable": "Keine Leitung erreicht diese Nummer. Prüf die Nummer oder frag eine Administratorin oder einen Administrator.",
     "fax_own_box_missing": "Du hast kein eigenes Faxpostfach. Ein Admin kann es unter Fax anlegen.",
+    "fax_pages_busy": "Der Server zeichnet gerade viele Faxseiten. Versuch es in ein paar Sekunden noch mal.",
     "fax_pdf_unsupported": "Dieser Server kann keine PDF-Dateien lesen. Sende ein Bild oder bitte einen Admin, poppler-utils zu installieren.",
+    "fax_recipient_emergency": "Faxe gehen nie an Notrufnummern. Ruf die Nummer stattdessen an.",
+    "fax_recipient_help_line": "Faxe gehen nie an Hilfetelefone. Ruf die Nummer stattdessen an.",
+    "fax_recipient_internal": "Diese interne Nummer ist keine Faxbox. Gib eine Faxnummer ein.",
     "fax_recipient_invalid": "Faxe gehen an Nummern draußen oder an ein anderes Faxpostfach dieses Servers, nie an Notrufnummern.",
+    "fax_recipient_own_box": "Das ist die eigene Nummer der Faxbox. Gib die Faxnummer des Empfängers ein.",
     "fax_settings_invalid": "Einige Faxeinstellungen liegen außerhalb des erlaubten Bereichs.",
     "fax_station_id_invalid": "Die Stationskennung nimmt höchstens 20 Ziffern, Pluszeichen und Leerzeichen.",
     "fax_upload_corrupt": "Die Datei lässt sich nicht lesen.",
@@ -8783,6 +8793,11 @@
         "subject": "Dein Fax an {to} konnte nicht gesendet werden"
       },
       "fax_footer": "Gesendet vom Faxserver deiner NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} hat dir dieses Fax weitergeleitet.",
+        "subject_in": "Fax von {number}",
+        "subject_out": "Fax an {number}"
+      },
       "fax_mail_refused": {
         "how_address": "Für ein Fax schreibst du an {address}, mit der Faxnummer statt <number>, und hängst das Dokument als PDF oder Bild an.",
         "how_subject": "Für ein Fax schreibst du an {address}, mit der Faxnummer als Betreff, und hängst das Dokument als PDF oder Bild an.",

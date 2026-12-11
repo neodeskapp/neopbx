@@ -48114,7 +48114,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content; repeat the part for several documents, at most 20, which become one fax in the order of the form), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages and the number is checked against your extension's outbound rules before anything is stored, so a refused file or number leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48156,7 +48156,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "The document, up to the settings' max_upload_bytes and max_pages."
+                    "description": "A document, up to the settings' max_upload_bytes and max_pages for all of them together; repeat the part for several."
                   }
                 }
               }
@@ -48224,7 +48224,7 @@
           "fax"
         ],
         "summary": "Preview a fax",
-        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 600 when left out), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. The checks and refusals are those of sending, so a number or a file that sending would refuse is refused here before anything is dialled; nothing is stored or queued. Several `file` parts (at most 20) become one fax, their pages in the order of the form. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 640 when left out, drawn at the next of the steps 160, 320, 640 and 1200), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. It asks what sending asks of the box and refuses what sending would, before anything is dialled; nothing is stored or queued. Only two previews are made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with Retry-After. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48265,7 +48265,7 @@
                   },
                   "width": {
                     "type": "string",
-                    "description": "The pictures' width in pixels, 120 to 1728."
+                    "description": "The pictures' width in pixels, 120 to 1728; 640 when left out."
                   },
                   "file": {
                     "type": "string",
@@ -48350,6 +48350,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -48646,7 +48649,7 @@
           "fax"
         ],
         "summary": "A page of a fax as a picture",
-        "description": "One page of the fax's document as a PNG, drawn when asked for. Looking at a page does not mark the fax read. 400 `filter_invalid` for a width outside 120 to 1728; 404 `fax_no_document` for a page the fax does not have; 422 `fax_pdf_unsupported` on a server without poppler-utils.",
+        "description": "One page of the fax's document as a PNG, drawn by poppler-utils in the server's limited child process and kept in a small cache. The width is drawn at the next of the steps 160, 320, 640, 1200 and 1728. Looking at a page does not mark the fax read (GET /api/faxes/{id}/document and POST /api/faxes/{id}/read do). Who may read the fax may see its pages. 400 `filter_invalid` for a width outside 120 to 1728; 404 `fax_no_document` for a page the fax does not have; 422 `fax_pdf_unsupported` on a server without poppler-utils; 503 `fax_pages_busy` with Retry-After when the server draws as many pages as it may for 20 seconds.",
         "security": [
           {
             "session": []
@@ -48681,7 +48684,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The picture's width in pixels, 120 to 1728; 600 when left out."
+            "description": "The picture's width in pixels, 120 to 1728; 640 when left out."
           }
         ],
         "responses": {
@@ -48713,6 +48716,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -48790,7 +48796,7 @@
           "fax"
         ],
         "summary": "Mark a fax unread",
-        "description": "Makes a received fax unread again for everyone who reads its box; a sent fax stays as it is.",
+        "description": "Makes a received fax unread again for everyone who reads its box; a sent fax stays as it is. Who may read the fax may mark it.",
         "security": [
           {
             "session": []
@@ -48856,7 +48862,7 @@
           "fax"
         ],
         "summary": "Forward a fax by mail",
-        "description": "Mails the fax as PDF (up to 10 MiB attached, larger ones say to open the console) to the addresses in `to`, at most ten, in the person's language. 404 `fax_no_document` for a fax without pages; 409 `fax_mail_off` without mail settings; 422 `fax_mail_invalid` for an address that is not plain or more than ten.",
+        "description": "Mails the fax as PDF to the addresses in `to`: 1 to 5 plain addresses, any address. Who may read the fax may forward it; an API token needs fax.send as well, since the document leaves the system. A person forwards at most 20 faxes an hour. The mail names the person and carries the PDF; a fax larger than 10 MiB does not go by mail. Each forward is in the audit log with its addresses. 404 `fax_no_document` for a fax without pages; 409 `mail_not_configured` without mail settings; 413 `fax_forward_too_large`; 422 `fax_forward_invalid`; 429 `fax_forward_limited` with Retry-After.",
         "security": [
           {
             "session": []
@@ -48892,7 +48898,9 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "The addresses, at most ten."
+                    "description": "The addresses, 1 to 5.",
+                    "minItems": 1,
+                    "maxItems": 5
                   }
                 }
               }
@@ -48955,6 +48963,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }

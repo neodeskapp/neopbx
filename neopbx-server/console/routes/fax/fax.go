@@ -13,7 +13,6 @@ package fax
 
 import (
 	"bytes"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -596,83 +595,6 @@ func (h *handlers) document(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// page answers one page of a fax as a PNG picture, ?width= pixels wide
-// (120 to 1728, 600 when left out). Looking at a page does not mark the
-// fax read: the list shows first pages.
-func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
-	f, _, ok := h.pathFax(w, r)
-	if !ok {
-		return
-	}
-	n, err := strconv.Atoi(r.PathValue("page"))
-	if err != nil {
-		fail(w, r, "", fax.ErrNoDocument)
-		return
-	}
-	width, ok := widthOf(r.URL.Query().Get("width"))
-	if !ok {
-		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
-		return
-	}
-	data, err := h.s.PagePicture(r.Context(), f, n, width)
-	if err != nil {
-		fail(w, r, "draw page", err)
-		return
-	}
-	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
-	w.Header().Set("Cache-Control", "private, max-age=3600")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.WriteHeader(http.StatusOK)
-	if r.Method != http.MethodHead {
-		_, _ = w.Write(data)
-	}
-}
-
-// widthOf reads the width of a page picture: empty is 600.
-func widthOf(v string) (int, bool) {
-	if v == "" {
-		return 600, true
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil || n < fax.MinPictureWidth || n > fax.MaxPictureWidth {
-		return 0, false
-	}
-	return n, true
-}
-
-// previewPages is the answer of POST /api/faxes/preview.
-type previewPages struct {
-	Pages  int      `json:"pages"`
-	Width  int      `json:"width"`
-	Images []string `json:"images"`
-}
-
-// preview makes the pages of a fax as sending it would, with the same
-// refusals, and answers them as PNG pictures; nothing is stored or
-// queued.
-func (h *handlers) preview(w http.ResponseWriter, r *http.Request) {
-	in, form, ok := h.sendInput(w, r)
-	if !ok {
-		return
-	}
-	width, ok := widthOf(form["width"])
-	if !ok {
-		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.fax_form_invalid", "fax_form_invalid")
-		return
-	}
-	pics, err := h.s.Preview(r.Context(), in, width)
-	if err != nil {
-		fail(w, r, "preview fax", err)
-		return
-	}
-	out := previewPages{Pages: len(pics), Width: width, Images: make([]string, len(pics))}
-	for i, p := range pics {
-		out.Images[i] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(p)
-	}
-	kit.OK(w, r, out)
-}
-
 func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 	f, _, ok := h.pathFax(w, r)
 	if !ok {
@@ -690,56 +612,6 @@ func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, got)
-}
-
-// markUnread makes a received fax unread again, for everyone who reads
-// its box.
-func (h *handlers) markUnread(w http.ResponseWriter, r *http.Request) {
-	f, _, ok := h.pathFax(w, r)
-	if !ok {
-		return
-	}
-	if f.Direction == fax.DirectionIn && !f.ReadAt.IsZero() {
-		if err := fax.MarkUnread(r.Context(), h.d.Store, f.ID); err != nil {
-			routeutil.Internal(w, r, "mark unread", err)
-			return
-		}
-	}
-	got, err := fax.GetFax(r.Context(), h.d.Store, f.ID)
-	if err != nil {
-		routeutil.Internal(w, r, "read fax", err)
-		return
-	}
-	kit.OK(w, r, got)
-}
-
-// forward mails a fax's PDF to addresses the person types.
-func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
-	f, _, ok := h.pathFax(w, r)
-	if !ok {
-		return
-	}
-	var in struct {
-		To []string `json:"to"`
-	}
-	if !kit.Bind(w, r, &in) {
-		return
-	}
-	p := authn.From(r)
-	lang := h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage())
-	sent, err := h.s.Forward(r.Context(), f, in.To, lang)
-	if err != nil {
-		fail(w, r, "forward fax", err)
-		return
-	}
-	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
-		return audit(r, tx, auditlog.Entry{Action: "fax.forwarded", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
-			Details: map[string]any{"box": f.BoxName, "to": sent}})
-	}); err != nil {
-		routeutil.Internal(w, r, "audit forward", err)
-		return
-	}
-	kit.OK(w, r, map[string]any{"to": sent})
 }
 
 // sendsOwnBoxes reports whether the request may send from the boxes its
@@ -780,34 +652,24 @@ func (h *handlers) sendable(w http.ResponseWriter, r *http.Request, b fax.Box) b
 
 // send takes a multipart form: box_id, number, recipient_name, subject,
 // note, cover and the file.
-// sendInput reads the form of a fax to send, and checks that the request
-// may send from its box.
-func (h *handlers) sendInput(w http.ResponseWriter, r *http.Request) (fax.SendInput, map[string]string, bool) {
+func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 	form, uploads, ok := readForm(w, r)
 	if !ok {
-		return fax.SendInput{}, nil, false
+		return
 	}
 	id, ok := routeutil.ParseID(form["box_id"])
 	if !ok {
 		fail(w, r, "", fax.ErrBoxNotFound)
-		return fax.SendInput{}, nil, false
+		return
 	}
 	b, ok := h.box(w, r, id)
 	if !ok || !h.sendable(w, r, b) {
-		return fax.SendInput{}, nil, false
-	}
-	p := authn.From(r)
-	return fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
-		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
-		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}, form, true
-}
-
-func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
-	in, _, ok := h.sendInput(w, r)
-	if !ok {
 		return
 	}
-	b := in.Box
+	p := authn.From(r)
+	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
+		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
+		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
 	f, err := h.s.Submit(r.Context(), in, func(tx *store.Tx, f fax.Fax) error {
 		details := map[string]any{"box": b.Name, "to": f.RemoteNumber, "pages": f.Pages, "cover": f.Cover}
 		if f.Status == fax.StatusSent {

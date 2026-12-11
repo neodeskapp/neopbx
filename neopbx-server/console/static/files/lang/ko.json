@@ -440,6 +440,9 @@
     "fax_box_not_found": "팩스함이 없습니다.",
     "fax_extension_invalid": "개인 팩스함에는 해당 부서의 내선이 필요합니다.",
     "fax_form_invalid": "팩스 보내기 양식이 불완전하거나 서버가 모르는 항목이 있습니다.",
+    "fax_forward_invalid": "일반 이메일 주소를 1~5개 입력하세요.",
+    "fax_forward_limited": "지난 1시간 동안 팩스 20건을 전달했습니다. 나중에 다시 시도하세요.",
+    "fax_forward_too_large": "이 팩스는 10MiB가 넘어 메일로 보낼 수 없습니다. PDF를 내려받아 다른 방법으로 공유하세요.",
     "fax_ids_invalid": "팩스를 1~500개 선택하세요.",
     "fax_kind_invalid": "팩스함은 한 사람, 한 부서 또는 한 팀에 속합니다.",
     "fax_line_not_covered": "이 회선은 내가 관리하지 않는 부서의 전화도 받습니다. 모든 부서를 관리하는 사람에게 요청하세요.",
@@ -458,9 +461,16 @@
     "fax_not_found": "팩스가 없습니다.",
     "fax_not_retryable": "실패했거나 취소된 보낸 팩스만, 그리고 페이지가 보관되는 동안에만 다시 보낼 수 있습니다.",
     "fax_number_invalid": "팩스 번호를 E.164 형식으로 입력하세요. 예: +493023125000",
+    "fax_number_not_allowed": "내 내선은 이 번호로 전화할 수 없으므로 팩스도 보낼 수 없습니다. 관리자에게 문의하세요.",
+    "fax_number_unreachable": "이 번호에 닿는 회선이 없습니다. 번호를 확인하거나 관리자에게 문의하세요.",
     "fax_own_box_missing": "내 팩스함이 없습니다. 관리자가 팩스에서 추가할 수 있습니다.",
+    "fax_pages_busy": "서버가 지금 많은 팩스 페이지를 그리고 있습니다. 몇 초 후에 다시 시도하세요.",
     "fax_pdf_unsupported": "이 서버는 PDF 파일을 읽을 수 없습니다. 이미지를 보내거나 관리자에게 poppler-utils 설치를 요청하세요.",
+    "fax_recipient_emergency": "팩스는 긴급 번호로 보내지 않습니다. 대신 그 번호로 전화하세요.",
+    "fax_recipient_help_line": "팩스는 상담 전화로 보내지 않습니다. 대신 그 번호로 전화하세요.",
+    "fax_recipient_internal": "이 내선 번호는 팩스함이 아닙니다. 팩스 번호를 입력하세요.",
     "fax_recipient_invalid": "팩스는 외부 번호나 이 서버의 다른 팩스함으로 가며, 긴급 번호로는 가지 않습니다.",
+    "fax_recipient_own_box": "이 번호는 팩스함 자신의 번호입니다. 받는 사람의 팩스 번호를 입력하세요.",
     "fax_settings_invalid": "일부 팩스 설정이 범위를 벗어났습니다.",
     "fax_station_id_invalid": "스테이션 ID에는 숫자, 더하기 기호, 공백을 20자까지 쓸 수 있습니다.",
     "fax_upload_corrupt": "파일을 읽을 수 없습니다.",
@@ -8783,6 +8793,11 @@
         "subject": "{to}(으)로 팩스를 보내지 못했습니다"
       },
       "fax_footer": "NeoPBX 팩스 서버에서 보냈습니다.",
+      "fax_forwarded": {
+        "lead": "{name} 님이 이 팩스를 전달했습니다.",
+        "subject_in": "{number}에서 온 팩스",
+        "subject_out": "{number}(으)로 보낸 팩스"
+      },
       "fax_mail_refused": {
         "how_address": "팩스를 보내려면 <number> 자리에 팩스 번호를 넣어 {address}로 메일을 쓰고 문서를 PDF나 이미지로 첨부하세요.",
         "how_subject": "팩스를 보내려면 제목에 팩스 번호를 넣어 {address}로 메일을 쓰고 문서를 PDF나 이미지로 첨부하세요.",

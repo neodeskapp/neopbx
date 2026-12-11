@@ -80,6 +80,11 @@ type Service struct {
 
 	mail     mailState
 	mailWake chan struct{}
+
+	// pages draws page pictures and previews (pages.go); forwards
+	// counts the faxes people forward by mail (forward.go).
+	pages    pageState
+	forwards forwardState
 }
 
 type senderBox struct{ s Sender }

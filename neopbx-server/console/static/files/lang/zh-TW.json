@@ -440,6 +440,9 @@
     "fax_box_not_found": "傳真箱不存在。",
     "fax_extension_invalid": "個人傳真箱需要其部門中的一個分機。",
     "fax_form_invalid": "傳送傳真的表單不完整，或含有伺服器不認得的欄位。",
+    "fax_forward_invalid": "請輸入 1 到 5 個一般電子郵件地址。",
+    "fax_forward_limited": "你在過去一小時內已轉寄 20 份傳真。請稍後再試。",
+    "fax_forward_too_large": "此傳真超過 10 MiB，無法透過郵件傳送。請下載 PDF 並用其他方式分享。",
     "fax_ids_invalid": "請選擇 1 到 500 份傳真。",
     "fax_kind_invalid": "傳真箱屬於一個人、一個部門或一個團隊。",
     "fax_line_not_covered": "此線路也接聽你不管理的部門的來電。請管理所有這些部門的人來設定。",
@@ -458,9 +461,16 @@
     "fax_not_found": "傳真不存在。",
     "fax_not_retryable": "只有傳送失敗或已取消的已傳送傳真可以重送，且僅限其頁面仍保留時。",
     "fax_number_invalid": "請以 E.164 格式輸入傳真號碼，例如 +493023125000。",
+    "fax_number_not_allowed": "你的分機不能撥打這個號碼，所以也無法向它發送傳真。請詢問管理員。",
+    "fax_number_unreachable": "沒有線路能到達這個號碼。請檢查號碼或詢問管理員。",
     "fax_own_box_missing": "你沒有自己的傳真箱。管理員可以在「傳真」中新增。",
+    "fax_pages_busy": "伺服器正在繪製大量傳真頁面。請幾秒後再試。",
     "fax_pdf_unsupported": "此伺服器無法讀取 PDF 檔案。請傳送圖片，或請管理員安裝 poppler-utils。",
+    "fax_recipient_emergency": "傳真不會發往緊急號碼。請直接撥打該號碼。",
+    "fax_recipient_help_line": "傳真不會發往求助專線。請直接撥打該號碼。",
+    "fax_recipient_internal": "這個內部號碼不是傳真箱。請輸入傳真號碼。",
     "fax_recipient_invalid": "傳真只會送往外部號碼或此伺服器的其他傳真箱，絕不會送往緊急號碼。",
+    "fax_recipient_own_box": "這是該傳真箱自己的號碼。請輸入收件人的傳真號碼。",
     "fax_settings_invalid": "部分傳真設定超出範圍。",
     "fax_station_id_invalid": "站台 ID 最多 20 個數字、加號和空格。",
     "fax_upload_corrupt": "無法讀取檔案。",
@@ -8783,6 +8793,11 @@
         "subject": "你傳給 {to} 的傳真無法送出"
       },
       "fax_footer": "由你的 NeoPBX 傳真伺服器傳送。",
+      "fax_forwarded": {
+        "lead": "{name} 向你轉寄了這份傳真。",
+        "subject_in": "來自 {number} 的傳真",
+        "subject_out": "發往 {number} 的傳真"
+      },
       "fax_mail_refused": {
         "how_address": "要傳送傳真，請寫信到 {address}，把 <number> 換成傳真號碼，並以 PDF 或圖片附上文件。",
         "how_subject": "要傳送傳真，請寫信到 {address}，以傳真號碼作為主旨，並以 PDF 或圖片附上文件。",

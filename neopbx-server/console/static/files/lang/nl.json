@@ -440,6 +440,9 @@
     "fax_box_not_found": "De faxbox bestaat niet.",
     "fax_extension_invalid": "De faxbox van een persoon heeft een toestel van de eigen afdeling nodig.",
     "fax_form_invalid": "Het formulier om een fax te versturen is onvolledig of heeft velden die de server niet kent.",
+    "fax_forward_invalid": "Vul 1 tot 5 gewone e-mailadressen in.",
+    "fax_forward_limited": "Je hebt het afgelopen uur 20 faxen doorgestuurd. Probeer het later opnieuw.",
+    "fax_forward_too_large": "Deze fax is groter dan 10 MiB en kan niet per mail. Download de pdf en deel hem op een andere manier.",
     "fax_ids_invalid": "Kies tussen 1 en 500 faxen.",
     "fax_kind_invalid": "Een faxbox hoort bij een persoon, een afdeling of een team.",
     "fax_line_not_covered": "Deze lijn neemt ook gesprekken aan van afdelingen die je niet beheert. Vraag het aan iemand die ze allemaal beheert.",
@@ -458,9 +461,16 @@
     "fax_not_found": "De fax bestaat niet.",
     "fax_not_retryable": "Alleen een verstuurde fax die mislukte of werd geannuleerd kan opnieuw, en alleen zolang de pagina's bewaard zijn.",
     "fax_number_invalid": "Voer het faxnummer in het formaat E.164 in, bijvoorbeeld +493023125000.",
+    "fax_number_not_allowed": "Je toestel mag dit nummer niet bellen, dus het kan ook geen fax van je krijgen. Vraag het een beheerder.",
+    "fax_number_unreachable": "Geen lijn bereikt dit nummer. Controleer het nummer of vraag het een beheerder.",
     "fax_own_box_missing": "Je hebt geen eigen faxbox. Een beheerder kan er een toevoegen onder Fax.",
+    "fax_pages_busy": "De server tekent nu veel faxpagina's. Probeer het over een paar seconden opnieuw.",
     "fax_pdf_unsupported": "Deze server kan geen pdf-bestanden lezen. Verstuur een afbeelding of vraag een beheerder poppler-utils te installeren.",
+    "fax_recipient_emergency": "Faxen gaan nooit naar alarmnummers. Bel het nummer liever.",
+    "fax_recipient_help_line": "Faxen gaan nooit naar hulplijnen. Bel het nummer liever.",
+    "fax_recipient_internal": "Dit interne nummer is geen faxbox. Vul een faxnummer in.",
     "fax_recipient_invalid": "Faxen gaan naar externe nummers of naar een andere faxbox van deze server, nooit naar alarmnummers.",
+    "fax_recipient_own_box": "Dit is het eigen nummer van de faxbox. Vul het faxnummer van de ontvanger in.",
     "fax_settings_invalid": "Sommige faxinstellingen vallen buiten het bereik.",
     "fax_station_id_invalid": "De station-ID neemt hoogstens 20 cijfers, plustekens en spaties.",
     "fax_upload_corrupt": "Het bestand kon niet worden gelezen.",
@@ -8783,6 +8793,11 @@
         "subject": "Je fax aan {to} kon niet worden verstuurd"
       },
       "fax_footer": "Verstuurd door de faxserver van je NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} heeft deze fax naar je doorgestuurd.",
+        "subject_in": "Fax van {number}",
+        "subject_out": "Fax aan {number}"
+      },
       "fax_mail_refused": {
         "how_address": "Schrijf voor een fax naar {address} met het faxnummer in plaats van <number> en voeg het document toe als pdf of afbeelding.",
         "how_subject": "Schrijf voor een fax naar {address} met het faxnummer als onderwerp en voeg het document toe als pdf of afbeelding.",

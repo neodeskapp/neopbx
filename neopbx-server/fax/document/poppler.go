@@ -222,9 +222,10 @@ func ReadPGM(data []byte, maxSide int) (*Gray, error) {
 }
 
 // RasterizePage draws one page (1 is the first) of a PDF width pixels
-// wide, in gray. It reads the page count and that page's size first, so a
-// PDF with fewer pages fails with ErrTooLarge and one that does not read
-// with ErrCorrupt.
+// wide, in gray, through the same limited child process as Rasterize. It
+// reads the page count and that page's size first, so a PDF with fewer
+// pages fails with ErrTooLarge, a page larger than maxInches on a side too,
+// and one that does not read with ErrCorrupt.
 func (p Poppler) RasterizePage(ctx context.Context, pdf []byte, page, width int, maxInches float64) (*Gray, error) {
 	if !p.Available() {
 		return nil, ErrNoRasterizer
@@ -240,8 +241,7 @@ func (p Poppler) RasterizePage(ctx context.Context, pdf []byte, page, width int,
 	if err := os.WriteFile(filepath.Join(dir, "in.pdf"), pdf, 0o600); err != nil {
 		return nil, err
 	}
-	n := strconv.Itoa(page)
-	out, err := p.run(ctx, dir, "pdfinfo", "-f", n, "-l", n, "in.pdf")
+	out, err := p.run(ctx, dir, "pdfinfo", "in.pdf")
 	if err != nil {
 		return nil, err
 	}
@@ -251,6 +251,10 @@ func (p Poppler) RasterizePage(ctx context.Context, pdf []byte, page, width int,
 	}
 	if pages, _ := strconv.Atoi(string(m[1])); page > pages {
 		return nil, tooLarge("page %d of %d", page, pages)
+	}
+	n := strconv.Itoa(page)
+	if out, err = p.run(ctx, dir, "pdfinfo", "-f", n, "-l", n, "in.pdf"); err != nil {
+		return nil, err
 	}
 	sizes := sizeLine.FindAllSubmatch(out, -1)
 	if len(sizes) != 1 {
