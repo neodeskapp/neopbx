@@ -39,7 +39,7 @@ A fax box has faxes received and sent. It belongs to one of:
 
 DIDs, inbound rules and IVR keys send calls to a box as the destination kind `fax`. Who reads a box
 sees its faxes; `fax.view` sees the faxes of every box of the departments in reach. `fax.edit`
-changes boxes. Sending needs a box one reads, or `fax.send` for the boxes in reach, and an extension
+changes boxes. Sending needs a box one reads (for an API token, only when the token holds `fax.send`), or `fax.send` for the boxes in reach, and an extension
 of one's own: its outbound rules decide whether the number may be dialled.
 
 ## Receiving
@@ -170,7 +170,7 @@ A fax that finds the line busy, no answer or an unreachable number is tried agai
 minutes, up to the attempts of the settings (`fax.retry_scheduled`). A fax that went out is `sent`
 and its TIFF is removed; the PDF stays. One that ran out of attempts or failed in the fax protocol is
 `failed` (`fax.send_failed`) and keeps its TIFF, so `POST /api/faxes/{id}/retry` can send it again.
-`POST /api/faxes/{id}/cancel` stops a fax in the queue. The sender gets a delivery report by mail
+`POST /api/faxes/{id}/cancel` stops a fax in the queue; cancelling, sending again and deleting a fax in the queue need the right to send from its box. The sender gets a delivery report by mail
 with the sent pages, and the console shows the state, the tries and the next try.
 
 ### Drawing PDFs
@@ -356,7 +356,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 
 | Route | What it does |
 |---|---|
-| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
+| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
 | `GET /api/faxes` | Faxes of the boxes one reads, by `direction`, `box_id`, `status` and `unread`, a page at a time |
 | `POST /api/faxes` | Send a fax (multipart) |
 | `GET/DELETE /api/faxes/{id}`, `POST /api/faxes/delete` | One fax; deleting several (1 to 500) |

@@ -47258,7 +47258,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send) and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -47871,7 +47871,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads, or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`.",
         "security": [
           {
             "session": []
@@ -47981,7 +47981,7 @@
           "fax"
         ],
         "summary": "Delete several faxes",
-        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
+        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department; one that waits in the queue needs the right to send from its box too) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
         "security": [
           {
             "session": []
@@ -48138,7 +48138,7 @@
           "fax"
         ],
         "summary": "Delete a fax",
-        "description": "With its files. Someone who reads its box, or fax.edit in its department. 409 `fax_box_in_use` while it is being sent or received.",
+        "description": "With its files. Someone who reads its box, or fax.edit in its department; a fax that waits in the queue needs the right to send from its box too. 409 `fax_box_in_use` while it is being sent or received.",
         "security": [
           {
             "session": []
