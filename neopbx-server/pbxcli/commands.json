@@ -17726,15 +17726,19 @@
     },
     {
       "name": "fax list",
-      "summary": "List the faxes of the boxes you see, newest first.",
+      "summary": "List the faxes of the boxes you see, newest first, with how far each got.",
       "route": "GET /api/faxes",
       "list": true,
       "columns": [
         "id",
         "direction",
-        "status",
+        "stage",
         "remote_number",
+        "page",
+        "pages_done",
         "pages",
+        "error",
+        "next_attempt_at",
         "created_at"
       ],
       "flags": [
@@ -17837,7 +17841,8 @@
     },
     {
       "name": "fax show",
-      "summary": "Show one fax.",
+      "summary": "Show one fax and how far it got; --follow watches it until it ended.",
+      "description": "stage is queued, retry_wait, dialling, connected, sending, receiving, done, failed or cancelled. While it sends or receives, page is the page going over now and pages_done the pages that went over whole. A fax that waits for its next try names the reason in error, the time in next_attempt_at and its try as attempts + 1 of max_attempts. With --follow it prints a line at each change until the fax is done (exit 0), failed or cancelled (exit 1).",
       "route": "GET /api/faxes/{id}",
       "args": [
         {
@@ -17845,8 +17850,27 @@
           "help": "the fax's id, from neopbx fax list"
         }
       ],
+      "follow": {
+        "field": "stage",
+        "done": [
+          "done",
+          "failed",
+          "cancelled"
+        ],
+        "show": [
+          "stage",
+          "page",
+          "pages_done",
+          "pages",
+          "rate_bps",
+          "attempts",
+          "error",
+          "next_attempt_at"
+        ]
+      },
       "examples": [
-        "neopbx fax show 17"
+        "neopbx fax show 17",
+        "neopbx fax show 17 --follow"
       ]
     },
     {
@@ -17902,7 +17926,7 @@
     },
     {
       "name": "fax cancel",
-      "summary": "Cancel a fax that waits to be sent.",
+      "summary": "Stop a fax before its last page is out: in the queue, while it dials or mid-page.",
       "route": "POST /api/faxes/{id}/cancel",
       "args": [
         {
