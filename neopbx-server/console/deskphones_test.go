@@ -1,6 +1,7 @@
 package console
 
 import (
+	callingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"strings"
 	"testing"
 
@@ -153,6 +154,9 @@ func TestAPhoneSetUpByHandSwitchesToAutomaticAndStaysTheSameDevice(t *testing.T)
 
 		sip := owner.do("GET", "/api/devices/"+dev+"/sip", nil).want(t, 200, "the by-hand values")
 		d := sip.data()
+		if d["extension_number"] != "201" || d["extension_name"] != "Anna Fischer" || d["extension_id"] == "" || d["registration"] != "unknown" {
+			t.Errorf("whose phone and its registration: %s", sip.raw)
+		}
 		if d["sip_username"] != "dev-"+dev || d["transport"] != "udp" || d["sip_server"] == "" || d["phone_id"] != nil || d["device_id"] != dev {
 			t.Errorf("by-hand values: %s", sip.raw)
 		}
@@ -192,6 +196,30 @@ func TestAPhoneSetUpByHandSwitchesToAutomaticAndStaysTheSameDevice(t *testing.T)
 		file := ph.send("GET", strings.TrimPrefix(url, "https://pbx.example")+"001565aabb46.cfg", nil, "")
 		if !strings.Contains(string(file.raw), "account.1.user_name = dev-"+dev) || !strings.Contains(string(common.raw), "linekey.1.value = +493023125000") {
 			t.Errorf("the phone's files do not carry the device:\n%s\n%s", file.raw, common.raw)
+		}
+	})
+}
+
+// TestShowPasswordIsLimitedPerAccount: one account shows at most
+// RevealsPerHour SIP passwords an hour; the next is refused with a
+// sentence and goes into the audit log (#1152).
+func TestShowPasswordIsLimitedPerAccount(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, nil)
+		owner := s.setup()
+		head := defaultDepartment(t, owner)
+		owner.stepUp(ownerPassword)
+		dev := deskDevice(t, owner, head, "201", "Anna Fischer", "desk_phone")
+		owner.stepUp(ownerPassword)
+		for i := 0; i < callingroutes.RevealsPerHour; i++ {
+			owner.do("POST", "/api/devices/"+dev+"/password/reveal", nil).want(t, 200, "a reveal within the limit")
+		}
+		a := owner.do("POST", "/api/devices/"+dev+"/password/reveal", nil)
+		if a.status != 429 || a.code() != "password_reveal_limited" || a.header.Get("Retry-After") == "" || strings.Contains(string(a.raw), "sip_password") {
+			t.Fatalf("one reveal too many: %d %s", a.status, a.raw)
+		}
+		if !strings.Contains(string(owner.do("GET", "/api/audit-log?action=device.password_reveal_refused", nil).want(t, 200, "audit").raw), dev) {
+			t.Error("the refused reveal is not in the audit log")
 		}
 	})
 }

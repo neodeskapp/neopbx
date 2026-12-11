@@ -975,14 +975,18 @@ roles reach it.
   certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
   a warning when phones came through an untrusted proxy.
 
-`/admin/devices/phones/by-hand/<device id>` (`device.view`) shows what to type into a phone set up by
-hand, each with Copy: the server, the port of the device's transport, the transport, the user name
+`/admin/devices/phones/by-hand/<device id>` (`device.view`) names under its title whose phone it is
+(the extension) and whether it is registered now, kept current by the `device.registration` events,
+and shows what to type into a phone set up by hand, each with Copy: the server, the port of the device's transport, the transport, the user name
 (also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
 password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
-person's page). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+person's page; one account shows at most 30 passwords an hour, more get 429
+`password_reveal_limited` and the audit entry `device.password_reveal_refused`). NeoPBX's devices register at the server directly, so there is no outbound proxy to
 give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
 makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
-the device's keys and its history stay. A device that a provisioned phone uses links to that
+the device's keys and its history stay. When the model holds fewer keys than the device has, the
+page says before the switch which keys will not show on the phone (by position and label); the
+phone's Edit sheet says the same for a model change. A device that a provisioned phone uses links to that
 phone's page instead. The command line has the same: `neopbx phones list`, `neopbx devices create
 --kind desk_phone`, `neopbx phones sip <device id>`, `neopbx devices password <device id>`.
 
