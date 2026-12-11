@@ -284,6 +284,9 @@ type Service struct {
 	dirty      bool
 	firstDirty time.Time
 	lastDirty  time.Time
+	// endLogins are the endpoints whose contacts go after the next apply
+	// (EndLogins)
+	endLogins map[string]bool
 
 	// regMu serializes registration queries so an older background poll
 	// cannot overwrite a fresher on-demand status check.
@@ -744,7 +747,9 @@ func (s *Service) loop(ctx context.Context) {
 // the old directory.
 func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
 	defer s.applies.Add(1)
+	ending := s.takeEndLogins()
 	fail := func(code string, err error) (ApplyResult, error) {
+		s.requeueEndLogins(ending)
 		e := &ApplyError{Code: code, Detail: err.Error(), At: s.clock.Now().UTC()}
 		s.mu.Lock()
 		s.st.lastError = e
@@ -823,6 +828,14 @@ func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
 	s.st.lastError = nil
 	s.mu.Unlock()
 	s.o.Metrics.Applied(false)
+	// Asterisk has the new passwords now: the phones that still hold the
+	// old ones lose their contacts and stop ringing (#1382)
+	if n, err := s.DropContacts(ctx, ending); err != nil {
+		s.requeueEndLogins(ending)
+		logging.Logf("pbx", "ERROR: the old contacts of %s stay until they expire: %v", strings.Join(ending, ", "), err)
+	} else if n > 0 {
+		logging.Logf("pbx", "Removed %d registered contacts of %s, whose SIP logins ended", n, strings.Join(ending, ", "))
+	}
 	return ApplyResult{Result: res, Revision: rev}, nil
 }
 

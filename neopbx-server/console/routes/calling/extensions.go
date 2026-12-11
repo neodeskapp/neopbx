@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -306,15 +307,17 @@ func (h *handlers) updateExtension(w http.ResponseWriter, r *http.Request) {
 		routeutil.Forbidden(w, r)
 		return
 	}
+	var moved calling.MoveEffect
 	if !h.write(w, r, "update", func(tx *store.Tx) error {
-		ended, err := h.s.UpdateExtension(r.Context(), tx, x)
+		var err error
+		moved, err = h.s.UpdateExtension(r.Context(), tx, x)
 		if err != nil {
 			return err
 		}
 		// A device the move took off a DECT base of the department it
 		// left, or off its own base, got a new SIP password (#1246). One
 		// left behind on a base stays in its own department
-		for _, id := range ended {
+		for _, id := range moved.Devices {
 			dept := x.DepartmentID
 			if d, err := calling.GetDevice(r.Context(), tx, id); err == nil {
 				dept = d.DepartmentID
@@ -328,6 +331,15 @@ func (h *handlers) updateExtension(w http.ResponseWriter, r *http.Request) {
 			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number}})
 	}) {
 		return
+	}
+	// The bases that still hold those logins stop ringing for them once
+	// Asterisk has the new passwords, and fetch their files again, which
+	// no longer carry them (#1382)
+	for _, id := range moved.Devices {
+		h.d.PBX.EndLogins(astconf.DeviceEndpoint(idText(id)))
+	}
+	if len(moved.Phones) > 0 && h.d.TellPhones != nil {
+		h.d.TellPhones(r.Context(), moved.Phones)
 	}
 	h.answerExtension(w, r, x.ID, http.StatusOK)
 }

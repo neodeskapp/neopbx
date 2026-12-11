@@ -1,12 +1,14 @@
 package provisioning
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -236,6 +238,9 @@ func (h *handlers) endLogin(r *http.Request, ph prov.Phone, deviceID, reason str
 		}
 		return false
 	}
+	// The phone that holds the old password stops ringing once Asterisk
+	// has the new one (#1382)
+	h.d.PBX.EndLogins(astconf.DeviceEndpoint(deviceID))
 	return true
 }
 
@@ -309,4 +314,20 @@ func (h *handlers) removeHandset(w http.ResponseWriter, r *http.Request) {
 	v := h.viewOf(told)
 	v.ResyncError = code
 	kit.OK(w, r, v)
+}
+
+// tellPhones sends each phone the check-sync NOTIFY, for a change made
+// outside the phone routes (kit.Deps.TellPhones): an extension move that
+// took handsets off a base (#1382). A phone that cannot be told takes the
+// change at its next own fetch.
+func (h *handlers) tellPhones(ctx context.Context, phoneIDs []string) {
+	for _, id := range phoneIDs {
+		ph, err := h.svc.Store.Phone(ctx, id)
+		if err != nil {
+			continue
+		}
+		if _, err := h.svc.ResyncPhone(ctx, ph, false); err != nil && !errors.Is(err, prov.ErrNoNotifier) {
+			logging.Logf("provisioning", "WARN: %s takes the change at its next fetch: %v", ph, err)
+		}
+	}
 }
