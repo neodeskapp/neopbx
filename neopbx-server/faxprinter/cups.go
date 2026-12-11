@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -38,8 +39,19 @@ import (
 type CUPS struct {
 	// Socket is cupsd's local socket.
 	Socket string
-	// Darwin says the system is macOS (its admin group and prompt).
+	// Darwin says the system is macOS (its admin prompt and driver).
 	Darwin bool
+	// Program and Dir are this program and the account's folder, for the
+	// admin step (cups_root.go).
+	Program, Dir string
+	// AuthUser is who the requests speak as, when not the account itself:
+	// "root" in the admin step.
+	AuthUser string
+	// IsAdmin reports whether an account administers the computer (nil:
+	// IsSystemAdmin). Any other account gets its queue through the admin step.
+	IsAdmin func(string) bool
+
+	added string
 }
 
 // The CUPS operations.
@@ -124,6 +136,9 @@ func (c *CUPS) post(path string, body []byte, auth string) (*http.Response, []by
 // goes without the account's name: cupsd would leave out every queue the
 // account may not print to, the other accounts' fax queues among them.
 func (c *CUPS) request(path string, op uint16, user string, operation, printer []Attr) (*cupsAnswer, error) {
+	if c.AuthUser != "" {
+		user = c.AuthUser
+	}
 	attrs := append([]Attr{aCharset("attributes-charset", "utf-8"), aLang("attributes-natural-language", "en")}, operation...)
 	if op != cupsGetPrinters {
 		attrs = append(attrs, aName("requesting-user-name", user))
@@ -155,7 +170,7 @@ func (c *CUPS) request(path string, op uint16, user string, operation, printer [
 	}
 	a := &cupsAnswer{status: m.Code, message: m.Find(tagOperation, "status-message").str()}
 	for _, g := range m.Groups {
-		if g.Tag == tagPrinter {
+		if g.Tag == tagPrinter || g.Tag == tagJob {
 			a.groups = append(a.groups, g.Attrs)
 		}
 	}
@@ -311,10 +326,19 @@ func (c *CUPS) addModify(r Registration, info string, everywhere bool) error {
 	return c.refusal(a)
 }
 
-// Add adds or changes the account's queue.
+// Add adds or changes the account's queue: an administrator of the
+// computer does it itself, any other account through the admin step
+// (AddAsAdmin), which never makes it a CUPS administrator.
 func (c *CUPS) Add(r Registration) error {
 	if c.Socket == "" {
 		return ErrNoSpooler
+	}
+	isAdmin := c.IsAdmin
+	if isAdmin == nil {
+		isAdmin = IsSystemAdmin
+	}
+	if c.AuthUser == "" && !isAdmin(r.User) {
+		return ErrNeedsAdmin
 	}
 	if r.Queue == "" {
 		r.Queue = c.Pick(r)
@@ -339,114 +363,60 @@ func (c *CUPS) Add(r Registration) error {
 	return c.addModify(r, info, false)
 }
 
-// AdminGroup is the group whose members cupsd lets manage printers
-// (SystemGroup of cups-files.conf), never one that brings sudo with it.
-func AdminGroup(conf string, darwin bool) string {
-	if darwin {
-		return "_lpadmin"
-	}
-	var groups []string
-	sc := bufio.NewScanner(strings.NewReader(conf))
-	for sc.Scan() {
-		f := strings.Fields(sc.Text())
-		if len(f) > 1 && f[0] == "SystemGroup" {
-			groups = f[1:]
-			break
-		}
-	}
-	var safe []string
-	for _, g := range groups {
-		switch g {
-		case "root", "wheel", "sudo", "admin", "adm":
-		default:
-			safe = append(safe, g)
-		}
-	}
-	for _, g := range safe {
-		if g == "lpadmin" {
-			return g
-		}
-	}
-	if len(safe) > 0 {
-		return safe[0]
-	}
-	return "lpadmin"
-}
-
-// LinuxJoinScript is what the admin prompt runs as root on Linux: it picks
-// CUPS's admin group as AdminGroup does, from cups-files.conf, which only
-// root and lp may read on Fedora and RHEL, and adds the account ($1) to it.
-func LinuxJoinScript(conf, usermod string) string {
-	return strings.Join([]string{
-		"set -eu",
-		"pick=",
-		"groups=$(sed -n 's/^[[:space:]]*SystemGroup[[:space:]][[:space:]]*//p' " + conf + " | head -n 1)",
-		"for g in $groups; do",
-		"  case \"$g\" in",
-		"    root|wheel|sudo|admin|adm) ;;",
-		"    lpadmin) pick=lpadmin; break ;;",
-		"    *) [ -n \"$pick\" ] || pick=$g ;;",
-		"  esac",
-		"done",
-		"[ -n \"$pick\" ] || pick=lpadmin",
-		"exec " + usermod + " -aG \"$pick\" \"$1\"",
-	}, "\n")
-}
-
-// AddAsAdmin lets the account manage printers through the system's admin
-// prompt (pkexec, or macOS's password dialog), then adds the queue.
+// AddAsAdmin adds the account's queue through the system's admin prompt
+// (cups_root.go): an administrator adds it once, with the secret, and the
+// account stays out of CUPS's admin group.
 func (c *CUPS) AddAsAdmin(r Registration) error {
-	if !safeName.MatchString(r.User) {
-		return fmt.Errorf("faxprinter: an account name the app does not pass to the admin prompt")
+	if c.Socket == "" {
+		return ErrNoSpooler
 	}
-	var errOut string
-	var code int
-	if c.Darwin {
-		_, errOut, code = run("", 5*time.Minute, "/usr/bin/osascript", "-e",
-			fmt.Sprintf(`do shell script "/usr/sbin/dseditgroup -o edit -a %s -t user %s" with administrator privileges`, r.User, AdminGroup("", true)))
-	} else {
-		_, errOut, code = run("", 5*time.Minute, "pkexec", "/bin/sh", "-c", LinuxJoinScript("/etc/cups/cups-files.conf", "/usr/sbin/usermod"), "sh", r.User)
+	if !SecretOK(r.Secret) {
+		return errors.New("faxprinter: no secret for the queue")
 	}
-	if code == 126 || strings.Contains(errOut, "-128") || strings.Contains(strings.ToLower(errOut), "cancel") {
-		return ErrCancelled
+	queue, err := c.rootStep("add", r.Secret)
+	if err != nil {
+		return err
 	}
-	if code != 0 {
-		return fmt.Errorf("faxprinter: %s", strings.TrimSpace(errOut))
-	}
-	return c.Add(r)
+	c.added = queue
+	return nil
 }
 
-// RemoveAsAdmin removes the account's queue through the system's admin prompt.
+// Actual is the queue the admin step named, when it named one.
+func (c *CUPS) Actual(Registration) string { return c.added }
+
+// RemoveAsAdmin takes the account's queue out through the system's admin prompt.
 func (c *CUPS) RemoveAsAdmin(r Registration) error {
-	if r.Queue == "" {
+	if c.Socket == "" || r.Queue == "" && c.own(r.User) == "" {
 		return nil
 	}
-	if !safeName.MatchString(r.Queue) || r.Queue != "NeoPBX_Fax" && !strings.HasPrefix(r.Queue, "NeoPBX_Fax_") {
-		return fmt.Errorf("faxprinter: a queue name the app does not pass to the admin prompt")
+	_, err := c.rootStep("remove", "")
+	return err
+}
+
+// own is the account's queue when its state has lost the name: the one
+// that takes jobs from the account alone.
+func (c *CUPS) own(user string) string {
+	qs, err := c.Queues(user)
+	if err != nil {
+		return ""
 	}
-	if c.Taken(r) {
-		return nil
+	for _, q := range qs {
+		if len(q.Allowed) == 1 && q.For(user) {
+			return q.Name
+		}
 	}
-	var errOut string
-	var code int
-	if c.Darwin {
-		_, errOut, code = run("", 5*time.Minute, "/usr/bin/osascript", "-e",
-			fmt.Sprintf(`do shell script "/usr/sbin/lpadmin -x %s" with administrator privileges`, r.Queue))
-	} else {
-		_, errOut, code = run("", 5*time.Minute, "pkexec", "/usr/sbin/lpadmin", "-x", r.Queue)
-	}
-	if code == 126 || strings.Contains(errOut, "-128") || strings.Contains(strings.ToLower(errOut), "cancel") {
-		return ErrCancelled
-	}
-	if code != 0 {
-		return fmt.Errorf("faxprinter: %s", strings.TrimSpace(errOut))
-	}
-	return nil
+	return ""
 }
 
 // Remove removes the account's queue.
 func (c *CUPS) Remove(r Registration) error {
-	if c.Socket == "" || r.Queue == "" || c.Taken(r) {
+	if c.Socket == "" {
+		return nil
+	}
+	if r.Queue == "" {
+		r.Queue = c.own(r.User)
+	}
+	if r.Queue == "" || c.Taken(r) {
 		return nil
 	}
 	a, err := c.request("/admin/", cupsDeletePrinter, r.User, []Attr{aURI("printer-uri", "ipp://localhost/printers/"+r.Queue)}, nil)
@@ -457,4 +427,65 @@ func (c *CUPS) Remove(r Registration) error {
 		return nil
 	}
 	return c.refusal(a)
+}
+
+// systemAdminGroups are the groups of a computer's administrators: their
+// members manage printers anyway, and the admin step leaves them alone.
+var systemAdminGroups = []string{"sudo", "wheel", "admin"}
+
+// CUPSAdminGroups are the groups of CUPS's SystemGroup (cups-files.conf)
+// that are not a computer's administrators: the ones an account may have
+// been put into to manage printers. macOS's is _lpadmin.
+func CUPSAdminGroups(conf string, darwin bool) []string {
+	if darwin {
+		return []string{"_lpadmin"}
+	}
+	var out []string
+	sc := bufio.NewScanner(strings.NewReader(conf))
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) > 1 && f[0] == "SystemGroup" {
+			for _, g := range f[1:] {
+				if g != "root" && g != "adm" && !slices.Contains(systemAdminGroups, g) {
+					out = append(out, g)
+				}
+			}
+			break
+		}
+	}
+	return out
+}
+
+// Waiting counts the account's jobs that wait in its queue, and when the
+// oldest was printed: what was printed while the person was signed out or
+// the app was closed, which the app offers at the next start and never
+// sends by itself.
+func (c *CUPS) Waiting(r Registration) (int, time.Time, error) {
+	if c.Socket == "" || r.Queue == "" {
+		return 0, time.Time{}, nil
+	}
+	a, err := c.request("/", opGetJobs, r.User, []Attr{aURI("printer-uri", "ipp://localhost/printers/"+r.Queue),
+		aKw("which-jobs", "not-completed"), aBool("my-jobs", true), aKw("requested-attributes", "job-id", "time-at-creation")}, nil)
+	if err != nil {
+		return 0, time.Time{}, err
+	}
+	if err := c.refusal(a); err != nil {
+		return 0, time.Time{}, err
+	}
+	n := 0
+	var oldest time.Time
+	for _, g := range a.groups {
+		for _, at := range g {
+			if at.Name != "time-at-creation" {
+				continue
+			}
+			if v, ok := at.first().(int32); ok {
+				n++
+				if t := time.Unix(int64(v), 0); oldest.IsZero() || t.Before(oldest) {
+					oldest = t
+				}
+			}
+		}
+	}
+	return n, oldest, nil
 }

@@ -28,6 +28,8 @@ export interface FaxWindowView {
 	recent: FaxNumberSuggestion[];
 	/** The size of the fax in bytes, as it goes to the server */
 	bytes: number;
+	/** Printouts that waited in the print queue (made while the person was away): how many and since when, to check before sending */
+	waited?: string;
 }
 
 export interface FaxSendRequest {
@@ -59,5 +61,6 @@ export const readSendRequest = (v: unknown): FaxSendRequest | null => {
 export type FaxPrinterStatus =
 	| { state: 'ready'; name: string }
 	| { state: 'stuck'; name: string }
+	| { state: 'kept'; name: string }
 	| { state: 'missing' | 'needs-admin' | 'no-spooler' | 'signed-out' | 'off' | 'policy-off' | 'busy' }
 	| { state: 'failed'; message: string };

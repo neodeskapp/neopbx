@@ -378,7 +378,7 @@ func TestTheStateIsTheAccountsOnlyAndBrokenPartsAreReplaced(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The secret comes only when the printer goes into the system (Control.Fresh)
-	if first.Secret != "" || first.Port < portLow || first.Port >= portHigh || !uuidRE.MatchString(first.UUID) {
+	if first.Port < portLow || first.Port >= portHigh || !uuidRE.MatchString(first.UUID) {
 		t.Fatalf("%+v", first)
 	}
 	if again, _ := LoadState(dir); again != first {
@@ -389,9 +389,10 @@ func TestTheStateIsTheAccountsOnlyAndBrokenPartsAreReplaced(t *testing.T) {
 			t.Fatalf("mode %v", fi.Mode().Perm())
 		}
 	}
-	_ = os.WriteFile(filepath.Join(dir, "state.json"), []byte(`{"secret":"short","port":80,"uuid":"`+first.UUID+`"}`), 0o600)
+	// A secret from an earlier version is not kept: the app holds it now
+	_ = os.WriteFile(filepath.Join(dir, "state.json"), []byte(`{"secret":"`+testSecret+`","port":80,"uuid":"`+first.UUID+`"}`), 0o600)
 	fixed, _ := LoadState(dir)
-	if fixed.Secret == "short" || fixed.Port == 80 || fixed.UUID != first.UUID {
+	if raw, _ := os.ReadFile(filepath.Join(dir, "state.json")); bytes.Contains(raw, []byte(testSecret)) || fixed.Port == 80 || fixed.UUID != first.UUID {
 		t.Fatalf("%+v", fixed)
 	}
 }

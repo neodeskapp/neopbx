@@ -920,6 +920,40 @@ function showSystemAt(systemId: string, at: string): void {
 /** Countries that print on Letter: the printer starts with Letter there. */
 const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI', 'HN', 'BZ']);
 
+/**
+ * The secret of the fax printer's address, sealed with the system's key
+ * store (safeStorage: Keychain, DPAPI, Secret Service or KWallet), else in
+ * a file of the account's only. It goes to the printer program on its
+ * standard input, never into a log or an argument.
+ */
+function faxSecretStore(file: string): { load: () => string; save: (secret: string) => void } {
+	return {
+		load: () => {
+			try {
+				const v = JSON.parse(fs.readFileSync(file, 'utf8')) as { sealed?: unknown; data?: unknown };
+				if (typeof v.data !== 'string') return '';
+				return v.sealed === true ? safeStorage.decryptString(Buffer.from(v.data, 'base64')) : v.data;
+			} catch {
+				return '';
+			}
+		},
+		save: (secret) => {
+			try {
+				if (!secret) {
+					fs.rmSync(file, { force: true });
+					return;
+				}
+				const sealed = safeStorage.isEncryptionAvailable();
+				fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+				const data = sealed ? safeStorage.encryptString(secret).toString('base64') : secret;
+				fs.writeFileSync(file, JSON.stringify({ sealed, data }), { mode: 0o600 });
+			} catch (e) {
+				diagnostics.warn('fax.secret_not_kept', String((e as Error).message).slice(0, 200));
+			}
+		}
+	};
+}
+
 function startFaxService(): void {
 	const resources = process.resourcesPath ?? '';
 	const args: string[] = [];
@@ -950,7 +984,8 @@ function startFaxService(): void {
 		warn: (ev, detail) => diagnostics.warn(ev, detail),
 		settingOn: () => settings.faxPrinter,
 		policyAllows: () => policy.faxPrinter !== false,
-		quiet: () => dndActive
+		quiet: () => dndActive,
+		secret: faxSecretStore(path.join(app.getPath('userData'), 'fax-printer', 'secret.json'))
 	});
 	void faxService.start().catch((e: Error) => diagnostics.warn('fax.start_failed', e.message.slice(0, 200)));
 }
