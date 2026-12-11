@@ -192,6 +192,12 @@ jobs:
   # request, else the ones .github/ci/jobs.py names for the changed files
   changes:
     name: jobs for these changes
+    # While the repository variable PR_RUNS_PAUSED is true, a pull request's
+    # run starts nothing and "CI passed" says so: another repository's release
+    # gate gets the organisation's runners. ci-pause.sh in the lead's tools
+    # sets it, cancels the running pull request runs, and on "off" clears it
+    # and runs the paused ones again.
+    if: github.event_name != 'pull_request' || vars.PR_RUNS_PAUSED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
