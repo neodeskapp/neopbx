@@ -6,8 +6,9 @@
 // A person reads the boxes that are theirs (their user box, the boxes of
 // their departments, the shared boxes they are a member of) without a
 // permission; fax.view adds every box of the departments it reaches.
-// Sending from a box one reads needs no permission either; fax.send sends
-// from the boxes of its departments. fax.edit changes boxes. A box or fax the request may not see answers 404.
+// Sending from a box one reads needs no permission either, but for an API
+// token that does not hold fax.send; fax.send sends from the boxes of its
+// departments. fax.edit changes boxes. A box or fax the request may not see answers 404.
 package fax
 
 import (
@@ -159,15 +160,21 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 	// ones it reads itself and those of departments where send takes them
 	// (box and sendable: fax.send, and fax.view or fax.edit)
 	scope := authn.Grants(r).Scope("fax.view")
+	own := true
 	switch r.URL.Query().Get("sendable") {
 	case "", "false":
 	case "true":
 		scope = sendScope(authn.Grants(r))
+		own = sendsOwnBoxes(r)
 	default:
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
 		return
 	}
 	f := fax.BoxFilter{Scope: scope, AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
+	if !own {
+		// A token that may not send from the boxes its account reads lists only fax.send's departments
+		f.AccountID = 0
+	}
 	if v := r.URL.Query().Get("department_id"); v != "" {
 		if f.DepartmentID, ok = routeutil.ParseID(v); !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
@@ -595,11 +602,29 @@ func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, got)
 }
 
+// sendsOwnBoxes reports whether the request may send from the boxes its
+// account reads without fax.send: a session may, and a token only when it
+// holds fax.send (a token made to read faxes sends none).
+func sendsOwnBoxes(r *http.Request) bool {
+	p := authn.From(r)
+	if p == nil {
+		return false
+	}
+	if t := p.Token; t != nil && !t.Full {
+		return t.Purpose == "" && !t.ReadOnly && slices.Contains(t.Permissions, "fax.send")
+	}
+	return true
+}
+
 // sendable checks that the request may send from a box: one it reads
-// itself, or fax.send in the box's department.
+// itself (sendsOwnBoxes), or fax.send in the box's department.
 func (h *handlers) sendable(w http.ResponseWriter, r *http.Request, b fax.Box) bool {
 	if authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
 		return true
+	}
+	if !sendsOwnBoxes(r) {
+		routeutil.Forbidden(w, r)
+		return false
 	}
 	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
 	if err != nil {
