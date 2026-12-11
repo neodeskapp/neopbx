@@ -129,13 +129,59 @@ String? policyFilePath(TargetPlatform platform, Map<String, String> environment)
   _ => null,
 };
 
-/// Reads the policy file; none when there is no file.
+/// The owners Windows lets administer a computer: Administrators, SYSTEM
+/// and TrustedInstaller.
+const _adminOwners = {'S-1-5-32-544', 'S-1-5-18', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'};
+
+/// Whether the policy file at [path] was put there by an administrator.
+/// Anyone may make a folder in ProgramData, so on a shared computer one
+/// person could otherwise preset another person's server. Windows: the
+/// file's owner is Administrators, SYSTEM or TrustedInstaller. Linux and
+/// macOS: root owns it and neither its group nor others may write it.
+/// Unsure counts as no.
+Future<bool> policyFileTrusted(
+  String path, {
+  required TargetPlatform platform,
+  ProgramRunner? run,
+  FileStat Function(String path)? stat,
+}) async {
+  final runner = run ?? runProgram;
+  try {
+    switch (platform) {
+      case TargetPlatform.windows:
+        final quoted = path.replaceAll("'", "''");
+        final r = await runner('powershell', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          "(Get-Acl -LiteralPath '$quoted').GetOwner([System.Security.Principal.SecurityIdentifier]).Value",
+        ]);
+        return r.exitCode == 0 && _adminOwners.contains(r.stdout.trim());
+      case TargetPlatform.linux || TargetPlatform.macOS:
+        final mode = (stat ?? FileStat.statSync)(path).mode;
+        if (mode & 0x12 != 0) return false; // group or others may write
+        final r = await runner('stat', [if (platform == TargetPlatform.linux) '-c' else '-f', '%u', path]);
+        return r.exitCode == 0 && r.stdout.trim() == '0';
+      default:
+        return false;
+    }
+  } on Object {
+    return false;
+  }
+}
+
+/// Reads the policy file; none when there is no file. A file an
+/// administrator did not put there is not read ([policyFileTrusted]).
 final policyReaderProvider = Provider<Future<String?> Function()>((ref) {
   return () async {
     final path = policyFilePath(defaultTargetPlatform, Platform.environment);
     if (path == null) return null;
     final file = File(path);
-    return file.existsSync() ? await file.readAsString() : null;
+    if (!file.existsSync()) return null;
+    if (!await policyFileTrusted(path, platform: defaultTargetPlatform)) {
+      throw const FileSystemException('not owned by an administrator, so it is not used');
+    }
+    return file.readAsString();
   };
 });
 

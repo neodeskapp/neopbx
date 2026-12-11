@@ -1036,6 +1036,11 @@ Who else can use the install key and the session on the same computer:
   shows them disabled, says the administrator set them, and start at sign-in follows the file at
   every start. An empty shortcut means none; keys the file gives one action leave the person's
   other action. What the app does not understand it leaves out and lists in the diagnostics.
+  The file is read only when an administrator put it there: on Windows its owner is
+  Administrators, SYSTEM or TrustedInstaller (anyone may make a folder in ProgramData, so a file a
+  person made would otherwise preset another person's server); on Linux and macOS root owns it
+  and neither its group nor others may write it. Any other file is left out and named in the
+  diagnostics.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

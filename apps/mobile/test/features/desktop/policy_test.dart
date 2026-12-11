@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/platform/desktop_platform.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
@@ -161,4 +162,74 @@ void main() {
     );
     expect(field.controller.text, 'pbx.example.com');
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+
+  group('only a file an administrator put there is read', () {
+    ProgramRunner answering(String stdout, {int exitCode = 0, List<String>? ran}) => (program, args) async {
+      ran?.add('$program ${args.join(' ')}');
+      return (exitCode: exitCode, stdout: stdout);
+    };
+
+    test('Windows: owned by Administrators, SYSTEM or TrustedInstaller', () async {
+      final ran = <String>[];
+      for (final sid in ['S-1-5-32-544', 'S-1-5-18']) {
+        expect(
+          await policyFileTrusted(
+            r'C:\ProgramData\NeoPBX\policy.json',
+            platform: TargetPlatform.windows,
+            run: answering('$sid\r\n', ran: ran),
+          ),
+          isTrue,
+        );
+      }
+      expect(ran.first, contains('GetOwner([System.Security.Principal.SecurityIdentifier])'));
+      // A person's own account (any S-1-5-21-...) made the file: not read.
+      expect(
+        await policyFileTrusted(
+          r'C:\ProgramData\NeoPBX\policy.json',
+          platform: TargetPlatform.windows,
+          run: answering('S-1-5-21-1-2-3-1001'),
+        ),
+        isFalse,
+      );
+      expect(
+        await policyFileTrusted(r'C:\x', platform: TargetPlatform.windows, run: answering('', exitCode: 1)),
+        isFalse,
+      );
+    });
+
+    test('Linux and macOS: root owns it and only root may write it', () async {
+      FileStat Function(String) mode(int bits) =>
+          (_) => _Stat(bits);
+      for (final p in [TargetPlatform.linux, TargetPlatform.macOS]) {
+        expect(
+          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('0\n'), stat: mode(0x1A4)),
+          isTrue,
+        );
+        expect(
+          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('1000\n'), stat: mode(0x1A4)),
+          isFalse,
+        );
+        // rw-rw-r--: the group may write it.
+        expect(
+          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('0\n'), stat: mode(0x1B4)),
+          isFalse,
+        );
+        // rw-rw-rw-
+        expect(
+          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('0\n'), stat: mode(0x1B6)),
+          isFalse,
+        );
+      }
+    });
+  });
+}
+
+class _Stat implements FileStat {
+  _Stat(this.mode);
+
+  @override
+  final int mode;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
