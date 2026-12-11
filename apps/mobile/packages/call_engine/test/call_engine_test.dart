@@ -801,6 +801,84 @@ void main() {
       });
     });
 
+    test('every late handshake of a long-running app is forgiven once', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        h.server.releaseConnect(2);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Later the network changes twice while the next socket opens: that
+        // handshake is left too and opens late
+        async.elapse(const Duration(minutes: 10));
+        unawaited(h.engine.reconnectNow());
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 4);
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        expect(h.server.connectCount, 5);
+        h.server.releaseConnect(4);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        h.server.releaseConnect(3);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        expect(h.server.connectCount, 6);
+        h.server.releaseConnect(5);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.error, isNull);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a late handshake forgives one replacement, not a second one', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        unawaited(h.engine.reconnectNow());
+        async.elapse(const Duration(seconds: 3));
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        h.server.releaseConnect(0);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 1));
+        h.server.releaseConnect(2);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Within the late handshake's window another app takes the device
+        h.server.activeSocket!.closeFromServer(4000, 'replaced');
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 30));
+        expect(h.engine.state.registration, RegistrationState.failed);
+        expect(h.engine.state.error, CallEngineErrorCode.replaced);
+        expect(h.server.connectCount, 3);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
     test('a replaced socket with no late handshake of the app stays final', () {
       fakeAsync((async) {
         final h = _TestHarness(

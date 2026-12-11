@@ -549,8 +549,14 @@ PushKit and Android self-managed `ConnectionService`).
   The server keeps only a device's newest socket and closes the older one with `4000`, which
   also ends reconnecting, so a system never has two SIP sockets open or opening: a reconnect
   asked for during a handshake (the app coming to the front, a network change) waits for it and
-  then opens the next one. A handshake still open 3 seconds after such a request is taken as
-  stuck on a network that went away, and the next socket opens without it.
+  then opens the next one. During the first handshake after a start only a network change does
+  that; the app coming to the front or a wake keeps that handshake. A handshake still open 3
+  seconds after such a request is taken as stuck on a network that went away, and the next socket
+  opens without it. When such a left handshake still opens later, the server keeps it and
+  closes the newer socket with `4000`; the app closes the late one and connects again. Each left
+  handshake excuses one `4000`, from the time it is left until 5 seconds after it opened or
+  failed. Any other `4000` stays final, so two apps that hold the same device do not take it from
+  each other without end.
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
   `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`

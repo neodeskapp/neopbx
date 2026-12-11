@@ -47,9 +47,6 @@ class SipClient implements SipUserAgent {
   final SipSocketConnector _connectSocket;
   final LateSockets _late;
   LateSocketAttempt? _attempt;
-  // A 4000 caused by a late handshake of this app was taken for a lost
-  // socket once; a second one is final.
-  bool _replacedByOwnRetried = false;
   final Random _random;
   final DigestAuth _digest;
 
@@ -403,10 +400,10 @@ class SipClient implements SipUserAgent {
 
   void _handleSocketClosed(SipSocketCloseEvent closed) {
     var event = closed;
-    if (event.code == 4000 && _late.any && !_replacedByOwnRetried) {
+    if (event.code == 4000 && _late.take()) {
       // A handshake this app left opened after this socket: the server kept
-      // that one and closed this one. Not another app: connect again (#1295).
-      _replacedByOwnRetried = true;
+      // that one and closed this one. Not another app: connect again, once
+      // for each left handshake (#1295).
       event = const SipSocketCloseEvent(code: 1006, reason: 'replaced by a late socket of this app');
     }
     _cancelSocketTimers();
