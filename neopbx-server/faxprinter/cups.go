@@ -1,7 +1,6 @@
 package faxprinter
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -430,31 +429,8 @@ func (c *CUPS) Remove(r Registration) error {
 }
 
 // systemAdminGroups are the groups of a computer's administrators: their
-// members manage printers anyway, and the admin step leaves them alone.
+// members manage printers anyway and add their queue themselves.
 var systemAdminGroups = []string{"sudo", "wheel", "admin"}
-
-// CUPSAdminGroups are the groups of CUPS's SystemGroup (cups-files.conf)
-// that are not a computer's administrators: the ones an account may have
-// been put into to manage printers. macOS's is _lpadmin.
-func CUPSAdminGroups(conf string, darwin bool) []string {
-	if darwin {
-		return []string{"_lpadmin"}
-	}
-	var out []string
-	sc := bufio.NewScanner(strings.NewReader(conf))
-	for sc.Scan() {
-		f := strings.Fields(sc.Text())
-		if len(f) > 1 && f[0] == "SystemGroup" {
-			for _, g := range f[1:] {
-				if g != "root" && g != "adm" && !slices.Contains(systemAdminGroups, g) {
-					out = append(out, g)
-				}
-			}
-			break
-		}
-	}
-	return out
-}
 
 // Waiting counts the account's jobs that wait in its queue, and when the
 // oldest was printed: what was printed while the person was signed out or

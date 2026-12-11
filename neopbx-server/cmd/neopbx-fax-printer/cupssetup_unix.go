@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"runtime"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/faxprinter"
@@ -27,19 +26,10 @@ func cupsSetupCmd(args []string) int {
 		return 2
 	}
 	darwin := runtime.GOOS == "darwin"
-	conf, _ := os.ReadFile("/etc/cups/cups-files.conf")
 	rs := &faxprinter.RootSetup{
-		Requester:   faxprinter.PromptRequester,
-		CUPS:        &faxprinter.CUPS{Socket: faxprinter.FindCUPSSocket(), Darwin: darwin, AuthUser: "root"},
-		Groups:      faxprinter.UserGroups,
-		AdminGroups: faxprinter.CUPSAdminGroups(string(conf), darwin),
-		Darwin:      darwin,
-		LeaveGroup: func(account, group string) error {
-			if darwin {
-				return exec.Command("/usr/sbin/dseditgroup", "-o", "edit", "-d", account, "-t", "user", group).Run()
-			}
-			return exec.Command("/usr/bin/gpasswd", "-d", account, group).Run()
-		},
+		Requester: faxprinter.PromptRequester,
+		CUPS:      &faxprinter.CUPS{Socket: faxprinter.FindCUPSSocket(), Darwin: darwin, AuthUser: "root"},
+		Darwin:    darwin,
 	}
 	if darwin {
 		rs.Requester = faxprinter.ConsoleRequester

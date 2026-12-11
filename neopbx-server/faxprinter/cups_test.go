@@ -244,18 +244,9 @@ func TestAQueueNameAnotherAccountTookIsNeverChangedOrRemoved(t *testing.T) {
 	}
 }
 
-func TestCUPSNamesAndGroups(t *testing.T) {
+func TestCUPSQueueNames(t *testing.T) {
 	if QueueName("jonas.weber@fernhill") != "NeoPBX_Fax_jonas_weber_fernhill" {
 		t.Error(QueueName("jonas.weber@fernhill"))
-	}
-	// The groups an account may have been put into to manage printers: never the administrators' own
-	for conf, want := range map[string]string{"SystemGroup root lpadmin\n": "lpadmin", "SystemGroup sys root wheel\n": "sys", "SystemGroup root wheel sudo admin\n": "", "": ""} {
-		if got := strings.Join(CUPSAdminGroups(conf, false), ","); got != want {
-			t.Errorf("%q: %s, want %s", conf, got, want)
-		}
-	}
-	if strings.Join(CUPSAdminGroups("", true), ",") != "_lpadmin" {
-		t.Error("macOS")
 	}
 }
 

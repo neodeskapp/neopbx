@@ -29,10 +29,14 @@ import (
 //   - the secret comes on standard input (macOS: a file the account wrote
 //     in its folder, read once and deleted), never in an argument, and an
 //     empty one is refused;
+//   - what it reads of the account's it reads from the opened file, which
+//     must be a plain file of the account: a link put there between a
+//     check and the read would have root read another file (readOwn);
 //   - the queue takes jobs from that account only, under a name no other
-//     account's queue has;
-//   - an account an earlier version put into CUPS's admin group is taken
-//     out of it.
+//     account's queue has.
+//
+// The step leaves the account's groups alone: who is in CUPS's admin
+// group is the administrator's to say.
 //
 // The queue then stays while the person is signed out: what they print
 // waits in CUPS. Taking it out (turning the printer off) asks again.
@@ -43,12 +47,6 @@ type RootSetup struct {
 	Requester func() (*user.User, error)
 	// CUPS is cupsd as root.
 	CUPS *CUPS
-	// Groups lists the names of an account's groups.
-	Groups func(*user.User) ([]string, error)
-	// LeaveGroup takes an account out of a group.
-	LeaveGroup func(account, group string) error
-	// AdminGroups are CUPS's admin groups an account may have been put into.
-	AdminGroups []string
 	// Darwin reads the secret from the hand-off file instead of standard input.
 	Darwin bool
 }
@@ -126,6 +124,38 @@ func ownedBy(path string, u *user.User, wantDir bool) error {
 	return nil
 }
 
+// maxOwnFile is the most the admin step reads of a file of the account.
+const maxOwnFile = 64 << 10
+
+// readOwn reads a plain file of the account. Root opens it without
+// following a link and checks the opened file itself, so the account
+// cannot swap it for a link to a file it may not read between a check
+// and the read; whatever the path leads to by then, only a plain file
+// the account owns is read, and that one it can read itself.
+func readOwn(path string, u *user.User) ([]byte, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return nil, fmt.Errorf("faxprinter: %s is not the account's own: %w", path, err)
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok || !fi.Mode().IsRegular() || strconv.FormatUint(uint64(st.Uid), 10) != u.Uid {
+		return nil, fmt.Errorf("faxprinter: %s is not the account's own", path)
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maxOwnFile+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxOwnFile {
+		return nil, fmt.Errorf("faxprinter: %s is too large", path)
+	}
+	return b, nil
+}
+
 // folder checks that the app's folder lies in the account's home and is its own.
 func (rs *RootSetup) folder(dir string, u *user.User) (string, error) {
 	home, err := filepath.EvalSymlinks(u.HomeDir)
@@ -154,10 +184,7 @@ func (rs *RootSetup) secret(dir string, u *user.User, stdin io.Reader) (string, 
 	var line string
 	if rs.Darwin {
 		path := filepath.Join(dir, SecretHandoff)
-		if err := ownedBy(path, u, false); err != nil {
-			return "", err
-		}
-		b, err := os.ReadFile(path)
+		b, err := readOwn(path, u)
 		_ = os.Remove(path)
 		if err != nil {
 			return "", err
@@ -186,7 +213,7 @@ func (rs *RootSetup) Add(dir string, stdin io.Reader, out io.Writer) error {
 	if dir, err = rs.folder(dir, u); err != nil {
 		return err
 	}
-	raw, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	raw, err := readOwn(filepath.Join(dir, "state.json"), u)
 	if err != nil {
 		return err
 	}
@@ -206,16 +233,6 @@ func (rs *RootSetup) Add(dir string, stdin io.Reader, out io.Writer) error {
 	}
 	if err := rs.CUPS.Add(r); err != nil {
 		return err
-	}
-	// An account an earlier version made a CUPS administrator leaves that group
-	if groups, err := rs.Groups(u); err == nil && !slices.ContainsFunc(groups, func(g string) bool { return slices.Contains(systemAdminGroups, g) }) {
-		for _, g := range rs.AdminGroups {
-			if slices.Contains(groups, g) {
-				if err := rs.LeaveGroup(u.Username, g); err != nil {
-					return fmt.Errorf("faxprinter: leave %s: %w", g, err)
-				}
-			}
-		}
 	}
 	return json.NewEncoder(out).Encode(map[string]string{"queue": r.Queue})
 }

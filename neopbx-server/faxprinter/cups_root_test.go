@@ -13,8 +13,8 @@ import (
 )
 
 // rootAt is the admin step for an account at the prompt, against the fake
-// cupsd as root, with the account's groups and the groups it leaves.
-func rootAt(t *testing.T, sock string, name string, groups []string) (*RootSetup, string, *[]string) {
+// cupsd as root.
+func rootAt(t *testing.T, sock string, name string) (*RootSetup, string) {
 	t.Helper()
 	me, err := user.Current()
 	if err != nil {
@@ -25,22 +25,17 @@ func rootAt(t *testing.T, sock string, name string, groups []string) (*RootSetup
 	if err := SaveState(dir, State{Port: 23456 + len(name)}); err != nil {
 		t.Fatal(err)
 	}
-	var left []string
 	u := &user.User{Uid: me.Uid, Gid: me.Gid, Username: name, HomeDir: home}
 	return &RootSetup{
-		Requester:   func() (*user.User, error) { return u, nil },
-		CUPS:        &CUPS{Socket: sock, AuthUser: "root"},
-		Groups:      func(*user.User) ([]string, error) { return groups, nil },
-		LeaveGroup:  func(account, group string) error { left = append(left, account+" "+group); return nil },
-		AdminGroups: []string{"lpadmin"},
-	}, dir, &left
+		Requester: func() (*user.User, error) { return u, nil },
+		CUPS:      &CUPS{Socket: sock, AuthUser: "root"},
+	}, dir
 }
 
 func TestTheAdminStepAddsTheQueueOfTheAccountAtThePromptAndNothingElse(t *testing.T) {
 	f, sock := startCUPSD(t)
 	f.admins["root"] = true
-	// Clara is a standard account an earlier version put into lpadmin
-	clara, claraDir, left := rootAt(t, sock, "clara", []string{"clara", "lpadmin"})
+	clara, claraDir := rootAt(t, sock, "clara")
 	var out bytes.Buffer
 	if err := clara.Add(claraDir, strings.NewReader(testSecret+"\n"), &out); err != nil {
 		t.Fatal(err)
@@ -51,19 +46,16 @@ func TestTheAdminStepAddsTheQueueOfTheAccountAtThePromptAndNothingElse(t *testin
 	if said.Queue != "NeoPBX_Fax" || q["requesting-user-name-allowed"] != "clara" || q["device-uri"] != "ipp://fax:"+testSecret+"@127.0.0.1:23461/ipp/print" || q["printer-op-policy"] != "authenticated" {
 		t.Fatalf("said %q, queue %v", said.Queue, q)
 	}
-	if strings.Join(*left, ",") != "clara lpadmin" {
-		t.Fatalf("left %v", *left)
-	}
 	if !strings.Contains(strings.Join(f.auths, ","), "PeerCred root") {
 		t.Fatalf("not as root: %v", f.auths)
 	}
-	// Bob, a standard account in no admin group, gets his own queue; and an administrator stays in hers
-	bob, bobDir, bobLeft := rootAt(t, sock, "bob", []string{"bob", "sudo", "lpadmin"})
+	// Bob gets his own queue
+	bob, bobDir := rootAt(t, sock, "bob")
 	if err := bob.Add(bobDir, strings.NewReader(testSecret+"\n"), &out); err != nil {
 		t.Fatal(err)
 	}
-	if f.queues["NeoPBX_Fax_bob"]["requesting-user-name-allowed"] != "bob" || f.queues["NeoPBX_Fax"]["requesting-user-name-allowed"] != "clara" || len(*bobLeft) != 0 {
-		t.Fatalf("bob: %v, clara: %v, left %v", f.queues["NeoPBX_Fax_bob"], f.queues["NeoPBX_Fax"], *bobLeft)
+	if f.queues["NeoPBX_Fax_bob"]["requesting-user-name-allowed"] != "bob" || f.queues["NeoPBX_Fax"]["requesting-user-name-allowed"] != "clara" {
+		t.Fatalf("bob: %v, clara: %v", f.queues["NeoPBX_Fax_bob"], f.queues["NeoPBX_Fax"])
 	}
 	// What the step refuses: no secret, a folder outside the account's home, a link for the state file
 	before := len(f.queues)
@@ -114,7 +106,7 @@ func TestTheAdminStepAddsTheQueueOfTheAccountAtThePromptAndNothingElse(t *testin
 func TestTheAdminStepOnMacOSTakesTheSecretFromTheHandoffFileOnce(t *testing.T) {
 	f, sock := startCUPSD(t)
 	f.admins["root"] = true
-	rs, dir, _ := rootAt(t, sock, "clara", []string{"staff"})
+	rs, dir := rootAt(t, sock, "clara")
 	rs.Darwin = true
 	handoff := filepath.Join(dir, SecretHandoff)
 	if err := os.WriteFile(handoff, []byte(testSecret+"\n"), 0o600); err != nil {
@@ -125,6 +117,83 @@ func TestTheAdminStepOnMacOSTakesTheSecretFromTheHandoffFileOnce(t *testing.T) {
 	}
 	if _, err := os.Stat(handoff); !os.IsNotExist(err) || !strings.Contains(f.queues["NeoPBX_Fax"]["device-uri"], testSecret) {
 		t.Fatalf("handoff %v, queue %v", err, f.queues["NeoPBX_Fax"])
+	}
+}
+
+// The step runs as root and reads files the account wrote. A link the
+// account puts in their place, also between a check and the read, must
+// not have root read another file: the content of a file that looks like
+// a secret would go into the queue's address, where the account's own
+// listener receives it.
+func TestTheAdminStepReadsNoFileThroughALink(t *testing.T) {
+	f, sock := startCUPSD(t)
+	f.admins["root"] = true
+	rs, dir := rootAt(t, sock, "clara")
+	rs.Darwin = true
+	// Another file with something that passes for a secret
+	other := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(other, []byte(strings.Repeat("k", 40)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(other, filepath.Join(dir, SecretHandoff)); err != nil {
+		t.Fatal(err)
+	}
+	u, _ := rs.Requester()
+	if b, err := readOwn(filepath.Join(dir, SecretHandoff), u); err == nil {
+		t.Fatalf("read through a link: %q", b)
+	}
+	if err := rs.Add(dir, strings.NewReader(""), &bytes.Buffer{}); err == nil || len(f.queues) != 0 {
+		t.Fatalf("a hand-off file that is a link: %v, queues %v", err, f.queues)
+	}
+	// The same for the state file, read without a check on the path before it
+	state := filepath.Join(dir, "state.json")
+	raw, err := os.ReadFile(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := filepath.Join(t.TempDir(), "state.json")
+	if err := os.WriteFile(kept, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(state); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(kept, state); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := readOwn(state, u); err == nil {
+		t.Fatalf("read the state through a link: %q", b)
+	}
+	// A plain file of the account is read; a folder, and a file of another account, are not
+	if err := os.Remove(state); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(state, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := readOwn(state, u); err != nil || string(b) != string(raw) {
+		t.Fatalf("the account's own file: %q, %v", b, err)
+	}
+	if _, err := readOwn(dir, u); err == nil {
+		t.Error("a folder")
+	}
+	stranger := &user.User{Uid: "1", Username: "daemon"}
+	if _, err := readOwn(state, stranger); err == nil {
+		t.Error("a file of another account")
+	}
+}
+
+// Root itself is no account the step sets a queue up for.
+func TestTheAdminStepRefusesRoot(t *testing.T) {
+	f, sock := startCUPSD(t)
+	f.admins["root"] = true
+	rs, dir := rootAt(t, sock, "clara")
+	u, _ := rs.Requester()
+	root := *u
+	root.Uid = "0"
+	rs.Requester = func() (*user.User, error) { return &root, nil }
+	if err := rs.Add(dir, strings.NewReader(testSecret+"\n"), &bytes.Buffer{}); err == nil || len(f.queues) != 0 {
+		t.Fatalf("root: %v, queues %v", err, f.queues)
 	}
 }
 
