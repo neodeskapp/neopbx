@@ -373,6 +373,20 @@ class MainIssues(unittest.TestCase):
         self.assertIn("https://github.com/neodeskapp/neopbx/compare/good0...bad1", acts[0][2])
         self.assertIn("https://run/9", acts[0][2])
 
+    def test_the_issue_names_the_pull_requests_merged_in_the_range(self):
+        subjects = {("good0", "bad1"): [
+            "feat: let a server be in France, Italy or Luxembourg (#1265)",
+            "chore: bump version to 0.0.211 [version-bump]",
+            "fix: place emergency calls from the desktop app with the microphone off (#1239)",
+        ]}
+        acts = main_issues.plan({"phone app (checks)": "failure"}, {}, lambda c: "good0",
+                                "neodeskapp/neopbx", "bad1", "https://run/9", lambda a, b: subjects[(a, b)])
+        body = acts[0][2]
+        self.assertIn("- #1265 feat: let a server be in France, Italy or Luxembourg", body)
+        self.assertIn("- #1239 fix: place emergency calls from the desktop app with the microphone off", body)
+        self.assertNotIn("bump version", body)
+        self.assertLess(body.index("#1265"), body.index("#1239"))
+
     def test_each_failing_check_has_its_own_issue(self):
         acts = self.plan({"go vet and test (rest-1)": "failure", "contract on sqlite": "timed_out"})
         self.assertEqual(sorted(a[1] for a in acts),

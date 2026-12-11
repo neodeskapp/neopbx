@@ -16,6 +16,7 @@ permissions actions: read and issues: write.
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -52,9 +53,21 @@ def last_pass(check, earlier_runs, jobs_of):
     return None
 
 
-def plan(run_results, open_issues, find_last_pass, repo, sha, run_url):
+def merged_prs(subjects):
+    """The pull requests of squash-merge subjects ("feat: … (#123)"), as
+    [(number, title)], oldest first."""
+    out = []
+    for subject in subjects:
+        m = re.match(r"^(.*\S)\s+\(#(\d+)\)$", subject.strip())
+        if m:
+            out.append((int(m.group(2)), m.group(1)))
+    return out
+
+
+def plan(run_results, open_issues, find_last_pass, repo, sha, run_url, subjects_between=None):
     """What to do, as a list of ("create", title, body), ("comment", number,
-    body) and ("close", number, body). open_issues is {title: number}."""
+    body) and ("close", number, body). open_issues is {title: number};
+    subjects_between(good, sha) gives the subjects of the commits between."""
     actions = []
     for check in sorted(run_results):
         conclusion = run_results[check]
@@ -67,6 +80,10 @@ def plan(run_results, open_issues, find_last_pass, repo, sha, run_url):
             if good:
                 where = ("The first bad commit is in https://github.com/%s/compare/%s...%s "
                          "(the last run of a merge where it passed was at %s)." % (repo, good, sha, good))
+                prs = merged_prs(subjects_between(good, sha)) if subjects_between else []
+                if prs:
+                    where += "\n\nThe pull requests merged in that range:\n\n" + "\n".join(
+                        "- #%d %s" % (n, t) for n, t in prs)
             else:
                 where = "No earlier run of a merge passed it, so the first bad commit is %s or older." % sha
             body = "**%s** failed in the run of CI after a merge to main at %s: %s\n\n%s\n\n" \
@@ -108,8 +125,15 @@ def main():
         "api", "repos/%s/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=%d"
         % (repo, LOOKBACK), "--jq", ".workflow_runs[] | {id, head_sha} | tojson") if str(r["id"]) != str(run_id)]
 
+    def subjects_between(good, head):
+        try:
+            return gh("api", "repos/%s/compare/%s...%s" % (repo, good, head),
+                      "--jq", '.commits[].commit.message | split("\\n")[0]').splitlines()
+        except subprocess.CalledProcessError:
+            return []
+
     for kind, what, body in plan(run_results, open_issues, lambda c: last_pass(c, earlier, jobs_of),
-                                 repo, sha, run_url):
+                                 repo, sha, run_url, subjects_between):
         print(kind, what)
         if kind == "create":
             gh("issue", "create", "--title", what, "--body", body)
