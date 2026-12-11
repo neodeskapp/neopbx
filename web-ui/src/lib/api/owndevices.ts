@@ -74,6 +74,8 @@ export const OwnCall = v.object({
 	remote: LiveParty,
 	on_hold: v.boolean(),
 	emergency: v.boolean(),
+	/** A call to a help line (decision P86): the server sends no number; show "Help line" */
+	help_line: v.boolean(),
 	movable: v.boolean(),
 	move: v.nullable(CallMove),
 	started_at: v.string(),

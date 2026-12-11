@@ -9,20 +9,69 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-var reSIPUser = regexp.MustCompile(`sips?:([^@;>]+)@`)
+var (
+	reSIPUser = regexp.MustCompile(`(?i)sips?:([^@;>]+)@`)
+	reTel     = regexp.MustCompile(`(?i)^tel:([^;>,\s]+)((?:;[^>,]*)?)`)
+	reContext = regexp.MustCompile(`(?i);phone-context=([^;>,]+)`)
+)
 
 // headerNumber reads the user part of a SIP URI in a header value, such as
-// "<sip:+493023125000@example.net>;tag=1".
+// "<sip:+493023125000@example.net>;tag=1", or the number of a tel URI
+// (RFC 3966), such as "<tel:+49-30-23125000;phone-context=example.net>",
+// without its parameters and its visual separators. A local number whose
+// phone-context is a global number prefix is that prefix and the number
+// ("tel:417;phone-context=+493023125" is +493023125417). RFC 3455 lets
+// P-Called-Party-ID carry either (#1346).
 func headerNumber(v string) string {
-	if m := reSIPUser.FindStringSubmatch(v); m != nil {
+	uri := headerURI(v)
+	if m := reSIPUser.FindStringSubmatch(uri); m != nil {
 		return m[1]
+	}
+	if m := reTel.FindStringSubmatch(uri); m != nil {
+		plain := strings.NewReplacer("-", "", ".", "", "(", "", ")", "")
+		n := plain.Replace(m[1])
+		if c := reContext.FindStringSubmatch(m[2]); c != nil && digitsOnly(n) && !strings.HasPrefix(n, "+") {
+			if prefix := plain.Replace(c[1]); strings.HasPrefix(prefix, "+") && digitsOnly(prefix) {
+				n = prefix + n
+			}
+		}
+		return n
 	}
 	return strings.TrimSpace(v)
 }
 
-// calledNumber reads the number a trunk's call is for, where the
-// provider puts it.
-func (e *Engine) calledNumber(c *Call, ch asterisk.Channel, t Trunk) string {
+// headerURI returns the URI of a header value: what stands in angle
+// brackets, else the value without a quoted display name. A display name
+// such as "tel:+493023125999" is no number the header names.
+func headerURI(v string) string {
+	v = strings.TrimSpace(v)
+	if strings.HasPrefix(v, `"`) {
+		for i := 1; i < len(v); i++ {
+			if v[i] == '\\' {
+				i++
+			} else if v[i] == '"' {
+				v = v[i+1:]
+				break
+			}
+		}
+	}
+	if i := strings.IndexByte(v, '<'); i >= 0 {
+		v = v[i+1:]
+		if j := strings.IndexByte(v, '>'); j >= 0 {
+			v = v[:j]
+		}
+	}
+	return strings.TrimSpace(v)
+}
+
+// calledNumber reads the number a trunk's call is for, where the provider
+// puts it, and notes what each place carried. A call to the registered
+// contact ("s", "inbound-calls") names the number in P-Called-Party-ID when
+// the provider sends it (RFC 3455), else in To; a trunk's inbound_source
+// "to" or "header" is read first. fromContact is set when the number came
+// from To because the request named the contact: the provider may put its
+// account's name there instead of a number.
+func (e *Engine) calledNumber(c *Call, ch asterisk.Channel, t Trunk) (number string, fromContact bool) {
 	read := func(name string) string {
 		var v string
 		c.Do("read header", func(ctx context.Context, p asterisk.Port) error {
@@ -32,27 +81,47 @@ func (e *Engine) calledNumber(c *Call, ch asterisk.Channel, t Trunk) string {
 		})
 		return headerNumber(v)
 	}
+	pl := CalledPlaces{At: e.now(), Request: ch.Dialplan.Extension, To: read("To"), CalledParty: read(calledPartyHeader)}
+	defer func() { e.places.add(t.ID, pl) }()
 	switch t.InboundSource {
 	case "to":
-		if n := read("To"); n != "" {
-			return n
+		if pl.To != "" {
+			pl.Used = PlaceTo
+			return pl.To, false
 		}
 	case "header":
 		if t.InboundHeader != "" {
-			if n := read(t.InboundHeader); n != "" {
-				return n
+			pl.Header = t.InboundHeader
+			if strings.EqualFold(t.InboundHeader, calledPartyHeader) {
+				pl.HeaderValue = pl.CalledParty
+			} else {
+				pl.HeaderValue = read(t.InboundHeader)
+			}
+			if pl.HeaderValue != "" {
+				pl.Used = PlaceHeader
+				return pl.HeaderValue, false
 			}
 		}
 	}
-	n := ch.Dialplan.Extension
-	if n == "" || n == "s" || strings.Trim(n, "+0123456789") != "" {
-		// A call to the registered contact ("s", "inbound-calls") names
-		// the number in To.
-		if to := read("To"); to != "" {
-			return to
+	n := pl.Request
+	if n == "" || n == "s" || !digitsOnly(n) {
+		if digitsOnly(pl.CalledParty) {
+			pl.Used = PlaceCalledParty
+			return pl.CalledParty, false
+		}
+		if pl.To != "" {
+			pl.Used = PlaceTo
+			return pl.To, true
 		}
 	}
-	return n
+	pl.Used = PlaceRequest
+	return n, false
+}
+
+// digitsOnly reports a number: digits with an optional plus in front.
+func digitsOnly(s string) bool {
+	d := strings.TrimPrefix(s, "+")
+	return d != "" && strings.Trim(d, "0123456789") == ""
 }
 
 // routeTrunkCall handles a call that came in from a trunk: it finds the
@@ -104,14 +173,23 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 	}
 	c.syncLeg(c.caller)
 
-	raw := e.calledNumber(c, ch, t)
-	called, _ := plan.Received(raw, t.InboundFormat)
+	raw, fromContact := e.calledNumber(c, ch, t)
+	called, isNumber := plan.Received(raw, t.InboundFormat)
 	if called == "" {
 		called = raw
+	}
+	if fromContact && !isNumber {
+		// To of a call to the registered contact named something that is
+		// no number, such as the provider account's name: it is no called
+		// number to show or to look up.
+		called = ""
 	}
 	c.rec.DID = called
 	c.rec.To = Party{Number: called}
 	did, hasDID := routing.DIDs[called]
+	if called == "" {
+		did, hasDID = DID{}, false
+	}
 	if hasDID && did.TrunkID != t.ID {
 		// A trunk brings calls only for its own numbers. Another trunk's
 		// DID would reach another department (in multi-company mode,

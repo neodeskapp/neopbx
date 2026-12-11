@@ -48,6 +48,9 @@ var (
 	// ErrNotAgain: a step-up whose token says the person signed in at the
 	// provider earlier than StepUpMaxAge ago, or does not say when.
 	ErrNotAgain = errors.New("step_up_not_again")
+	// ErrSessionEnded: the session a step-up was for ended (signed out,
+	// timed out) before the provider answered.
+	ErrSessionEnded = errors.New("step_up_session_ended")
 )
 
 // HTTPClient is the client for a provider: through ssrfguard with its
@@ -289,7 +292,14 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 			return f, err
 		}
 		var owner int64
-		if err := s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner); err != nil || !ok || owner != a.ID {
+		err = s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner)
+		if errors.Is(err, sql.ErrNoRows) {
+			return f, ErrSessionEnded
+		}
+		if err != nil {
+			return f, err
+		}
+		if !ok || owner != a.ID {
 			return f, ErrNotYours
 		}
 		if err := SignedInAtProvider(ctx, s.db, a.ID, s.now()); err != nil {

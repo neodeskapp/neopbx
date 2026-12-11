@@ -118,14 +118,16 @@ export const PhoneProvisioning = v.object({
 		sip_port: v.number(),
 		transport: v.string(),
 		user: v.string(),
-		password: v.string(),
+		// The device whose password Show password asks for; "" while the
+		// phone has none. No password comes with it (decision P91).
+		device_id: v.string(),
 		// A DECT base's handsets past the first (#1121)
 		handsets: v.array(
 			v.object({
 				slot: v.number(),
 				extension_number: v.string(),
 				user: v.string(),
-				password: v.string()
+				device_id: v.string()
 			})
 		)
 	})
@@ -154,6 +156,7 @@ export const FETCH_REASONS = [
 	'first_contact',
 	'not_ready',
 	'untrusted_proxy',
+	'tls_refused',
 	'error'
 ] as const;
 export type FetchReason = (typeof FETCH_REASONS)[number];

@@ -578,7 +578,16 @@ func ListDetection(ctx context.Context, q store.Querier, scope access.Scope, lim
 		}
 		out = append(out, x)
 	}
-	return out, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	rows.Close()
+	for i := range out {
+		if err := fillNumberCalls(ctx, q, &out[i]); err != nil {
+			return nil, 0, err
+		}
+	}
+	return out, total, nil
 }
 
 // GetDetection reads the detection of a DID; found is false when it has
@@ -590,7 +599,84 @@ func GetDetection(ctx context.Context, q store.Querier, didID int64) (Detection,
 	if isNoRows(err) {
 		return x, false, nil
 	}
-	return x, err == nil, err
+	if err != nil {
+		return x, false, err
+	}
+	return x, true, fillNumberCalls(ctx, q, &x)
+}
+
+// lastCalls reads the called numbers of a trunk's last inbound calls and
+// the numbers entered for the trunk.
+func lastCalls(ctx context.Context, q store.Querier, trunkID int64) (called []string, entered map[string]bool, err error) {
+	rows, err := q.Query(ctx, `SELECT did FROM calls WHERE direction = 'inbound' AND trunk_id = ? ORDER BY started_at DESC, id DESC LIMIT ?`,
+		strconv.FormatInt(trunkID, 10), LastCallsLimit)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var did string
+		if err := rows.Scan(&did); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		called = append(called, did)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	entered = map[string]bool{}
+	drows, err := q.Query(ctx, `SELECT number FROM dids WHERE trunk_id = ?`, trunkID)
+	if err != nil {
+		return nil, nil, err
+	}
+	for drows.Next() {
+		var n string
+		if err := drows.Scan(&n); err != nil {
+			drows.Close()
+			return nil, nil, err
+		}
+		entered[n] = true
+	}
+	drows.Close()
+	return called, entered, drows.Err()
+}
+
+func fillNumberCalls(ctx context.Context, q store.Querier, x *Detection) error {
+	var trunk int64
+	if err := q.QueryRow(ctx, `SELECT trunk_id FROM dids WHERE id = ?`, x.DIDID).Scan(&trunk); err != nil {
+		return err
+	}
+	called, entered, err := lastCalls(ctx, q, trunk)
+	if err != nil {
+		return err
+	}
+	x.LastCalls = LastCalls{Count: len(called)}
+	for _, n := range called {
+		switch {
+		case n == x.DIDNumber:
+			x.Matched++
+		case !entered[n]:
+			x.Unmatched++
+		}
+	}
+	return nil
+}
+
+func fillLineCalls(ctx context.Context, q store.Querier, x *LineDetection) error {
+	called, entered, err := lastCalls(ctx, q, x.TrunkID)
+	if err != nil {
+		return err
+	}
+	x.LastCalls = LastCalls{Count: len(called)}
+	for _, n := range called {
+		if entered[n] {
+			x.Matched++
+		} else {
+			x.Unmatched++
+		}
+	}
+	return nil
 }
 
 // SetDetection makes a DID listen for fax machines and send them to box.
@@ -683,6 +769,9 @@ func ListLineDetection(ctx context.Context, q store.Querier, scope access.Scope,
 			}
 		}
 		if total >= offset && len(out) < limit {
+			if err := fillLineCalls(ctx, q, &x); err != nil {
+				return nil, 0, err
+			}
 			out = append(out, x)
 		}
 		total++
@@ -697,7 +786,10 @@ func GetLineDetection(ctx context.Context, q store.Querier, trunkID int64) (Line
 	if isNoRows(err) {
 		return x, false, nil
 	}
-	return x, err == nil, err
+	if err != nil {
+		return x, false, err
+	}
+	return x, true, fillLineCalls(ctx, q, &x)
 }
 
 // SetLineDetection makes a trunk listen for fax machines on its calls that

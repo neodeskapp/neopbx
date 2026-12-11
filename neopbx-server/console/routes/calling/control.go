@@ -123,6 +123,8 @@ func controlFailed(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	case errors.Is(err, engine.ErrNotParty):
 		code = "call_party_not_found"
+	case errors.Is(err, engine.ErrNotPossibleForThisCall):
+		code = "not_possible_for_this_call"
 	case errors.Is(err, engine.ErrNotAnswered):
 		code = "call_not_answered"
 	case errors.Is(err, engine.ErrNotTwoParties):
@@ -210,13 +212,13 @@ func (h *handlers) transfer(w http.ResponseWriter, r *http.Request) {
 	case (in.Number == "") == (in.CallID == ""):
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.transfer_target_missing", "transfer_target_missing")
 		return
-	case len(in.Number) > 40:
+	case !numberFits(in.Number):
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.number_invalid", "number_invalid")
 		return
 	case in.Number != "":
 		h.control(w, r, in, "call.transferred", func(id, ext string) error {
 			return h.d.PBX.Transfer(r.Context(), id, ext, in.Number)
-		}, map[string]any{"number": in.Number})
+		}, calling.AuditNumber(r.Context(), h.d.Store, nil, in.Number))
 	default:
 		if _, ok := h.visibleCall(w, r, in.CallID); !ok {
 			return

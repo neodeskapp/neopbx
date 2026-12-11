@@ -15,11 +15,15 @@ import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
+import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
+import 'package:neopbx/features/desktop/desktop_integration.dart';
+import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/push/push_providers.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
@@ -322,6 +326,50 @@ void main() {
     expect(shield.protected, isTrue);
     expect(shield.blockingScreenshots, isFalse);
   });
+
+  testWidgets('on a computer a window without the focus keeps showing the app, with no cover and no lock', (
+    tester,
+  ) async {
+    var clock = DateTime(2026, 12, 7, 10, 0);
+    final bio = FakeBiometricAuthenticator();
+    final container = await pumpApp(
+      tester,
+      size: const Size(416, 900),
+      biometricAuthenticator: bio,
+      overrides: [
+        settingsClockProvider.overrideWithValue(() => clock),
+        desktopWindowProvider.overrideWithValue(FixedDesktopWindow(const DockCapabilities(DockMode.appBar))),
+        // Nothing read from this machine's autostart.
+        desktopIntegrationProvider.overrideWithValue(
+          DesktopIntegration(platform: TargetPlatform.android, environment: const {}),
+        ),
+      ],
+    );
+    // The strip waits for what the window can do (read before the first
+    // frame in the app).
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byKey(const ValueKey('strip')), findsOneWidget);
+
+    // Another window takes the focus: the strip stays in view, uncovered.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing, reason: 'the logo covered the unfocused window');
+    expect(find.byKey(const ValueKey('strip')).hitTestable(), findsOneWidget);
+
+    // With App lock on, focus lost for long is not leaving the app.
+    await container.read(appLockSettingsProvider.notifier).setEnabled(true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    clock = clock.add(const Duration(minutes: 30));
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing, reason: 'focus lost locked the app');
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.linux}));
 
   testWidgets('hides screen in app switcher whenever signed in or sign-in is open, even with app lock off', (
     tester,

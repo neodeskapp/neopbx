@@ -209,6 +209,24 @@ Transitive runtime packages pulled by `flutter_webrtc` (including `path_provider
 tested with `flutter_lints` (BSD-3-Clause) and `fake_async` (Apache-2.0), which do not ship in the
 package.
 
+## Native SIP engine (apps/mobile/packages/sip_core)
+
+Built from source at the commits in `native/versions.env` and linked into one library
+(`libsipcore`, `sipcore.dll`). Linux uses the system's OpenSSL 3, Windows ships the OpenSSL DLLs it
+was built against next to the library (#1354), Android, iOS and macOS link OpenSSL 3.5.10 statically.
+
+| Component | Licence | Used for |
+|---|---|---|
+| baresip 4.14.0 | BSD-3-Clause | SIP user agent: accounts, calls, hold, transfers, audio pipeline, SRTP, ICE and the message lamp; `native/patches` fixes the message lamp's subscription timer |
+| libre 4.14.0 | BSD-3-Clause | SIP stack, SDP, RTP, STUN, TURN, ICE, TLS, DTLS and SRTP underneath baresip |
+| Opus 1.6.1 | BSD-3-Clause | The Opus codec |
+| libg722 1.2.0 | Public domain (CMU, Steve Underwood) and BSD-2-Clause (Sippy Software) | The G.722 codec |
+| speexdsp 1.2.1 | BSD-3-Clause | Echo cancellation and noise suppression on the desktops |
+| OpenSSL 3.5.10 (Android, iOS, macOS) or the system's OpenSSL 3 (Linux, Windows) | Apache-2.0 | TLS, DTLS and the SRTP ciphers |
+| ffi 2.2.0 | BSD-3-Clause | Strings and memory across Dart's FFI |
+
+Checked and tested with `lints` 6.1.0 and `test` 1.32.0 (BSD-3-Clause), which do not ship.
+
 ## Mobile telecom plugin (apps/mobile/packages/telecom)
 
 | Component | Licence | Used for |

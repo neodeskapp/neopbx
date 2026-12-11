@@ -1503,6 +1503,27 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Konfigurer først Windows Hello eller Touch ID på denne computer.';
 
   @override
+  String get desktopDock => 'Dok';
+
+  @override
+  String get desktopDockMainScreen => 'Hovedskærm';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Skærm $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Dok ved skærmkanten';
+
+  @override
+  String get desktopDockWhere => 'Hvor skal NeoPBX dokkes?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Der begynder andre skærme på begge sider af denne skærm. Vælg en skærm og en kant.';
+
+  @override
   String get desktopIncomingTitle => 'Indgående opkald';
 
   @override
@@ -2186,6 +2207,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get recentFactWhen => 'Hvornår';
+
+  @override
+  String get recentHelpLine => 'Hjælpelinje';
 
   @override
   String get recentHiddenNumber => 'Skjult nummer';

@@ -12,6 +12,7 @@ import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../sign_in/sign_in_controller.dart' show signInActiveCountProvider;
 import 'app_lock_guard.dart';
 import 'call_audio_service.dart';
@@ -294,6 +295,9 @@ final appLockSettingsProvider = AsyncNotifierProvider<AppLockSettingsController,
 /// or phone-system state is still loading on cold start, when biometric app
 /// lock is on, when any phone system is signed in, or while a sign-in screen is open.
 final appSwitcherProtectedProvider = Provider<bool>((ref) {
+  // A computer has no app switcher that shows the app's picture, and its
+  // window loses the focus all day: no cover there.
+  if (isDesktopPlatform) return false;
   final lock = ref.watch(appLockSettingsProvider);
   if (lock.isLoading || lock.hasError || (lock.value?.enabled ?? false)) return true;
   final systems = ref.watch(phoneSystemsProvider);
