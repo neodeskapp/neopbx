@@ -110,7 +110,7 @@ func (h *handlers) setHandset(w http.ResponseWriter, r *http.Request) {
 	} else if !h.handsetDevice(w, r, ph, *in.DeviceID) {
 		return
 	}
-	if !h.steppedUp(w, r) {
+	if !h.steppedUp(w, r) || !h.countLine(w, r, ph) {
 		return
 	}
 	before := ph

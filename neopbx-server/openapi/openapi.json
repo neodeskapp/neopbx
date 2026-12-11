@@ -16488,7 +16488,7 @@
         "operationId": "createPhone",
         "tags": ["phones"],
         "summary": "Add a desk phone",
-        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach), `device_kind` (a web caller or app device; a phone needs a desk phone, adapter or SIP device), `device_choice` (both device_id and new_device) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`. A phone with a device (device_id or new_device) needs a step-up from a browser session (403 `step_up_required`), because its open window hands out the SIP password; an API token with the permission does not (decision P26, #579).",
+        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach), `device_kind` (a web caller or app device; a phone needs a desk phone, adapter or SIP device), `device_choice` (both device_id and new_device) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`. A phone with a device (device_id or new_device) needs a step-up from a browser session (403 `step_up_required`), because its open window hands out the SIP password; an API token with the permission does not (decision P26, #579). That login counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16606,7 +16606,7 @@
         "operationId": "updatePhone",
         "tags": ["phones"],
         "summary": "Change a desk phone",
-        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL and needs a step-up from a browser session (403 `step_up_required`, #579). The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL and needs a step-up from a browser session (403 `step_up_required`, #579); the device's login counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98). The errors of POST /api/phones, and 404 `phone_not_found`.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16731,7 +16731,7 @@
         "operationId": "setPhoneHandset",
         "tags": ["phones"],
         "summary": "Give a DECT handset an extension",
-        "description": "Puts an existing device (`device_id`) or a new desk phone device on an extension (`new_device`) on handset `slot` of a DECT base. The device must be in the base's department (400 `handset_department`), of a kind a phone may use (400 `device_kind`) and on no other phone or handset (409 `device_taken`). Its SIP password goes into the base's files, so a browser session needs a step-up first (403 `step_up_required`). Another device in place of the handset's old one gives the base a new URL. 404 `handset_not_found` for a slot the model lacks or a phone that is no DECT base, 409 `phone_not_ready` for a base without a device.",
+        "description": "Puts an existing device (`device_id`) or a new desk phone device on an extension (`new_device`) on handset `slot` of a DECT base. The device must be in the base's department (400 `handset_department`), of a kind a phone may use (400 `device_kind`) and on no other phone or handset (409 `device_taken`). Its SIP password goes into the base's files, so it counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98) and a browser session needs a step-up first (403 `step_up_required`). Another device in place of the handset's old one gives the base a new URL. 404 `handset_not_found` for a slot the model lacks or a phone that is no DECT base, 409 `phone_not_ready` for a base without a device.",
         "x-permission": "device.edit",
         "security": [{ "session": [] }, { "apiToken": [] }],
         "parameters": [
@@ -16820,7 +16820,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. The URL opens the phone's file, so it counts against the account's hourly SIP login limit once per line the file holds, once an hour per phone (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16865,7 +16865,7 @@
         "operationId": "getPhoneProvisioningQR",
         "tags": ["phones"],
         "summary": "The phone's URL as a QR code",
-        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
+        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log and counts like GET /api/phones/{id}/provisioning (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16902,7 +16902,7 @@
         "operationId": "rotatePhoneURL",
         "tags": ["phones"],
         "summary": "Give the phone a new URL",
-        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window). The answer holds the new URL and the phone's secrets: a browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
+        "description": "The old URL stops working at once, also when the account is past its hourly SIP login limit; the new one is answered within the limit, counted like GET /api/phones/{id}/provisioning (429 `password_reveal_limited` after the rotation, decision P98). The phone needs the new URL (by hand, a redirect service, or the MAC path in its window). The answer holds the new URL and the phone's secrets: a browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16947,7 +16947,7 @@
         "operationId": "openPhoneWindow",
         "tags": ["phones"],
         "summary": "Open the phone's provisioning window",
-        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
+        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered. Opening it counts against the account's hourly SIP login limit once per line the phone's file holds, once an hour per phone (429 `password_reveal_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (#579).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -17129,7 +17129,7 @@
         "operationId": "redirectPhone",
         "tags": ["phones"],
         "summary": "Point the phone here through its vendor's redirect service",
-        "description": "Hands the phone's own URL to the vendor's service (Yealink RPS) and opens the phone's window. 409 `redirect_not_set_up` without an account, `redirect_not_available` for a service NeoPBX has no client for yet (Snom SRAPS); 502 `redirect_failed` when the service refused.",
+        "description": "Hands the phone's own URL to the vendor's service (Yealink RPS) and opens the phone's window, which counts like POST /api/phones/{id}/provisioning/window (429 `password_reveal_limited`, decision P98). 409 `redirect_not_set_up` without an account, `redirect_not_available` for a service NeoPBX has no client for yet (Snom SRAPS); 502 `redirect_failed` when the service refused.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18506,7 +18506,7 @@
         "operationId": "createDevice",
         "tags": ["extensions"],
         "summary": "Add a device",
-        "description": "The server makes the SIP password (40 hex digits) and answers it this once. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
+        "description": "The server makes the SIP password (40 hex digits) and answers it this once. An account adds at most 100 devices an hour (429 `device_add_limited`, decision P98). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -62851,7 +62851,7 @@
         }
       },
       "RateLimited": {
-        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, acme_rate_limited when the ACME directory limits certificate orders, and report_send_rate_limited when a scheduled report was sent by hand too often.",
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, acme_rate_limited when the ACME directory limits certificate orders, report_send_rate_limited when a scheduled report was sent by hand too often, password_reveal_limited when an account got its SIP logins of the hour (Show password, New password, a phone's URL or QR code, a phone's window, a login put into a phone's file; decisions P91 and P98), and device_add_limited when it added its devices of the hour.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until a request may be sent again.",
@@ -68726,7 +68726,8 @@
           "result",
           "reason",
           "secure",
-          "certificate"
+          "certificate",
+          "identity_changed"
         ],
         "additionalProperties": false,
         "properties": {
@@ -68761,13 +68762,18 @@
               "needs_https",
               "first_contact",
               "not_ready",
+              "identity_changed",
               "untrusted_proxy",
               "error",
               "tls_refused"
             ]
           },
           "secure": { "type": "boolean" },
-          "certificate": { "enum": ["verified", "none", "invalid"] }
+          "certificate": { "enum": ["verified", "none", "invalid"] },
+          "identity_changed": {
+            "type": "boolean",
+            "description": "The phone identified itself differently from its last fetch: another form of user agent, model, MAC or firmware line. Outside a window a person opened such a fetch is refused with the reason identity_changed (decision P98)."
+          }
         }
       },
       "PhoneFetchPage": {
