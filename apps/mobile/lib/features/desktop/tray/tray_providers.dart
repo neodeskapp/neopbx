@@ -206,6 +206,12 @@ Future<void> _closeWindow(Ref ref, DesktopWindow window) async {
   final prefs = ref.read(preferencesProvider);
   final controller = ref.read(desktopSettingsProvider.notifier);
   if (await prefs.getString(trayCloseToldKey) != 'true') {
+    // A docked strip (closed with Alt+F4 or the like) opens its column
+    // first: the question needs the room.
+    if (ref.read(stripDockedProvider) && !ref.read(stripProvider).expanded) {
+      ref.read(stripProvider.notifier).dial();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
     final context = ref.read(trayDialogContextProvider)();
     if (context == null || !context.mounted) {
       await window.hide();

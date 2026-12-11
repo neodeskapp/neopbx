@@ -117,6 +117,18 @@ void main() {
     expect(window.events, ['hide', 'hide']);
   }, variant: _desktop);
 
+  testWidgets('a docked strip opens its column for the question', (tester) async {
+    final (container, window, _) = await _pump(tester, prefs: {'desktop.dock': 'true'});
+    container.read(stripProvider.notifier).fold();
+    await _settle(tester);
+    expect(container.read(stripProvider).expanded, isFalse);
+    window.close();
+    await _settle(tester);
+    expect(container.read(stripProvider).expanded, isTrue);
+    expect(find.byKey(const ValueKey('tray-close')), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'nothing runs over');
+  }, variant: _desktop);
+
   testWidgets('Quit at the first close quits, and turns the setting off so later closes quit too', (tester) async {
     final (container, window, _) = await _pump(tester);
     window.close();
