@@ -1505,6 +1505,26 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
 
   @override
+  String get desktopDock => 'Telakoi';
+
+  @override
+  String get desktopDockMainScreen => 'Päänäyttö';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Näyttö $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Telakoi näytön reunaan';
+
+  @override
+  String get desktopDockWhere => 'Mihin NeoPBX telakoidaan?';
+
+  @override
+  String get desktopDockWhereText => 'Tämän näytön molemmin puolin alkaa toinen näyttö. Valitse näyttö ja reuna.';
+
+  @override
   String get desktopIncomingTitle => 'Saapuva puhelu';
 
   @override
@@ -2190,6 +2210,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get recentFactWhen => 'Milloin';
+
+  @override
+  String get recentHelpLine => 'Auttava puhelin';
 
   @override
   String get recentHiddenNumber => 'Salainen numero';

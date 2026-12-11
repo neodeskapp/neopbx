@@ -802,6 +802,11 @@ func normalNumber(ctx context.Context, q store.Querier, n string) (string, error
 	if _, ok := plan.Emergency(plan.Format(e, numbering.FormatNational)); ok {
 		return "", errors.New("an emergency number")
 	}
+	if _, ok := plan.HelpLine(e); ok {
+		// A forwarding rule keeps its number where the console shows it;
+		// a help line's number is kept nowhere (decision P86).
+		return "", errors.New("a help line")
+	}
 	return e, nil
 }
 

@@ -181,6 +181,7 @@ void main() {
     late _Calls calls;
     late _Notifier notifier;
     late bool inFront;
+    late StreamController<bool> frontChanges;
     late ProviderContainer container;
 
     setUp(() async {
@@ -188,6 +189,7 @@ void main() {
       calls = _Calls();
       notifier = _Notifier();
       inFront = false;
+      frontChanges = StreamController<bool>.broadcast();
       container = ProviderContainer(
         overrides: [
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
@@ -195,6 +197,7 @@ void main() {
           callStateSourceProvider.overrideWithValue(calls),
           callNotifierProvider.overrideWithValue(notifier),
           appInFrontProvider.overrideWithValue(() => inFront),
+          appFrontChangesProvider.overrideWithValue(frontChanges.stream),
         ],
       );
       container.listen(callNotificationsProvider, (_, _) {});
@@ -205,6 +208,7 @@ void main() {
 
     tearDown(() {
       container.dispose();
+      unawaited(frontChanges.close());
       debugDefaultTargetPlatformOverride = null;
     });
 
@@ -226,6 +230,36 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(notifier.shown, isEmpty);
     });
+
+    test(
+      'a call that rang with the window in front is shown once the person turns away, and goes when it is back (#1290)',
+      () async {
+        inFront = true;
+        calls.set(CallSamples.incoming);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(notifier.shown, isEmpty, reason: 'in front, the window shows the call');
+        inFront = false;
+        frontChanges.add(false);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(notifier.shown.single, startsWith('Nordlicht Bäckerei|+49 30 23125 417'));
+        notifier.act(CallNotificationAction.answer);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(calls.done, ['answer'], reason: 'Answer answers the call it names');
+        // Another ringing call, then the window comes back: the notification goes.
+        calls.set(
+          const CallViewState(
+            party: CallParty(name: 'Lea Brandt', number: '202'),
+            phase: CallPhase.incoming,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        final closes = notifier.closes;
+        inFront = true;
+        frontChanges.add(true);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        expect(notifier.closes, closes + 1);
+      },
+    );
 
     test('when another call rings in place of the first, the notification names it, and Answer answers it', () async {
       calls.set(CallSamples.incoming);
