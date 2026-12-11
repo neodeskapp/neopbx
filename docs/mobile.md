@@ -554,10 +554,17 @@ PushKit and Android self-managed `ConnectionService`).
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
   `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`
-  (`0112`), service prefixes (`#31#`), `tel:`/`sip:` URIs and post-dial pause suffixes. Every
-  outgoing call, transfer, add-person and system/car outgoing call passes through this check first,
-  opens the phone's own dialer over `org.neopbx.app/phone` and shows an explanatory sheet without
-  sending a SIP `INVITE` or `REFER`.
+  (`0112`), service prefixes (`#31#`, France's `3651`), `tel:`/`sip:` URIs and post-dial pause
+  suffixes. Every outgoing call, transfer, add-person and system/car outgoing call passes through
+  this check first. An emergency number of the country the phone is in, or 110, 112 or 911, opens
+  the phone's own dialer over `org.neopbx.app/phone` and shows an explanatory sheet without sending
+  a SIP `INVITE` or `REFER`. Another country's emergency number goes through the phone system, which
+  routes it by its own number plan, because the phone's network would read the short code as one of
+  its own: a German phone on a French server that dials 115 or `+33 17` places the call through the
+  server, which sends it to France's emergency service, where the German network would have taken
+  115 for its public-service line. The other way round, a French phone on a German server that dials
+  115 hands it to its dialer as France's 115, so an extension 115 cannot be reached from the app
+  while the phone is on a French network.
 - **System call integration and audio**: incoming and outgoing calls report to CallKit on iOS and
   the self-managed `ConnectionService` on Android without placing SIP usernames, tokens or
   passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and bridges
@@ -881,17 +888,26 @@ Who else can use the install key and the session on the same computer:
 - **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
   has no phone dialer and no mobile network that knows where it is
   (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
-  them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing
-  them to its own dialer. An emergency call is never refused because the microphone is off or not
-  allowed (P84): it is placed with the microphone optional (`CallEngine.dial(microphoneOptional:)`),
-  the control centre gets the number and can call back, and the call screen says the microphone is
-  off with Turn on microphone, after which the call tries it again every 2 s for 2 minutes.
-  Which numbers are emergency numbers: the phone system's list (`GET /api/emergency`) and the
-  phone's country. A computer has no country, and a person without route.view gets no list, so
-  then every emergency number of the countries a server can be in counts (Germany, Austria,
-  Switzerland), in every form the server takes (`+43 133`, `00112`, `00049 112`).
-  `emergency_forms_test.dart` builds those forms from the server's number plans and fails when the
-  app misses one.
+  them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing them
+  to its own dialer. An emergency call is never refused because the microphone is off or not allowed
+  (P84): it is placed with the microphone optional (`CallEngine.dial(microphoneOptional:)`), the
+  control centre gets the number and can call back, and the call screen says the microphone is off
+  with Turn on microphone, after which the call tries it again every 2 s for 2 minutes. Which
+  numbers are emergency numbers: the phone system's list and country (`GET /api/emergency`) and the
+  phone's country. A person without route.view gets no list, so as soon as one of their phone
+  systems gives none, every emergency number of the countries a server can be in counts (Germany,
+  Austria, Switzerland, France, Italy, Luxembourg), on a computer and on a phone, in every form the
+  server takes (`+43 133`, `00112`, `00049 112`, `3651 17`): an emergency call is never held back
+  because the app was unsure (P90). `emergency_forms_test.dart` builds those forms from the server's
+  number plans and fails when the app misses one or a server's country is missing from the app. For
+  an office that uses 15, 17 or 18 (France's emergency numbers) or another country's emergency
+  number as extensions, this means for such a person: the call is placed, never refused; with the
+  microphone off it goes out with the note on the call screen instead of being refused; a link to it
+  says it may be an emergency number; before the app was ever allowed the microphone, it does not
+  ask with its own question before the call. A phone does not hand such a number to its own dialer
+  unless it is an emergency number of the country the phone is in. That country is the mobile
+  network's on Android (the SIM's, then the language's region, when there is no network), and the
+  region setting on iOS, which stays at home when the person travels.
 - A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
   app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
   hidden, and chat stays in front while the window is visible.

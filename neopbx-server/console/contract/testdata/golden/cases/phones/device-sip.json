@@ -92,9 +92,13 @@
     "json": {
      "data": {
       "device_id": "{hand_device}",
+      "extension_id": "<id>",
+      "extension_name": "Tobias Lang",
+      "extension_number": "400",
       "kind": "desk_phone",
       "name": "Desk phone",
       "phone_id": null,
+      "registration": "unknown",
       "sip_port": 5060,
       "sip_server": "<client-ip>",
       "sip_username": "dev-12",
@@ -130,9 +134,13 @@
     "json": {
      "data": {
       "device_id": "{hand_device}",
+      "extension_id": "<id>",
+      "extension_name": "Mira Novak",
+      "extension_number": "300",
       "kind": "desk_phone",
       "name": "Desk phone",
       "phone_id": null,
+      "registration": "unknown",
       "sip_port": 5060,
       "sip_server": "<client-ip>",
       "sip_username": "dev-8",
@@ -169,9 +177,13 @@
     "json": {
      "data": {
       "device_id": "{hand_device}",
+      "extension_id": "<id>",
+      "extension_name": "Jonas Weber",
+      "extension_number": "201",
       "kind": "desk_phone",
       "name": "Desk phone",
       "phone_id": null,
+      "registration": "unknown",
       "sip_port": 5060,
       "sip_server": "<client-ip>",
       "sip_username": "dev-3",
