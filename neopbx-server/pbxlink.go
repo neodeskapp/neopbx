@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
 	"log"
 	"os"
@@ -244,9 +245,13 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 				widgets.Tune(c)
 			}
 			c.CallerNames = lookups.EngineNames()
-			// The pages of a running fax, from the manager interface, and
-			// the result of a fax that ran on while the server restarted.
+			// The pages of a running fax, from the manager interface (or
+			// the simulation), and the result of a fax that ran on while
+			// the server restarted.
 			c.FaxSessions = faxSessions
+			if sim, ok := link.(*simulated.Link); ok {
+				c.FaxSessions = simulatedFaxSessions{sim}
+			}
 			c.FaxReturned = faxes.Returned
 			// Discord voice channels: their numbers and the rooms
 			// (docs/discord.md).
@@ -346,4 +351,15 @@ func (s sinks) Publish(ev engine.LiveEvent) {
 	for _, x := range s {
 		x.Publish(ev)
 	}
+}
+
+// simulatedFaxSessions reads the simulated Asterisk's running faxes.
+type simulatedFaxSessions struct{ l *simulated.Link }
+
+func (s simulatedFaxSessions) FaxSession(ctx context.Context, channel string) (engine.FaxSessionState, error) {
+	info, ok := s.l.FaxSession(ctx, channel)
+	if !ok {
+		return engine.FaxSessionState{}, errors.New("no simulated fax on the channel")
+	}
+	return engine.FaxSessionState{Page: info.Page, PagesDone: info.PagesDone, RateBPS: info.RateBPS, Negotiated: info.Negotiated}, nil
 }
