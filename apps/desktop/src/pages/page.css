@@ -547,6 +547,31 @@ button:disabled {
 	margin-top: var(--space-2);
 }
 
+/* A state line with its one action as a text button */
+.fax-state-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-3);
+	color: var(--ink-2);
+	margin-block: var(--space-1) var(--space-3);
+}
+
+.fax-state-row:has(#fax-state:empty) {
+	display: none;
+}
+
+button.text {
+	border-color: transparent;
+	background: transparent;
+	padding-inline: var(--space-2);
+	color: var(--focus);
+}
+
+button.text:hover:not(:disabled) {
+	background: var(--hover);
+}
+
 [hidden] {
 	display: none !important;
 }

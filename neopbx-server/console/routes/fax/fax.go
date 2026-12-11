@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -154,7 +155,19 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := fax.BoxFilter{Scope: authn.Grants(r).Scope("fax.view"), AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
+	// sendable=true lists the boxes the request may send from instead: the
+	// ones it reads itself and those of departments where send takes them
+	// (box and sendable: fax.send, and fax.view or fax.edit)
+	scope := authn.Grants(r).Scope("fax.view")
+	switch r.URL.Query().Get("sendable") {
+	case "", "false":
+	case "true":
+		scope = sendScope(authn.Grants(r))
+	default:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	}
+	f := fax.BoxFilter{Scope: scope, AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
 	if v := r.URL.Query().Get("department_id"); v != "" {
 		if f.DepartmentID, ok = routeutil.ParseID(v); !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
@@ -171,6 +184,27 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, kit.Page[fax.Box]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// sendScope is where the send route takes any box: departments with
+// fax.send and with fax.view or fax.edit.
+func sendScope(g *access.Grants) access.Scope {
+	send, view, edit := g.Scope("fax.send"), g.Scope("fax.view"), g.Scope("fax.edit")
+	if send.All && (view.All || edit.All) {
+		return access.Scope{All: true}
+	}
+	var ids []int64
+	if send.All {
+		ids = append(slices.Clone(view.IDs), edit.IDs...)
+	} else {
+		for _, d := range send.IDs {
+			if view.Contains(d) || edit.Contains(d) {
+				ids = append(ids, d)
+			}
+		}
+	}
+	slices.Sort(ids)
+	return access.Scope{IDs: slices.Compact(ids)}
 }
 
 func (h *handlers) getBox(w http.ResponseWriter, r *http.Request) {

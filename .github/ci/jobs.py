@@ -218,6 +218,17 @@ JOBS = {
     "mobile-car-android": ["!", "apps/mobile/packages/car/**"],
     "mobile-car-ios": ["!", "apps/mobile/packages/car/**"],
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
+    # The fax printer on Windows and macOS: the desktop app, its printer
+    # program and the server's fax code and routes it sends through (the
+    # apps job runs its Linux part)
+    "desktop-fax": [
+        "!",
+        "apps/desktop/**",
+        "neopbx-server/faxprinter/**",
+        "neopbx-server/cmd/neopbx-fax-printer/**",
+        "neopbx-server/fax/**",
+        "neopbx-server/console/routes/fax/**",
+    ],
     "mobile-telecom-android": ["!", "apps/mobile/packages/telecom/**"],
     "mobile-telecom-ios": ["!", "apps/mobile/packages/telecom/**"],
     # The app's tests read the server's country plans (emergency forms) and
