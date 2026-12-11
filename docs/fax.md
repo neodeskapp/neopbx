@@ -232,11 +232,26 @@ that moment:
 ## Sending
 
 `POST /api/faxes` takes a multipart form: `box_id`, `number`, `recipient_name`, `subject`, `cover`,
-`note` and `file`. The server:
+`note` and `file`. Several `file` parts (at most 20) become one fax, their pages in the order of the
+form; the size and page limits count them together. The server:
 
-1. Checks the box, the sender's extension and the number. Emergency numbers and the box's own
-   number are refused before any dialling (`fax_recipient_invalid`); the internal number of another
-   box delivers the fax straight into that box without a call (`fax.sent_internal`).
+1. Checks the box, the sender's extension and the number, and refuses before any dialling, each
+   with a reason the sender can act on:
+
+   | Code (422) | The number is |
+   |---|---|
+   | `fax_recipient_invalid` | no number |
+   | `fax_recipient_emergency` | an emergency number |
+   | `fax_recipient_help_line` | a help line (decision P86: its number is kept nowhere) |
+   | `fax_recipient_own_box` | the box's own internal number |
+   | `fax_recipient_internal` | an internal number that is no fax box (an extension, a group, a queue) |
+   | `fax_number_not_allowed` | one the sender's outbound rules, call barring, blocked or refused ranges keep them from dialling |
+   | `fax_number_unreachable` | one no outbound rule covers, or one that does not exist |
+
+   The last two come from the routing of the sender's extension, run without dialling
+   (`Engine.CheckFax`, as for mail to fax); without the phone system running the fax waits in the
+   queue as before. The internal number of another box delivers the fax straight into that box
+   without a call (`fax.sent_internal`).
 2. Converts the upload (`document.FromUpload`): PNG, JPEG, GIF, WebP, BMP and TIFF are decoded in Go,
    scaled to the fax width at fine or normal resolution and dithered to black and white. PDFs are
    drawn by poppler's `pdftoppm` in a child process under limits (below). The file is refused when
@@ -261,6 +276,16 @@ and its TIFF is removed; the PDF stays. One that ran out of attempts or failed i
 `POST /api/faxes/{id}/cancel` stops a fax in the queue; cancelling, sending again and deleting a fax in the queue need the right to send from its box. The sender gets a delivery report by mail
 with the sent pages, and the console shows the state, the tries and the next try.
 
+### The preview
+
+`POST /api/faxes/preview` takes the form of sending plus `width` and answers the pages as the
+recipient gets them, cover page included, as PNG pictures in data URLs (`pages`, `width`,
+`images`). It asks what sending asks of the box (a token needs `fax.send`), runs the same checks and
+refusals (`prepare` in `fax/send.go` is shared) and stores and queues nothing. Only two previews are
+made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with
+`Retry-After`. The web caller asks for one after every change in its sender, so a refusal shows
+before the person presses Send.
+
 ### Drawing PDFs
 
 PDF is too large a format to parse safely in the server, so uploads are drawn by poppler-utils
@@ -270,6 +295,33 @@ limits before it starts the tool: address space, CPU time, file size and no core
 empty environment, a private temporary folder and a timeout. A PDF that breaks a limit is refused as
 corrupt. Without poppler-utils, `GET /api/fax/limits` says `pdf: false`, the console offers only
 images and a PDF upload is refused with `fax_pdf_unsupported`.
+
+## Reading faxes in the web caller
+
+The web caller's Fax tab reads faxes through the routes of the console and three of its own:
+
+- `GET /api/faxes/{id}/pages/{page}?width=` answers one page as a PNG. Who may read the fax may see
+  its pages. The stored PDF is drawn by the same limited child process as an upload
+  (`document.Poppler.RasterizePage`: `pdfinfo` for the page count and that page's size, then
+  `pdftoppm` for the one page), bounded to the fax's page count and page 200, pages of at most 40
+  inches on a side, and widths of 120 to 1728 pixels drawn at the next of the steps 160, 320, 640,
+  1200 and 1728. At most two pages are drawn at once on the server, a page waits up to 20 seconds
+  for its turn (then 503 `fax_pages_busy` with `Retry-After`), and drawn pages stay in a cache of
+  48 MiB in memory, which forgets a fax's pages when the fax is deleted. So a reader that opens a
+  fax of 50 pages starts two drawings at a time and none for a page it saw before.
+- Looking at a page does not mark a fax read, since the list shows first pages; opening the PDF
+  (`/document`) does, and the web caller marks a fax read with `POST /api/faxes/{id}/read` when the
+  person opens it. `POST /api/faxes/{id}/unread` makes a received fax unread again for everyone who
+  reads its box.
+- `POST /api/faxes/{id}/forward` with `{"to": [...]}` mails the fax as PDF. Any address may get it,
+  since an office forwards faxes to customers and colleagues outside, but few at a time and few in
+  an hour so the fax server cannot spread mail: 1 to 5 plain addresses (each once,
+  `fax_forward_invalid`), at most 20 forwards per person an hour (`fax_forward_limited`, 429 with
+  `Retry-After`), and only a fax up to the 10 MiB a fax mail attaches (`fax_forward_too_large`,
+  413). The mail names the person who forwarded it, in their language, and the audit log has
+  `fax.forwarded` with the addresses. A session forwards what it may read; an API token needs
+  `fax.send` as well, since the document leaves the system. Without mail settings the answer is
+  409 `mail_not_configured`.
 
 ## Files
 
@@ -446,7 +498,10 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 |---|---|
 | `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
 | `GET /api/faxes` | Faxes of the boxes one reads, by `direction`, `box_id`, `status` and `unread`, a page at a time |
-| `POST /api/faxes` | Send a fax (multipart) |
+| `POST /api/faxes` | Send a fax (multipart, one or more files) |
+| `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending |
+| `GET /api/faxes/{id}/pages/{page}` | One page as a PNG |
+| `POST /api/faxes/{id}/unread`, `/forward` | Mark a received fax unread; mail it as PDF |
 | `GET/DELETE /api/faxes/{id}`, `POST /api/faxes/delete` | One fax; deleting several (1 to 500) |
 | `GET /api/faxes/{id}/document` | The PDF; `?download=1` as attachment. Opening a received fax marks it read |
 | `POST /api/faxes/{id}/read`, `/retry`, `/cancel` | Mark read, send again, stop sending |
@@ -460,7 +515,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 
 The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`) ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
-`fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` (with
+`fax.retried`, `fax.cancelled`, `fax.deleted`, `fax.forwarded`, `fax_detection.set`, `fax_detection.removed` (with
 the target type `did` or `trunk`) and
 `fax_settings.updated`, `fax_settings.mail_updated`, `fax.mail_secret_renewed` and `call.taken_as_fax` for people,
 `fax.queued` and `fax.mail_refused` for faxes by mail with the person as actor, and `fax.received`,
@@ -478,7 +533,7 @@ the target type `did` or `trunk`) and
 | `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
 | `recording` | A recorded call taken as a fax keeps no recording, and recording cannot start on it |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
-| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies |
+| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
 | `calls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
 | `calls/faxlisten_test.go` | Real Asterisk, the fax peer and phones of the farm: a number that listens rings as fast as one that does not (within a second; it was five seconds late before), a fax stops a ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways and a ringback tone and a steady 1100 Hz tone in it, a person takes a call as a fax and someone not on the call cannot |
