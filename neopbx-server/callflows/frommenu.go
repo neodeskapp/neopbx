@@ -113,11 +113,14 @@ func FromMenu(m ivr.Menu) (Document, []string) {
 		}
 	}
 	for _, s := range []struct {
-		port string
-		dest *calling.Destination
-	}{{"timeout", m.TimeoutDestination}, {"invalid", m.InvalidDestination}} {
+		port, says string
+		dest       *calling.Destination
+	}{{"timeout", "general.no_choice", m.TimeoutDestination}, {"invalid", "general.too_many_attempts", m.InvalidDestination}} {
 		if s.dest == nil {
-			b.edge("menu", s.port, b.bye())
+			// The menu says why it ends the call, then hangs up
+			id := "end_" + s.port
+			b.node(id, TypeDisconnect, 840, DisconnectConfig{Prompts: []Item{{Prompt: s.says}}})
+			b.edge("menu", s.port, id)
 			continue
 		}
 		b.edge("menu", s.port, b.transfer(s.port, s.dest))

@@ -42,7 +42,7 @@ func TestAMenuBecomesAFlowThatChecksClean(t *testing.T) {
 	}
 	for from, to := range map[string]string{"start.next": "hours", "hours.open": "menu", "hours.closed": "to_closed",
 		"hours.break": "menu", "hours.holiday": "menu", "menu.1": "to_key_1", "menu.2": "menu", "menu.3": "lang_3",
-		"lang_3.next": "menu", "menu.9": "goodbye", "menu.*": "goodbye", "menu.timeout": "to_timeout", "menu.invalid": "goodbye"} {
+		"lang_3.next": "menu", "menu.9": "goodbye", "menu.*": "goodbye", "menu.timeout": "to_timeout", "menu.invalid": "end_invalid"} {
 		if next[from] != to {
 			t.Errorf("%s leads to %q, want %q", from, next[from], to)
 		}
@@ -87,4 +87,32 @@ func TestAMenusFlowAnswersLikeTheMenu(t *testing.T) {
 		t.Errorf("segment %+v", seg)
 	}
 	h2.clean()
+}
+
+// Without a destination for no key or for wrong keys, the flow says what
+// the menu says before it hangs up: that no choice came, or too many wrong
+// ones.
+func TestAMenusFlowEndsTheCallWithTheMenusWords(t *testing.T) {
+	m := frontDesk()
+	m.TimeoutDestination = nil
+	doc, _ := FromMenu(m)
+	h := newHarness(t, doc)
+	h.callIn()
+	h.advance(30 * time.Second)
+	if got := h.plays(); len(got) == 0 || got[len(got)-1] != "1900" {
+		t.Errorf("no key: plays %v", got)
+	}
+	h.clean()
+	h = newHarness(t, doc)
+	h.callIn()
+	h.trunk.SendDTMF("7")
+	h.settle()
+	h.advance(5 * time.Second)
+	h.trunk.SendDTMF("7")
+	h.settle()
+	h.advance(5 * time.Second)
+	if got := h.plays(); len(got) == 0 || got[len(got)-1] != "2000" {
+		t.Errorf("wrong keys: plays %v", got)
+	}
+	h.clean()
 }

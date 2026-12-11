@@ -45,7 +45,8 @@ func prompt(key string) []Item { return []Item{{Prompt: key}} }
 var testEnv = Env{
 	Prompt: func(key string) (map[string]string, bool) {
 		switch key {
-		case "ivr.welcome", "general.goodbye", "general.invalid_choice", "flow.enter_digits", "flow.not_available":
+		case "ivr.welcome", "general.goodbye", "general.invalid_choice", "flow.enter_digits", "flow.not_available",
+			"general.no_choice", "general.too_many_attempts":
 			return map[string]string{}, true
 		case "ivr.option_sales":
 			return map[string]string{"key": "key"}, true
