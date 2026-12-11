@@ -209,6 +209,37 @@ func TestABusyDestinationOfAListeningNumberSoundsBusy(t *testing.T) {
 	h.assertClean()
 }
 
+// A fax machine that calls a listening number whose voice destination is
+// busy still reaches the box: the busy tone does not end the listening.
+func TestAFaxReachesTheBoxWhileTheDestinationIsBusy(t *testing.T) {
+	h := newFaxHarness(t, listenDID)
+	h.a1.SetBehaviour(fake.Behaviour{Busy: true})
+	h.a2.SetBehaviour(fake.Behaviour{Busy: true})
+	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "03023125950"}, nil)
+	h.settle()
+	h.advance(time.Second)
+	if !strings.Contains(strings.Join(h.ast.Actions(), "\n"), "tone:busy") {
+		t.Fatalf("the caller does not hear the busy tone: %v", h.ast.Actions())
+	}
+	h.advance(time.Second)
+	// Detection is turned off outside the loop: give that time to land.
+	for i := 0; i < 40; i++ {
+		h.settle()
+		time.Sleep(5 * time.Millisecond)
+	}
+	if h.set(ch, "FAXOPT(faxdetect)", "no") || !h.ast.FaxTone(ch) {
+		t.Fatal("the busy tone ended the listening")
+	}
+	h.settle()
+	h.advance(4 * time.Second)
+	h.receiveDone(ch)
+	rec := h.call("c1")
+	if s := rec.Segments[0]; s.Kind != SegmentFaxDetect || s.Result != FaxHeard {
+		t.Fatalf("segments %+v", rec.Segments)
+	}
+	h.assertClean()
+}
+
 func TestTakingACallAsAFax(t *testing.T) {
 	h := newFaxHarness(t)
 	ctx := context.Background()

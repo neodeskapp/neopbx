@@ -126,8 +126,11 @@ func (c *Call) ListenForFax(box Ref, seconds int) error {
 		l.timer = nil
 		if !c.ended {
 			c.stopListening(FaxNotHeard)
-			if lo, ok := c.app.(*listenOnly); ok {
-				lo.over(c)
+			switch a := c.app.(type) {
+			case *listenOnly:
+				a.over(c)
+			case *refusalTone:
+				a.over(c)
 			}
 			c.saveIfDirty()
 		}
@@ -281,11 +284,15 @@ func (a *faxArrival) Leave(c *Call) {}
 // that its destination refuses: the caller hears the busy or the
 // congestion tone for refusalToneFor, as a caller of an unanswered call
 // would hear it from the network, and the call ends with its outcome and
-// cause.
+// cause. The listening goes on meanwhile, and the call ends no earlier
+// than the listening: a fax machine that calls a number whose voice
+// destination is busy or offline still reaches the box.
 type refusalTone struct {
 	outcome  Outcome
 	cause    asterisk.Cause
 	playback asterisk.PlaybackID
+	// played is set once the tone played for refusalToneFor.
+	played bool
 }
 
 // toneForRefusal says which tone an answered caller hears for a call that
@@ -317,7 +324,6 @@ func (c *Call) endWithTone(outcome Outcome, by EndedBy) bool {
 func (a *refusalTone) Name() string { return "refusal_tone" }
 
 func (a *refusalTone) Enter(c *Call) {
-	c.stopListening(FaxNotHeard)
 	if c.bridgeAlive {
 		_ = c.LeaveBridge(c.caller)
 	}
@@ -338,6 +344,14 @@ func (a *refusalTone) Event(c *Call, leg *Leg, ev asterisk.Event) {
 
 func (a *refusalTone) Timer(c *Call, name string) {
 	if name == "tone" {
+		a.played = true
+		a.over(c)
+	}
+}
+
+// over ends the call once the tone played and the listening is over.
+func (a *refusalTone) over(c *Call) {
+	if a.played && !c.Listening() {
 		c.End(a.outcome, EndedBySystem, a.cause)
 	}
 }

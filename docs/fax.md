@@ -141,11 +141,13 @@ ringing tone while phones ring (the same as after a voice menu), the queue's mus
 announcements, the menu's greeting, the voicemail greeting. A destination that refuses the call or
 is busy cannot answer with a SIP code any more, so the caller hears the busy tone (busy, a call to
 oneself) or the congestion tone (unavailable, no route, unknown number, failed) for four seconds,
-and the call then ends with the same cause as without detection. On a line without a default
+and the call then ends with the same cause as without detection. The listening goes on during the
+tone, and the call ends no earlier than the listening, so a fax machine that calls while the voice
+destination is busy or offline still reaches the box. On a line without a default
 destination the caller hears ringing while the call listens, then the congestion tone, and the call
 is refused with the line's cause.
 
-**How long it listens:** from the answer for the setting `detect_seconds` (1 to 30, default 5), and
+**How long it listens:** from the answer for the setting `detect_seconds` (2 to 15, default 5), and
 no longer once a person answers. A calling fax machine sends the tone at once and repeats it every
 3.5 seconds (0.5 seconds on, 3 off), and the tests heard it 0.44 to 0.46 seconds after the answer,
 so five seconds hear it twice. The time limits how long a call that nobody answers (a queue, a menu)
