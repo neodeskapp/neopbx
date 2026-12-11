@@ -16820,7 +16820,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs, without any SIP password: those come one at a time from POST /api/devices/{id}/password/reveal (decision P91). The answer holds the URL and the admin password; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18720,7 +18720,7 @@
         "operationId": "regenerateDevicePassword",
         "tags": ["extensions"],
         "summary": "Make a new SIP password",
-        "description": "The old one stops working when Asterisk's configuration is applied, within seconds. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
+        "description": "The old one stops working when Asterisk's configuration is applied, within seconds. Counts against the same hourly limit of the acting account as Show password (429 `password_reveal_limited`, decision P91). A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -18808,7 +18808,7 @@
         "operationId": "revealDevicePassword",
         "tags": ["extensions"],
         "summary": "Show a device's SIP password",
-        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account shows at most 30 passwords an hour; more get 429 password_reveal_limited and an audit entry device.password_reveal_refused.",
+        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account gets at most 30 SIP passwords an hour, Show password and New password together, through its sessions and its API tokens; during \"sign in as\" the admin who acts counts. More get 429 password_reveal_limited and an audit entry device.password_reveal_refused (decision P91).",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -68292,29 +68292,29 @@
           },
           "manual": {
             "type": "object",
-            "required": ["sip_server", "sip_port", "transport", "user", "password", "handsets"],
+            "required": ["sip_server", "sip_port", "transport", "user", "device_id", "handsets"],
             "additionalProperties": false,
             "properties": {
               "sip_server": { "type": "string" },
               "sip_port": { "type": "integer" },
               "transport": { "type": "string" },
               "user": { "type": "string" },
-              "password": {
+              "device_id": {
                 "type": "string",
-                "description": "The device's SIP password; empty while the phone has no usable device."
+                "description": "The device whose SIP password the phone uses; empty while the phone has no usable device. The password itself is not in this answer: ask for it with POST /api/devices/{id}/password/reveal (decision P91)."
               },
               "handsets": {
                 "type": "array",
-                "description": "A DECT base's handsets past the first, each with the login the base's file carries, for a base set up by hand; a handset whose device is turned off or in another department has none. Empty on a desk phone.",
+                "description": "A DECT base's handsets past the first, each with the user name the base's file carries and its device, for a base set up by hand; a handset whose device is turned off or in another department has none. Empty on a desk phone.",
                 "items": {
                   "type": "object",
-                  "required": ["slot", "extension_number", "user", "password"],
+                  "required": ["slot", "extension_number", "user", "device_id"],
                   "additionalProperties": false,
                   "properties": {
                     "slot": { "type": "integer", "minimum": 2 },
                     "extension_number": { "type": "string" },
                     "user": { "type": "string" },
-                    "password": { "type": "string", "description": "The handset's SIP password." }
+                    "device_id": { "type": "string", "description": "The handset's device, whose password POST /api/devices/{id}/password/reveal gives." }
                   }
                 }
               }

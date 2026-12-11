@@ -691,7 +691,7 @@ login. Secondary bases and repeaters stay set up on the bases (#1224).
 | An extension that moves to another department takes its handsets off the bases of the department it left, and a base whose extension moves leaves the handsets that stay, in the move's transaction; the device is free in its new department at once (#1118). Rows an older move left behind go with migration 0056, and the base's page offers Remove on a handset whose extension is in another department | `calling.RegisterMoveHook` in the phone store |
 | A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
 | A change of a phone made on a copy read before another change landed is refused (412 `changed_meanwhile`), so an edit of the base cannot write back a handset removed in the meantime or an older URL (#1119) | `UpdatePhone` compares the phone's `updated_at` with the copy's (`Phone.Version`) and holds the row (`FOR UPDATE` on PostgreSQL); every write moves `updated_at` |
-| A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and password) for every handset the base's file carries, after the same step-up; the audit line `phone.secrets_viewed` names the slots, and the console's provisioning dialog lists them (#1121) | the provisioning route |
+| A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and device) for every handset the base's file carries, after the same step-up, and the console's provisioning dialog lists them with a **Show password** each (#1121, decision P91) | the provisioning route |
 | The device that leaves a handset (removed, or replaced by another device) gets a new SIP password at the moment of the change, so a base that keeps its old file cannot go on registering or calling with it; the audit line is `device.password_regenerated` with the reason `handset_left`. The base is then told to fetch its file again (the check-sync NOTIFY, as `POST /api/phones/{id}/resync`). When the base cannot be told (no Asterisk, not registered), the change stands, the answer has `resync_error` and the console says the base takes it at its next fetch (#1120) | the handset routes |
 
 `PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
@@ -720,7 +720,7 @@ useless at once; so does a new server secret, for every phone.
 | DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
 | SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |
 | Redirect service | NeoPBX hands the phone's own URL to the vendor's service; a factory-new phone asks it at its start | stores the account in the settings, `POST /api/phones/{id}/redirect` |
-| Manual configuration | no provisioning: the SIP server, port, transport, user and password | reads `manual` in `GET /api/phones/{id}/provisioning` |
+| Manual configuration | no provisioning: the SIP server, port, transport, user and password | reads `manual` in `GET /api/phones/{id}/provisioning`, and the password with `POST /api/devices/{manual.device_id}/password/reveal` |
 
 On the MAC path a phone is known only by its MAC address, which is printed on the box and easy to
 guess. It gets a small file that moves it to its own URL, and only under the first-contact rules
@@ -744,7 +744,7 @@ Who attacks, and what holds them off:
 | Someone on the network path | reads the files in transit | files with a password go out only over HTTPS (directly or through a trusted proxy); over plain HTTP only the empty placeholder files. The file encryption documented by the vendors requires a key on the phone first |
 | Someone who reads the database or a backup | takes the URLs | the store has no token; SIP passwords and admin passwords are sealed by the store with the server's secret (the device model's job) |
 | An admin of another department | reads or moves another department's phone | every route checks `device.view` or `device.edit` in the department of the phone's device; a phone it does not reach is 404; phones without a device only for system roles |
-| Someone with console access | quietly reads URLs | reading a URL, a QR code or the admin password writes `phone.secrets_viewed` to the audit log |
+| Someone with console access | quietly reads URLs or SIP passwords | reading a URL, a QR code or the admin password writes `phone.secrets_viewed` to the audit log. No answer about a phone carries a SIP password: each comes from Show password for one device, audited and counted (decision P91, below) |
 
 Every request of a phone goes into the fetch log: time, address, User-Agent, file, answer, the
 reason (`config`, `bootstrap`, `placeholder`, `address_locked`, `rate_limited`, `unknown_phone`,
@@ -980,8 +980,12 @@ roles reach it.
 and shows what to type into a phone set up by hand, each with Copy: the server, the port of the device's transport, the transport, the user name
 (also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
 password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
-person's page; one account shows at most 30 passwords an hour, more get 429
-`password_reveal_limited` and the audit entry `device.password_reveal_refused`). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+person's page and in the provisioning dialog). One account gets at most 30 SIP passwords an hour,
+Show password and New password together, through its sessions and its API tokens; during "sign in
+as" the admin who acts counts (and a sign-in-as session gets no step-up, so it reads none). More get
+429 `password_reveal_limited` and the audit entry `device.password_reveal_refused`, which names
+`show_password` or `new_password` (decision P91). A phone's own fetch of its file is no reveal and
+does not count. NeoPBX's devices register at the server directly, so there is no outbound proxy to
 give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
 makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
 the device's keys and its history stay. When the model holds fewer keys than the device has, the
