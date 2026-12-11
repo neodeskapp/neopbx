@@ -4794,6 +4794,7 @@
     "step_up_provider": "Confirmă la {name} că ești tu. Se deschide într-o fereastră nouă, iar modificarea ta rămâne pe această pagină.",
     "step_up_provider_page": "Confirmă la {name} că ești tu. Apoi revii la această pagină.",
     "step_up_refused": "{name} nu a confirmat că ești tu. Conectarea de acolo a fost anulată sau refuzată.",
+    "step_up_signed_out": "Între timp ai fost deconectat. Conectează-te din nou și fă modificarea încă o dată.",
     "step_up_too_late": "Confirmarea a durat prea mult. Încearcă din nou.",
     "step_up_unavailable": "{name} nu poate fi contactat acum. Încearcă din nou peste puțin timp.",
     "step_up_waiting": "Conectează-te la {name} în fereastra nouă. Modificarea ta se salvează imediat ce vine confirmarea.",

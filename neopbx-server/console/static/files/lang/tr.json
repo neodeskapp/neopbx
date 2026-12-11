@@ -4794,6 +4794,7 @@
     "step_up_provider": "{name} üzerinde sen olduğunu onayla. Bu yeni bir pencerede açılır ve değişikliğin bu sayfada kalır.",
     "step_up_provider_page": "{name} üzerinde sen olduğunu onayla. Sonra bu sayfaya geri dönersin.",
     "step_up_refused": "{name} sen olduğunu onaylamadı. Oradaki giriş iptal edildi veya reddedildi.",
+    "step_up_signed_out": "Bu arada oturumun kapatıldı. Yeniden giriş yap ve değişikliği bir kez daha yap.",
     "step_up_too_late": "Onay çok uzun sürdü. Yeniden dene.",
     "step_up_unavailable": "{name} şu anda erişilemiyor. Biraz sonra yeniden dene.",
     "step_up_waiting": "Yeni pencerede {name} hesabına giriş yap. Onay gelir gelmez değişikliğin kaydedilir.",

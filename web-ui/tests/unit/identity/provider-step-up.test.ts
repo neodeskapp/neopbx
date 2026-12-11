@@ -281,3 +281,21 @@ test('a provider account is not told it needs its password', async () => {
 	await screen.findByRole('button', { name: 'Continue' });
 	expect(screen.queryByText('This change needs your password again.')).toBeNull();
 });
+
+test('signed out while the window was at the provider: the dialog says so and leads to the sign-in page', async () => {
+	server.reply('GET /api/me', providerMe);
+	const assign = vi.fn();
+	vi.stubGlobal('location', { ...window.location, pathname: '/admin/settings/server', search: '', assign });
+	render(StepUpHost);
+	const proven = stepUpRequest.ask();
+	await fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+	await windowAnswers('signed_out');
+	expect(await screen.findByRole('alert')).toHaveTextContent(
+		'You were signed out meanwhile. Sign in again and make the change once more.'
+	);
+	expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+	await fireEvent.click(screen.getByRole('button', { name: 'Go to the sign-in page' }));
+	expect(assign).toHaveBeenCalledWith('/login?return=%2Fadmin%2Fsettings%2Fserver');
+	stepUpRequest.finish(false);
+	await expect(proven).resolves.toBe(false);
+});

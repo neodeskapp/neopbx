@@ -4794,6 +4794,7 @@
     "step_up_provider": "Conferma presso {name} che sei tu. Si apre in una nuova finestra e la tua modifica resta su questa pagina.",
     "step_up_provider_page": "Conferma presso {name} che sei tu. Poi torni a questa pagina.",
     "step_up_refused": "{name} non ha confermato che sei tu. L'accesso è stato annullato o rifiutato.",
+    "step_up_signed_out": "Nel frattempo sei stato disconnesso. Accedi di nuovo e ripeti la modifica.",
     "step_up_too_late": "La conferma ha richiesto troppo tempo. Riprova.",
     "step_up_unavailable": "{name} non è raggiungibile in questo momento. Riprova tra poco.",
     "step_up_waiting": "Accedi a {name} nella nuova finestra. La tua modifica viene salvata appena arriva la conferma.",
