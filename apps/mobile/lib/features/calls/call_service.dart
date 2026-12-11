@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:call_engine/call_engine.dart' as ce;
@@ -16,6 +17,7 @@ import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/phone_platform.dart';
+import '../../core/storage/stores.dart';
 import '../settings/call_audio_service.dart';
 import '../settings/settings_providers.dart';
 import 'call_diagnostics.dart';
@@ -78,7 +80,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.mayRing,
     RingToneFileWriter? ringToneFile,
     CallDiagnosticsLog? diagnosticsLog,
+    PreferencesStore? preferences,
   }) : _telecom = telecom,
+       _preferences = preferences ?? MemoryPreferencesStore(),
        diagnostics = diagnosticsLog ?? CallDiagnosticsLog(),
        _ringToneFile = ringToneFile ?? writeRingToneFile,
        _audioBridge = TelecomAudioRouteBridge(telecom),
@@ -157,6 +161,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   static const bool _testPureTones = kDebugMode && bool.fromEnvironment('NEOPBX_TEST_PURE_TONES');
 
   final tc.Telecom _telecom;
+
+  /// Keeps each phone system's emergency numbers for when it cannot be
+  /// reached (#1258).
+  final PreferencesStore _preferences;
   final AppPermissions _permissions;
   final PhoneDialer _phoneDialer;
   final ce.ConnectivityMonitor _connectivity;
@@ -1013,7 +1021,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       slot.ensureLiveLease();
     }
 
-    unawaited(_loadProfileAndEmergency(slot));
+    unawaited(_loadEmergencyNumbers(slot));
+    unawaited(_loadProfile(slot));
     unawaited(engine.start());
   }
 
@@ -1138,7 +1147,32 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
-  Future<void> _loadProfileAndEmergency(_SystemSlot slot) async {
+  static String _emergencyKey(String systemId) => 'calls.emergency_numbers.$systemId';
+
+  /// The phone system's emergency numbers (`GET /api/emergency/numbers`),
+  /// which every signed-in person may read: first those kept from the last
+  /// time, then the server's, which are kept for the next time it cannot be
+  /// reached (#1258).
+  Future<void> _loadEmergencyNumbers(_SystemSlot slot) async {
+    final key = _emergencyKey(slot.system.id);
+    try {
+      final kept = await _preferences.getString(key);
+      if (kept != null && slot.emergencyNumbers.isEmpty) {
+        slot.setEmergency(api.EmergencyNumbers.fromJson(jsonDecode(kept) as Map<String, Object?>));
+      }
+    } on Object {
+      // A broken entry is replaced by the server's answer below.
+    }
+    try {
+      final answer = await slot.connection.api.getEmergencyNumbers();
+      slot.setEmergency(answer);
+      await _preferences.setString(key, jsonEncode(answer.toJson()));
+    } on Object {
+      // Not reachable: the kept list, or every country's numbers (P90).
+    }
+  }
+
+  Future<void> _loadProfile(_SystemSlot slot) async {
     try {
       final profile = await slot.connection.api.getWebCallerProfile();
       slot.features = profile.features;
@@ -1153,13 +1187,6 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       }
     } on Object {
       // Defaults stay conservative until profile loads.
-    }
-    try {
-      final emergency = await slot.connection.api.getEmergency();
-      slot.emergencyNumbers = emergency.numbers;
-      slot.emergencyCountry = emergency.country;
-    } on Object {
-      // Non-admins may get 403; built-in universal + country list still protects.
     }
     await _refreshSlotOwnState(slot.system.id);
     _rebuildAndEmit();
@@ -1248,14 +1275,21 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (trimmed.isEmpty) return null;
     final countryIso = await _currentCountry();
     final checkSlot = slot ?? _activeSlot();
+    // Every form the servers take, as they listed them.
+    final key = EmergencyNumbers.serverKey(trimmed);
+    final normalized = EmergencyNumbers.normalize(trimmed);
+    for (final s in {..._slots.values, ?checkSlot}) {
+      final n = (key == null ? null : s.emergencyForms[key]) ?? s.emergencyForms[normalized];
+      if (n != null) return n;
+    }
     final extraEmergency = <String>{
       for (final s in _slots.values) ...s.emergencyNumbers,
       if (checkSlot != null) ...checkSlot.emergencyNumbers,
     };
-    // Without route.view the server's list is refused (403): then every
-    // country a server can be in, so no emergency call is held back because
-    // the app was unsure (P84, P90). One phone system without its list is
-    // enough: another system's list says nothing about its country.
+    // A phone system whose list the app has neither read nor kept: then
+    // every country a server can be in, so no emergency call is held back
+    // because the app was unsure (P84, P90). One phone system without its
+    // list is enough: another system's list says nothing about its country.
     final unknown =
         extraEmergency.isEmpty ||
         _slots.values.any((s) => s.emergencyNumbers.isEmpty) ||
@@ -3223,9 +3257,24 @@ class _SystemSlot {
   List<api.OwnCall> ownCalls = const <api.OwnCall>[];
   List<String> emergencyNumbers = const <String>[];
 
-  /// The phone system's country (`GET /api/emergency`), whose anonymous
-  /// prefixes count before its emergency numbers ("3651 17" in France).
+  /// The phone system's country (`GET /api/emergency/numbers`), whose
+  /// anonymous prefixes count before its emergency numbers ("3651 17" in
+  /// France).
   String? emergencyCountry;
+
+  /// Every form the phone system takes for an emergency number, without
+  /// separators, mapped to the number.
+  Map<String, String> emergencyForms = const <String, String>{};
+
+  void setEmergency(api.EmergencyNumbers e) {
+    emergencyNumbers = e.numbers;
+    emergencyCountry = e.country;
+    emergencyForms = {
+      for (final MapEntry(:key, :value) in e.forms.entries)
+        if (value is String) key: value,
+    };
+  }
+
   bool retryOnResume = false;
 
   // Unregistered because no screen and no call needed it and a push can

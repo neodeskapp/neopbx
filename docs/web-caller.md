@@ -9,12 +9,19 @@ installing the app are in [web-push.md](web-push.md), the phonebooks in [phonebo
 Chromium, Firefox, Safari                    neopbx-server                       Asterisk
   softphone (web-ui/src/lib/softphone)
     JsSIP  ── wss://<console>/ws/sip ──▶  console/sipws  ── ws://127.0.0.1:8088/ws ──▶ res_pjsip_transport_websocket
-    RTCPeerConnection ◀──────────── ICE, DTLS-SRTP, Opus or G.711 ────────────────▶ res_rtp_asterisk (10000-10999)
+    RTCPeerConnection ◀──────────── ICE, DTLS-SRTP, Opus or G.711 ────────────────▶ res_rtp_asterisk (10082-10999)
 ```
 
 SIP goes through the server, on the console's own origin and certificate. Audio does not: it runs
 between the browser and Asterisk's RTP ports with ICE and DTLS-SRTP, and Asterisk transcodes Opus
 to the phones' G.711 with its Opus module (`codec_opus_open_source`, decision P28).
+
+The RTP range leaves out UDP port 10080 (decision P85). Chromium and Firefox never send to it
+(Chromium's `kRestrictedPorts` in net/base/port_util.cc, which its WebRTC sockets check, and
+Firefox's `gBadPortList` in netwerk/base/nsIOService.cpp), so a call whose Asterisk port was 10080
+stayed at ICE checking with no sound, about one browser call in 500 with the old range 10000 to
+10999. No other port from 10082 to 10999 is on either list. The server refuses a new range that
+holds 10080, and Admin Home names a range kept from before.
 
 ## The SIP library: JsSIP
 

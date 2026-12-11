@@ -225,6 +225,15 @@ the plan alone, so a new country's file brings them with it. For Germany's 112:
 - each written with spaces, also no-break spaces, tabs, hyphens, dots, slashes or brackets, as a
   `tel:` link or a contact carries them (`+49 (0) 112`, `0049-112`).
 
+The clients take every one of these forms and send it to the server as dialled: the web caller,
+the phone and desktop apps, the browser extension and `neopbx calls make` keep a plus right after
+`#31#`, `*31#` or a plan's anonymous prefix (`3651 +33 17`), and each of their tests builds the
+forms from the plans and fails when one is refused. Every signed-in person reads the server's
+country, its emergency numbers and these forms at `GET /api/emergency/numbers` (`neopbx emergency
+numbers`): the apps decide by them which calls go out with the microphone off and which links say
+they may be an emergency number, and keep them for when the server cannot be reached. The routes,
+lines and caller IDs behind the numbers stay behind route.view (`GET /api/emergency`).
+
 Only these whole forms match, and a number with any other character is no emergency number
 (`112,1`, `11x2`). `1120`, `112112`, `+491120`, `+4930112`, `049112` (which reads as a national
 number) and other countries' emergency numbers (`+43112`) are ordinary numbers. So is E.164
@@ -365,7 +374,12 @@ A call from a trunk:
 1. The trunk is the endpoint it came in on (`trk-<id>`). A trunk that is off or takes no inbound
    calls refuses it.
 2. The called number is read where the trunk's profile says (Request-URI, To, or a header); a
-   call to the registered contact (`s`, `inbound-calls`) is read from To. The caller's number is
+   call to the registered contact (`s`, `inbound-calls`) is read from `P-Called-Party-ID` when it
+   holds a number (RFC 3455), else from To. What To names there is shown and looked up only when
+   it is a number: providers put their account's name there too. The engine keeps what the
+   request, To and `P-Called-Party-ID` carried on each trunk's last 10 calls
+   (`GET /api/trunks/{id}/called-places`, `trunk.edit` for every department, since To may hold the
+   account's name). The caller's number is
    read in the trunk's format and kept in E.164; the devices show it in the national form, which
    they can dial back.
 3. A trunk at its call limit refuses the call as busy.
@@ -462,6 +476,7 @@ follows it over its events socket ([live-events.md](live-events.md)). The consol
 | Outbound rules | `/api/outbound-rules`, `/api/outbound-rules/{id}`, `/api/outbound-rules/order`, `/api/outbound-rules/dry-run` | route.view, route.edit |
 | Blocked numbers, refused ranges | `/api/blocked-numbers`, `/api/refused-ranges` | route.view, route.edit |
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
+| Emergency numbers | `/api/emergency/numbers` | any signed-in person |
 | Settings | `/api/calling/settings`, `/api/calling/countries` | server.config |
 | Destinations | `/api/destinations` | any of number.view, route.view, trunk.view, extension.view |
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup`, `/api/calls/export`, `/api/calls/filters` | own calls, call.view, call.control |

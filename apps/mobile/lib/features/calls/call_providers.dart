@@ -93,6 +93,7 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     // The busy and ended tones play this long before the call leaves Telecom.
     endToneHold: const Duration(milliseconds: 1500),
     emergencyToPhoneDialer: !isDesktopPlatform,
+    preferences: ref.watch(preferencesProvider),
     ringsItself: isDesktopPlatform,
     mayRing: isDesktopPlatform ? () async => !await SystemDoNotDisturb().active() : null,
     screenShown: _screenShownAtStart(),
