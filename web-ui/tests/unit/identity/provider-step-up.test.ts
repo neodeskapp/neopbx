@@ -302,6 +302,8 @@ test('a provider that sent no sign-in time is named for it, with the docs of tha
 		'Fernhill Entra confirmed it is you but did not say when you signed in, so NeoPBX cannot accept it. An administrator has to let Fernhill Entra send the sign-in time.'
 	);
 	expect(alert).not.toHaveTextContent('did not ask you to sign in again');
+	// Another try would fail the same way until an administrator changes the provider
+	expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 	expect(screen.getByRole('link', { name: 'See the docs' })).toHaveAttribute(
 		'href',
 		'https://neopbx.org/docs/administration/provider-check#microsoft-entra-id'

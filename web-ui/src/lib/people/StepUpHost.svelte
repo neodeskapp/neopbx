@@ -278,7 +278,9 @@
 		{/if}
 		{#snippet footer()}
 			<Button onclick={cancel}>{t('common.cancel')}</Button>
-			{#if provider}
+			{#if provider && refusal === 'no_sign_in_time'}
+				<!-- Only an administrator can change this: another try fails the same way -->
+			{:else if provider}
 				<Button class="step-up-continue" variant="primary" onclick={toProvider}
 					>{refusal
 						? t('errors.try_again')
