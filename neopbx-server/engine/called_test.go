@@ -194,3 +194,26 @@ func TestAShortNumberInToOfAContactCallIsShown(t *testing.T) {
 	}
 	h.assertClean()
 }
+
+// A line whose login is its own phone number (#1344): To naming that
+// number is a called number, shown and looked up, in either form.
+func TestALoginThatIsTheLinesNumberStillCountsInTo(t *testing.T) {
+	for _, to := range []string{"03023125001", "+493023125001"} {
+		h := newRoutingHarness(t, func(r *Routing) {
+			tr := r.Trunks["1"]
+			tr.AccountUsers = []string{"03023125001", "+493023125001"}
+			r.Trunks["1"] = tr
+		})
+		h.carrierA.CallIn("s", asterisk.Party{Number: "03023125950"}, contactCall(to, ""))
+		h.settle()
+		if !h.a1.Ringing() {
+			t.Fatalf("To %s: the DID does not ring Alice", to)
+		}
+		h.carrierA.HangUp()
+		h.settle()
+		if rec := h.call("c1"); rec.DID != "+493023125001" || rec.To.Number != "+493023125001" {
+			t.Fatalf("To %s: record %+v", to, rec)
+		}
+		h.assertClean()
+	}
+}
