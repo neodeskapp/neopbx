@@ -51,7 +51,7 @@ class EmergencyNumbers {
   /// The countries a NeoPBX server can be in: its number plans in
   /// neopbx-server/numbering/countries, whose emergency numbers [byCountry]
   /// holds the same (emergency_forms_test.dart fails when they differ).
-  static const Set<String> serverCountries = {'DE', 'AT', 'CH', 'FR', 'IT', 'LU'};
+  static const Set<String> serverCountries = {'DE', 'AT', 'CH'};
 
   /// Every emergency number of [serverCountries]. A computer knows no
   /// country of its own, and a person without route.view does not get the
@@ -196,15 +196,6 @@ class EmergencyNumbers {
   /// `0` prefix (`0112`, `00049 112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
   /// `null` when [input] is not an emergency number.
   static String? match(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) {
-    // France's 3651 hides the caller's number for one call, before any
-    // form of an emergency number, an international one too ("3651+3315").
-    // A computer knows no country, so it takes the French prefix as well.
-    final country = _cleanIso(countryIso);
-    final raw = input.trim();
-    if ((country == null || country == 'FR') && raw.length > 4 && raw.startsWith('3651')) {
-      final rest = match(raw.substring(4), countryIso: countryIso, extraNumbers: extraNumbers);
-      if (rest != null) return rest;
-    }
     final cleaned = normalize(input);
     if (cleaned.isEmpty) return null;
 
