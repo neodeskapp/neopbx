@@ -168,6 +168,21 @@ void main() {
     expect(window.events, ['quit']);
   }, variant: _desktop);
 
+  testWidgets('phone links sit under Start and phone links, before the screen edge group', (tester) async {
+    final (container, _, _) = await _pump(tester);
+    container.read(stripProvider.notifier).show(StripSection.settings);
+    await _settle(tester);
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('desktop-dock')),
+      find.byType(SettingsScreen),
+      const Offset(0, -200),
+    );
+    await _settle(tester);
+    final links = tester.getRect(find.byKey(const ValueKey('desktop-open-links')));
+    final edgeGroup = tester.getRect(find.text(l10n.desktopStripEdge));
+    expect(links.bottom, lessThanOrEqualTo(edgeGroup.top));
+  }, variant: _desktop);
+
   testWidgets('Dock to the screen edge in the tray menu docks at a free edge, and undocks', (tester) async {
     final (container, window, tray) = await _pump(tester);
     expect(container.read(trayViewProvider).menu.where((i) => i.id == TrayAction.dock).single.checked, isFalse);

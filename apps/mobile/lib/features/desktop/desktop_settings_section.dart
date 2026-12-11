@@ -52,6 +52,13 @@ class DesktopSettingsSection extends ConsumerWidget {
             switchValue: settings.keepInTray,
             onPressed: () => unawaited(controller.setKeepInTray(!settings.keepInTray)),
           ),
+        LineRow(
+          key: const ValueKey('desktop-open-links'),
+          icon: NeoIcons.call,
+          label: l10n.desktopOpenLinks,
+          switchValue: settings.openPhoneLinks,
+          onPressed: () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
+        ),
         // Docking only where the system can do it right (P87: off by default).
         if (docks) ...[
           GroupLabel(l10n.desktopStripEdge),
@@ -90,13 +97,6 @@ class DesktopSettingsSection extends ConsumerWidget {
               ),
           ],
         ],
-        LineRow(
-          key: const ValueKey('desktop-open-links'),
-          icon: NeoIcons.call,
-          label: l10n.desktopOpenLinks,
-          switchValue: settings.openPhoneLinks,
-          onPressed: () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
-        ),
       ],
     );
   }
