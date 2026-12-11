@@ -5509,6 +5509,54 @@ abstract class AppLocalizations {
   /// **'Enter your password.'**
   String get stepUpPasswordRequired;
 
+  /// Product key mobile.sign_in.step_up_provider
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm at {name} that it is you. It opens in your browser, and you come back to the app afterwards.'**
+  String stepUpProvider(String name);
+
+  /// Product key identity.step_up_continue
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get stepUpProviderContinue;
+
+  /// Product key identity.step_up_not_again
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not ask you to sign in again, so it could not confirm it is you. Sign out at {name}, sign in there again and try once more.'**
+  String stepUpProviderNotAgain(String name);
+
+  /// Product key identity.step_up_other_person
+  ///
+  /// In en, this message translates to:
+  /// **'You signed in at {name} as someone else. Sign in there as yourself and try again.'**
+  String stepUpProviderOtherPerson(String name);
+
+  /// Product key identity.step_up_refused
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not confirm it is you. The sign-in there was cancelled or refused.'**
+  String stepUpProviderRefused(String name);
+
+  /// Product key identity.step_up_signed_out
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out meanwhile. Sign in again and make the change once more.'**
+  String get stepUpProviderSignedOut;
+
+  /// Product key identity.step_up_too_late
+  ///
+  /// In en, this message translates to:
+  /// **'The confirmation took too long. Try again.'**
+  String get stepUpProviderTooLate;
+
+  /// Product key identity.step_up_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cannot be reached right now. Try again in a moment.'**
+  String stepUpProviderUnavailable(String name);
+
   /// Product key stepup.title
   ///
   /// In en, this message translates to:

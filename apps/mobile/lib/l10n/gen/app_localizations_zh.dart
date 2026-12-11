@@ -2929,6 +2929,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stepUpPasswordRequired => '输入你的密码。';
 
   @override
+  String stepUpProvider(String name) {
+    return '请在 $name 确认是你本人。这会在浏览器中打开，之后你会回到应用。';
+  }
+
+  @override
+  String get stepUpProviderContinue => '继续';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name 没有要求你重新登录，因此无法确认是你本人。请退出 $name，再在那里重新登录，然后再试一次。';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '你在 $name 以其他人的身份登录。请在那里用你自己的账号登录，然后再试一次。';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name 没有确认是你本人。那里的登录已被取消或拒绝。';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => '在此期间你已被退出登录。请重新登录，再进行一次更改。';
+
+  @override
+  String get stepUpProviderTooLate => '确认花了太长时间。请再试一次。';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '目前无法连接到 $name。请稍后再试。';
+  }
+
+  @override
   String get stepUpTitle => '确认是你本人';
 
   @override
@@ -6364,6 +6398,40 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get stepUpPasswordRequired => '輸入你的密碼。';
+
+  @override
+  String stepUpProvider(String name) {
+    return '請在 $name 確認是你本人。這會在瀏覽器中開啟，之後你會回到 App。';
+  }
+
+  @override
+  String get stepUpProviderContinue => '繼續';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name 沒有要求你重新登入，因此無法確認是你本人。請登出 $name，再在那裡重新登入，然後再試一次。';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return '你在 $name 以其他人的身分登入。請在那裡用你自己的帳號登入，然後再試一次。';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name 沒有確認是你本人。那裡的登入已被取消或拒絕。';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => '在此期間你已被登出。請重新登入，再進行一次變更。';
+
+  @override
+  String get stepUpProviderTooLate => '確認花了太久時間。請再試一次。';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '目前無法連線到 $name。請稍後再試。';
+  }
 
   @override
   String get stepUpTitle => '確認是你本人';

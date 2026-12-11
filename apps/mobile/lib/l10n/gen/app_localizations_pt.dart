@@ -2985,6 +2985,41 @@ class AppLocalizationsPt extends AppLocalizations {
   String get stepUpPasswordRequired => 'Introduza a sua palavra-passe.';
 
   @override
+  String stepUpProvider(String name) {
+    return 'Confirme em $name que é você. Isso abre no seu navegador e depois volta à app.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Continuar';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name não pediu que iniciasse sessão de novo, por isso não conseguiu confirmar que é você. Termine a sessão em $name, inicie sessão lá de novo e tente outra vez.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Iniciou sessão em $name como outra pessoa. Inicie sessão lá com a sua conta e tente de novo.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name não confirmou que é você. O início de sessão lá foi cancelado ou recusado.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'A sua sessão terminou entretanto. Inicie sessão de novo e faça a alteração outra vez.';
+
+  @override
+  String get stepUpProviderTooLate => 'A confirmação demorou demasiado. Tente de novo.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return 'Não é possível contactar $name neste momento. Tente de novo daqui a pouco.';
+  }
+
+  @override
   String get stepUpTitle => 'Confirme que é você';
 
   @override

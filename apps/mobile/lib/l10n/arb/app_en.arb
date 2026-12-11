@@ -4237,6 +4237,63 @@
   "@stepUpPasswordRequired": {
     "description": "Product key stepup.password_required"
   },
+  "stepUpProvider": "Confirm at {name} that it is you. It opens in your browser, and you come back to the app afterwards.",
+  "@stepUpProvider": {
+    "description": "Product key mobile.sign_in.step_up_provider",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderContinue": "Continue",
+  "@stepUpProviderContinue": {
+    "description": "Product key identity.step_up_continue"
+  },
+  "stepUpProviderNotAgain": "{name} did not ask you to sign in again, so it could not confirm it is you. Sign out at {name}, sign in there again and try once more.",
+  "@stepUpProviderNotAgain": {
+    "description": "Product key identity.step_up_not_again",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderOtherPerson": "You signed in at {name} as someone else. Sign in there as yourself and try again.",
+  "@stepUpProviderOtherPerson": {
+    "description": "Product key identity.step_up_other_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderRefused": "{name} did not confirm it is you. The sign-in there was cancelled or refused.",
+  "@stepUpProviderRefused": {
+    "description": "Product key identity.step_up_refused",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepUpProviderSignedOut": "You were signed out meanwhile. Sign in again and make the change once more.",
+  "@stepUpProviderSignedOut": {
+    "description": "Product key identity.step_up_signed_out"
+  },
+  "stepUpProviderTooLate": "The confirmation took too long. Try again.",
+  "@stepUpProviderTooLate": {
+    "description": "Product key identity.step_up_too_late"
+  },
+  "stepUpProviderUnavailable": "{name} cannot be reached right now. Try again in a moment.",
+  "@stepUpProviderUnavailable": {
+    "description": "Product key identity.step_up_unavailable",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "stepUpTitle": "Confirm it is you",
   "@stepUpTitle": {
     "description": "Product key stepup.title"

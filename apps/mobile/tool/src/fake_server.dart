@@ -202,6 +202,13 @@ class FakeNeoPbx {
   /// When non-null, `/api/app/sign-in/provider/browser` returns `#error=<val>&state=...`.
   String? providerBrowserError;
 
+  /// When non-null, `/api/app/step-up/provider/browser` returns
+  /// `#error=<val>&state=...`: one of the server's step-up answers.
+  String? stepUpBrowserError;
+
+  /// The app sessions a confirmation at the provider stepped up.
+  final steppedUpAppSessions = <String>[];
+
   /// Optional override for `browser_url` returned by `/api/app/sign-in/provider/start`.
   String? providerBrowserUrlOverride;
 
@@ -241,6 +248,8 @@ class FakeNeoPbx {
   final _appChallenges = <String, _AppChallenge>{};
   final _providerTickets = <String, _ProviderFlow>{};
   final _providerCodes = <String, _ProviderFlow>{};
+  final _stepUpTickets = <String, ({String session, String returnUrl, String state, String challenge})>{};
+  final _stepUpCodes = <String, ({String session, String returnUrl, String state, String challenge})>{};
   final _passkeyCeremonies = <String, _PasskeyCeremony>{};
   final _enrolments = <String, _EnrolmentGrant>{};
   final _invitations = <String, _InvitationGrant>{};
@@ -726,6 +735,70 @@ class FakeNeoPbx {
         }
         final created = _createAppSession(accounts.first, thumbprint, flow.installName, flow.installKind);
         return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/step-up/provider/start'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        if (appSession == null) return _fail(r, 403, 'token_not_allowed', 'Only an app can do this.');
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final returnUrl = body['return_url'];
+        final state = body['state'];
+        final challenge = body['code_challenge'];
+        if (returnUrl is! String || !returnUrls.contains(returnUrl)) {
+          return _fail(r, 400, 'app_return_invalid', 'Invalid return URL.');
+        }
+        if (state is! String || state.length < 16 || state.length > 128 || challenge is! String || challenge.isEmpty) {
+          return _fail(r, 400, 'app_provider_invalid', 'Invalid provider request.');
+        }
+        final ticket = _token(16);
+        _stepUpTickets[ticket] = (session: appSession.id, returnUrl: returnUrl, state: state, challenge: challenge);
+        return _send(r, 200, {
+          'success': true,
+          'data': {'browser_url': '${address.origin}/api/app/step-up/provider/browser?ticket=$ticket'},
+        });
+      case ('GET', '/api/app/step-up/provider/browser'):
+        final ticket = r.uri.queryParameters['ticket'];
+        final flow = ticket == null ? null : _stepUpTickets.remove(ticket);
+        if (flow == null) {
+          r.response
+            ..statusCode = HttpStatus.found
+            ..headers.set(HttpHeaders.locationHeader, '/login?error=sign_in_ended');
+          return r.response.close();
+        }
+        final String fragment;
+        if (stepUpBrowserError case final err?) {
+          fragment = 'error=${Uri.encodeQueryComponent(err)}&state=${Uri.encodeQueryComponent(flow.state)}';
+        } else {
+          final code = _token(16);
+          _stepUpCodes[code] = flow;
+          fragment = 'code=${Uri.encodeQueryComponent(code)}&state=${Uri.encodeQueryComponent(flow.state)}';
+        }
+        r.response
+          ..statusCode = HttpStatus.found
+          ..headers.set('Referrer-Policy', 'no-referrer')
+          ..headers.set(HttpHeaders.locationHeader, '${flow.returnUrl}#$fragment');
+        return r.response.close();
+      case ('POST', '/api/app/step-up'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        if (appSession == null) return _fail(r, 403, 'token_not_allowed', 'Only an app can do this.');
+        final proof = body is Map<String, Object?> ? body['provider'] : null;
+        if (proof is! Map<String, Object?>) return _fail(r, 403, 'step_up_failed', 'That did not confirm it is you.');
+        final code = proof['code'];
+        final verifier = proof['code_verifier'];
+        final flow = code is String ? _stepUpCodes.remove(code) : null;
+        if (flow == null ||
+            verifier is! String ||
+            flow.session != appSession.id ||
+            flow.state != proof['state'] ||
+            flow.returnUrl != proof['return_url'] ||
+            _s256(verifier) != flow.challenge) {
+          return _fail(r, 403, 'step_up_failed', 'That did not confirm it is you.');
+        }
+        steppedUpAppSessions.add(appSession.id);
+        return _send(r, 200, {
+          'success': true,
+          'data': {'step_up_until': _clock().toUtc().add(const Duration(minutes: 5)).toIso8601String()},
+        });
       case ('POST', '/api/app/sign-in/passkey/options'):
         final body = await _jsonBody(r);
         if (!_checkAppVersion(r)) return;
