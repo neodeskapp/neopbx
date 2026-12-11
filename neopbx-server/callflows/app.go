@@ -1834,6 +1834,14 @@ func (a *app) queueStatus(c *engine.Call, cfg *QueueStatusConfig) {
 		a.leave(c, "error", "no queues")
 		return
 	}
+	// The queue must be in the flow's reach as at publishing, also for a
+	// draft run from one's phone, which no publish checked (#1390): a
+	// queue of another company tells nothing of its numbers
+	if !a.allowed(c, engine.Ref{Kind: "queue", ID: cfg.QueueID}) {
+		a.trace(c, "request", "", "queue refused: it is in another company")
+		a.leave(c, "error", "out of reach")
+		return
+	}
 	ask := a.r.QueueState
 	type answer struct {
 		st  QueueState
