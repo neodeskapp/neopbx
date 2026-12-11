@@ -16,7 +16,9 @@ import (
 // form of those numbers, for any role: the call log and a call's page,
 // the person's own calls, exports, reports, the audit log, the live
 // calls (decision P86). And the calls must be there, marked, so this test
-// cannot pass on empty goldens.
+// cannot pass on empty goldens. The one answer that lists the plan's help
+// lines (GET /api/emergency/numbers, for the phone's own call list, #1403)
+// says nothing of a call and is left out.
 func TestNoGoldenHoldsTheNumberOfAHelpLine(t *testing.T) {
 	// Every form, also with separators: a digit run that holds the number.
 	forms := []*regexp.Regexp{
@@ -24,7 +26,7 @@ func TestNoGoldenHoldsTheNumberOfAHelpLine(t *testing.T) {
 		regexp.MustCompile(`800\D{0,3}111\D{0,3}0\D{0,3}111`),
 		regexp.MustCompile(`8001110111`),
 	}
-	marked := 0
+	marked, listed := 0, 0
 	err := filepath.WalkDir(filepath.Join("testdata", "golden"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".json") {
 			return err
@@ -38,6 +40,16 @@ func TestNoGoldenHoldsTheNumberOfAHelpLine(t *testing.T) {
 		var golden map[string]json.RawMessage
 		if err := json.Unmarshal(b, &golden); err != nil {
 			return err
+		}
+		var req struct {
+			Path string `json:"path"`
+		}
+		if err := json.Unmarshal(golden["request"], &req); err != nil {
+			return err
+		}
+		if req.Path == "/api/emergency/numbers" {
+			listed++
+			return nil
 		}
 		delete(golden, "request")
 		b, err = json.MarshalIndent(golden, "", " ")
@@ -55,6 +67,9 @@ func TestNoGoldenHoldsTheNumberOfAHelpLine(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if listed != 2 {
+		t.Errorf("%d goldens of GET /api/emergency/numbers left out, want the case and the matrix's", listed)
 	}
 	if marked == 0 {
 		t.Error("no golden shows a call to a help line: the seed's calls are missing, so this test proves nothing")

@@ -650,6 +650,7 @@ func (c *Call) dialAs(dev Device, timeout time.Duration, vars map[string]string,
 	for k, v := range vars {
 		dialVars[k] = v
 	}
+	c.helpLineVars(dev, dialVars)
 	l := &Leg{
 		Channel:   asterisk.ChannelID(fmt.Sprintf("%s-%d", c.ID, c.seq)),
 		Role:      RoleCallee,

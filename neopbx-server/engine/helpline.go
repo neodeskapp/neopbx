@@ -21,7 +21,8 @@ import (
 //     the journal, its exports, reports, webhooks and the live board have
 //     nothing to show but "Help line";
 //   - the trunk's leg is dialled with the number, which Asterisk needs,
-//     but the leg keeps none; the click-to-call phone is shown none;
+//     but the leg keeps none; the click-to-call phone is shown none, and
+//     its INVITE carries HelpLineHeader;
 //   - the engine's log names "help_line" instead of the number;
 //   - the call is never recorded (no companions, StartRecording,
 //     RecordFor and SnoopFor refuse) and nobody can listen in, whisper or
@@ -35,6 +36,20 @@ var ErrNotPossibleForThisCall = errors.New("engine: not possible for this call")
 // helpLineLog is what the engine's log writes in place of a help line's
 // number.
 const helpLineLog = "help_line"
+
+// HelpLineHeader marks the INVITE that rings a person's own device for a
+// click-to-call to a help line. That phone is shown no number, and the
+// phone app reports the call to the phone's own call list as a help line
+// without one (#1403).
+const HelpLineHeader = "X-NeoPBX-Help-Line"
+
+// helpLineVars adds HelpLineHeader to vars when dev is a device of the
+// person a click-to-call to a help line rings first.
+func (c *Call) helpLineVars(dev Device, vars map[string]string) {
+	if c.helpLine && c.precall && dev.ExtensionID != "" && dev.ExtensionID == c.rec.From.ExtensionID {
+		vars["PJSIP_HEADER(add,"+HelpLineHeader+")"] = "1"
+	}
+}
 
 // HelpLine reports whether the call went to a help line.
 func (c *Call) HelpLine() bool { return c.helpLine }
