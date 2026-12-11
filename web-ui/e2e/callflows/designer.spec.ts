@@ -175,19 +175,39 @@ test.describe('call flows as the owner', () => {
 	test('publishing makes the draft the next version, and a rollback publishes an old one again', async ({
 		page
 	}) => {
-		await openFlow(page, 'Order line');
-		await page.getByRole('button', { name: 'Publish…' }).click();
-		const d = dialog(page, 'Publish the draft?');
-		await d.getByRole('textbox', { name: 'Note' }).fill('Label of the wait');
-		await d.getByRole('button', { name: 'Publish' }).click();
-		await expect(page.getByText('Version 2 published. Calls run it from now on.').first()).toBeVisible();
-		await expect(page.getByText('Calls run version 2.')).toBeVisible();
+		// A flow of its own: the seeded ones keep their unpublished drafts for
+		// the specs that run next to this one on the same server (#1298)
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const add = dialog(page, 'Add a call flow');
+		await add.getByRole('textbox', { name: 'Name' }).fill('E2E versions');
+		await add.getByRole('textbox', { name: 'Number' }).fill('877');
+		await add.getByRole('radio', { name: /^Menu/ }).check();
+		await add.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E versions' })).toBeVisible();
+		const publish = async (note: string, version: number) => {
+			await page.getByRole('button', { name: 'Publish…' }).click();
+			const d = dialog(page, 'Publish the draft?');
+			await d.getByRole('textbox', { name: 'Note' }).fill(note);
+			await d.getByRole('button', { name: 'Publish' }).click();
+			await expect(
+				page.getByText(`Version ${version} published. Calls run it from now on.`).first()
+			).toBeVisible();
+			await expect(page.getByText(`Calls run version ${version}.`)).toBeVisible();
+		};
+		await publish('First version', 1);
+		// A change makes a draft again
+		await step(page, /^Ask for a key/).click();
+		await page.getByText('More settings', { exact: true }).click();
+		await page.getByRole('textbox', { name: 'Label' }).fill('Choose a team');
+		await saveDraft(page);
+		await publish('Label of the menu', 2);
 		// Nothing left to publish: Publish is no filled action and does nothing (#1018)
 		await expect(page.getByRole('button', { name: 'Publish…' })).toBeDisabled();
 		await expect(page.getByRole('button', { name: 'Publish…' })).not.toHaveClass(/primary/);
 		await more(page, 'Versions');
 		const sheet = dialog(page, 'Versions');
-		await expect(sheet.getByRole('row', { name: /Label of the wait/ })).toContainText('Calls run it');
+		await expect(sheet.getByRole('row', { name: /Label of the menu/ })).toContainText('Calls run it');
 		await sheet
 			.getByRole('row', { name: /First version/ })
 			.getByRole('button', { name: 'Publish again…' })
@@ -195,6 +215,10 @@ test.describe('call flows as the owner', () => {
 		await confirm(page, 'Publish version 1 again?', 'Publish again');
 		await expect(sheet.getByText('Version 3 published, the same as version 1.')).toBeVisible();
 		await expectNoAxeViolations(page);
+		await page.keyboard.press('Escape');
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E versions?', 'Delete');
+		await expect(page.getByRole('row', { name: /E2E versions/ })).toHaveCount(0);
 	});
 
 	test.describe('a secret', () => {
