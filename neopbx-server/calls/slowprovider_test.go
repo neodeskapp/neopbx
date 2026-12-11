@@ -163,6 +163,18 @@ func TestASlowProviderIsSignedInAgainAfterATestThatEndsStillTrying(t *testing.T)
 		},
 	})
 	ctx := p.WaitRegistered()
+	// Temporary: Asterisk's SIP messages and its registration state in the console a failure prints
+	for _, c := range []string{"pjsip set logger on", "core set verbose 5", "core set debug 3 res_pjsip_outbound_registration.so"} {
+		if _, err := p.Asterisk.CLI(ctx, c); err != nil {
+			t.Log(c, err)
+		}
+	}
+	t.Cleanup(func() {
+		if t.Failed() {
+			out, _ := p.Asterisk.CLI(context.Background(), "pjsip show registrations")
+			t.Log(out)
+		}
+	})
 	heard := &heardTrunks{regs: map[string][]string{}, testing: map[string][]bool{}}
 	svc := pbx.NewControlOnly(cliControl{ast: p.Asterisk}, heard)
 	resource := engine.TrunkEndpointPrefix + calls.TrunkRegistration
