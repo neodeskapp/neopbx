@@ -263,6 +263,19 @@ final appInFrontProvider = Provider<bool Function()>(
       () => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
 );
 
+/// Each time the app's window comes to the front (true) or leaves it
+/// (false): another program takes the focus, the window is covered,
+/// minimised or hidden in the tray (#1290).
+final appFrontChangesProvider = Provider<Stream<bool>>((ref) {
+  final changes = StreamController<bool>.broadcast();
+  final listener = AppLifecycleListener(onStateChange: (state) => changes.add(state == AppLifecycleState.resumed));
+  ref.onDispose(() {
+    listener.dispose();
+    unawaited(changes.close());
+  });
+  return changes.stream;
+});
+
 /// Shows the system's notification while a call rings and the app is not in
 /// front, closes it when the call is answered or ends, and passes Answer and
 /// Decline on to the call.
@@ -292,16 +305,35 @@ final callNotificationsProvider = Provider<void>((ref) {
     }
   });
   ref.onDispose(sub.cancel);
+  void show(CallViewState call, String key) {
+    shownFor = key;
+    // Hidden in the tray, the small incoming-call window shows it instead.
+    unawaited(_notify(ref, notifier, call));
+  }
+
   ref.listen<CallViewState?>(currentCallProvider.select((c) => c.value), (prev, next) {
     final key = keyOf(next);
     if (next != null && key != null && key != shownFor && (shownFor != null || !ref.read(appInFrontProvider)())) {
-      shownFor = key;
-      unawaited(_notify(ref, notifier, next));
+      show(next, key);
     } else if (key == null && shownFor != null) {
       shownFor = null;
       unawaited(notifier.close());
     }
   });
+  // A call that began ringing while the window was in front is shown once
+  // the person turns to another program, and the notification goes when
+  // the window comes back to the front, where the app shows the call.
+  final front = ref.watch(appFrontChangesProvider).listen((inFront) {
+    final call = ref.read(currentCallProvider).value;
+    final key = keyOf(call);
+    if (!inFront && call != null && key != null && key != shownFor) {
+      show(call, key);
+    } else if (inFront && shownFor != null) {
+      shownFor = null;
+      unawaited(notifier.close());
+    }
+  });
+  ref.onDispose(front.cancel);
 });
 
 /// Shows [call]'s notification, unless the window is hidden in the tray:

@@ -952,7 +952,9 @@ Who else can use the install key and the session on the same computer:
   system's toasts on Windows need the app's id on a Start menu shortcut, which the installer
   makes. In front, the strip shows the call and nothing else does. When another call rings in
   place of the first, the notification is replaced and names it, so Answer answers the call it
-  names; a click on a notification the call outran does nothing.
+  names; a click on a notification the call outran does nothing. A call that began ringing with the window in
+  front gets its notification (or the flash) once the window leaves the front, and it goes when the
+  window is back (`appFrontChangesProvider`, #1290).
 - **The tray** (`trayProvider`, `lib/features/desktop/tray/`): the mono mark with a lamp (lime in a
   call, red and blinking while one rings) and the count of missed calls, unheard voicemail and
   unread chat. Its menu is concept C's: the state, "Call from" per phone system, Available, Away
