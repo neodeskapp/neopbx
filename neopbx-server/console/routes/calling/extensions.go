@@ -610,6 +610,10 @@ func (h *handlers) regenerateDevicePassword(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
+	// A new password hands out a working login too (decision P91)
+	if !h.allowPassword(w, r, dev, "new_password") {
+		return
+	}
 	var password string
 	if !h.write(w, r, "regenerate", func(tx *store.Tx) error {
 		var err error
@@ -642,14 +646,7 @@ func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) 
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
 		return
 	}
-	if !h.reveals.Allow(w, r) {
-		// A burst shows in the audit log, once per refused request
-		if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
-			return audit(r, tx, auditlog.Entry{Action: "device.password_reveal_refused", TargetType: "device", TargetID: idText(dev.ID),
-				DepartmentID: dev.DepartmentID, Details: map[string]any{"per_hour": RevealsPerHour}})
-		}); err != nil {
-			logging.Logf("api", "ERROR: audit a refused password reveal: %v", err)
-		}
+	if !h.allowPassword(w, r, dev, "show_password") {
 		return
 	}
 	password, err := h.s.RevealPassword(dev)
@@ -741,4 +738,20 @@ func (h *handlers) lookupNumber(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	kit.OK(w, r, out)
+}
+
+// allowPassword counts a SIP password the request gets against the acting
+// account's limit (RevealsPerHour) and answers 429 password_reveal_limited
+// past it. A burst shows in the audit log, once per refused request.
+func (h *handlers) allowPassword(w http.ResponseWriter, r *http.Request, dev calling.Device, what string) bool {
+	if h.reveals.Allow(w, r) {
+		return true
+	}
+	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		return audit(r, tx, auditlog.Entry{Action: "device.password_reveal_refused", TargetType: "device", TargetID: idText(dev.ID),
+			DepartmentID: dev.DepartmentID, Details: map[string]any{"per_hour": RevealsPerHour, "what": what}})
+	}); err != nil {
+		logging.Logf("api", "ERROR: audit a refused password: %v", err)
+	}
+	return false
 }

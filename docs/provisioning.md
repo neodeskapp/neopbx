@@ -81,7 +81,11 @@ every parameter that is not obvious:
   (November 2022, the current guide of the V86 firmware line); Administrator Guide V83.10 for the
   firmware 83 line and the T54S and T52S; Auto Provisioning Guides 1.3 and V83.13 for the common
   file names; Release Notes of Version 81 for TLS 1.2; API for Yealink Management Cloud Service,
-  guide version 38.10.0.2.
+  guide version 38.10.0.2. For the W70B: the Number Assignment page of Yealink's W73P (W70B+W73H)
+  documentation on support.yealink.com, and the Administrator's Guide for DECT IP Phones V85.30,
+  which is not on Yealink's site; the copy cited is a third party's, so the W70B's accounts and their
+  parameters, `handset.X.name` and the common file `y000000000146.cfg` are unconfirmed against
+  Yealink until the guide turns up there (#1316).
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
@@ -107,6 +111,18 @@ and `C520-WiMi_<MAC>.cfg`, which moves it to that file. The C520 has five codec 
 interface in English, French and Spanish only (another language stays as the phone has it, with a
 warning) and takes an IPv4 syslog address.
 
+The PA1+ announcement system runs the desk phones' firmware as phone type `PA1P` (10.1.226.13
+Release), so it gets the desk phones' XML file and the MAC path answers `snomPA1P.htm` and
+`snomPA1P-<MAC>.htm`. NeoPBX gives it one account, the extension a page or an announcement calls.
+It has no function keys; key 1 is its small button,
+written as `pa1_nr_to_dial`, the one number the button dials. A speed dial to an extension or ring
+group goes in, a button left out or emptied keeps the number set on the unit, and any other key kind
+is refused. The old PA1 (firmware 8, end of life) is not in the catalog.
+
+The SP800 desk phone terminal (no display or keypad) runs the same firmware as phone type `SP800`
+and gets the same file with its eight accounts and no keys. Its firmware ships as `.swu` like the
+D8xx's, so it takes the D8xx line with `webserver_admin_name` and `webserver_admin_password`.
+
 ### Older Yealink phones
 
 The T4G (T48G, T46G, T42G, T41P), T4S, T40, T2 (T29G, T27G, T23P/G, T21P E2, T19P E2) and T5S (T54S,
@@ -119,8 +135,9 @@ set of that line (`yealinkSettingSets`):
 |---|---|---|---|---|
 | 83 | T48G, T46G, T42G, T41P, T29G | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
 | 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
-| 86 | the T4S, T5S, T27G, T3 and the current models | `lang.gui`, `lang.wui` | none | all |
+| 86 | the T4S, T5S, T27G, T3, the CP920, CP925 and CP935W conference phones and the current models | `lang.gui`, `lang.wui` | none | all |
 | 86 without Opus (`86-noopus`) | T44U, T44W, T34W | `lang.gui`, `lang.wui` | none | no Opus (their datasheets) |
+| 85 (DECT, `85-dect`) | W70B, W73P, W76P, W79P | `lang.wui` only | Arabic, Czech, Chinese | Opus, one iLBC setting, no G.723 |
 
 `TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
 `TestYealinkFilesUseOnlyTheModelsSettings` also holds its own copy of the guides' tables (accounts, line
@@ -136,7 +153,7 @@ x.83.0.136 and the T41P and T42G before x.83.0.145 offer only DHE suites, which 
 `min_firmware` names it; a phone whose newest request names older firmware (over plain HTTP the
 request still arrives and is refused) gets `firmware_needed` in its answer, and its page says in one
 sentence which version to install. A phone that only tries HTTPS on such firmware fails in the TLS
-handshake and leaves no line in the fetch log. The T27P got no such firmware and is not in the
+handshake and leaves a `tls_refused` line with its address (see the fetch log below). The T27P got no such firmware and is not in the
 catalog: set it up by hand.
 
 `go test -tags calls ./provisioning/` runs a fake T46G on 28.83.0.136 through the listener as the
@@ -408,6 +425,11 @@ owner's acceptance run):
   `#Model Number = C620` is enough without `#SW Version`. TLS versions. Over SIP PnP NeoPBX hands a
   Snom phone `snom-<MAC>.xml` on the MAC path, which is the desk phones' XML: set a C620 up through
   DHCP option 66 or by hand.
+- Snom SP800: that its admin login is the D8xx's `webserver_admin_*` (the setting pages name the
+  D8xx only), and the User-Agent (taken in the desk phones' form with `snomSP800`).
+- Snom PA1+: how many accounts it holds (the data sheet names none; the old PA1 had four, NeoPBX
+  writes one), that its admin login is `http_user` and `http_pass` like the other models with `.bin`
+  firmware, and the User-Agent (taken in the desk phones' form with `snomPA1P`).
 - Snom C520: the HTTP and SIP User-Agent (no document names either; the guard takes the C620's
   form with C520). Whether `#Model Number` is `C520` or `C520-WiMi`. Whether
   `log.syslog_server_address` takes a host name (the manual says IPv4). That firmware newer than the
@@ -686,6 +708,17 @@ on. An account without a line is off and rings on no handset. Every handset gets
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
 
+The Yealink W70B base (and its W73P, W76P and W79P bundles, which are a W70B with one handset) has
+ten accounts and pairs ten handsets (Administrator's Guide for DECT IP Phones V85.30, see the sources
+for what is unconfirmed). Account N
+belongs to handset N: the driver writes handset N's line as account N and sets
+`handset.N.incoming_lines`, `handset.N.dial_out_lines` and `handset.N.dial_out_default_line` to N
+alone, so a handset rings on and calls out with its own extension only. Every account without a
+handset is off with its login, names and password emptied (a base keeps what a file leaves out), and a handset without one gets a blank `handset.N.name`, which shows the base's own
+"Handset N". The base has no `lang.gui` (only `lang.wui`, whose languages leave out Arabic, Czech and
+Chinese) and no auto answer per account; its firmware line is `85-dect`. The multi-cell W80 and W90
+systems work differently (#1279).
+
 The Snom M300, M400, M700 and M900 hold one account per handset: account N on handset N
 (`subscr_sip_hs_idx`), all on one SIP server, and the M300 also gets handset N's bit in
 `subscr_sip_ua_subscribed_hs`. Every account without a handset is written off with its login,
@@ -708,7 +741,7 @@ login. Secondary bases and repeaters stay set up on the bases (#1224).
 | An extension that moves to another department takes its handsets off the bases of the department it left, and a base whose extension moves leaves the handsets that stay, in the move's transaction; the device is free in its new department at once (#1118). Rows an older move left behind go with migration 0056, and the base's page offers Remove on a handset whose extension is in another department | `calling.RegisterMoveHook` in the phone store |
 | A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
 | A change of a phone made on a copy read before another change landed is refused (412 `changed_meanwhile`), so an edit of the base cannot write back a handset removed in the meantime or an older URL (#1119) | `UpdatePhone` compares the phone's `updated_at` with the copy's (`Phone.Version`) and holds the row (`FOR UPDATE` on PostgreSQL); every write moves `updated_at` |
-| A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and password) for every handset the base's file carries, after the same step-up; the audit line `phone.secrets_viewed` names the slots, and the console's provisioning dialog lists them (#1121) | the provisioning route |
+| A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and device) for every handset the base's file carries, after the same step-up, and the console's provisioning dialog lists them with a **Show password** each (#1121, decision P91) | the provisioning route |
 | The device that leaves a handset (removed, or replaced by another device) gets a new SIP password at the moment of the change, so a base that keeps its old file cannot go on registering or calling with it; the audit line is `device.password_regenerated` with the reason `handset_left`. The base is then told to fetch its file again (the check-sync NOTIFY, as `POST /api/phones/{id}/resync`). When the base cannot be told (no Asterisk, not registered), the change stands, the answer has `resync_error` and the console says the base takes it at its next fetch (#1120) | the handset routes |
 
 `PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
@@ -737,7 +770,7 @@ useless at once; so does a new server secret, for every phone.
 | DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
 | SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |
 | Redirect service | NeoPBX hands the phone's own URL to the vendor's service; a factory-new phone asks it at its start | stores the account in the settings, `POST /api/phones/{id}/redirect` |
-| Manual configuration | no provisioning: the SIP server, port, transport, user and password | reads `manual` in `GET /api/phones/{id}/provisioning` |
+| Manual configuration | no provisioning: the SIP server, port, transport, user and password | reads `manual` in `GET /api/phones/{id}/provisioning`, and the password with `POST /api/devices/{manual.device_id}/password/reveal` |
 
 On the MAC path a phone is known only by its MAC address, which is printed on the box and easy to
 guess. It gets a small file that moves it to its own URL, and only under the first-contact rules
@@ -761,13 +794,25 @@ Who attacks, and what holds them off:
 | Someone on the network path | reads the files in transit | files with a password go out only over HTTPS (directly or through a trusted proxy); over plain HTTP only the empty placeholder files. The file encryption documented by the vendors requires a key on the phone first |
 | Someone who reads the database or a backup | takes the URLs | the store has no token; SIP passwords and admin passwords are sealed by the store with the server's secret (the device model's job) |
 | An admin of another department | reads or moves another department's phone | every route checks `device.view` or `device.edit` in the department of the phone's device; a phone it does not reach is 404; phones without a device only for system roles |
-| Someone with console access | quietly reads URLs | reading a URL, a QR code or the admin password writes `phone.secrets_viewed` to the audit log |
+| Someone with console access | quietly reads URLs or SIP passwords | reading a URL, a QR code or the admin password writes `phone.secrets_viewed` to the audit log. No answer about a phone carries a SIP password: each comes from Show password for one device, audited and counted (decision P91, below) |
 
 Every request of a phone goes into the fetch log: time, address, User-Agent, file, answer, the
 reason (`config`, `bootstrap`, `placeholder`, `address_locked`, `rate_limited`, `unknown_phone`,
 `wrong_token`, `unknown_file`, `user_agent_mismatch`, `mac_mismatch`, `certificate_invalid`,
-`certificate_required`, `needs_https`, `first_contact`, `not_ready`, `error`), whether it came over
-HTTPS and what the device certificate was. An address that is locked out or over its limit gets one
+`certificate_required`, `needs_https`, `first_contact`, `not_ready`, `error`, `tls_refused`), whether it
+came over HTTPS and what the device certificate was. On the phones' own HTTPS listener a connection
+that ends before its TLS handshake did is a `tls_refused` line with the address and nothing else: the
+client sent no request, so there is no file, User-Agent or phone. That is a firmware without TLS 1.2
+or the listener's cipher suites, or a phone that does not trust the server's certificate. The
+listener notes each client hello and reports a connection that closes without a finished handshake
+(`provisioning.PhoneServer`). An address (an IPv6 address counts as its /64) gets one such line a
+minute, the whole server at most 60 a minute (`TLSRefusedPerMinute`); failures past that are only
+counted, and the count goes into the server's log in one line with the first failure of the next
+minute. A port scan that sends no client hello gets no line. Such a line names a phone only through addresses the server knows for it:
+where it fetched from, the address its short window is bound to, or a host its device is registered
+from. When it does and the model has a `min_firmware`, the phone's answer names that firmware in
+`firmware_needed`, also without a plain-HTTP request first (a phone set up by hand and then switched
+to automatic set-up on old firmware is the usual case). An address that is locked out or over its limit gets one
 line per lockout or minute, not one per request, so a scanner cannot fill the store or push the
 phones' lines out. Requests that name a known phone also go into the audit
 log (`phone.config_fetched`, `phone.config_refused`), and a lockout as `provisioning.address_locked`;
@@ -997,8 +1042,12 @@ roles reach it.
 and shows what to type into a phone set up by hand, each with Copy: the server, the port of the device's transport, the transport, the user name
 (also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
 password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
-person's page; one account shows at most 30 passwords an hour, more get 429
-`password_reveal_limited` and the audit entry `device.password_reveal_refused`). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+person's page and in the provisioning dialog). One account gets at most 30 SIP passwords an hour,
+Show password and New password together, through its sessions and its API tokens; during "sign in
+as" the admin who acts counts (and a sign-in-as session gets no step-up, so it reads none). More get
+429 `password_reveal_limited` and the audit entry `device.password_reveal_refused`, which names
+`show_password` or `new_password` (decision P91). A phone's own fetch of its file is no reveal and
+does not count. NeoPBX's devices register at the server directly, so there is no outbound proxy to
 give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
 makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
 the device's keys and its history stay. When the model holds fewer keys than the device has, the

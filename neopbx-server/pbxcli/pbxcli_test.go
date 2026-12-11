@@ -18,6 +18,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 // testToken has the shape of a NeoPBX token: npt_, an id of 12
@@ -1148,5 +1150,32 @@ func TestOIDCIconFileCommands(t *testing.T) {
 	}
 	if got, err := os.ReadFile(out); err != nil || !bytes.Equal(got, icon) {
 		t.Errorf("downloaded %q (%v), want %q", got, err, icon)
+	}
+}
+
+// calls make sends the number as typed, so the server's plan decides
+// about every emergency form ("3651 +33 17", "#31# +49 112"), and the
+// command line refuses none of them (P84, #1325).
+func TestCallsMakeSendsEveryEmergencyFormAsTyped(t *testing.T) {
+	for _, c := range numbering.Countries() {
+		p, err := numbering.Get(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for form := range p.EmergencyForms() {
+			for _, typed := range []string{form, strings.Join(strings.Split(form, ""), " ")} {
+				f := newFake(t)
+				code, _, stderr := cliRun{env: envFor(f)}.run(t, "calls", "make", "--number", typed)
+				if code != 0 || len(f.body) != 1 {
+					t.Fatalf("%s: calls make --number %q: exit %d, %d requests: %s", c, typed, code, len(f.body), stderr)
+				}
+				var body struct {
+					Number string `json:"number"`
+				}
+				if err := json.Unmarshal([]byte(f.body[0]), &body); err != nil || body.Number != typed {
+					t.Fatalf("%s: calls make --number %q sent %s", c, typed, f.body[0])
+				}
+			}
+		}
 	}
 }

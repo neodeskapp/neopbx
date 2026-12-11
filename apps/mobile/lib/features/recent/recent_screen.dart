@@ -230,7 +230,9 @@ class _RecentRow extends StatelessWidget {
     final tag = Localizations.localeOf(context).toLanguageTag();
     final time = intl.DateFormat.Hm(tag).format(call.startedAt);
     final formattedNumber = call.number.isEmpty ? '' : formatNumber(call.number);
-    final title = call.name.isNotEmpty
+    final title = call.helpLine
+        ? l10n.recentHelpLine
+        : call.name.isNotEmpty
         ? call.name
         : (formattedNumber.isNotEmpty ? formattedNumber : l10n.recentHiddenNumber);
     final subtitle = _subtitle(l10n, formattedNumber);

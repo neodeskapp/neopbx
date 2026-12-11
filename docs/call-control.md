@@ -80,6 +80,7 @@ reads the state again.
     "trunk_id": "",
     "trunk_name": "",
     "emergency": false,
+    "help_line": false,
     "on_hold": false,
     "from": {
       "extension_id": "1",
@@ -151,6 +152,7 @@ reads the state again.
       "trunk_id": "1",
       "trunk_name": "Main line",
       "emergency": false,
+      "help_line": false,
       "on_hold": false,
       "from": {
         "extension_id": "",

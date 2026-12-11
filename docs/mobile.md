@@ -42,7 +42,7 @@ apps/mobile/
     design/                the design system "Quiet": tokens.g.dart, theme, icons, layout, widgets/
     features/<name>/       one folder per feature: screens, its providers, its repository interfaces
     l10n/                  arb/ (written by tool/l10n.dart), gen/ (by flutter gen-l10n), l10n.dart
-  packages/                call_engine, telecom and car: packages of their own (their workstreams)
+  packages/                call_engine, telecom, car and sip_core (the native SIP engine, docs/sip-core.md)
   test/                    unit, widget and golden tests; test/support has the harness
   integration_test/        flows on an emulator or simulator against a real server
   hook/build.dart          writes the API client before every flutter test
@@ -552,7 +552,7 @@ PushKit and Android self-managed `ConnectionService`).
   then opens the next one. A handshake still open 3 seconds after such a request is taken as
   stuck on a network that went away, and the next socket opens without it.
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
-  `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
+  `112`, `911`), country-specific and the phone system's (`GET /api/emergency/numbers`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`
   (`0112`), service prefixes (`#31#`, France's `3651`), `tel:`/`sip:` URIs and post-dial pause
   suffixes. Every outgoing call, transfer, add-person and system/car outgoing call passes through
@@ -862,7 +862,7 @@ Who else can use the install key and the session on the same computer:
   - `tel:`, `callto:` and `sip:` open a sheet with the number, Call and Put in dial pad: a link
     comes from any page, so it never calls without a click. One link is asked at a time: a link
     that arrives while the sheet is open is dropped, so no other number slides in under the click.
-    A link to an emergency number (the phone system's list, `GET /api/emergency`, and the
+    A link to an emergency number (the phone system's list, `GET /api/emergency/numbers`, and the
     country's numbers) says so on the sheet, and no button has the focus, so Enter alone places
     no call (#1184).
 - **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
@@ -893,21 +893,27 @@ Who else can use the install key and the session on the same computer:
   (P84): it is placed with the microphone optional (`CallEngine.dial(microphoneOptional:)`), the
   control centre gets the number and can call back, and the call screen says the microphone is off
   with Turn on microphone, after which the call tries it again every 2 s for 2 minutes. Which
-  numbers are emergency numbers: the phone system's list and country (`GET /api/emergency`) and the
-  phone's country. A person without route.view gets no list, so as soon as one of their phone
-  systems gives none, every emergency number of the countries a server can be in counts (Germany,
-  Austria, Switzerland, France, Italy, Luxembourg), on a computer and on a phone, in every form the
-  server takes (`+43 133`, `00112`, `00049 112`, `3651 17`): an emergency call is never held back
-  because the app was unsure (P90). `emergency_forms_test.dart` builds those forms from the server's
-  number plans and fails when the app misses one or a server's country is missing from the app. For
-  an office that uses 15, 17 or 18 (France's emergency numbers) or another country's emergency
-  number as extensions, this means for such a person: the call is placed, never refused; with the
-  microphone off it goes out with the note on the call screen instead of being refused; a link to it
-  says it may be an emergency number; before the app was ever allowed the microphone, it does not
-  ask with its own question before the call. A phone does not hand such a number to its own dialer
+  numbers are emergency numbers: the phone system's (`GET /api/emergency/numbers`, which every
+  signed-in person may read: the country, its numbers and every form the server takes them in) and
+  the phone's country. The app keeps each phone system's list in its preferences, so it holds while
+  the server cannot be reached; on a German server 15, 17 and 18 are then ordinary extensions.
+  Only as long as one of the person's phone systems has given no list yet, every emergency number
+  of the countries a server can be in counts (Germany, Austria, Switzerland, France, Italy,
+  Luxembourg), on a computer and on a phone, in every form the server takes (`+43 133`, `00112`,
+  `00049 112`, `3651 17`): an emergency call is never held back because the app was unsure (P90).
+  `emergency_forms_test.dart` builds those forms from the server's number plans and fails when the
+  app misses one or a server's country is missing from the app. For an office that uses 15, 17 or
+  18 (France's emergency numbers) or another country's emergency number as extensions, this means,
+  until the app has the list: the call is placed, never refused; with the microphone off it goes
+  out with the note on the call screen instead of being refused; a link to it says it may be an
+  emergency number; before the app was ever allowed the microphone, it does not ask with its own
+  question before the call. A phone does not hand such a number to its own dialer
   unless it is an emergency number of the country the phone is in. That country is the mobile
   network's on Android (the SIM's, then the language's region, when there is no network), and the
   region setting on iOS, which stays at home when the person travels.
+- A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
+  app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
+  hidden, and chat stays in front while the window is visible.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: the call engine plays and records the call itself. The app's own tones (ring-back, the
@@ -923,36 +929,44 @@ Who else can use the install key and the session on the same computer:
   macOS a notification of the Notification Center with the same two actions
   (`CallNotificationsPlugin`); on Windows the taskbar button flashes until the person looks. The
   system's toasts on Windows need the app's id on a Start menu shortcut, which the installer
-  makes. In front, the strip shows the call and nothing else does. When another call rings in
+  makes. In front, the app's window shows the call and nothing else does. When another call rings in
   place of the first, the notification is replaced and names it, so Answer answers the call it
   names; a click on a notification the call outran does nothing.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
   off. Linux: GNOME's banners off, or KDE Plasma's do not disturb until a time still to come.
-- **The window is the strip** (the owner's concept C): on a computer the router's tabs live in
-  `StripShell` (`lib/features/desktop/strip/`) instead of `HomeShell`. A 76 px strip on a screen
-  edge holds the mark, Call, the favourites with their busy lamps (a click calls, or asks first
-  with "Ask before calling from the strip"), Team, Recent, Voicemail and Chat with their counts,
-  one mark per phone system and Settings. The column beside it (340 px, wider by dragging its
-  outer edge, a list and a detail side by side from 640 px) opens on a call, when the person
-  types or picks a section, and folds 2.5 s after the last call and on Esc; a running call keeps
-  it open, the mark folds it anyway and the strip then shows the call with Hang up. Typing a name
-  or number and Enter calls the first match (`StripController`, `stripMatchesProvider`). Before
-  sign-in the window is a normal 400 by 760 window.
-- **The edge, per system** (`DesktopWindow`, channel `org.neopbx.app/desktop_window`):
+- **A window with the strip** (the owner's concept C, a window by default since P87): on a
+  computer the router's tabs live in `StripShell` (`lib/features/desktop/strip/`) instead of
+  `HomeShell`. The app is a normal window of the system (title bar, taskbar, movable,
+  resizable; first 416 by 720, at least 416 by 480) with a 76 px strip at its side: the mark,
+  Call, the favourites with their busy lamps, Team, Recent, Voicemail and Chat with their counts,
+  one mark per phone system and Settings. The content is always beside it and nothing folds; from
+  716 px wide a section shows its list and the chosen item side by side. Typing a name or number
+  and Enter calls the first match (`StripController`, `stripMatchesProvider`).
+- **Where the window opens** (`lib/features/desktop/window/`): the first time on the screen the
+  pointer is on, fully inside its work area; after that where it was, kept per screen layout
+  (`layoutKey`), brought back on screen when a monitor is gone (`bringOnScreen`). The rules are
+  plain functions with unit tests over monitor layouts, among them the owner's three monitors.
+  The runner reports its screens, the pointer and the frame (`screens`, `pointer`, `frame`,
+  `setFrame` on `org.neopbx.app/desktop_window`); on Wayland it reports none and the system
+  places the window.
+- **Docked to a screen edge** (Settings, "Dock to the screen edge", off by default): the strip
+  alone at the edge, which opens into the column on a call, when the person types or picks a
+  section, and folds 2.5 s after the last call and on Esc. Turned on, it docks at an outer edge
+  of the window's screen (`outerEdge`); where another monitor begins at both sides, it asks for
+  the screen and the edge first and docks nowhere before. Turned off, the window comes back
+  where it was. Per system:
 
-  | System | What the window does | The edge kept free |
+  | System | Docked | The edge kept free |
   |---|---|---|
   | Windows | No frame, on top, an app bar (`SHAppBarMessage`, `windows/runner/desktop_window.cpp`); a full-screen app goes over it | Yes, the strip's width |
   | macOS | A borderless window at the `.floating` level on every Space (`DesktopWindowPlugin`) | No: macOS has no way; Settings says other windows can go under it |
-  | Linux, X11 | Folded a dock window with `_NET_WM_STRUT_PARTIAL`, open a normal window without frame on top (some window managers give a dock no keyboard) (`linux/runner/desktop_window.cc`) | Yes, while folded |
-  | Linux, Wayland with layer-shell (KDE Plasma, wlroots) | A layer surface on the edge; `libgtk-layer-shell.so.0` is used when it is installed | Yes, its exclusive zone |
-  | Linux, Wayland on GNOME | A normal narrow window with the strip and the column, always open; Settings says why | No |
+  | Linux, X11 | Folded a dock window with `_NET_WM_STRUT_PARTIAL`, open a normal window without frame on top (`linux/runner/desktop_window.cc`) | Yes, while folded |
+  | Linux, Wayland | Not offered: a layer surface cannot turn back into a window | - |
 
-  `NEOPBX_DOCK=off` in the environment makes it a normal window on any Linux desktop. The edge
-  (left or right) is in Settings, "Screen edge".
-- Settings, "Start and phone links" and "Screen edge", show on a computer only.
+  `NEOPBX_DOCK=off` in the environment turns docking off on any Linux desktop.
+- Settings, "Start and phone links" and "Screen edge", show on a computer only; the dock option only where the system can dock.
 - macOS runs without the App Sandbox and with the microphone entitlement, as the Electron app;
   the builds are unsigned (decision P60).
 

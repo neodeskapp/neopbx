@@ -1496,6 +1496,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopAppLockUnavailable => '请先在此电脑上设置 Windows Hello 或 Touch ID。';
 
   @override
+  String get desktopDock => '停靠';
+
+  @override
+  String get desktopDockMainScreen => '主屏幕';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '屏幕 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '停靠在屏幕边缘';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX 停靠在哪里？';
+
+  @override
+  String get desktopDockWhereText => '此屏幕两侧都连着其他显示器。请选择屏幕和边缘。';
+
+  @override
   String get desktopIncomingTitle => '来电';
 
   @override
@@ -2163,6 +2183,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentFactWhen => '时间';
+
+  @override
+  String get recentHelpLine => '求助热线';
 
   @override
   String get recentHiddenNumber => '隐藏号码';
@@ -4933,6 +4956,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopAppLockUnavailable => '請先在此電腦上設定 Windows Hello 或 Touch ID。';
 
   @override
+  String get desktopDock => '停靠';
+
+  @override
+  String get desktopDockMainScreen => '主螢幕';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '螢幕 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '停靠在螢幕邊緣';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX 要停靠在哪裡？';
+
+  @override
+  String get desktopDockWhereText => '此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。';
+
+  @override
   String get desktopIncomingTitle => '來電';
 
   @override
@@ -5600,6 +5643,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get recentFactWhen => '時間';
+
+  @override
+  String get recentHelpLine => '求助專線';
 
   @override
   String get recentHiddenNumber => '隱藏號碼';

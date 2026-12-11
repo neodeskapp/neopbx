@@ -28,6 +28,12 @@ const DestinationFax DestinationKind = "fax"
 // SegmentFax is the journal segment of a fax being received or sent.
 const SegmentFax = "fax"
 
+// SegmentFaxDetect is the journal segment of a call listened to for a fax
+// machine: its target is the fax box, its result "fax" when the calling
+// tone was heard, "none" when the time ran out without it and "hung_up"
+// when the caller hung up first.
+const SegmentFaxDetect = "fax_detect"
+
 // FaxSettings are what a fax may use.
 type FaxSettings struct {
 	// ECM turns on error correction.
@@ -421,6 +427,7 @@ func (a *FaxDetect) Enter(c *Call) {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
+	c.OpenSegment(SegmentFaxDetect, a.fax)
 	ch := c.caller.Channel
 	value := fmt.Sprintf("cng,%d", a.seconds)
 	if err := c.Do("fax detect", func(ctx context.Context, p asterisk.Port) error {
@@ -446,10 +453,12 @@ func (a *FaxDetect) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		a.done = true
 		leg.expectLeave = false
 		c.Logger().Info("fax machine detected")
+		c.CloseSegmentWith("fax", "")
 		c.sendTo(a.fax)
 		return
 	}
 	if leg.Gone {
+		c.CloseSegmentWith("hung_up", "")
 		c.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
 	}
 }
@@ -463,6 +472,7 @@ func (a *FaxDetect) Timer(c *Call, name string) {
 
 func (a *FaxDetect) toVoice(c *Call) {
 	a.done = true
+	c.CloseSegmentWith("none", "")
 	c.caller.expectLeave = false
 	ch := c.caller.Channel
 	c.Do("fax detect off", func(ctx context.Context, p asterisk.Port) error {

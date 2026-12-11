@@ -36,13 +36,16 @@ export interface HistoryRow {
 export function historyRow(
 	call: Call,
 	mine: string,
-	extNumber: (id: string) => string = () => ''
+	extNumber: (id: string) => string = () => '',
+	helpLineLabel = ''
 ): HistoryRow {
 	const outgoing = mine !== '' && call.from_extension_id === mine;
 	const extension_id = outgoing ? call.to_extension_id : call.from_extension_id;
-	const name = outgoing ? call.to_name : call.from_name;
+	// A help line keeps no number on the server (decision P86): "Help line", no call back
+	const helpLine = outgoing && call.help_line;
+	const name = helpLine ? helpLineLabel : outgoing ? call.to_name : call.from_name;
 	// An internal caller is journalled by its extension; its number comes from the directory
-	const number = (outgoing ? call.to_number : call.from_number) || extNumber(extension_id);
+	const number = helpLine ? '' : (outgoing ? call.to_number : call.from_number) || extNumber(extension_id);
 	const answered = call.answered_at !== null;
 	const kind: HistoryKind = outgoing ? 'outgoing' : answered ? 'incoming' : 'missed';
 	return {
@@ -65,9 +68,10 @@ export function historyRows(
 	calls: readonly Call[],
 	mine: string,
 	missedOnly = false,
-	extNumber: (id: string) => string = () => ''
+	extNumber: (id: string) => string = () => '',
+	helpLineLabel = ''
 ): HistoryRow[] {
-	const rows = calls.map((c) => historyRow(c, mine, extNumber));
+	const rows = calls.map((c) => historyRow(c, mine, extNumber, helpLineLabel));
 	return missedOnly ? rows.filter((r) => r.kind === 'missed') : rows;
 }
 

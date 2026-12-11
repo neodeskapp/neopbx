@@ -329,6 +329,22 @@ class EmergencyNumbers {
     return null;
   }
 
+  /// [input] without the separators the server drops before it compares a
+  /// dialled string with its emergency forms (Go `numbering.EmergencyKey`:
+  /// spaces, tabs, hyphens, dots, slashes and brackets), or null when it
+  /// holds anything but digits, *, # and +.
+  static String? serverKey(String input) {
+    final out = StringBuffer();
+    for (final ch in input.split('')) {
+      if ('0123456789*#+'.contains(ch)) {
+        out.write(ch);
+      } else if (!' \t\n\v\f\r-./()\u00a0'.contains(ch)) {
+        return null;
+      }
+    }
+    return out.toString();
+  }
+
   /// True when [number], as [match] returns it, is an emergency number in
   /// [countryIso] itself: one of [universal] or the country's own. "+44 999"
   /// matches "999", which a phone in Germany does not know.

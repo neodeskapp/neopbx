@@ -188,6 +188,11 @@ func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store
 	if _, emergency := plan.Emergency(number); emergency {
 		return Fax{}, ErrRecipientInvalid
 	}
+	if _, help := plan.HelpLine(number); help {
+		// A fax keeps its recipient's number; a help line's is kept
+		// nowhere (decision P86).
+		return Fax{}, ErrRecipientInvalid
+	}
 	target, internal, err := internalBox(ctx, s.o.DB, number)
 	if err != nil {
 		return Fax{}, err
