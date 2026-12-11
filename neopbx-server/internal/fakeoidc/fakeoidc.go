@@ -11,6 +11,12 @@
 //
 // Without Next, the authorization endpoint shows a small page with a
 // button per person (the test stack's browser tests click one).
+//
+// How it answers a request for a fresh sign-in (prompt=login, max_age)
+// is its Behaviour: by default every authorization is a new sign-in, as
+// with a provider that asks every time. SetBehaviour(LikeAuthentik)
+// gives it authentik's rules, and NeverAgain a provider that ignores
+// both.
 package fakeoidc
 
 import (
@@ -26,6 +32,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -71,6 +79,32 @@ const (
 	UserinfoOtherEmail Spoil = "userinfo_other_email"
 )
 
+// Behaviour is how the provider treats a person it already signed in.
+type Behaviour string
+
+// The behaviours.
+const (
+	// AlwaysAgain: every authorization is a new sign-in with auth_time
+	// now, as with a provider that honours prompt=login every time.
+	AlwaysAgain Behaviour = ""
+	// LikeAuthentik keeps a session per person and follows authentik's
+	// authorize view (providers/oauth2/views/authorize.py): max_age above
+	// 0 asks for a new sign-in when the session's is older; prompt=login
+	// or max_age=0 asks only while the session has not remembered a
+	// sign-in, or remembered the current one, and then remembers it. So
+	// prompt=login works once per session and never again.
+	LikeAuthentik Behaviour = "authentik"
+	// NeverAgain keeps a session per person and never asks again.
+	NeverAgain Behaviour = "never_again"
+)
+
+// session is a person's sign-in at the provider.
+type session struct {
+	at time.Time
+	// id names the sign-in; last is the one prompt=login remembered
+	id, last string
+}
+
 // OtherEmail is the address of UserinfoOtherEmail.
 const OtherEmail = "someone.else@fernhill.test"
 
@@ -104,6 +138,9 @@ type Provider struct {
 	infoSpoil  map[string]Spoil
 	requests   []Request
 	signOuts   int
+	behaviour  Behaviour
+	sessions   map[string]*session
+	signIns    int
 }
 
 type grant struct {
@@ -127,6 +164,7 @@ func StartOn(addr, clientID, clientSecret string, people ...Person) *Provider {
 		ClientID: clientID, ClientSecret: clientSecret, People: people,
 		key: key, other: other, kid: "fake-1", now: time.Now,
 		codes: map[string]grant{}, access: map[string]Person{}, infoSpoil: map[string]Spoil{},
+		sessions: map[string]*session{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/openid-configuration", p.discovery)
@@ -136,6 +174,7 @@ func StartOn(addr, clientID, clientSecret string, people ...Person) *Provider {
 	mux.HandleFunc("GET /userinfo", p.userinfo)
 	mux.HandleFunc("GET /jwks", p.jwks)
 	mux.HandleFunc("GET /logout", p.logout)
+	mux.HandleFunc("POST /test/behaviour", p.setBehaviour)
 	srv := httptest.NewUnstartedServer(mux)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -156,6 +195,37 @@ func (p *Provider) SetClock(now func() time.Time) {
 	p.mu.Lock()
 	p.now = now
 	p.mu.Unlock()
+}
+
+// SetBehaviour sets how the provider treats a person it already signed
+// in (the sessions so far stay).
+func (p *Provider) SetBehaviour(b Behaviour) {
+	p.mu.Lock()
+	p.behaviour = b
+	p.mu.Unlock()
+}
+
+// setBehaviour is SetBehaviour for a browser test: POST /test/behaviour
+// with behaviour= one of the Behaviours. It also ends every session.
+func (p *Provider) setBehaviour(w http.ResponseWriter, r *http.Request) {
+	b := Behaviour(r.FormValue("behaviour"))
+	if b != AlwaysAgain && b != LikeAuthentik && b != NeverAgain {
+		http.Error(w, "unknown behaviour", http.StatusBadRequest)
+		return
+	}
+	p.mu.Lock()
+	p.behaviour = b
+	p.sessions = map[string]*session{}
+	p.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// SignIns counts the times a person signed in at the provider: each new
+// sign-in, not the authorizations it answered on an older one.
+func (p *Provider) SignIns() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.signIns
 }
 
 // Next makes the next authorization sign this person in at once.
@@ -250,7 +320,28 @@ func (p *Provider) authorize(w http.ResponseWriter, r *http.Request) {
 	p.requests = append(p.requests, Request{Query: q})
 	next := p.next
 	p.next = nil
+	who := next
+	if who == nil {
+		// A browser at the page: its session cookie names the person
+		if c, err := r.Cookie(sessionCookie); err == nil {
+			for i := range p.People {
+				if p.People[i].Subject == c.Value {
+					who = &p.People[i]
+				}
+			}
+		}
+	}
+	var earlier time.Time
+	if who != nil && p.behaviour != AlwaysAgain {
+		if s := p.sessions[who.Subject]; s != nil && !p.mustSignIn(s, q) {
+			earlier = s.at
+		}
+	}
 	p.mu.Unlock()
+	if !earlier.IsZero() {
+		p.answer(w, r, q, *who, earlier)
+		return
+	}
 	if next != nil {
 		p.redirect(w, r, q, *next)
 		return
@@ -273,10 +364,55 @@ func (p *Provider) approve(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "no such person", http.StatusBadRequest)
 }
 
+// sessionCookie names the person a browser signed in as at the page.
+const sessionCookie = "fakeoidc_person"
+
+// mustSignIn is whether the request makes the person sign in again on
+// their session s, as authentik decides it (LikeAuthentik). It may
+// remember s's sign-in for prompt=login. p.mu is held.
+func (p *Provider) mustSignIn(s *session, q url.Values) bool {
+	if p.behaviour != LikeAuthentik {
+		return false
+	}
+	maxAge, err := strconv.Atoi(q.Get("max_age"))
+	hasMaxAge := err == nil && maxAge >= 0
+	// "if self.params.max_age:" is false for 0
+	if hasMaxAge && maxAge > 0 && p.now().Sub(s.at) > time.Duration(maxAge)*time.Second {
+		s.last = s.id
+		return true
+	}
+	if slices.Contains(strings.Fields(q.Get("prompt")), "login") || (hasMaxAge && maxAge == 0) {
+		if s.last == "" || s.last == s.id {
+			s.last = s.id
+			return true
+		}
+	}
+	return false
+}
+
+// redirect signs the person in anew and sends the browser back with a
+// code.
 func (p *Provider) redirect(w http.ResponseWriter, r *http.Request, q url.Values, person Person) {
+	p.mu.Lock()
+	now := p.now()
+	p.signIns++
+	s := p.sessions[person.Subject]
+	if s == nil {
+		s = &session{}
+		p.sessions[person.Subject] = s
+	}
+	s.at, s.id = now, base64.RawURLEncoding.EncodeToString(randomBytes(9))
+	p.mu.Unlock()
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: person.Subject, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})
+	p.answer(w, r, q, person, now)
+}
+
+// answer sends the browser back with a code for the person signed in at
+// authTime.
+func (p *Provider) answer(w http.ResponseWriter, r *http.Request, q url.Values, person Person, authTime time.Time) {
 	code := base64.RawURLEncoding.EncodeToString(randomBytes(24))
 	p.mu.Lock()
-	p.codes[code] = grant{person: person, nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), redirectURI: q.Get("redirect_uri"), authTime: p.now()}
+	p.codes[code] = grant{person: person, nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), redirectURI: q.Get("redirect_uri"), authTime: authTime}
 	p.mu.Unlock()
 	back, err := url.Parse(q.Get("redirect_uri"))
 	if err != nil {
@@ -419,7 +555,11 @@ func (p *Provider) userinfo(w http.ResponseWriter, r *http.Request) {
 func (p *Provider) logout(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	p.signOuts++
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		delete(p.sessions, c.Value)
+	}
 	p.mu.Unlock()
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1})
 	if back := r.URL.Query().Get("post_logout_redirect_uri"); back != "" {
 		http.Redirect(w, r, back, http.StatusFound)
 		return

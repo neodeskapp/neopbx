@@ -1,0 +1,43 @@
+# What the step-up test needs in authentik: one person, an OAuth2 provider
+# that signs its ID tokens with authentik's own key, and the application.
+# The person's password and the client secret come from the environment
+# up.sh makes for each run.
+version: 1
+metadata:
+  name: NeoPBX step-up test
+entries:
+  - model: authentik_core.user
+    id: person
+    identifiers:
+      username: mira.novak
+    attrs:
+      name: Mira Novak
+      email: mira.novak@fernhill.example
+      is_active: true
+      password: !Env AK_USER_PASSWORD
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider
+    identifiers:
+      name: NeoPBX
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      client_id: neopbx-stepup
+      client_secret: !Env AK_CLIENT_SECRET
+      grant_types:
+        - authorization_code
+      redirect_uris:
+        - matching_mode: regex
+          url: "^http://127\\.0\\.0\\.1:[0-9]+/api/auth/oidc/callback$"
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+  - model: authentik_core.application
+    identifiers:
+      slug: neopbx
+    attrs:
+      name: NeoPBX
+      provider: !KeyOf provider

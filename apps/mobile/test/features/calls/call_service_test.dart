@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/api/app_session.dart';
@@ -359,8 +359,11 @@ class _FakeApiCaller implements ApiCaller {
   List<String> emergencyNumbers = const ['110', '112'];
   String emergencyCountry = 'DE';
 
-  /// Answers GET /api/emergency with 403, as for a person without route.view.
-  bool emergencyRefused = false;
+  /// GET /api/emergency/numbers fails, as when the server cannot be reached.
+  bool emergencyUnreachable = false;
+
+  /// The forms GET /api/emergency/numbers lists; null for the numbers alone.
+  Map<String, Object?>? emergencyForms;
 
   List<Map<String, Object?>> ownDevices = <Map<String, Object?>>[];
   List<Map<String, Object?>> ownCalls = <Map<String, Object?>>[];
@@ -435,30 +438,14 @@ class _FakeApiCaller implements ApiCaller {
         'profiles': <Object?>[],
       };
     }
-    if (method == 'GET' && path == '/api/emergency') {
-      if (emergencyRefused) {
-        throw const ApiException(ApiFailure.refused, status: 403, code: 'forbidden', message: 'Not allowed');
+    if (method == 'GET' && path == '/api/emergency/numbers') {
+      if (emergencyUnreachable) {
+        throw const ApiException(ApiFailure.network, message: 'Not reachable');
       }
       return <String, Object?>{
         'country': emergencyCountry,
-        'area_code': '030',
         'numbers': emergencyNumbers,
-        'trunk_id': 'tr-1',
-        'caller_id': '+493023125000',
-        'departments': <Object?>[],
-        'routes': <Object?>[
-          <String, Object?>{
-            'department_id': '',
-            'lines': <Object?>[
-              <String, Object?>{'trunk_id': 'tr-1', 'caller_id': '+493023125000', 'last_resort': false},
-            ],
-            'hidden_lines': 0,
-            'caller_id': '+493023125000',
-            'gap': '',
-          },
-        ],
-        'callers': <Object?>[],
-        'callers_total': 0,
+        'forms': emergencyForms ?? <String, Object?>{for (final n in emergencyNumbers) n: n},
       };
     }
     if (method == 'GET' && path == '/api/me/devices') {
@@ -1116,6 +1103,98 @@ void main() {
       expect(dialer.openedNumbers, isEmpty);
     });
 
+    // The phone's country is its time zone's on an iPhone (P95, #1336),
+    // read at every call: the platform channel answers as iOS does (no
+    // telephony country), the region setting stays at home.
+    test('an iPhone hands the emergency numbers of the country its time zone is in to its dialer, read at every call (P95)', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('org.neopbx.app/phone_time_zone_test');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var zone = 'Europe/Paris';
+      var region = 'DE';
+      final opened = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'timeZone':
+            return zone;
+          case 'region':
+            return region;
+          case 'openDialer':
+            opened.add((call.arguments as Map)['number'] as String);
+            return true;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final phone = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: const PlatformPhoneDialer(channel),
+        connectivity: connectivity,
+        tonePlayer: tones,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await phone.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await phone.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()..emergencyNumbers = const ['110', '112']),
+      );
+      await _pumpMicrotasks();
+
+      // A German iPhone in France: 15 and 18 reach the French network.
+      await phone.call('15');
+      await phone.call('18');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+      expect(localUas['fernhill']!.dialedTargets, isEmpty);
+
+      // Back in Germany while the app runs: 15 is no German emergency number
+      // and goes to the phone system.
+      zone = 'Europe/Berlin';
+      await phone.call('15');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+      expect(localUas['fernhill']!.dialedTargets, ['15']);
+
+      // A French iPhone in Germany: 115 is the German public-service line,
+      // so it goes to the phone system, not to the phone's dialer.
+      region = 'FR';
+      await phone.call('115');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18']);
+
+      // A zone without a country: the region decides, France's 115.
+      zone = 'Etc/UTC';
+      await phone.call('115');
+      await _pumpMicrotasks();
+      expect(opened, ['15', '18', '115']);
+    });
+
     // A phone hands only its own country's emergency numbers to its dialer;
     // another country's go to the phone system, which routes them by its
     // own plan. Without the server's list every country's count (P90), so
@@ -1178,7 +1257,7 @@ void main() {
             _FakeApiCaller()
               ..emergencyNumbers = serverList ?? const []
               ..emergencyCountry = identical(serverList, frenchServer) ? 'FR' : 'DE'
-              ..emergencyRefused = serverList == null,
+              ..emergencyUnreachable = serverList == null,
           ),
         );
         await _pumpMicrotasks();
@@ -1211,7 +1290,7 @@ void main() {
     test('a phone on two systems, one without its list, places that country\'s emergency number with the microphone off (P84, P90)', () async {
       final s1 = _system('fernhill', host: 'pbx1.fernhill.example', ext: '200');
       final s2 = _system('branch', host: 'pbx2.fernhill.example', ext: '300');
-      callers['fernhill'] = _FakeApiCaller()..emergencyRefused = true;
+      callers['fernhill'] = _FakeApiCaller()..emergencyUnreachable = true;
       callers['branch'] = _FakeApiCaller()..emergencyNumbers = const ['110', '112'];
       await sync([s1, s2], activeId: 'fernhill');
       permissions.microphone = PermissionState.denied;
@@ -1226,6 +1305,122 @@ void main() {
       expect(dialer.openedNumbers, isEmpty);
       expect(uas['fernhill']!.dialedTargets, hasLength(1));
       expect(notices.where((n) => n.kind == CallNoticeKind.microphoneDenied), isEmpty);
+    });
+
+    // A computer (no country of its own) whose phone systems say which
+    // numbers are their emergency numbers (#1258): [prefs] keeps the lists.
+    Future<(MobileCallService, Map<String, _FakeSipUa>, List<CallNotice>)> computerOn(
+      _FakeApiCaller caller, {
+      required PreferencesStore prefs,
+    }) async {
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final localNotices = <CallNotice>[];
+      final desktop = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: FakePhoneDialer(countryIsoValue: null),
+        connectivity: connectivity,
+        tonePlayer: tones,
+        emergencyToPhoneDialer: false,
+        preferences: prefs,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      final sub = desktop.notices.listen(localNotices.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await desktop.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await desktop.syncSystems([s1], activeSystemId: 'fernhill', connectionFor: (_) async => _conn(s1, caller));
+      await _pumpMicrotasks();
+      permissions.microphone = PermissionState.denied;
+      permissions.requestMicrophoneResult = PermissionState.denied;
+      media.failMicWith = ce.CallEngineErrorCode.microphoneDenied;
+      return (desktop, localUas, localNotices);
+    }
+
+    // Whether a call to [number] went out with the microphone off (an
+    // emergency call) or was refused for the microphone (any other).
+    Future<bool> placedWithoutMicrophone(
+      (MobileCallService, Map<String, _FakeSipUa>, List<CallNotice>) c,
+      String number,
+    ) async {
+      final (desktop, localUas, localNotices) = c;
+      final before = localUas['fernhill']!.dialedTargets.length;
+      localNotices.clear();
+      await desktop.call(number);
+      await _pumpMicrotasks();
+      final placed = localUas['fernhill']!.dialedTargets.length > before;
+      expect(placed, localNotices.every((n) => n.kind != CallNoticeKind.microphoneDenied), reason: number);
+      return placed;
+    }
+
+    test(
+      'every signed-in person learns the server\'s numbers: on a German server 15, 17 and 18 are extensions (#1258)',
+      () async {
+        final c = await computerOn(_FakeApiCaller(), prefs: MemoryPreferencesStore());
+        for (final n in ['15', '17', '18', '144']) {
+          expect(await placedWithoutMicrophone(c, n), isFalse, reason: n);
+        }
+        expect(await placedWithoutMicrophone(c, '0049 112'), isTrue);
+      },
+    );
+
+    test('the server\'s list is kept for when it cannot be reached, and P90 holds without one (#1258)', () async {
+      final prefs = MemoryPreferencesStore();
+      await computerOn(_FakeApiCaller(), prefs: prefs);
+      expect(prefs.values.keys, contains(contains('fernhill')));
+
+      final kept = await computerOn(_FakeApiCaller()..emergencyUnreachable = true, prefs: prefs);
+      expect(await placedWithoutMicrophone(kept, '17'), isFalse);
+      expect(await placedWithoutMicrophone(kept, '112'), isTrue);
+
+      final none = await computerOn(_FakeApiCaller()..emergencyUnreachable = true, prefs: MemoryPreferencesStore());
+      expect(await placedWithoutMicrophone(none, '17'), isTrue);
+    });
+
+    test('a list over the limits counts as none and is not kept (#1363)', () async {
+      final prefs = MemoryPreferencesStore();
+      final c = await computerOn(
+        _FakeApiCaller()..emergencyForms = {for (var i = 0; i < 5001; i++) '0$i': '112'},
+        prefs: prefs,
+      );
+      // Every country's numbers count (P90): France's 17 goes out with the
+      // microphone off.
+      expect(await placedWithoutMicrophone(c, '17'), isTrue);
+      expect(prefs.values.keys.where((k) => k.contains('fernhill')), isEmpty);
+    });
+
+    test('every form the server lists counts, also of a country the app does not know (#1258)', () async {
+      final c = await computerOn(
+        _FakeApiCaller()
+          ..emergencyCountry = 'XX'
+          ..emergencyNumbers = const ['555']
+          ..emergencyForms = const {'555': '555', '0555': '555', '+99555': '555'},
+        prefs: MemoryPreferencesStore(),
+      );
+      expect(await placedWithoutMicrophone(c, '+99 555'), isTrue);
+      expect(await placedWithoutMicrophone(c, '17'), isFalse);
     });
 
     // The server's list readable, and a computer as it is: no country of
@@ -1282,7 +1477,7 @@ void main() {
               s1,
               _FakeApiCaller()
                 ..emergencyNumbers = const ['110', '112']
-                ..emergencyRefused = !readable,
+                ..emergencyUnreachable = !readable,
             ),
           );
           await _pumpMicrotasks();
@@ -1321,6 +1516,91 @@ void main() {
         },
       );
     }
+
+    test('on a computer the app rings itself while a call rings and nothing else runs', () async {
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final localTones = FakeCallTonePlayer();
+      var doNotDisturb = false;
+      final desktop = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        connectivity: connectivity,
+        tonePlayer: localTones,
+        ringsItself: true,
+        mayRing: () async => !doNotDisturb,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await desktop.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await desktop.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()),
+      );
+      await _pumpMicrotasks();
+
+      final first = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNotNull, reason: 'a computer has no call system that rings');
+      first.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNull, reason: 'the caller gave up');
+
+      localUas['fernhill']!.simulateIncoming(number: '203', displayName: 'Lukas');
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNotNull);
+      desktop.answer();
+      await _pumpMicrotasks();
+      expect(localTones.ringtonePlaying, isNull, reason: 'answered');
+
+      // A second call while talking does not ring over the call.
+      final starts = localTones.ringtoneStarts;
+      final second = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      expect(localTones.ringtoneStarts, starts);
+      desktop.hangUp();
+      second.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+
+      // Do not disturb: the call shows, silently.
+      doNotDisturb = true;
+      localUas['fernhill']!.simulateIncoming(number: '204', displayName: 'Aylin');
+      await _pumpMicrotasks();
+      expect(desktop.current?.phase, CallPhase.incoming);
+      expect(localTones.ringtonePlaying, isNull);
+    });
+
+    test('on a phone the call system rings, not the app', () async {
+      final s1 = _system('fernhill');
+      callers['fernhill'] = _FakeApiCaller();
+      await sync([s1]);
+      uas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      expect(tones.ringtoneStarts, 0);
+    });
 
     test('cold-start countryIso is awaited before emergency check and car outgoing call binds existing callId', () async {
       final isoCompleter = Completer<String?>();
@@ -1415,6 +1695,7 @@ void main() {
             'department_id': '',
             'trunk_id': '',
             'emergency': false,
+            'help_line': false,
             'from': <String, Object?>{
               'extension_id': 'ext-200',
               'extension': '200',
@@ -1804,6 +2085,7 @@ void main() {
           'department_id': '',
           'trunk_id': '',
           'emergency': false,
+          'help_line': false,
           'from': <String, Object?>{
             'extension_id': 'ext-200',
             'extension': '200',
@@ -1836,6 +2118,7 @@ void main() {
           'department_id': '',
           'trunk_id': '',
           'emergency': false,
+          'help_line': false,
           'from': <String, Object?>{
             'extension_id': 'ext-200',
             'extension': '200',
@@ -1920,6 +2203,7 @@ void main() {
           },
           'on_hold': false,
           'emergency': false,
+          'help_line': false,
           'movable': true,
           'started_at': now.toIso8601String(),
         },
@@ -2610,6 +2894,7 @@ void main() {
             },
             'on_hold': false,
             'emergency': false,
+            'help_line': false,
             'movable': true,
             'started_at': now.toIso8601String(),
           },
@@ -2951,6 +3236,7 @@ void main() {
           },
           'on_hold': false,
           'emergency': false,
+          'help_line': false,
           'movable': false,
           'started_at': now.toIso8601String(),
         },
@@ -2984,6 +3270,7 @@ void main() {
           },
           'on_hold': false,
           'emergency': false,
+          'help_line': false,
           'movable': false,
           'started_at': now.toIso8601String(),
         },
@@ -3494,14 +3781,11 @@ class _RealDpopSipServer {
         'profiles': <Object?>[],
       });
     }
-    if (req.method == 'GET' && path == '/api/emergency') {
+    if (req.method == 'GET' && path == '/api/emergency/numbers') {
       return _ok(req, {
         'country': 'DE',
-        'area_code': '030',
         'numbers': ['110', '112'],
-        'trunk_id': '',
-        'caller_id': '',
-        'departments': <Object?>[],
+        'forms': {'110': '110', '112': '112', '0110': '110', '0112': '112'},
       });
     }
     if (req.method == 'GET' && (path == '/api/me/devices' || path == '/api/me/calls')) {

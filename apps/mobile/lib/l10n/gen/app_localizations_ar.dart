@@ -1501,6 +1501,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'اضبط Windows Hello أو Touch ID على هذا الكمبيوتر أولًا.';
 
   @override
+  String get desktopDock => 'إرساء';
+
+  @override
+  String get desktopDockMainScreen => 'الشاشة الرئيسية';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'الشاشة $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'الإرساء على حافة الشاشة';
+
+  @override
+  String get desktopDockWhere => 'أين يُرسى NeoPBX؟';
+
+  @override
+  String get desktopDockWhereText => 'تبدأ شاشات أخرى على جانبي هذه الشاشة. اختر شاشة وحافة.';
+
+  @override
+  String get desktopIncomingTitle => 'مكالمة واردة';
+
+  @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override
@@ -2176,30 +2199,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recentFactWhen => 'متى';
 
   @override
+  String get recentHelpLine => 'خط المساعدة';
+
+  @override
   String get recentHiddenNumber => 'رقم مخفي';
 
   @override
   String get recentIncoming => 'واردة';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'واردة، $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'واردة على $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'فائتة، $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'صادرة، $number';
-  }
 
   @override
   String get recentLoadFailed => 'تعذر تحميل المكالمات.';

@@ -1505,6 +1505,29 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Спершу налаштуйте Windows Hello або Touch ID на цьому комп\'ютері.';
 
   @override
+  String get desktopDock => 'Закріпити';
+
+  @override
+  String get desktopDockMainScreen => 'Головний екран';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Екран $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Закріпити біля краю екрана';
+
+  @override
+  String get desktopDockWhere => 'Де закріпити NeoPBX?';
+
+  @override
+  String get desktopDockWhereText => 'По обидва боки цього екрана починаються інші монітори. Виберіть екран і край.';
+
+  @override
+  String get desktopIncomingTitle => 'Вхідний дзвінок';
+
+  @override
   String get desktopLinkEmergency => 'Це номер екстреної служби. Перевірте його перед дзвінком.';
 
   @override
@@ -2187,30 +2210,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get recentFactWhen => 'Коли';
 
   @override
+  String get recentHelpLine => 'Лінія допомоги';
+
+  @override
   String get recentHiddenNumber => 'Прихований номер';
 
   @override
   String get recentIncoming => 'Вхідний';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Вхідний, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Вхідний на $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Пропущений, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Вихідний, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Не вдалося завантажити дзвінки.';

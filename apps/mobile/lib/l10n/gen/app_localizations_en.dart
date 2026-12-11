@@ -1503,6 +1503,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Set up Windows Hello or Touch ID on this computer first.';
 
   @override
+  String get desktopDock => 'Dock';
+
+  @override
+  String get desktopDockMainScreen => 'Main screen';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Screen $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Dock to the screen edge';
+
+  @override
+  String get desktopDockWhere => 'Where should NeoPBX dock?';
+
+  @override
+  String get desktopDockWhereText => 'Other monitors begin at both sides of this screen. Pick a screen and an edge.';
+
+  @override
+  String get desktopIncomingTitle => 'Incoming call';
+
+  @override
   String get desktopLinkEmergency => 'This is an emergency number. Check it before you call.';
 
   @override
@@ -2182,30 +2205,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentFactWhen => 'When';
 
   @override
+  String get recentHelpLine => 'Help line';
+
+  @override
   String get recentHiddenNumber => 'Hidden number';
 
   @override
   String get recentIncoming => 'Incoming';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Incoming, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Incoming on $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Missed, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Outgoing, $number';
-  }
 
   @override
   String get recentLoadFailed => 'The calls could not be loaded.';

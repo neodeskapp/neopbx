@@ -29,7 +29,9 @@ const (
 const SignInLifetime = 10 * time.Minute
 
 // StepUpMaxAge is how recent the provider's sign-in must be for a
-// step-up.
+// step-up. The step-up asks the provider for a sign-in no older than this
+// (max_age, with prompt=login), and the ID token's auth_time must lie
+// inside it.
 const StepUpMaxAge = 5 * time.Minute
 
 // The refusals of a sign-in through a provider. Each is a code of the
@@ -40,6 +42,12 @@ var (
 	ErrRefused      = errors.New("provider_refused")
 	ErrUnusableName = errors.New("external_name_invalid")
 	ErrNotYours     = errors.New("step_up_other_account")
+	// ErrNotAgain: a step-up whose token says the person signed in at the
+	// provider earlier than StepUpMaxAge ago, or does not say when.
+	ErrNotAgain = errors.New("step_up_not_again")
+	// ErrSessionEnded: the session a step-up was for ended (signed out,
+	// timed out) before the provider answered.
+	ErrSessionEnded = errors.New("step_up_session_ended")
 )
 
 // HTTPClient is the client for a provider: through ssrfguard with its
@@ -140,7 +148,11 @@ func (s *Service) Start(ctx context.Context, r StartRequest) (authURL, state str
 	req := oidc.AuthRequest{RedirectURL: r.RedirectURL, State: state, Nonce: nonce, Verifier: verifier}
 	switch r.Purpose {
 	case PurposeStepUp:
-		req.MaxAge, req.Prompt = time.Nanosecond, "login"
+		// Both: a provider that honours prompt=login asks every time; one
+		// that honours it only once per session (authentik) still asks
+		// once its sign-in is older than max_age. max_age=0 is no use,
+		// authentik takes it for no limit.
+		req.MaxAge, req.Prompt = StepUpMaxAge, "login"
 	case PurposeAppSignIn:
 		// A new install gets a fresh sign-in at the provider, never a
 		// silent answer from a session the browser already has.
@@ -194,6 +206,9 @@ func (s *Service) take(ctx context.Context, state string) (pending, error) {
 		return p, ErrSignInEnded
 	}
 	if !s.now().Before(p.expires.Time) {
+		// The purpose and the return address still count: a step-up
+		// that took too long goes back to its page
+		p.verifier = ""
 		return p, ErrSignInEnded
 	}
 	if p.verifier != "" {
@@ -208,7 +223,7 @@ func (s *Service) take(ctx context.Context, state string) (pending, error) {
 // returns its purpose and return address when one was stored.
 func (s *Service) Drop(ctx context.Context, state string) (Finished, bool) {
 	st, err := s.take(ctx, state)
-	if err != nil {
+	if err != nil && st.purpose == "" {
 		return Finished{}, false
 	}
 	return Finished{Purpose: st.purpose, SessionID: st.sessionID.Int64, ReturnTo: st.returnTo, Remember: st.remember == 1}, true
@@ -219,10 +234,10 @@ func (s *Service) Drop(ctx context.Context, state string) (Finished, bool) {
 // account; for a step-up it checks the person is the session's account.
 func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished, error) {
 	st, err := s.take(ctx, state)
-	if err != nil {
-		return Finished{}, err
-	}
 	f := Finished{Purpose: st.purpose, SessionID: st.sessionID.Int64, ReturnTo: st.returnTo, Remember: st.remember == 1}
+	if err != nil {
+		return f, err
+	}
 	p, found, err := GetProvider(ctx, s.db, st.providerID)
 	if err != nil {
 		return f, err
@@ -243,6 +258,9 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 	id, err := client.Exchange(ctx, x)
 	if err != nil {
 		s.log("provider %d: %v", p.ID, err)
+		if st.purpose == PurposeStepUp && errors.Is(err, oidc.ErrNotSignedInAgain) {
+			return f, fmt.Errorf("%w: %w", ErrNotAgain, err)
+		}
 		if errors.Is(err, oidc.ErrToken) {
 			return f, fmt.Errorf("%w: %w", ErrRefused, err)
 		}
@@ -258,7 +276,14 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 			return f, err
 		}
 		var owner int64
-		if err := s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner); err != nil || !ok || owner != a.ID {
+		err = s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner)
+		if errors.Is(err, sql.ErrNoRows) {
+			return f, ErrSessionEnded
+		}
+		if err != nil {
+			return f, err
+		}
+		if !ok || owner != a.ID {
 			return f, ErrNotYours
 		}
 		if err := SignedInAtProvider(ctx, s.db, a.ID, s.now()); err != nil {

@@ -4,15 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/licences.dart';
+import 'core/platform/desktop_platform.dart';
 import 'core/storage/stores.dart';
 import 'features/car/car_wiring.dart';
 import 'features/desktop/desktop_providers.dart';
+import 'features/desktop/strip/strip_state.dart';
+import 'features/desktop/window/window_place.dart';
 import 'features/push/push_providers.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
   final container = createAppContainer();
+  // On a computer the window opens in its place before its first frame, so
+  // it does not jump (P87).
+  if (isDesktopPlatform) {
+    await placeWindowAtStart(container.read(desktopWindowProvider), container.read(preferencesProvider));
+    // Window or docked strip is known before the first frame: no switch.
+    await Future.wait<Object?>([
+      container.read(dockCapabilitiesProvider.future),
+      container.read(desktopSettingsProvider.future),
+    ]).timeout(const Duration(seconds: 3)).catchError((Object _) => <Object?>[]);
+  }
   runApp(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
 }
 

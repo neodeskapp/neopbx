@@ -1508,6 +1508,30 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
 
   @override
+  String get desktopDock => 'Rögzítés';
+
+  @override
+  String get desktopDockMainScreen => 'Fő képernyő';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '$number. képernyő';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Rögzítés a képernyő széléhez';
+
+  @override
+  String get desktopDockWhere => 'Hova rögzüljön a NeoPBX?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.';
+
+  @override
+  String get desktopIncomingTitle => 'Bejövő hívás';
+
+  @override
   String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
 
   @override
@@ -2194,30 +2218,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recentFactWhen => 'Mikor';
 
   @override
+  String get recentHelpLine => 'Segélyvonal';
+
+  @override
   String get recentHiddenNumber => 'Rejtett szám';
 
   @override
   String get recentIncoming => 'Bejövő';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Bejövő, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Bejövő itt: $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Nem fogadott, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Kimenő, $number';
-  }
 
   @override
   String get recentLoadFailed => 'A hívásokat nem sikerült betölteni.';

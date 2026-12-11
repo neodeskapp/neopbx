@@ -1504,6 +1504,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
 
   @override
+  String get desktopDock => 'Sabitle';
+
+  @override
+  String get desktopDockMainScreen => 'Ana ekran';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ekran $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ekran kenarına sabitle';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX nereye sabitlensin?';
+
+  @override
+  String get desktopDockWhereText => 'Bu ekranın iki yanında da başka monitörler başlıyor. Bir ekran ve bir kenar seç.';
+
+  @override
+  String get desktopIncomingTitle => 'Gelen arama';
+
+  @override
   String get desktopLinkEmergency => 'Bu bir acil durum numarası. Aramadan önce kontrol et.';
 
   @override
@@ -2187,30 +2210,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recentFactWhen => 'Ne zaman';
 
   @override
+  String get recentHelpLine => 'Yardım hattı';
+
+  @override
   String get recentHiddenNumber => 'Gizli numara';
 
   @override
   String get recentIncoming => 'Gelen';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Gelen, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line üzerinden gelen';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Cevapsız, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Giden, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Aramalar yüklenemedi.';

@@ -12,21 +12,37 @@
   message.
 
   An account that signs in through an OpenID Connect provider has no
-  password here: the dialog sends it to the provider to sign in again
-  (GET /api/auth/oidc/step-up), which brings it back to this page with
-  ?step_up=done or ?step_up=failed. The page then says so once; the
-  person does the change again within five minutes. Such an account with
-  a passkey can use it instead.
+  password here: Continue opens a window that signs it in again at the
+  provider (lib/identity/provider-step-up.ts). The page stays as it is
+  meanwhile. When the window answers done, the request goes again and the
+  change is saved; any other answer shows why in the dialog, with Try
+  again, and Cancel leaves the change unsaved on the page. Where no window
+  opens, the page itself goes to the provider and comes back with
+  ?step_up=<answer>, which it says once; the person then makes the change
+  again within five minutes. Such an account with a passkey can use it
+  instead.
 
   Inside a Settings section built from several parts the section shows the
   one dialog (own): the parts' hosts stay empty.
 -->
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { getMe, stepUp, stepUpWithPasskey, type Me } from '#lib/api/me.ts';
 	import { PasskeyCancelled, passkeysSupported } from '#lib/api/passkeys.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { stepUpHref } from '#lib/identity/identity.ts';
+	import {
+		STEP_UP_FAILURE,
+		listen,
+		newAttempt,
+		openWindow,
+		readAnswer,
+		windowsWork,
+		type StepUpAnswer
+	} from '#lib/identity/provider-step-up.ts';
+	import { DOCS_URL } from '#lib/util/links.ts';
+	import { loginUrl } from '#lib/shell/session-guard.svelte.ts';
+	import Notice from '#lib/ui/Notice.svelte';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -52,6 +68,11 @@
 	let passkeyError = $state('');
 	/** The provider an account signs in through, '' for a password here */
 	let provider = $state('');
+	/** The step-up window is open and its answer not in yet */
+	let waiting = $state(false);
+	/** Why the last step-up at the provider did not work, null when none failed */
+	let refusal = $state<Exclude<StepUpAnswer, 'done'> | null>(null);
+	let stopListening: () => void = () => {};
 
 	/** What the dialog offers for an account */
 	function choose(me: Me): void {
@@ -73,6 +94,8 @@
 			passkeyOnly = false;
 			passkeyError = '';
 			provider = '';
+			endWait();
+			refusal = null;
 			form.reset({ password: '', code: '' });
 			// Without the answer the field shows: a code the account lacks is not asked for by the server
 			getMe().then(choose, () => (needsCode = true));
@@ -98,20 +121,54 @@
 		}
 	}
 
-	/* Back from the provider: say how it went, once */
+	/* Back from the provider without a window: say how it went, once */
 	onMount(() => {
 		if (!active) return;
 		const url = new URL(location.href);
-		const result = url.searchParams.get('step_up');
-		if (result !== 'done' && result !== 'failed') return;
+		const result = readAnswer(url.searchParams.get('step_up'));
+		if (!result) return;
 		url.searchParams.delete('step_up');
 		history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-		if (result === 'done') toast.success(t('identity.step_up_done'));
-		else toast.error(t('identity.step_up_failed'));
+		if (result === 'done') {
+			toast.success(t('identity.step_up_done'));
+			return;
+		}
+		const say = (name: string) => toast.error(t(STEP_UP_FAILURE[result], { name }));
+		getMe().then(
+			(me) => say(me.identity_provider_name || '?'),
+			() => say('?')
+		);
 	});
 
+	function endWait() {
+		stopListening();
+		stopListening = () => {};
+		waiting = false;
+	}
+
+	onDestroy(endWait);
+
+	/** Sign in again at the provider: in a window of its own, or this page goes there when none opens */
 	function toProvider() {
-		location.assign(stepUpHref(location.pathname + location.search));
+		endWait();
+		refusal = null;
+		const attempt = newAttempt();
+		stopListening = listen(attempt, (answer) => {
+			endWait();
+			if (answer === 'done') stepUpRequest.finish(true);
+			else refusal = answer;
+		});
+		if (!openWindow(attempt)) {
+			endWait();
+			location.assign(stepUpHref(location.pathname + location.search));
+			return;
+		}
+		waiting = true;
+	}
+
+	function cancel() {
+		endWait();
+		stepUpRequest.finish(false);
 	}
 
 	const form = createForm({
@@ -136,12 +193,35 @@
 	<Dialog
 		class="step-up-dialog"
 		title={t('stepup.title')}
-		message={passkeyOnly && !provider ? t('stepup.message_passkey') : t('stepup.message')}
+		message={provider ? undefined : passkeyOnly ? t('stepup.message_passkey') : t('stepup.message')}
 		beforeclose={() => !form.busy}
-		onclose={() => stepUpRequest.finish(false)}
+		onclose={cancel}
 	>
 		{#if provider}
-			<p class="step-up-provider">{t('identity.step_up_provider', { name: provider })}</p>
+			{#if refusal}
+				<Notice class="step-up-refusal" tone="danger" role="alert">
+					<p>{t(STEP_UP_FAILURE[refusal], { name: provider })}</p>
+					{#if refusal === 'not_signed_in_again'}
+						<p>
+							{t('identity.step_up_not_again_admin', { name: provider })}
+							<a
+								href="{DOCS_URL}/administration/identity#confirm-protected-changes"
+								target="_blank"
+								rel="noopener noreferrer">{t('identity.step_up_docs')}</a
+							>
+						</p>
+					{/if}
+				</Notice>
+			{:else if waiting}
+				<p class="step-up-provider" role="status">{t('identity.step_up_waiting', { name: provider })}</p>
+			{:else}
+				<!-- Where no window can open (a desktop app without one) the page itself goes -->
+				<p class="step-up-provider">
+					{t(windowsWork() ? 'identity.step_up_provider' : 'identity.step_up_provider_page', {
+						name: provider
+					})}
+				</p>
+			{/if}
 			{#if passkey}
 				<div class="passkey">
 					<Button class="step-up-passkey" icon="key" busy={passkeyBusy} onclick={() => void usePasskey()}
@@ -191,9 +271,22 @@
 			</form>
 		{/if}
 		{#snippet footer()}
-			<Button onclick={() => stepUpRequest.finish(false)}>{t('common.cancel')}</Button>
-			{#if provider}
-				<Button variant="primary" onclick={toProvider}>{t('identity.step_up_continue')}</Button>
+			<Button onclick={cancel}>{t('common.cancel')}</Button>
+			{#if provider && refusal === 'signed_out'}
+				<!-- The session that asked has ended: a new step-up would fail the same way -->
+				<Button
+					class="step-up-continue"
+					variant="primary"
+					onclick={() => location.assign(loginUrl(null, false))}>{t('errors.go_sign_in')}</Button
+				>
+			{:else if provider}
+				<Button class="step-up-continue" variant="primary" onclick={toProvider}
+					>{refusal
+						? t('errors.try_again')
+						: waiting
+							? t('identity.step_up_open_again')
+							: t('identity.step_up_continue')}</Button
+				>
 			{:else if passkeyOnly}
 				<Button
 					class="step-up-passkey"
@@ -213,6 +306,13 @@
 	.step-up-provider {
 		margin: 0;
 		max-width: var(--measure);
+	}
+	:global(.step-up-refusal) p {
+		margin: 0;
+		max-width: var(--measure);
+	}
+	:global(.step-up-refusal) p + p {
+		margin-top: var(--space-2);
 	}
 	.step-up-form {
 		display: flex;

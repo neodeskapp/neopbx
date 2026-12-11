@@ -76,21 +76,11 @@ import {
 	restoreBounds,
 	type DisplayArea
 } from './bounds.ts';
-import {
-	Config,
-	readCallPage,
-	type CallPageTrigger,
-	type HotkeySettings,
-	type Settings
-} from './config.ts';
+import { Config, readCallPage, type CallPageTrigger, type HotkeySettings, type Settings } from './config.ts';
 import { DiagnosticsLog, formatDiagnosticsReport } from './diagnostics.ts';
 import { detectSystemDoNotDisturb, shouldShowIncomingCall } from './dnd.ts';
-import {
-	registerHotkeys,
-	validateHotkeys,
-	type HotkeyAction,
-	type HotkeyError
-} from './hotkey.ts';
+import { registerHotkeys, validateHotkeys, type HotkeyAction, type HotkeyError } from './hotkey.ts';
+import { EmergencyLists, fetchEmergencyList } from './emergency-lists.ts';
 import { decideLinkAction } from './links.ts';
 import { hasExternalNetwork, networkFingerprint } from './network.ts';
 import { actionFromNotificationIndex, buildIncomingNotification } from './notifications.ts';
@@ -216,6 +206,8 @@ let faxService: FaxService | null = null;
 let policy: ManagedPolicy = {};
 let faxRefreshTimer: NodeJS.Timeout | null = null;
 let diagnostics: DiagnosticsLog;
+/** Each phone system's emergency numbers, kept for when it cannot be reached (#1258) */
+let emergencyLists: EmergencyLists | null = null;
 let tr: T = translator(table, 'en');
 let lang = 'en';
 
@@ -527,7 +519,10 @@ function guardSystemSession(host: SystemHost): void {
 	ses.setDisplayMediaRequestHandler(async (request, callback) => {
 		const h = current();
 		const mainFrameUrl = h && !h.window.isDestroyed() ? h.window.webContents.mainFrame.url : undefined;
-		if (!h || !allowDisplayCapture(request.securityOrigin, request.frame?.url, h.system.origin, mainFrameUrl)) {
+		if (
+			!h ||
+			!allowDisplayCapture(request.securityOrigin, request.frame?.url, h.system.origin, mainFrameUrl)
+		) {
 			diagnostics.warn('screen.denied', 'origin_mismatch');
 			callback(null);
 			return;
@@ -617,7 +612,11 @@ async function attemptReconnect(host: SystemHost): Promise<boolean> {
 	host.checking = true;
 	host.nextRetryAt = 0;
 	pushOfflineInfo(host);
-	const check = await checkServer(host.system.origin, (u, init) => host.session.fetch(String(u), init), 8_000);
+	const check = await checkServer(
+		host.system.origin,
+		(u, init) => host.session.fetch(String(u), init),
+		8_000
+	);
 	host.checking = false;
 	if (quitting || host.window.isDestroyed() || !hosts.has(host.system.id)) return false;
 	if (check.ok) {
@@ -807,6 +806,7 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 			);
 			win.webContents.send(CHANNEL.systemEvent, { type: 'dnd', quiet: dndActive });
 			void refreshSystemStatusFromServer(host);
+			void refreshEmergencyList(host);
 			updateAllUi();
 			scheduleFaxRefresh();
 		}
@@ -831,6 +831,13 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 const EXTENSION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const validStatusLabel = (v: unknown): v is string =>
 	typeof v === 'string' && [...v].length <= 40 && !/[\u0000-\u001f\u007f]/.test(v);
+
+/** Reads the phone system's emergency numbers, which decide whether a link to a number says it may be one. */
+async function refreshEmergencyList(host: SystemHost): Promise<void> {
+	if (host.offline || host.window.isDestroyed()) return;
+	const list = await fetchEmergencyList(host.system.origin, (u, init) => host.session.fetch(u, init));
+	if (list) emergencyLists?.set(host.system.id, list);
+}
 
 /** Reads the signed-in user's status from the server so the tray menu reflects it even before caller-ui reports it. */
 async function refreshSystemStatusFromServer(host: SystemHost): Promise<void> {
@@ -1104,7 +1111,8 @@ function handleIncomingLink(link: string): void {
 		systems: settings.systems,
 		activeSystemId: settings.activeSystemId,
 		defaultLinkSystemId: settings.defaultLinkSystemId,
-		confirmLinks: settings.confirmLinks
+		confirmLinks: settings.confirmLinks,
+		emergencyList: (id) => emergencyLists?.get(id) ?? null
 	});
 	if (decision.kind === 'ignore') return;
 	const emergency = 'emergency' in decision ? decision.emergency : false;
@@ -1375,7 +1383,10 @@ function onHangupHotkey(): void {
 	for (const h of ordered) {
 		if (h.state?.in_call && !h.window.isDestroyed()) {
 			const callId = h.state.active_calls?.[h.state.active_calls.length - 1]?.call_id ?? '';
-			h.window.webContents.send(CHANNEL.callAction, { action: 'hangup', call_id: callId } satisfies CallAction);
+			h.window.webContents.send(CHANNEL.callAction, {
+				action: 'hangup',
+				call_id: callId
+			} satisfies CallAction);
 			return;
 		}
 	}
@@ -1449,7 +1460,10 @@ function updateWindowTitles(): void {
 	if (active && !active.window.isDestroyed()) active.window.setTitle(title);
 }
 
-function updateBadgesAndTrayIcon(badgeCount: number, status: ReturnType<typeof aggregateTrayState>['status']): void {
+function updateBadgesAndTrayIcon(
+	badgeCount: number,
+	status: ReturnType<typeof aggregateTrayState>['status']
+): void {
 	// macOS dock badge and Linux launcher count
 	if (process.platform === 'darwin') {
 		app.dock?.setBadge(formatBadgeLabel(badgeCount));
@@ -1460,7 +1474,9 @@ function updateBadgesAndTrayIcon(badgeCount: number, status: ReturnType<typeof a
 	// Windows taskbar overlay icon on the active window
 	if (process.platform === 'win32') {
 		const overlayBuf = renderOverlayBadgeBitmap(badgeCount, 16);
-		const overlayImg = overlayBuf ? nativeImage.createFromBitmap(overlayBuf, { width: 16, height: 16 }) : null;
+		const overlayImg = overlayBuf
+			? nativeImage.createFromBitmap(overlayBuf, { width: 16, height: 16 })
+			: null;
 		const desc = badgeCount > 0 ? tr('desktop.badge_description', { count: badgeCount }) : '';
 		const active = getActiveHost();
 		for (const h of hosts.values()) {
@@ -1746,10 +1762,9 @@ function updateIncomingWindow(): void {
 	if (quitting) return;
 	const alerts = collectRingingAlerts();
 	const active = getActiveHost();
-	const activeInFront = !!active && !active.window.isDestroyed() && active.window.isVisible() && active.window.isFocused();
-	const visibleAlerts = alerts.filter(
-		(a) => !(activeInFront && active && a.system_id === active.system.id)
-	);
+	const activeInFront =
+		!!active && !active.window.isDestroyed() && active.window.isVisible() && active.window.isFocused();
+	const visibleAlerts = alerts.filter((a) => !(activeInFront && active && a.system_id === active.system.id));
 	if (!visibleAlerts.length) {
 		incomingWin?.hide();
 		return;
@@ -1877,8 +1892,11 @@ async function saveDiagnosticsDialog(): Promise<{ ok: boolean; canceled?: boolea
 async function removeConfiguredSystem(id: string): Promise<boolean> {
 	const result = removeSystem(settings.systems, id, settings.activeSystemId, settings.defaultLinkSystemId);
 	if (!result.removed) return false;
+	emergencyLists?.remove(id);
 	const removedHost = hosts.get(id);
-	const wasVisible = Boolean(removedHost && !removedHost.window.isDestroyed() && removedHost.window.isVisible());
+	const wasVisible = Boolean(
+		removedHost && !removedHost.window.isDestroyed() && removedHost.window.isVisible()
+	);
 	if (removedHost) {
 		if (pendingHid?.host === removedHost) pendingHid.resolve('');
 		if (pendingScreen?.host === removedHost) pendingScreen.resolve(null);
@@ -2438,6 +2456,7 @@ function start(): void {
 		diagnostics.info('app.ready', `version=${version()} platform=${process.platform}`);
 		config = new Config(app.getPath('userData'), safeStorage);
 		settings = config.load();
+		emergencyLists = new EmergencyLists(path.join(app.getPath('userData'), 'emergency-numbers.json'));
 		policy = readPolicy(policyPath(process.platform, process.env));
 		appReady = true;
 

@@ -1500,6 +1500,29 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopAppLockUnavailable => 'ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน';
 
   @override
+  String get desktopDock => 'ยึด';
+
+  @override
+  String get desktopDockMainScreen => 'จอหลัก';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'จอ $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'ยึดไว้ที่ขอบจอ';
+
+  @override
+  String get desktopDockWhere => 'จะให้ NeoPBX ยึดไว้ที่ใด';
+
+  @override
+  String get desktopDockWhereText => 'มีจอภาพอื่นอยู่ทั้งสองข้างของจอนี้ เลือกจอและขอบ';
+
+  @override
+  String get desktopIncomingTitle => 'สายเรียกเข้า';
+
+  @override
   String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
 
   @override
@@ -2174,30 +2197,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recentFactWhen => 'เมื่อไร';
 
   @override
+  String get recentHelpLine => 'สายด่วนช่วยเหลือ';
+
+  @override
   String get recentHiddenNumber => 'หมายเลขที่ซ่อน';
 
   @override
   String get recentIncoming => 'สายเข้า';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'สายเข้า, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'สายเข้าทาง $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'ไม่ได้รับสาย, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'โทรออก, $number';
-  }
 
   @override
   String get recentLoadFailed => 'ไม่สามารถโหลดรายการโทรได้';

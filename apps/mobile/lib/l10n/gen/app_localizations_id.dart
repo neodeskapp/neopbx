@@ -1506,6 +1506,29 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.';
 
   @override
+  String get desktopDock => 'Tambatkan';
+
+  @override
+  String get desktopDockMainScreen => 'Layar utama';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Layar $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Tambatkan ke tepi layar';
+
+  @override
+  String get desktopDockWhere => 'Di mana NeoPBX ditambatkan?';
+
+  @override
+  String get desktopDockWhereText => 'Monitor lain dimulai di kedua sisi layar ini. Pilih layar dan tepi.';
+
+  @override
+  String get desktopIncomingTitle => 'Panggilan masuk';
+
+  @override
   String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override
@@ -2190,30 +2213,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get recentFactWhen => 'Kapan';
 
   @override
+  String get recentHelpLine => 'Saluran bantuan';
+
+  @override
   String get recentHiddenNumber => 'Nomor tersembunyi';
 
   @override
   String get recentIncoming => 'Masuk';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Masuk, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Masuk di $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Tak terjawab, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Keluar, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Panggilan tidak dapat dimuat.';

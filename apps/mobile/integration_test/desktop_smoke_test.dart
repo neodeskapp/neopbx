@@ -20,6 +20,7 @@ import 'package:call_engine/call_engine.dart' as ce;
 import 'package:call_engine/flutter_webrtc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -27,6 +28,8 @@ import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
 
 import '../tool/src/ecdsa_p256.dart';
@@ -82,8 +85,15 @@ void main() {
         child: const NeoPbxApp(),
       ),
     );
+    // The app stops before the test ends: unmounting it disposes the call
+    // service and its engine, so no credential refresh is still connecting
+    // to the fake server when the test and the server end (#1352)
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    });
     await tester.pump(const Duration(milliseconds: 500));
-    // What the window and the screen are before the strip docks.
+    // What the window and the screen are before docking is turned on.
     const windowChannel = MethodChannel('org.neopbx.app/desktop_window');
     Future<Map<Object?, Object?>?> windowState() async {
       try {
@@ -124,13 +134,19 @@ void main() {
       'desktop smoke: $defaultTargetPlatform install key in the system store, hardware: ${pub.hardwareBacked}',
     );
 
-    // 3. The window docks at the right edge as the strip, folded: 76 px wide
-    // where the system lets an app dock, and on X11 the edge is kept free.
+    // 3. The app opens as a normal window (P87). Docking to the screen edge
+    // is a setting: turned on, the window docks at the right edge as the
+    // strip, folded: 76 px wide where the system lets an app dock, and on
+    // X11 the edge is kept free.
     final caps = await pumpWhileWaiting(tester, container.read(dockCapabilitiesProvider.future));
     debugPrint('desktop smoke: docking ${caps.mode.name}');
+    double width() => tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final windowWidth = width();
+    expect(windowWidth, greaterThan(300), reason: 'the app opens as a window, not as the folded strip');
+    if (before != null && caps.mode == DockMode.appBar) expect(before['appBar'], isFalse);
     if (caps.docks) {
+      await pumpWhileWaiting(tester, container.read(desktopSettingsProvider.notifier).setDock(true));
       final end = DateTime.now().add(const Duration(seconds: 10));
-      double width() => tester.view.physicalSize.width / tester.view.devicePixelRatio;
       while ((width() - 76).abs() > 1 && DateTime.now().isBefore(end)) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -184,6 +200,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(container.read(stripProvider).query, '+493023125417', reason: 'the number waits in the strip\'s field');
     debugPrint('desktop smoke: a second start handed its tel: link to the running app');
+
+    // Docking turned off gives the window back, and the shell its edge.
+    if (caps.docks) {
+      await pumpWhileWaiting(tester, container.read(desktopSettingsProvider.notifier).setDock(false));
+      final end = DateTime.now().add(const Duration(seconds: 10));
+      // Open, the docked column is 416 px too: wait for the window's own
+      // width, not for any as wide.
+      while ((width() - windowWidth).abs() > 1 && DateTime.now().isBefore(end)) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(width(), closeTo(windowWidth, 2), reason: 'undocked, the window is as wide as before');
+      final undocked = await pumpWhileWaiting(tester, windowState());
+      debugPrint('desktop smoke: undocked $undocked');
+      if (caps.mode == DockMode.appBar) {
+        expect(undocked!['appBar'], isFalse);
+        expect(undocked['workArea'], before!['workArea'], reason: 'the shell has its edge back');
+      }
+    }
+
+    // The rest needs no phone system: stop the call service now, so that a
+    // registration ending in the app's teardown cannot ask the test server,
+    // stopped by then, for new credentials (#1352).
+    await pumpWhileWaiting(tester, container.read(mobileCallServiceProvider).dispose());
 
     // 5. Microphone audio from one peer connection to another.
     const engine = FlutterWebRtcMediaEngine();

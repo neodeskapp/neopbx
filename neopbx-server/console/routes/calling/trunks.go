@@ -370,6 +370,11 @@ func (h *handlers) deleteTrunk(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	if rd := h.d.PBX; rd != nil {
+		if eng := rd.Engine(); eng != nil {
+			eng.ForgetCalledPlaces(idText(t.ID))
+		}
+	}
 	kit.OK(w, r, nil)
 }
 

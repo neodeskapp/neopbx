@@ -1507,6 +1507,30 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configurează mai întâi Windows Hello sau Touch ID pe acest computer.';
 
   @override
+  String get desktopDock => 'Ancorează';
+
+  @override
+  String get desktopDockMainScreen => 'Ecranul principal';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ecranul $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ancorează la marginea ecranului';
+
+  @override
+  String get desktopDockWhere => 'Unde să se ancoreze NeoPBX?';
+
+  @override
+  String get desktopDockWhereText =>
+      'De ambele părți ale acestui ecran încep alte monitoare. Alege un ecran și o margine.';
+
+  @override
+  String get desktopIncomingTitle => 'Apel primit';
+
+  @override
   String get desktopLinkEmergency => 'Acesta este un număr de urgență. Verifică-l înainte să suni.';
 
   @override
@@ -2194,30 +2218,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get recentFactWhen => 'Când';
 
   @override
+  String get recentHelpLine => 'Linie de ajutor';
+
+  @override
   String get recentHiddenNumber => 'Număr ascuns';
 
   @override
   String get recentIncoming => 'Primit';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Primit, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Primit pe $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Pierdut, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Efectuat, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Apelurile nu au putut fi încărcate.';

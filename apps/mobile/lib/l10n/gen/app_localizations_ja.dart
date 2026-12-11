@@ -1496,6 +1496,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
 
   @override
+  String get desktopDock => 'ドッキング';
+
+  @override
+  String get desktopDockMainScreen => 'メイン画面';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '画面 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '画面の端にドッキング';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX をどこにドッキングしますか？';
+
+  @override
+  String get desktopDockWhereText => 'この画面の両側に別のモニターがあります。画面と端を選んでください。';
+
+  @override
+  String get desktopIncomingTitle => '着信';
+
+  @override
   String get desktopLinkEmergency => 'これは緊急番号です。発信する前に確認してください。';
 
   @override
@@ -2162,30 +2185,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentFactWhen => '日時';
 
   @override
+  String get recentHelpLine => '相談窓口';
+
+  @override
   String get recentHiddenNumber => '非通知';
 
   @override
   String get recentIncoming => '着信';
-
-  @override
-  String recentKindIncoming(String number) {
-    return '着信、$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line への着信';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '不在着信、$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '発信、$number';
-  }
 
   @override
   String get recentLoadFailed => '通話を読み込めませんでした。';

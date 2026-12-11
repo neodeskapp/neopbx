@@ -1504,6 +1504,30 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।';
 
   @override
+  String get desktopDock => 'डॉक करें';
+
+  @override
+  String get desktopDockMainScreen => 'मुख्य स्क्रीन';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'स्क्रीन $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'स्क्रीन के किनारे पर डॉक करें';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX कहाँ डॉक हो?';
+
+  @override
+  String get desktopDockWhereText =>
+      'इस स्क्रीन के दोनों ओर दूसरे मॉनिटर शुरू होते हैं। एक स्क्रीन और एक किनारा चुनें।';
+
+  @override
+  String get desktopIncomingTitle => 'आने वाली कॉल';
+
+  @override
   String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
 
   @override
@@ -2183,30 +2207,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentFactWhen => 'कब';
 
   @override
+  String get recentHelpLine => 'हेल्पलाइन';
+
+  @override
   String get recentHiddenNumber => 'छिपा नंबर';
 
   @override
   String get recentIncoming => 'आने वाली';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'इनकमिंग, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line पर इनकमिंग';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'मिस्ड, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'आउटगोइंग, $number';
-  }
 
   @override
   String get recentLoadFailed => 'कॉल लोड नहीं हो सकीं।';

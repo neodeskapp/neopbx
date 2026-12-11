@@ -1502,6 +1502,30 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Sett opp Windows Hello eller Touch ID på denne datamaskinen først.';
 
   @override
+  String get desktopDock => 'Dokk';
+
+  @override
+  String get desktopDockMainScreen => 'Hovedskjerm';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Skjerm $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Dokk til skjermkanten';
+
+  @override
+  String get desktopDockWhere => 'Hvor skal NeoPBX dokkes?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Andre skjermer begynner på begge sider av denne skjermen. Velg en skjerm og en kant.';
+
+  @override
+  String get desktopIncomingTitle => 'Innkommende anrop';
+
+  @override
   String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
 
   @override
@@ -2184,30 +2208,13 @@ class AppLocalizationsNb extends AppLocalizations {
   String get recentFactWhen => 'Når';
 
   @override
+  String get recentHelpLine => 'Hjelpetelefon';
+
+  @override
   String get recentHiddenNumber => 'Skjult nummer';
 
   @override
   String get recentIncoming => 'Innkommende';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Innkommende, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Innkommende på $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Tapt, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Utgående, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Samtalene kunne ikke lastes inn.';

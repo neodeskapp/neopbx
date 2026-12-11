@@ -31,6 +31,96 @@ enum DesktopPlugins {
     AppPermissionsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxPermissions"))
     DesktopLinksPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopLinks"))
     DesktopWindowPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopWindow"))
+    CallNotificationsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxCallNotifications"))
+  }
+}
+
+/// `org.neopbx.app/call_notifications`
+/// (lib/features/desktop/call_notifications.dart): a ringing call in the
+/// Notification Center with Answer and Decline.
+final class CallNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotificationCenterDelegate {
+  private static var shared: CallNotificationsPlugin?
+  private var channel: FlutterMethodChannel?
+  private static let category = "org.neopbx.app.call"
+  // Each call gets a request of its own: a click on an earlier caller's
+  // notification carries that request's id and is dropped.
+  private var count = 0
+  private var current: String?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/call_notifications", binaryMessenger: registrar.messenger)
+    let plugin = CallNotificationsPlugin()
+    plugin.channel = channel
+    shared = plugin
+    registrar.addMethodCallDelegate(plugin, channel: channel)
+    UNUserNotificationCenter.current().delegate = plugin
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let center = UNUserNotificationCenter.current()
+    switch call.method {
+    case "showIncoming":
+      let args = call.arguments as? [String: Any] ?? [:]
+      let answer = UNNotificationAction(
+        identifier: "answer", title: args["answer"] as? String ?? "Answer", options: [.foreground])
+      let decline = UNNotificationAction(
+        identifier: "decline", title: args["decline"] as? String ?? "Decline", options: [.destructive])
+      center.setNotificationCategories([
+        UNNotificationCategory(identifier: Self.category, actions: [answer, decline], intentIdentifiers: [])
+      ])
+      let content = UNMutableNotificationContent()
+      content.title = args["title"] as? String ?? ""
+      content.body = args["body"] as? String ?? ""
+      content.categoryIdentifier = Self.category
+      if #available(macOS 12.0, *) { content.interruptionLevel = .timeSensitive }
+      removeCurrent(center)
+      count += 1
+      let id = "org.neopbx.app.incoming.\(count)"
+      current = id
+      center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+      result(nil)
+    case "close":
+      removeCurrent(center)
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func removeCurrent(_ center: UNUserNotificationCenter) {
+    guard let id = current else { return }
+    current = nil
+    center.removeDeliveredNotifications(withIdentifiers: [id])
+    center.removePendingNotificationRequests(withIdentifiers: [id])
+  }
+
+  // Shown also while the app is in front (another window of it).
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .list])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    switch response.actionIdentifier {
+    case "answer", "decline":
+      let id = response.notification.request.identifier
+      let action = response.actionIdentifier
+      // On the main thread, where the channel and `current` live.
+      DispatchQueue.main.async {
+        if id == self.current {
+          self.channel?.invokeMethod("onAction", arguments: action)
+        }
+      }
+    default:
+      // A click on the notification itself: the app comes forward.
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    completionHandler()
   }
 }
 
@@ -52,6 +142,7 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
     if saved == nil {
       saved = (w.styleMask, w.level, w.collectionBehavior)
       w.styleMask = [.borderless, .resizable]
+      w.contentMinSize = NSSize(width: 1, height: 1)
       w.level = .floating
       w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
       w.hasShadow = false
@@ -73,7 +164,25 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
     w.level = s.level
     w.collectionBehavior = s.behavior
     w.hasShadow = true
+    w.contentMinSize = Self.minimum
     saved = nil
+  }
+
+  /// The smallest the window may be made while it is a window.
+  static let minimum = NSSize(width: 416, height: 480)
+
+  /// macOS counts from the bottom of the menu bar screen; the app's frames
+  /// are [left, top, right, bottom] from its top.
+  private static var top: CGFloat { NSScreen.screens.first?.frame.maxY ?? 0 }
+
+  private static func rect(_ r: NSRect) -> [Double] {
+    [Double(r.minX), Double(top - r.maxY), Double(r.maxX), Double(top - r.minY)]
+  }
+
+  private static func screens() -> [[String: Any]] {
+    NSScreen.screens.enumerated().map { i, s in
+      ["bounds": rect(s.frame), "work": rect(s.visibleFrame), "scale": 1.0, "primary": i == 0]
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -96,6 +205,21 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
       ])
     case "undock":
       undock()
+      result(nil)
+    case "screens":
+      result(Self.screens())
+    case "pointer":
+      let p = NSEvent.mouseLocation
+      result([Double(p.x), Double(Self.top - p.y)])
+    case "frame":
+      guard let w = Self.window else { result(nil); return }
+      result(Self.rect(w.frame))
+    case "setFrame":
+      guard let w = Self.window else { result(nil); return }
+      let args = call.arguments as? [String: Any] ?? [:]
+      func v(_ k: String) -> CGFloat { CGFloat((args[k] as? NSNumber)?.doubleValue ?? 0) }
+      let l = v("left"), t = v("top"), r = v("right"), b = v("bottom")
+      w.setFrame(NSRect(x: l, y: Self.top - b, width: r - l, height: b - t), display: true)
       result(nil)
     default:
       result(FlutterMethodNotImplemented)

@@ -1503,6 +1503,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.';
 
   @override
+  String get desktopDock => 'Gắn';
+
+  @override
+  String get desktopDockMainScreen => 'Màn hình chính';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Màn hình $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Gắn vào cạnh màn hình';
+
+  @override
+  String get desktopDockWhere => 'Gắn NeoPBX ở đâu?';
+
+  @override
+  String get desktopDockWhereText => 'Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.';
+
+  @override
+  String get desktopIncomingTitle => 'Cuộc gọi đến';
+
+  @override
   String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
 
   @override
@@ -2187,30 +2210,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recentFactWhen => 'Khi nào';
 
   @override
+  String get recentHelpLine => 'Đường dây trợ giúp';
+
+  @override
   String get recentHiddenNumber => 'Số ẩn';
 
   @override
   String get recentIncoming => 'Gọi đến';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Gọi đến, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Gọi đến qua $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Gọi nhỡ, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Gọi đi, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Không thể tải cuộc gọi.';

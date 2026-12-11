@@ -1502,6 +1502,30 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.';
 
   @override
+  String get desktopDock => 'Ukotvit';
+
+  @override
+  String get desktopDockMainScreen => 'Hlavní obrazovka';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Obrazovka $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ukotvit k okraji obrazovky';
+
+  @override
+  String get desktopDockWhere => 'Kde se má NeoPBX ukotvit?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Na obou stranách této obrazovky začínají další monitory. Vyberte obrazovku a okraj.';
+
+  @override
+  String get desktopIncomingTitle => 'Příchozí hovor';
+
+  @override
   String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override
@@ -2184,30 +2208,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recentFactWhen => 'Kdy';
 
   @override
+  String get recentHelpLine => 'Linka pomoci';
+
+  @override
   String get recentHiddenNumber => 'Skryté číslo';
 
   @override
   String get recentIncoming => 'Příchozí';
-
-  @override
-  String recentKindIncoming(String number) {
-    return 'Příchozí, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Příchozí na $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Zmeškaný, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Odchozí, $number';
-  }
 
   @override
   String get recentLoadFailed => 'Hovory se nepodařilo načíst.';

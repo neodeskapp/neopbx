@@ -10,7 +10,7 @@
 const MAX_LENGTH = 2048;
 const ORIGIN = 'http://console.invalid';
 const BLOCKED =
-	/^\/(?:api|ws|socket)(?:\/|$)|^\/(?:login|logout|setup|set-password|confirm-email|invite)(?:\/|$)/i;
+	/^\/(?:api|ws|socket)(?:\/|$)|^\/(?:login|logout|setup|set-password|confirm-email|invite|step-up)(?:\/|$)/i;
 // eslint-disable-next-line no-control-regex -- control characters are what this refuses
 const CONTROL = /[\u0000-\u001f\u007f\\]/;
 const ENCODED_CONTROL = /%(?:0[0-9a-f]|1[0-9a-f]|7f|5c)/i;

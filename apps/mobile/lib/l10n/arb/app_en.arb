@@ -2199,6 +2199,39 @@
   "@desktopAppLockUnavailable": {
     "description": "Product key mobile.desktop.app_lock_unavailable"
   },
+  "desktopDock": "Dock",
+  "@desktopDock": {
+    "description": "Product key mobile.desktop.dock"
+  },
+  "desktopDockMainScreen": "Main screen",
+  "@desktopDockMainScreen": {
+    "description": "Product key mobile.desktop.dock_main_screen"
+  },
+  "desktopDockScreen": "Screen {number}",
+  "@desktopDockScreen": {
+    "description": "Product key mobile.desktop.dock_screen",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopDockToEdge": "Dock to the screen edge",
+  "@desktopDockToEdge": {
+    "description": "Product key mobile.desktop.dock_to_edge"
+  },
+  "desktopDockWhere": "Where should NeoPBX dock?",
+  "@desktopDockWhere": {
+    "description": "Product key mobile.desktop.dock_where"
+  },
+  "desktopDockWhereText": "Other monitors begin at both sides of this screen. Pick a screen and an edge.",
+  "@desktopDockWhereText": {
+    "description": "Product key mobile.desktop.dock_where_text"
+  },
+  "desktopIncomingTitle": "Incoming call",
+  "@desktopIncomingTitle": {
+    "description": "Product key desktop.incoming_title"
+  },
   "desktopLinkEmergency": "This is an emergency number. Check it before you call.",
   "@desktopLinkEmergency": {
     "description": "Product key mobile.desktop.link_emergency"
@@ -3144,6 +3177,10 @@
   "@recentFactWhen": {
     "description": "Product key meetings.field_when"
   },
+  "recentHelpLine": "Help line",
+  "@recentHelpLine": {
+    "description": "Product key calls.help_line"
+  },
   "recentHiddenNumber": "Hidden number",
   "@recentHiddenNumber": {
     "description": "Product key webcaller.history.hidden_number"
@@ -3151,42 +3188,6 @@
   "recentIncoming": "Incoming",
   "@recentIncoming": {
     "description": "Product key webcaller.history.incoming"
-  },
-  "recentKindIncoming": "Incoming, {number}",
-  "@recentKindIncoming": {
-    "description": "Product key mobile.recent.kind_incoming",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindIncomingLine": "Incoming on {line}",
-  "@recentKindIncomingLine": {
-    "description": "Product key mobile.recent.kind_incoming_line",
-    "placeholders": {
-      "line": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindMissed": "Missed, {number}",
-  "@recentKindMissed": {
-    "description": "Product key mobile.recent.kind_missed",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindOutgoing": "Outgoing, {number}",
-  "@recentKindOutgoing": {
-    "description": "Product key mobile.recent.kind_outgoing",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
   },
   "recentLoadFailed": "The calls could not be loaded.",
   "@recentLoadFailed": {

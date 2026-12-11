@@ -2815,6 +2815,48 @@ abstract class AppLocalizations {
   /// **'Set up Windows Hello or Touch ID on this computer first.'**
   String get desktopAppLockUnavailable;
 
+  /// Product key mobile.desktop.dock
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get desktopDock;
+
+  /// Product key mobile.desktop.dock_main_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Main screen'**
+  String get desktopDockMainScreen;
+
+  /// Product key mobile.desktop.dock_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Screen {number}'**
+  String desktopDockScreen(String number);
+
+  /// Product key mobile.desktop.dock_to_edge
+  ///
+  /// In en, this message translates to:
+  /// **'Dock to the screen edge'**
+  String get desktopDockToEdge;
+
+  /// Product key mobile.desktop.dock_where
+  ///
+  /// In en, this message translates to:
+  /// **'Where should NeoPBX dock?'**
+  String get desktopDockWhere;
+
+  /// Product key mobile.desktop.dock_where_text
+  ///
+  /// In en, this message translates to:
+  /// **'Other monitors begin at both sides of this screen. Pick a screen and an edge.'**
+  String get desktopDockWhereText;
+
+  /// Product key desktop.incoming_title
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get desktopIncomingTitle;
+
   /// Product key mobile.desktop.link_emergency
   ///
   /// In en, this message translates to:
@@ -4075,6 +4117,12 @@ abstract class AppLocalizations {
   /// **'When'**
   String get recentFactWhen;
 
+  /// Product key calls.help_line
+  ///
+  /// In en, this message translates to:
+  /// **'Help line'**
+  String get recentHelpLine;
+
   /// Product key webcaller.history.hidden_number
   ///
   /// In en, this message translates to:
@@ -4086,30 +4134,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incoming'**
   String get recentIncoming;
-
-  /// Product key mobile.recent.kind_incoming
-  ///
-  /// In en, this message translates to:
-  /// **'Incoming, {number}'**
-  String recentKindIncoming(String number);
-
-  /// Product key mobile.recent.kind_incoming_line
-  ///
-  /// In en, this message translates to:
-  /// **'Incoming on {line}'**
-  String recentKindIncomingLine(String line);
-
-  /// Product key mobile.recent.kind_missed
-  ///
-  /// In en, this message translates to:
-  /// **'Missed, {number}'**
-  String recentKindMissed(String number);
-
-  /// Product key mobile.recent.kind_outgoing
-  ///
-  /// In en, this message translates to:
-  /// **'Outgoing, {number}'**
-  String recentKindOutgoing(String number);
 
   /// Product key webcaller.history.load_failed
   ///

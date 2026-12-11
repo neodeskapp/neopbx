@@ -750,7 +750,8 @@ void main() {
 
     // Both the conversation list and the open conversation's messages are visible simultaneously.
     expect(find.text('Support team'), findsOneWidget);
-    expect(find.text('Hello, can we schedule the phone handover for tomorrow at 10:00?'), findsOneWidget);
+    // In the list's preview (the title names its writer) and in the open conversation.
+    expect(find.text('Hello, can we schedule the phone handover for tomorrow at 10:00?'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
 
     // Arabic RTL at 200 % text scale on a phone renders cleanly.

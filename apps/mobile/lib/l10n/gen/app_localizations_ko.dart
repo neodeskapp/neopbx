@@ -1496,6 +1496,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopAppLockUnavailable => '먼저 이 컴퓨터에서 Windows Hello 또는 Touch ID를 설정하세요.';
 
   @override
+  String get desktopDock => '고정';
+
+  @override
+  String get desktopDockMainScreen => '주 화면';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '화면 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '화면 가장자리에 고정';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX를 어디에 고정할까요?';
+
+  @override
+  String get desktopDockWhereText => '이 화면의 양쪽에 다른 모니터가 있습니다. 화면과 가장자리를 선택하세요.';
+
+  @override
+  String get desktopIncomingTitle => '수신 전화';
+
+  @override
   String get desktopLinkEmergency => '긴급 번호입니다. 전화하기 전에 확인하세요.';
 
   @override
@@ -2162,30 +2185,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentFactWhen => '일시';
 
   @override
+  String get recentHelpLine => '상담 전화';
+
+  @override
   String get recentHiddenNumber => '발신자 번호 숨김';
 
   @override
   String get recentIncoming => '수신';
-
-  @override
-  String recentKindIncoming(String number) {
-    return '수신, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line 수신';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '부재중, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '발신, $number';
-  }
 
   @override
   String get recentLoadFailed => '통화를 불러올 수 없습니다.';
