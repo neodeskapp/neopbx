@@ -23,6 +23,8 @@ export const FaxBox = v.object({
 	mail_to: v.array(v.string()),
 	mail_members: v.boolean(),
 	member_ids: v.array(v.string()),
+	/** The box the server made for a person or a department: it goes with them */
+	automatic: v.boolean(),
 	unread: v.number(),
 	created_at: v.string(),
 	updated_at: v.string()
@@ -129,7 +131,9 @@ export const FaxSettings = v.object({
 	attempts: v.number(),
 	retry_minutes: v.number(),
 	detect_seconds: v.number(),
-	cover_template: v.string()
+	cover_template: v.string(),
+	/** Which newly entered numbers listen for fax machines */
+	detect_new_numbers: v.picklist(['all', 'direct', 'off'])
 });
 export type FaxSettings = v.InferOutput<typeof FaxSettings>;
 
