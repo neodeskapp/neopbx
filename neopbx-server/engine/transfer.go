@@ -361,6 +361,11 @@ func (e *Engine) join(x, y *Leg, phone, merge bool) error {
 	c2.closeSegment(string(result))
 	c2.moveOut(r2, result)
 	c1.adopt(r2)
+	if c2.helpLine {
+		// The help line joins the first call: it keeps no number, ends its
+		// recording and the calls that listen to it (decision P86).
+		c1.markHelpLine()
+	}
 	if c1.trunk == "" && c2.trunk != "" && r2.Trunk != "" {
 		c1.trunk, c1.trunkDept = c2.trunk, c2.trunkDept
 	}

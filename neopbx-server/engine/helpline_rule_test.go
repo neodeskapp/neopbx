@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -28,4 +30,68 @@ func TestARuleThatRewritesToAHelpLineKeepsTheNumberNowhere(t *testing.T) {
 	}
 	s.noLeak("116123")
 	s.assertClean()
+}
+
+// Joining a call with a call to a help line (an attended transfer, or a
+// merge into a conference of three) moves the help line into the other
+// call: that call then keeps no number either, its recording ends and
+// nobody can listen in.
+func TestJoiningACallToAHelpLineMarksTheCallItJoins(t *testing.T) {
+	for _, merge := range []bool{false, true} {
+		name := "join"
+		if merge {
+			name = "merge"
+		}
+		t.Run(name, func(t *testing.T) {
+			s := newHelpLineHarness(t, "DE")
+			s.carrier.SetNumber("116123", fake.Behaviour{AnswerAfter: time.Second})
+			s.a1.Dial("202")
+			s.advance(time.Second)
+			if !s.a1.TalksTo(s.b1) || s.companions != 1 {
+				t.Fatalf("alice and bob talk %v, %d companions", s.a1.TalksTo(s.b1), s.companions)
+			}
+			s.b1.Hold()
+			s.b1.Dial("116123")
+			s.advance(2 * time.Second)
+			if !s.b1.TalksTo(s.carrier) {
+				t.Fatal("bob does not talk to the help line")
+			}
+			ctx := context.Background()
+			var err error
+			if merge {
+				err = s.eng.Merge(ctx, "c1", "c2", "bob")
+			} else {
+				err = s.eng.JoinCalls(ctx, "c1", "c2", "bob")
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.settle()
+			if !s.a1.TalksTo(s.carrier) {
+				t.Fatal("alice does not talk to the help line")
+			}
+			err = s.eng.WithCall(ctx, "c1", func(c *Call) error {
+				if !c.HelpLine() {
+					t.Error("the call the help line joined is no help-line call")
+				}
+				if c.Companion("test-recorder") != nil {
+					t.Error("the recording companion stayed")
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.eng.Target(ctx, "c1", "", "alice"); !errors.Is(err, ErrNotPossibleForThisCall) {
+				t.Errorf("listening in on the joined call: %v", err)
+			}
+			s.a1.HangUp()
+			if merge {
+				s.b1.HangUp()
+			}
+			s.settle()
+			s.noLeak("116123")
+			s.assertClean()
+		})
+	}
 }
