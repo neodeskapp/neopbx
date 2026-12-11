@@ -605,10 +605,15 @@ func GetDetection(ctx context.Context, q store.Querier, didID int64) (Detection,
 	return x, true, fillNumberCalls(ctx, q, &x)
 }
 
+// lastCallsQuery reads a line's last inbound calls along the index
+// calls_trunk (migration 0062), so a line with few calls does not walk the
+// whole call history.
+const lastCallsQuery = `SELECT did FROM calls WHERE direction = 'inbound' AND trunk_id = ? ORDER BY started_at DESC, id DESC LIMIT ?`
+
 // lastCalls reads the called numbers of a trunk's last inbound calls and
 // the numbers entered for the trunk.
 func lastCalls(ctx context.Context, q store.Querier, trunkID int64) (called []string, entered map[string]bool, err error) {
-	rows, err := q.Query(ctx, `SELECT did FROM calls WHERE direction = 'inbound' AND trunk_id = ? ORDER BY started_at DESC, id DESC LIMIT ?`,
+	rows, err := q.Query(ctx, lastCallsQuery,
 		strconv.FormatInt(trunkID, 10), LastCallsLimit)
 	if err != nil {
 		return nil, nil, err
