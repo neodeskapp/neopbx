@@ -465,7 +465,13 @@ func (s *Service) checkPhone(set Settings, req PhoneRequest, d Driver, m *Model,
 	}
 	v := d.Vendor()
 	base.cert = CheckDeviceCertificate(req.TLS, v, ph.MAC, s.now())
-	base.identityChanged = identityChanged(d, ph.LastFetch, req.UserAgent, ua)
+	// The version the phone's settings tell it to install is an update the
+	// server itself asked for: its new firmware line is no other phone
+	pushed := ""
+	if fw := ph.Settings.Firmware; fw != nil {
+		pushed = fw.Version
+	}
+	base.identityChanged = identityChanged(d, ph.LastFetch, req.UserAgent, ua, pushed)
 	switch {
 	case base.cert == CertInvalid:
 		base.status, base.reason, base.failure = http.StatusNotFound, ReasonCertInvalid, true
@@ -517,8 +523,9 @@ func (s *Service) checkPhone(set Settings, req PhoneRequest, d Driver, m *Model,
 // firmware and the MAC address taken out, in the model, in whether it names
 // the MAC and which, or in the firmware line (the first two parts of the
 // version, firmwareLine). A firmware update within its line keeps the
-// identity.
-func identityChanged(d Driver, last *LastFetch, raw string, ua UserAgent) bool {
+// identity, and so does one to pushed, the version the server tells the
+// phone to install.
+func identityChanged(d Driver, last *LastFetch, raw string, ua UserAgent, pushed string) bool {
 	if last == nil || last.UserAgent == "" {
 		return false
 	}
@@ -527,7 +534,7 @@ func identityChanged(d Driver, last *LastFetch, raw string, ua UserAgent) bool {
 		return true
 	}
 	return !strings.EqualFold(before.Model, ua.Model) || before.MAC != ua.MAC ||
-		firmwareLine(before.Firmware) != firmwareLine(ua.Firmware) ||
+		firmwareLine(before.Firmware) != firmwareLine(ua.Firmware) && (pushed == "" || ua.Firmware != pushed) ||
 		userAgentForm(last.UserAgent, before) != userAgentForm(raw, ua)
 }
 

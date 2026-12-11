@@ -851,7 +851,8 @@ request is served only when it identifies itself as the phone did at its last fe
 - the User-Agent parses with the phone's maker and names the phone's model;
 - it names the same MAC address, or none when the last one named none;
 - the firmware line is the same: the version's parts but the last, two at most (96.86 of Yealink's
-  96.86.0.100, 11 of Panasonic's 11.190), so an update within the line keeps the identity;
+  96.86.0.100, 11 of Panasonic's 11.190), so an update within the line keeps the identity, and so
+  does the version the phone's own firmware setting tells it to install;
 - the User-Agent with its version and MAC address taken out is the same text.
 
 Any other request is refused with `identity_changed`, which does not count against the address, so
@@ -904,18 +905,18 @@ phone that comes that way.
 A working SIP login leaves the server in these ways, and all of them count against one limit of 30
 an hour (`siplogins.LoginsPerHour`) of the account that acts: the account of a session, the owner of
 an API token, the admin during "sign in as" (a sign-in-as session gets no step-up, so it reaches
-none of them):
+none of those that need one):
 
 | Way | Counts |
 |---|---|
 | Show password, `POST /api/devices/{id}/password/reveal` | 1 |
 | New password, `POST /api/devices/{id}/password` | 1 |
-| A phone's URL or QR code, `GET /api/phones/{id}/provisioning` and `/qr`, and the new URL of a rotation | one per line the phone's file holds (a DECT base with six handsets: 6) |
+| A phone's URL or QR code, `GET /api/phones/{id}/provisioning` and `/qr`, and the new URL of a rotation | one per device the phone's file can hold: its own and a DECT base's handsets, also one that is switched off for now (a base with six handsets: 6) |
 | A phone's window, `POST /api/phones/{id}/provisioning/window`, a redirect, and a new phone with a device | the same |
 | A login put into a phone's file: a handset on a base, another device on a phone | 1 |
 
-A phone whose logins the account got in its current hour counts again only for the lines its file
-gained since. The window is an hour from the account's first counted login. Past the limit the answer
+A device whose login the account got through a phone in its current hour does not count again; a
+device the phone gained since does. The window is an hour from the account's first counted login. Past the limit the answer
 is 429 `password_reveal_limited` with `Retry-After` and a sentence that says what the person can do
 and in how many minutes; the audit log gets `device.password_reveal_refused` or
 `phone.secrets_refused` with `what` (`show_password`, `new_password`, `phone_url`, `phone_window`,

@@ -190,3 +190,27 @@ func TestAPhoneThatProvedItselfNeedsItsCertificate(t *testing.T) {
 		t.Errorf("a SHA-1 certificate: %s", got)
 	}
 }
+
+// TestTheFirmwareTheServerPushesKeepsTheIdentity (decision P98): a phone
+// that installs the firmware its settings name fetches again from its
+// known address after the window, also when the version starts another
+// line; another version of that line is still refused.
+func TestTheFirmwareTheServerPushesKeepsTheIdentity(t *testing.T) {
+	e := newTestEnv(t)
+	ph := e.phone("001565aabb01", "yealink-t54w", "17")
+	if r := e.get(e.own(ph, "001565aabb01.cfg", yealinkUAStr)); r.status != 200 {
+		t.Fatalf("in the window: %d", r.status)
+	}
+	ph = e.reload(ph.ID)
+	ph.WindowUntil = time.Time{}
+	ph.Settings.Firmware = &FirmwareSet{URL: "https://pbx.example.com/fw/T54W-96.87.0.5.rom", Version: "96.87.0.5"}
+	if err := e.store.UpdatePhone(context.Background(), ph); err != nil {
+		t.Fatal(err)
+	}
+	if r := e.get(e.own(e.reload(ph.ID), "001565aabb01.cfg", strings.Replace(yealinkUAStr, "96.86.0.100", "96.88.0.1", 1))); r.status != 404 || e.lastFetch().Reason != ReasonIdentity {
+		t.Errorf("a firmware line the server did not push: %d %+v", r.status, e.lastFetch())
+	}
+	if r := e.get(e.own(e.reload(ph.ID), "001565aabb01.cfg", strings.Replace(yealinkUAStr, "96.86.0.100", "96.87.0.5", 1))); r.status != 200 {
+		t.Errorf("the firmware the server pushed: %d %+v", r.status, e.lastFetch())
+	}
+}
