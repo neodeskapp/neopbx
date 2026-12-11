@@ -73,10 +73,14 @@ func (f Fetcher) Fetch(ctx context.Context, raw string) ([]byte, error) {
 		timeout = FetchTimeout
 	}
 	client := f.Policy.HTTPClient(timeout)
-	if tc := f.TLS; tc != nil {
-		client.Transport.(*http.Transport).TLSClientConfig = tc
-	} else if tc := testTLS.Load(); tc != nil {
-		client.Transport.(*http.Transport).TLSClientConfig = tc
+	tc := f.TLS
+	if tc == nil {
+		tc = testTLS.Load()
+	}
+	if tc != nil {
+		// A transport writes the protocols it offers into its
+		// configuration, so each fetch takes a copy of the shared one
+		client.Transport.(*http.Transport).TLSClientConfig = tc.Clone()
 	}
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) > FetchRedirects {

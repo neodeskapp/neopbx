@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -157,5 +159,30 @@ func TestFetchDecodesDataAddressesInPlaceAndRefusesSVG(t *testing.T) {
 	huge := base64.StdEncoding.EncodeToString(make([]byte, MaxFetchBytes+10))
 	if _, err := f.Fetch(context.Background(), "data:image/png;base64,"+huge); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("a huge data address: %v", err)
+	}
+}
+
+// Fetches at the same time with one TLS configuration: net/http writes the
+// protocols it offers into the configuration of a transport, so each
+// fetch must take a copy, or the fetches race on it and change the
+// caller's (#1342). The race shows under -race; the changed protocols
+// show without it.
+func TestFetchesAtOnceLeaveTheirTLSConfigurationAlone(t *testing.T) {
+	want := pngOf(t, field(8, 8, red, blue))
+	srv, f := pictureHost(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(want) })
+	before := slices.Clone(f.TLS.NextProtos)
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if got, err := f.Fetch(context.Background(), srv.URL+"/me.png"); err != nil || string(got) != string(want) {
+				t.Errorf("fetch: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+	if !slices.Equal(f.TLS.NextProtos, before) {
+		t.Errorf("the fetches changed the TLS configuration's protocols from %q to %q", before, f.TLS.NextProtos)
 	}
 }
