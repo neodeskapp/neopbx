@@ -37,3 +37,4 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | M400 | M | 4.50 (M300, M400, M700, M900) | 20 | 0 | 20 DECT handsets | g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | M700 | M | 4.50 (M300, M400, M700, M900) | 1000 | 0 | 1000 DECT handsets | g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | M900 | M | 4.50 (M300, M400, M700, M900) | 1000 | 0 | 1000 DECT handsets | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| C620 | C | C620 | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |

@@ -18808,7 +18808,7 @@
         "operationId": "revealDevicePassword",
         "tags": ["extensions"],
         "summary": "Show a device's SIP password",
-        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without.",
+        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account shows at most 30 passwords an hour; more get 429 password_reveal_limited and an audit entry device.password_reveal_refused.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -68027,7 +68027,20 @@
       },
       "DeviceSIP": {
         "type": "object",
-        "required": ["device_id", "name", "kind", "sip_server", "sip_port", "transport", "sip_username", "phone_id"],
+        "required": [
+          "device_id",
+          "name",
+          "kind",
+          "sip_server",
+          "sip_port",
+          "transport",
+          "sip_username",
+          "phone_id",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "registration"
+        ],
         "additionalProperties": false,
         "properties": {
           "device_id": { "type": "string" },
@@ -68040,6 +68053,13 @@
           "phone_id": {
             "type": ["string", "null"],
             "description": "The provisioned phone that uses the device; null for none."
+          },
+          "extension_id": { "type": "string" },
+          "extension_number": { "type": "string" },
+          "extension_name": { "type": "string" },
+          "registration": {
+            "enum": ["online", "offline", "unknown"],
+            "description": "Whether the device is registered now; unknown without a link to Asterisk."
           }
         }
       },

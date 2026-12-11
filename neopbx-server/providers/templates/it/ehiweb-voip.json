@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "id": "ehiweb-voip",
+  "country": "IT",
+  "provider": "Ehiweb",
+  "product": "VoIP (VivaVox)",
+  "aliases": [
+    "VivaVox"
+  ],
+  "sources": [
+    {
+      "url": "https://www.ehiweb.it/guide/fibra/modem-libero/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.vivavox.it"
+      },
+      "outbound_proxy": {
+        "host": "sip.vivavox.it"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "from_domain": {
+          "literal": "sip.vivavox.it"
+        }
+      },
+      "media": {},
+      "nat": {
+        "notes": [
+          "Ehiweb names the STUN server stun.sip.vivavox.it on UDP port 3478."
+        ]
+      },
+      "quirks": [
+        "The user name is the phone number in the national form (051XXXXXXX); Ehiweb's support sends the password and the settings on request.",
+        "Registrar, proxy and SIP domain are all sip.vivavox.it on UDP 5060. Ehiweb names G.729 as its preferred codec; NeoPBX offers G.711 on this line."
+      ],
+      "fields": [
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ],
+        "/mode": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ],
+        "/nat": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ],
+        "/outbound_proxy": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ],
+        "/quirks": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ],
+        "/registrar": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ],
+        "/transports": [
+          "https://www.ehiweb.it/guide/fibra/modem-libero/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
