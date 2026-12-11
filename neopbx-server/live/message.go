@@ -208,23 +208,26 @@ type Party struct {
 
 // Call is a live call. GET /api/calls/live answers the same shape.
 type Call struct {
-	ID           string      `json:"id"`
-	State        string      `json:"state"`
-	Direction    string      `json:"direction"`
-	DepartmentID string      `json:"department_id"`
-	TrunkID      string      `json:"trunk_id"`
-	TrunkName    string      `json:"trunk_name"`
-	Emergency    bool        `json:"emergency"`
-	OnHold       bool        `json:"on_hold"`
-	From         Party       `json:"from"`
-	To           Party       `json:"to"`
-	AnsweredBy   *Party      `json:"answered_by"`
-	Ringing      []string    `json:"ringing_device_ids"`
-	StartedAt    httpx.Time  `json:"started_at"`
-	AnsweredAt   *httpx.Time `json:"answered_at"`
-	EndedAt      *httpx.Time `json:"ended_at"`
-	Outcome      string      `json:"outcome"`
-	EndedBy      string      `json:"ended_by"`
+	ID           string `json:"id"`
+	State        string `json:"state"`
+	Direction    string `json:"direction"`
+	DepartmentID string `json:"department_id"`
+	TrunkID      string `json:"trunk_id"`
+	TrunkName    string `json:"trunk_name"`
+	Emergency    bool   `json:"emergency"`
+	// HelpLine marks a call to a help line (decision P86): To has no
+	// number, people see "Help line".
+	HelpLine   bool        `json:"help_line"`
+	OnHold     bool        `json:"on_hold"`
+	From       Party       `json:"from"`
+	To         Party       `json:"to"`
+	AnsweredBy *Party      `json:"answered_by"`
+	Ringing    []string    `json:"ringing_device_ids"`
+	StartedAt  httpx.Time  `json:"started_at"`
+	AnsweredAt *httpx.Time `json:"answered_at"`
+	EndedAt    *httpx.Time `json:"ended_at"`
+	Outcome    string      `json:"outcome"`
+	EndedBy    string      `json:"ended_by"`
 	// Parties are who talk now (two, or three in a conference of three);
 	// a transfer changes them. OnHold is set while a party holds the
 	// call, HeldBy names it.
@@ -360,7 +363,7 @@ type LinkState struct {
 func CallOf(s engine.CallSnapshot, trunkName func(id string) string) Call {
 	c := Call{
 		ID: s.ID, State: string(s.State), Direction: string(s.Direction), DepartmentID: s.DepartmentID,
-		TrunkID: s.TrunkID, Emergency: s.Emergency, OnHold: s.Held, From: partyOf(s.From), To: partyOf(s.To),
+		TrunkID: s.TrunkID, Emergency: s.Emergency, HelpLine: s.HelpLine, OnHold: s.Held, From: partyOf(s.From), To: partyOf(s.To),
 		Ringing: s.Ringing, StartedAt: httpx.TimeOf(s.StartedAt), AnsweredAt: timeOrNil(s), EndedAt: endOrNil(s),
 		Outcome: string(s.Outcome), EndedBy: string(s.EndedBy),
 	}

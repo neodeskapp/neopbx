@@ -307,8 +307,22 @@ func (h *handlers) updateExtension(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.write(w, r, "update", func(tx *store.Tx) error {
-		if err := h.s.UpdateExtension(r.Context(), tx, x); err != nil {
+		ended, err := h.s.UpdateExtension(r.Context(), tx, x)
+		if err != nil {
 			return err
+		}
+		// A device the move took off a DECT base of the department it
+		// left, or off its own base, got a new SIP password (#1246). One
+		// left behind on a base stays in its own department
+		for _, id := range ended {
+			dept := x.DepartmentID
+			if d, err := calling.GetDevice(r.Context(), tx, id); err == nil {
+				dept = d.DepartmentID
+			}
+			if err := audit(r, tx, auditlog.Entry{Action: "device.password_regenerated", TargetType: "device", TargetID: idText(id),
+				DepartmentID: dept, Details: map[string]any{"reason": "extension_moved", "extension_id": x.ID}}); err != nil {
+				return err
+			}
 		}
 		return audit(r, tx, auditlog.Entry{Action: "extension.updated", TargetType: "extension", TargetID: idText(x.ID),
 			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number}})

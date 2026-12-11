@@ -644,6 +644,10 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 
+			if c.HelpLine {
+				// Nobody listens in on a call to a help line (decision P86).
+				mayListen = false
+			}
 			out.Calls = append(out.Calls, liveBoardCall{
 				Call:       lc,
 				Queue:      qRef,

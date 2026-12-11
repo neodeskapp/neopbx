@@ -84,6 +84,9 @@ has room again). The service measures every minute and after each file.
 
 ## Rules
 
+A call to a help line is never recorded or transcribed, whatever the rules say: the engine gives it
+no recording companion and refuses on-demand recording ([calling.md](calling.md#help-lines)).
+
 | Field | Values |
 |---|---|
 | `applies_to` | `extension`, `queue`, `trunk`, `department`, `server` |
