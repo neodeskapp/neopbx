@@ -24,6 +24,10 @@
 #include <re_atomic.h>
 #include <rem.h>
 #include <baresip.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <timeapi.h>
+#endif
 #include "testaudio.h"
 
 #define PI 3.14159265358979323846
@@ -177,13 +181,25 @@ static void add_echo(struct ausrc_st *st, int16_t *sampv, size_t frames)
 }
 
 
-/* Apple's systems slow the timers of ordinary threads down (timer
- * coalescing), which would make the test audio come in bursts; a device's
- * own audio thread runs in real time. */
-static void audio_thread_priority(void)
+/* The test audio's threads keep their 20 ms by sleeping: ask for a short
+ * timer (Windows otherwise sleeps a whole 15.6 ms tick, so frames come in
+ * bursts) and for the scheduler's attention (macOS otherwise delays them by
+ * timer coalescing). A device's own audio thread runs in real time. */
+static void audio_thread_begin(void)
 {
 #ifdef __APPLE__
 	(void)pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#elif defined(_WIN32)
+	(void)timeBeginPeriod(1);
+	(void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
+}
+
+
+static void audio_thread_end(void)
+{
+#ifdef _WIN32
+	(void)timeEndPeriod(1);
 #endif
 }
 
@@ -194,11 +210,10 @@ static int src_thread(void *arg)
 	uint64_t ts = tmr_jiffies();
 	int16_t *sampv;
 
-	audio_thread_priority();
-
 	sampv = mem_zalloc(st->sampc * sizeof(int16_t), NULL);
 	if (!sampv)
 		return ENOMEM;
+	audio_thread_begin();
 	while (re_atomic_rlx(&st->run)) {
 		struct auframe af;
 		int hz = st->hz ? st->hz : re_atomic_rlx(&tone_hz);
@@ -239,6 +254,7 @@ static int src_thread(void *arg)
 		st->rh(&af, st->arg);
 		ts += st->prm.ptime;
 	}
+	audio_thread_end();
 	mem_deref(sampv);
 	return 0;
 }
@@ -370,11 +386,10 @@ static int play_thread(void *arg)
 	uint64_t ts = tmr_jiffies();
 	int16_t *sampv;
 
-	audio_thread_priority();
-
 	sampv = mem_zalloc(st->sampc * sizeof(int16_t), NULL);
 	if (!sampv)
 		return ENOMEM;
+	audio_thread_begin();
 	while (re_atomic_rlx(&st->run)) {
 		struct auframe af;
 		size_t frames = st->sampc / st->prm.ch;
@@ -413,6 +428,7 @@ static int play_thread(void *arg)
 		}
 		ts += st->prm.ptime;
 	}
+	audio_thread_end();
 	mem_deref(sampv);
 	return 0;
 }
