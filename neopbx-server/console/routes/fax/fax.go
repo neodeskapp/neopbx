@@ -66,6 +66,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	r.Get("/api/faxes/{id}/pages/{page}", h.page, d.RequireAuth)
 	r.Post("/api/faxes/{id}/read", h.markRead, d.RequireAuth)
 	r.Post("/api/faxes/{id}/unread", h.markUnread, d.RequireAuth)
+	r.Post("/api/faxes/{id}/forward", h.forward, d.RequireAuth)
 	r.Post("/api/faxes/{id}/retry", h.retry, d.RequireAuth)
 	r.Post("/api/faxes/{id}/cancel", h.cancel, d.RequireAuth)
 
@@ -710,6 +711,35 @@ func (h *handlers) markUnread(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, got)
+}
+
+// forward mails a fax's PDF to addresses the person types.
+func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
+	f, _, ok := h.pathFax(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		To []string `json:"to"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	lang := h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage())
+	sent, err := h.s.Forward(r.Context(), f, in.To, lang)
+	if err != nil {
+		fail(w, r, "forward fax", err)
+		return
+	}
+	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		return audit(r, tx, auditlog.Entry{Action: "fax.forwarded", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
+			Details: map[string]any{"box": f.BoxName, "to": sent}})
+	}); err != nil {
+		routeutil.Internal(w, r, "audit forward", err)
+		return
+	}
+	kit.OK(w, r, map[string]any{"to": sent})
 }
 
 // sendsOwnBoxes reports whether the request may send from the boxes its

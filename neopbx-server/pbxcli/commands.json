@@ -22056,6 +22056,10 @@
   ],
   "excluded": [
     {
+      "route": "POST /api/faxes/{id}/forward",
+      "reason": "The web caller's Forward by mail; neopbx fax download saves the PDF for any other use."
+    },
+    {
       "route": "POST /api/faxes/{id}/unread",
       "reason": "The web caller's Mark unread; scripts read faxes and have no use for making one unread."
     },
