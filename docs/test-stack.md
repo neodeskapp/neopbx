@@ -235,7 +235,7 @@ Why each piece is there:
 - **The network:** `NEOPBX_EXTERNAL_ADDRESS` is the address phones reach the machine at, and
   `NEOPBX_LOCAL_NETWORKS` the networks that reach it directly. With either set the seed leaves
   its made-up network out (see [The seed](#the-seed)). The transports bind every address on
-  `NEOPBX_SIP_PORT` (5060), 5061 for TLS and the RTP range (10000 to 10999 by default); a
+  `NEOPBX_SIP_PORT` (5060), 5061 for TLS and the RTP range (10082 to 10999 by default); a
   firewall decides who reaches them. Pick other ports with `NEOPBX_SIP_PORT`,
   `NEOPBX_RTP_PORT_START` and `NEOPBX_RTP_PORT_END` when the host's are taken.
 - **SIP over TLS** needs a certificate that names the public host: `NEOPBX_CERT_SOURCE=files`
