@@ -28,6 +28,8 @@ export const UNREACHABLE = 'unreachable';
 /** The code when the address answers but is no NeoPBX server. */
 export const NOT_NEOPBX = 'not_neopbx';
 
+import { parseEmergencyList, type EmergencyList } from '../../desktop/src/numbers.ts';
+
 export type Fetch = typeof fetch;
 
 /**
@@ -185,6 +187,13 @@ export async function recentCalls(f: Fetch, server: string, token: string, limit
 	return d.items.filter(
 		(c): c is RecentCall => isObject(c) && str(c.id) && str(c.number) && str(c.started_at) && str(c.direction)
 	);
+}
+
+/** The server's emergency numbers and the forms it takes them in (#1258). */
+export async function emergencyNumbers(f: Fetch, server: string, token: string): Promise<EmergencyList> {
+	const d = parseEmergencyList(await request(f, server, 'GET', '/api/emergency/numbers', { bearer: token }));
+	if (!d) throw new ApiError('', 200, NOT_NEOPBX);
+	return d;
 }
 
 export async function placeCall(

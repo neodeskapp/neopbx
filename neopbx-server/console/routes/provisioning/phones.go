@@ -385,6 +385,12 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	h.audit(r, "phone.updated", updated, map[string]any{"mac": prov.FormatMAC(updated.MAC), "model": updated.Model,
 		"device_id": updated.DeviceID, "model_before": before.Model, "device_id_before": before.DeviceID})
+	// The phone still holds the old device's password (#1246); Asterisk
+	// takes the new one at once
+	if before.DeviceID != "" && before.DeviceID != updated.DeviceID &&
+		h.endLogin(r, before, before.DeviceID, "phone_device_changed", nil) && h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	code := h.syncRedirect(r, before, updated)
 	if again, err := h.svc.Store.Phone(r.Context(), ph.ID); err == nil {
 		updated = again
@@ -419,6 +425,21 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.audit(r, "phone.deleted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "model": ph.Model, "redirect_kept": kept})
+	// A deleted phone can no longer fetch a file without its logins, and
+	// keeps working with them: its own device and each handset's get new
+	// passwords (#1246)
+	ended := false
+	if ph.DeviceID != "" && h.endLogin(r, ph, ph.DeviceID, "phone_deleted", nil) {
+		ended = true
+	}
+	for _, hs := range ph.Handsets {
+		if h.endLogin(r, ph, hs.DeviceID, "phone_deleted", map[string]any{"slot": hs.Slot}) {
+			ended = true
+		}
+	}
+	if ended && h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	kit.OK(w, r, nil)
 }
 
@@ -518,12 +539,18 @@ type provisioningView struct {
 	RedirectError *string `json:"redirect_error"`
 }
 
+// manualView is what a phone set up by hand needs, without any password:
+// a SIP password leaves the server only when a person asks for that one
+// password (POST /api/devices/{id}/password/reveal, decision P91), so the
+// view names the device whose password to ask for.
 type manualView struct {
 	SIPServer string `json:"sip_server"`
 	SIPPort   int    `json:"sip_port"`
 	Transport string `json:"transport"`
 	User      string `json:"user"`
-	Password  string `json:"password"`
+	// DeviceID is the device whose password the phone uses; "" while the
+	// phone has none.
+	DeviceID string `json:"device_id"`
 	// Handsets are the logins of a DECT base's handsets past the first,
 	// for a base set up by hand (#1121): the ones the base's file would
 	// carry, so a handset whose device is off or in another department
@@ -535,7 +562,7 @@ type manualHandset struct {
 	Slot            int    `json:"slot"`
 	ExtensionNumber string `json:"extension_number"`
 	User            string `json:"user"`
-	Password        string `json:"password"`
+	DeviceID        string `json:"device_id"`
 }
 
 func (h *handlers) provisioningOf(w http.ResponseWriter, r *http.Request, ph prov.Phone) (provisioningView, bool) {
@@ -556,11 +583,11 @@ func (h *handlers) provisioningOf(w http.ResponseWriter, r *http.Request, ph pro
 	v.Manual.Handsets = []manualHandset{}
 	if p, err := h.svc.Profile(ctx, set, ph); err == nil {
 		v.Manual = manualView{SIPServer: p.Server.Host, SIPPort: p.Server.Port, Transport: p.Server.Transport,
-			User: p.Lines[0].User, Password: p.Lines[0].Password, Handsets: []manualHandset{}}
+			User: p.Lines[0].User, DeviceID: lineDevice(p.Lines[0]), Handsets: []manualHandset{}}
 		for _, l := range p.Lines {
 			if l.Handset > 1 {
 				v.Manual.Handsets = append(v.Manual.Handsets, manualHandset{Slot: l.Handset, ExtensionNumber: l.Extension,
-					User: l.User, Password: l.Password})
+					User: l.User, DeviceID: lineDevice(l)})
 			}
 		}
 	}
@@ -576,15 +603,9 @@ func (h *handlers) provisioning(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	details := map[string]any{"mac": prov.FormatMAC(ph.MAC)}
-	if len(v.Manual.Handsets) > 0 {
-		slots := make([]int, 0, len(v.Manual.Handsets))
-		for _, hs := range v.Manual.Handsets {
-			slots = append(slots, hs.Slot)
-		}
-		details["handset_slots"] = slots
-	}
-	h.audit(r, "phone.secrets_viewed", ph, details)
+	// The phone's URL and admin password; SIP passwords are asked for one
+	// at a time and audited there (decision P91)
+	h.audit(r, "phone.secrets_viewed", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
 	kit.OK(w, r, v)
 }
 
@@ -934,4 +955,10 @@ func (h *handlers) dropDevice(r *http.Request, x calling.Extension, id int64) {
 	if err != nil {
 		logging.Logf("provisioning", "ERROR: the device %d of a refused phone stays: %v", id, err)
 	}
+}
+
+// lineDevice is the device a line's login belongs to: its SIP user is the
+// device's endpoint, dev-<id> (decision P8).
+func lineDevice(l prov.Line) string {
+	return strings.TrimPrefix(l.User, "dev-")
 }

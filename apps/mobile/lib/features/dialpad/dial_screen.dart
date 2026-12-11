@@ -117,24 +117,29 @@ class _DialScreenState extends ConsumerState<DialScreen> with WidgetsBindingObse
                           maxHeight: padBox.maxHeight,
                           includeCallButton: true,
                         );
-                        return Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _Keys(
-                              keySize: metrics.keySize,
-                              columnGap: metrics.columnGap,
-                              rowGap: metrics.rowGap,
-                              smallKeys: !metrics.inlineSmallKeys,
-                            ),
-                            SizedBox(height: metrics.callGap),
-                            if (metrics.inlineSmallKeys)
-                              _InlineCallRow(
-                                width: math.max(metrics.gridWidth, math.min(padBox.maxWidth, 256.0)),
-                                callHeight: metrics.callButtonHeight,
-                              )
-                            else
-                              _Call(width: metrics.gridWidth, height: metrics.callButtonHeight),
-                          ],
+                        // Scaled down when the sizes round a pixel past the
+                        // room (a short window); unchanged where it fits.
+                        return FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _Keys(
+                                keySize: metrics.keySize,
+                                columnGap: metrics.columnGap,
+                                rowGap: metrics.rowGap,
+                                smallKeys: !metrics.inlineSmallKeys,
+                              ),
+                              SizedBox(height: metrics.callGap),
+                              if (metrics.inlineSmallKeys)
+                                _InlineCallRow(
+                                  width: math.max(metrics.gridWidth, math.min(padBox.maxWidth, 256.0)),
+                                  callHeight: metrics.callButtonHeight,
+                                )
+                              else
+                                _Call(width: metrics.gridWidth, height: metrics.callButtonHeight),
+                            ],
+                          ),
                         );
                       },
                     ),

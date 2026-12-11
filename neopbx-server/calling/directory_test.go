@@ -26,7 +26,7 @@ func seedCalling(f *fixture) (ext, dev1, trunk int64) {
 	f.tx(func(tx *store.Tx) error {
 		x, _ := GetExtension(f.ctx, tx, ext)
 		x.OutboundCallerID = "+493023125001"
-		if err := f.s.UpdateExtension(f.ctx, tx, x); err != nil {
+		if _, err := f.s.UpdateExtension(f.ctx, tx, x); err != nil {
 			return err
 		}
 		var err error
@@ -99,7 +99,8 @@ func TestDirectoryAnswersFromTheStoreAndForgetsOnChange(t *testing.T) {
 		f.tx(func(tx *store.Tx) error {
 			x, _ := GetExtension(f.ctx, tx, ext)
 			x.Number = "205"
-			return f.s.UpdateExtension(f.ctx, tx, x)
+			_, err := f.s.UpdateExtension(f.ctx, tx, x)
+			return err
 		})
 		if _, err := dir.ResolveNumber(ctx, "201"); err != nil {
 			t.Fatal("the cache was dropped without Changed")

@@ -3,6 +3,7 @@ package calling
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -40,6 +41,8 @@ func (h *handlers) registerRules() {
 	d.Router.Delete("/api/refused-ranges/{id}", h.deleteRange, d.RequirePermission("route.edit"))
 
 	d.Router.Get("/api/emergency", h.getEmergency, d.RequirePermission("route.view"))
+	// The numbers are no secret, the routes behind them are (#1258).
+	d.Router.Get("/api/emergency/numbers", h.getEmergencyNumbers, d.RequireAuth)
 	d.Router.Put("/api/emergency", h.setEmergency, d.RequirePermission("trunk.edit"))
 	d.Router.Put("/api/emergency/departments/{id}", h.setDepartmentEmergency, d.RequirePermission("route.edit"))
 	d.Router.Post("/api/emergency/dry-run", h.emergencyDryRun, d.RequirePermission("route.view"))
@@ -700,6 +703,33 @@ func (h *handlers) getEmergency(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, emergencyAnswer{EmergencySettings: e, EmergencyPlanAnswer: plan.Answer, CallersTotal: plan.CallersTotal})
+}
+
+// emergencyNumbers is what every signed-in person learns of the server's
+// emergency calls: its country, the emergency numbers of the country's
+// plan and every form in which the server takes one, mapped to the number
+// it sends (numbering.Plan.EmergencyForms, keys without separators).
+type emergencyNumbers struct {
+	Country string            `json:"country"`
+	Numbers []string          `json:"numbers"`
+	Forms   map[string]string `json:"forms"`
+}
+
+// getEmergencyNumbers tells the apps which numbers the server places as
+// emergency calls, so that they place such a call with the microphone
+// off and say so on a link (P84, P90). The trunks, caller IDs and routes
+// stay behind route.view (GET /api/emergency).
+func (h *handlers) getEmergencyNumbers(w http.ResponseWriter, r *http.Request) {
+	plan, err := calling.Plan(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, emergencyNumbers{
+		Country: plan.Country,
+		Numbers: slices.Clone(plan.EmergencyPlan.Numbers),
+		Forms:   plan.EmergencyForms(),
+	})
 }
 
 // emergencyCallersShown is how many callers with a number of their own

@@ -4371,7 +4371,7 @@
     {
       "name": "phones provisioning",
       "summary": "Show how the phone finds its files: its URL, the DHCP option 66 address and its admin login.",
-      "description": "The URL opens the phone's files and the answer holds the phone's passwords. Reading it is written to the audit log.",
+      "description": "The URL opens the phone's files and the answer holds the phone's admin password. SIP passwords are not in it: manual.device_id and each handset's device_id name the device for neopbx devices password. Reading it is written to the audit log.",
       "route": "GET /api/phones/{id}/provisioning",
       "permission": "device.edit",
       "args": [
@@ -4382,7 +4382,8 @@
       ],
       "secrets": true,
       "examples": [
-        "neopbx phones provisioning 7 --value url"
+        "neopbx phones provisioning 7 --value url",
+        "neopbx devices password \"$(neopbx phones provisioning 7 --value manual.device_id)\" --value sip_password"
       ]
     },
     {
@@ -5554,6 +5555,7 @@
     {
       "name": "devices new-password",
       "summary": "Give a device a new SIP password and show it.",
+      "description": "Counts against the same hourly limit as neopbx devices password.",
       "route": "POST /api/devices/{id}/password",
       "permission": "device.edit",
       "args": [
@@ -5571,6 +5573,7 @@
     {
       "name": "devices password",
       "summary": "Show a device's SIP password.",
+      "description": "One account gets at most 30 SIP passwords an hour, this and new-password together, through every session and API token of the account; past that the server answers password_reveal_limited. Each one is written to the audit log.",
       "route": "POST /api/devices/{id}/password/reveal",
       "permission": "device.edit",
       "args": [
@@ -7156,6 +7159,14 @@
       ]
     },
     {
+      "name": "emergency numbers",
+      "summary": "Show the server's emergency numbers and every form it takes them in.",
+      "route": "GET /api/emergency/numbers",
+      "examples": [
+        "neopbx emergency numbers"
+      ]
+    },
+    {
       "name": "emergency set",
       "summary": "Set the server's emergency trunk and caller ID.",
       "route": "PUT /api/emergency",
@@ -7318,6 +7329,7 @@
         "direction",
         "from_number",
         "to_number",
+        "help_line",
         "outcome"
       ],
       "flags": [

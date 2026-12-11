@@ -4,6 +4,7 @@ package calls_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -65,17 +66,31 @@ func testPage(t *testing.T) (*document.Page, []byte) {
 // only be white, because a receiver may cut or pad the white end.
 func samePage(t *testing.T, want *document.Page, got []byte) {
 	t.Helper()
+	samePages(t, []*document.Page{want}, got)
+}
+
+// samePages is samePage for every page of a fax, in order.
+func samePages(t *testing.T, want []*document.Page, got []byte) {
+	t.Helper()
 	var pages []*document.Page
 	info, err := document.ReadTIFF(got, document.ReceiveLimits, func(p *document.Page) error { pages = append(pages, p); return nil })
 	if err != nil {
 		t.Fatalf("the received TIFF does not read: %v", err)
 	}
-	if len(pages) != 1 || info.BadRows != 0 {
-		t.Fatalf("%d pages, %d bad rows", len(pages), info.BadRows)
+	if len(pages) != len(want) || info.BadRows != 0 {
+		t.Fatalf("%d pages, want %d; %d bad rows", len(pages), len(want), info.BadRows)
 	}
-	p := pages[0]
+	for i := range want {
+		if msg := pageDiffers(want[i], pages[i]); msg != "" {
+			t.Fatalf("page %d: %s", i+1, msg)
+		}
+	}
+}
+
+// pageDiffers says how a received page differs from the one sent, "" when it does not.
+func pageDiffers(want, p *document.Page) string {
 	if p.Width != want.Width {
-		t.Fatalf("width %d, want %d", p.Width, want.Width)
+		return fmt.Sprintf("width %d, want %d", p.Width, want.Width)
 	}
 	white := func(row []byte) bool {
 		for _, b := range row {
@@ -110,15 +125,16 @@ func samePage(t *testing.T, want *document.Page, got []byte) {
 		}
 	}
 	if bestDiff != 0 {
-		t.Fatalf("%d rows of the page differ at best (header of %d rows, height %d, sent %d)", bestDiff, best, p.Height, want.Height)
+		return fmt.Sprintf("%d rows of the page differ at best (header of %d rows, height %d, sent %d)", bestDiff, best, p.Height, want.Height)
 	}
 	header := false
 	for y := 0; y < best; y++ {
 		header = header || !white(p.Row(y))
 	}
 	if !header {
-		t.Fatalf("no header line above the page (offset %d)", best)
+		return fmt.Sprintf("no header line above the page (offset %d)", best)
 	}
+	return ""
 }
 
 // faxSetup is the routing of the simulator with one DID for the fax box
