@@ -193,6 +193,30 @@ void main() {
       expect(trayShown, isTrue, reason: 'the system takes the tray icon');
     }
 
+    // Closing the window with the tray there: Windows sends WM_CLOSE, the
+    // runner hands it to the app (onClose), and the first close asks once
+    // whether NeoPBX keeps running. Keep running hides the window.
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final close = await pumpWhileWaiting(
+        tester,
+        Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          r'$t = Add-Type -PassThru -Name W -Namespace N -MemberDefinition '
+              "'[DllImport(\"user32.dll\")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'; "
+              r'[void]$t::PostMessage((Get-Process -Id '
+              '$pid'
+              r').MainWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)',
+        ]),
+      );
+      expect(close.exitCode, 0, reason: '${close.stderr}');
+      await waitForFinder(tester, find.byKey(const ValueKey('tray-close')), timeout: const Duration(seconds: 10));
+      await tapWhenReachable(tester, find.byKey(const ValueKey('tray-close-keep')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(container.read(desktopSettingsProvider).value?.keepInTray, isTrue);
+      await pumpWhileWaiting(tester, container.read(desktopWindowProvider).show());
+    }
+
     // 4. A second start hands its link to this app, which asks before it
     // calls: one NeoPBX per session.
     final exe = Platform.resolvedExecutable;
