@@ -529,13 +529,15 @@ export function buildCallPath(
 				break;
 			}
 			case 'fax_detect': {
-				// Listened for a fax machine before the call went on (docs/fax.md)
+				// Listened for a fax machine next to the call (docs/fax.md)
 				const heard =
 					s.result === 'fax'
 						? t('supervisor.path_fax_heard')
 						: s.result === 'hung_up'
 							? t('supervisor.path_fax_hung_up')
-							: t('supervisor.path_fax_none');
+							: s.result === 'answered'
+								? t('supervisor.path_fax_answered')
+								: t('supervisor.path_fax_none');
 				const detail = [durText, heard].filter(Boolean).join(', ');
 				steps.push({ at: s.started_at, title: t('supervisor.path_fax_detect'), detail, kind: 'step' });
 				break;

@@ -589,7 +589,13 @@ func (r *recorder) endSpan(c *engine.Call, result string) {
 		}
 		e.Tracks = append(e.Tracks, trackInfo{Name: t.name, OffsetMS: t.started.Sub(first).Milliseconds(), Channel: channel})
 	}
-	c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
+	c.UpdateSpan(sp.segment, func(s *engine.Segment) {
+		s.EndedAt, s.Result = now, result
+		if result == ResultFax {
+			// Nothing to link to: the recording is dropped.
+			s.RecordingID = ""
+		}
+	})
 	r.svc.enqueue(e)
 	r.svc.publish(c, "recording.stopped", sp.id)
 }
@@ -630,8 +636,18 @@ func (r *recorder) End(c *engine.Call) {
 	if r.pending != nil {
 		r.pending = nil
 	}
+	if c.FaxCall() {
+		// The call became a fax: what was recorded is dropped, with the
+		// fax machine's tones in it (docs/fax.md).
+		r.endSpan(c, ResultFax)
+		return
+	}
 	r.endSpan(c, "call_ended")
 }
+
+// ResultFax ends a span whose call became a fax: the service drops it,
+// with its row and Asterisk's files, and makes no file and no transcript.
+const ResultFax = "fax"
 
 // State is what the API says about a call's recording.
 type State struct {

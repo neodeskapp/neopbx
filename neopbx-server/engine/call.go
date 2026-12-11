@@ -315,6 +315,12 @@ type Call struct {
 	bridgePath []string
 	// move is the move to another device of a party that rings (move.go).
 	move *moving
+	// listen is the call's listening for a fax machine, nil when its
+	// number does not listen (faxlisten.go); fax is set once the call
+	// became a fax; refusalTone once End handed it to refusalTone.
+	listen      *faxListen
+	fax         bool
+	refusalTone bool
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -1027,6 +1033,13 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	if c.ended {
 		return
 	}
+	if c.endWithTone(outcome, by) {
+		// Answered only for the fax listening: the caller hears why
+		// before the call ends.
+		c.refusalTone = true
+		c.Enter(&refusalTone{outcome: outcome, cause: cause})
+		return
+	}
 	if c.app != nil {
 		old := c.app
 		c.app = nil
@@ -1037,6 +1050,11 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.dropWaits()
 	c.endCompanions()
 	c.ended = true
+	if c.caller != nil && c.caller.Gone {
+		c.stopListening(FaxHungUp)
+	} else {
+		c.stopListening(FaxNotHeard)
+	}
 	c.cancelTimers()
 	c.stopDurationLimit()
 	now := c.e.now()

@@ -269,8 +269,8 @@ func send(t *testing.T, t38 bool) {
 func TestAFaxToOutsideArrivesIntactOverT38(t *testing.T) { send(t, true) }
 func TestAFaxToOutsideArrivesIntactAsAudio(t *testing.T) { send(t, false) }
 
-// One number for voice and fax: the fax machine's calling tone sends the
-// call to the fax box, and the extension never rings.
+// One number for voice and fax: the extension rings at once, and the fax
+// machine's calling tone sends the call to the fax box.
 func TestFaxDetectionTakesAFaxOnAVoiceNumber(t *testing.T) {
 	t.Parallel()
 	results := make(chan engine.FaxResult, 1)
@@ -293,9 +293,11 @@ func TestFaxDetectionTakesAFaxOnAVoiceNumber(t *testing.T) {
 	samePage(t, page, got)
 	rec, err := pbx.WaitEnded(ctx, r.CallID)
 	must(t, err)
+	// Alice's phone rang at once and stopped as answered elsewhere when
+	// the fax machine was heard, so it shows no missed call.
 	for _, l := range rec.Legs {
-		if l.DeviceID == "a1" {
-			t.Fatalf("Alice's phone rang for a fax: %+v", rec.Legs)
+		if l.DeviceID == "a1" && l.Result != engine.LegAnsweredElsewhere {
+			t.Fatalf("Alice's phone ended %q for a fax: %+v", l.Result, rec.Legs)
 		}
 	}
 	pbx.AssertIdle(ctx)
@@ -314,7 +316,7 @@ func lineDetect(r *engine.Routing) {
 
 // A fax to a line by its direct-dial digits matches no DID: the line's
 // detection hears the calling tone and the page arrives in the box, and
-// Alice, the line's default destination, never rings.
+// Alice, the line's default destination, stops ringing.
 func TestLineDetectionTakesAFaxSentToDigitsOnly(t *testing.T) {
 	t.Parallel()
 	results := make(chan engine.FaxResult, 1)
@@ -335,16 +337,18 @@ func TestLineDetectionTakesAFaxSentToDigitsOnly(t *testing.T) {
 	if rec.DID != "417" || rec.TrunkID != calls.TrunkAddress {
 		t.Errorf("record %+v", rec)
 	}
+	// Alice's phone rang at once and stopped as answered elsewhere when
+	// the fax machine was heard, so it shows no missed call.
 	for _, l := range rec.Legs {
-		if l.DeviceID == "a1" {
-			t.Fatalf("Alice's phone rang for a fax: %+v", rec.Legs)
+		if l.DeviceID == "a1" && l.Result != engine.LegAnsweredElsewhere {
+			t.Fatalf("Alice's phone ended %q for a fax: %+v", l.Result, rec.Legs)
 		}
 	}
 	pbx.AssertIdle(ctx)
 }
 
-// A voice call to the same line by digits only is listened to and then
-// rings the line's default destination.
+// A voice call to the same line by digits only is listened to and rings
+// the line's default destination at once.
 func TestLineDetectionSendsAVoiceCallToDigitsOnlyToTheDefault(t *testing.T) {
 	t.Parallel()
 	results := make(chan engine.FaxResult, 1)
@@ -358,8 +362,8 @@ func TestLineDetectionSendsAVoiceCallToDigitsOnlyToTheDefault(t *testing.T) {
 	must(t, err)
 	in, err := a1.WaitCall(ctx)
 	must(t, err)
-	if waited := time.Since(started); waited < 4*time.Second {
-		t.Errorf("Alice rang after %s, before the listening was over", waited)
+	if waited := time.Since(started); waited >= 4*time.Second {
+		t.Errorf("Alice rang after %s: the listening held the call up", waited)
 	}
 	must(t, in.Answer(ctx))
 	must(t, in.HearsOnly(ctx, tone))

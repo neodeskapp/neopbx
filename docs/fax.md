@@ -15,7 +15,7 @@ The code:
 | `neopbx-server/fax` | The model, the store, the settings, the queue, mails, retention and the engine resolver |
 | `neopbx-server/fax/document` | TIFF, PDF and upload conversion, cover pages, the PDF rasterizer under limits |
 | `neopbx-server/fax/ccitt` | The CCITT T.4 (MH, MR) and T.6 (MMR) codings in pure Go |
-| `neopbx-server/engine/fax.go` | Receiving, fax detection and sending in the call engine |
+| `neopbx-server/engine/fax.go`, `engine/faxlisten.go` | Receiving and sending in the call engine; fax detection next to the call and taking a call as a fax |
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
 | `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/phone/fax`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
@@ -129,8 +129,8 @@ tests are in [desktop-fax.md](desktop-fax.md).
 
 ## Fax detection
 
-A voice number can listen for fax machines first, so one number takes calls and faxes. Detection is
-set on an entered number (a DID) or on a line.
+A voice number can listen for fax machines, so one number takes calls and faxes. Detection is set
+on an entered number (a DID) or on a line.
 
 - **A number** (`GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}`): its calls are
   listened to, and calls without a fax go to the number's own destination. `PUT` without `box_id`
@@ -144,19 +144,7 @@ set on an entered number (a DID) or on a line.
   number of the line keeps its own detection or none: the line's detection applies only where no
   entered number does.
 
-A call that listens is answered, the caller hears ringing, and `FAXOPT(faxdetect)` is on for the
-setting `detect_seconds` (2 to 15, default 5). When Asterisk hears the calling tone (CNG), it jumps
-to the extension `fax` of the trunk context, which hands the call back to the engine with the
-argument `fax-detected`; the engine then receives into the chosen box. A call without the tone goes
-on after the listening time, through the same routing as without detection (office hours, inbound
-rules and every destination kind). On a line without a default destination such a call is refused
-as before, only after the listening. A caller who hangs up while the call listens ends it as
-cancelled.
-
-The listening is a step of the call in the call log (segment `fax_detect`, its target the box): how
-long it listened and what it heard, `fax` for a calling tone, `none` when the time ran out and
-`hung_up` when the caller hung up first. The console says "Listened for a fax machine" with "5 s,
-no fax machine heard".
+### Listening next to the call
 
 The detection lists answer, for each number and line, what the line's last 20 inbound calls were
 for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The fax page says under a number
@@ -206,6 +194,47 @@ box is one the person reads or reaches with `fax.view` or `fax.edit`; in multi-c
 be of the number's department, or of a department the line is assigned to. The engine checks the
 line's departments again on every call, so a box whose department was taken off the line stops
 taking its faxes.
+
+## Take as fax
+
+A person who answers a call and hears a fax machine takes it as a fax: `POST /api/calls/{id}/fax`
+(`neopbx calls fax <id> --yes`). The other party's fax is received into the person's own fax box,
+the box of the kind `user` for their extension (the one with the lowest id when there are several),
+and the person's side of the call ends (`Engine.TakeAsFax`). The fax shows in the box like any
+received fax.
+
+- Only a party of the call does it, for their own call: the route takes no extension, and someone
+  who is not on the call gets 404 (`call_not_found`), or `call_party_not_found` when they see the
+  call but take no part in it.
+- The call must be answered and of two (`call_not_answered`, `call_has_three_parties`), and the
+  other party must come from outside: another extension's device is no fax machine
+  (`call_not_faxable`).
+- A person without a box of their own gets `fax_own_box_missing` (409), and the call stays as it
+  is.
+- The call log keeps the person as the one who answered; their talk segment ends with
+  `taken_as_fax` and the `fax` segment follows. The audit log names `call.taken_as_fax` with the
+  extension and the box.
+
+A calling fax machine waits only so long for the answering one. The carrier simulator's fax peer
+(spandsp) waits 60 seconds from the answer: taken 10, 25, 32, 36, 40 and 50 seconds after the
+answer the fax arrived whole, taken 60 seconds after it the fax machine had already given up ("the
+call dropped prematurely"). Fax machines that follow T.30's timer T1 give up after 35 ± 5 seconds,
+so take a fax within about 30 seconds of the answer.
+
+## Fax calls are not recorded
+
+A call becomes a fax when its fax machine is detected, when a person takes it as a fax, and when it
+reaches a fax box another way (a number, an inbound rule or a menu key that sends it there). From
+that moment:
+
+- A recording that runs stops and is dropped, with what was recorded before: its row and
+  Asterisk's files go, no file and no transcript are made, and the call log's recording segment
+  ends with `fax` and names no recording. What a call records before it turns into a fax is mostly
+  the fax machine's tones, and for a detected fax nothing else; the fax itself is kept as its PDF.
+- No recording starts again, by rule or on demand, and nobody listens in, whispers or barges: the
+  sessions that listened in end.
+- Hold, resume, transfer, join, merge, recording control and listening in are refused with
+  `call_is_fax` (409, "This call is a fax. You can only end it."). Ending it stays possible.
 
 ## Sending
 
@@ -434,7 +463,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `attempts`, `retry_minutes` | 3, 5 | Tries of a fax that found the line busy or unanswered, and the minutes between them |
 | `max_upload_bytes`, `max_pages` | 20 MB, 50 | The largest file and the most pages a file may have (1 to 50 MB, 1 to 200 pages) |
 | `cover_template` | empty | The cover page text with `{to_name}`, `{to_number}`, `{from_name}`, `{company}`, `{from_fax}`, `{date}`, `{pages}`, `{subject}`, `{note}`; empty uses the built-in text in the sender's language. A line whose placeholders are all empty is left out |
-| `detect_seconds` | 5 | How long a number or line with fax detection listens (2 to 15) |
+| `detect_seconds` | 5 | How long a number or line with fax detection listens from the answer, at most; a person's answer ends it earlier. It never delays the call |
 | `detect_new_numbers` | `all`; `off` after the update of an install from before | Which newly entered numbers listen: `all`, `direct` (those that lead straight to a person) or `off` |
 | `retention_days` | 365 | How long faxes are kept |
 
@@ -452,6 +481,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}` | Fax detection of DIDs; `PUT` without a box picks it |
 | `GET/PUT/DELETE /api/users/{id}/fax` | Fax detection on all of a person's own numbers at once |
 | `GET /api/fax/detection/lines`, `PUT/DELETE /api/fax/detection/lines/{trunk}` | Fax detection of lines, for their calls that match no DID |
+| `POST /api/calls/{id}/fax` | Take one's own answered call as a fax into one's own box ([Take as fax](#take-as-fax)) |
 | `GET/PATCH /api/fax/settings` | The settings |
 | `GET/PATCH /api/fax/mail-to-fax`, `POST /api/fax/mail-to-fax/check` | Mail to fax: the mailbox and a check of it |
 | `GET /api/fax/mail-to-fax/me`, `POST /api/fax/mail-to-fax/me/secret` | The signed-in person's address for faxes by mail, and a new secret |
@@ -460,7 +490,7 @@ The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
 `fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` (with
 the target type `did` or `trunk`) and
-`fax_settings.updated`, `fax_settings.mail_updated` and `fax.mail_secret_renewed` for people,
+`fax_settings.updated`, `fax_settings.mail_updated`, `fax.mail_secret_renewed` and `call.taken_as_fax` for people,
 `fax.queued` and `fax.mail_refused` for faxes by mail with the person as actor, and `fax.received`,
 `fax.receive_failed`, `fax.sent`, `fax.retry_scheduled` and `fax.send_failed` for the server, which
 also writes `fax_detection.set` for a number that listens from its start and `fax_box.deleted` for
@@ -477,11 +507,14 @@ carry `person: true`, from the switch without a box `chosen: true`; `fax.queued`
 | `console/store` | Migration 0063 on an install from before and on a new one |
 | `fax/mailfax_test.go` | Mail to fax against the fake IMAP server `console/mail/imaptest`: a proven mail becomes a fax, each refusal (unknown sender, no box or extension, failed proof, forged headers, outbound rules, emergency numbers, too many pages, too large, an attachment of another kind, no number, nothing to send, automatic mails), a mail bomb, a mail fetched twice, the secret, STARTTLS |
 | `console/mail/imap`, `console/mail/inbound` | The IMAP client against the fake server (limits, certificates, link-local addresses); reading mails, `Authentication-Results` and automatic mails |
-| `engine` | Receiving, detection on a number and on a line and sending against the fake Asterisk, the hangup during a fax and while a call listens |
+| `engine` | Receiving, detection on a number and on a line and sending against the fake Asterisk: the destination rings at once, a tone stops the ringing phones as answered elsewhere, a person's answer ends the listening, a tone while two talk still takes the call, the busy and congestion tones of an answered caller, taking a call as a fax and its refusals, hold, transfer and listening in refused on a fax, the hangup during a fax and while a call listens |
+| `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
+| `recording` | A recorded call taken as a fax keeps no recording, and recording cannot start on it |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
 | `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; a new person faxing without setup, the switch without a box, a person's numbers in two departments, deleting with a token, the CLI commands without a box |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
 | `calls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
+| `calls/faxlisten_test.go` | Real Asterisk, the fax peer and phones of the farm: a number that listens rings as fast as one that does not (within a second; it was five seconds late before), a fax stops a ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways and a ringback tone and a steady 1100 Hz tone in it, a person takes a call as a fax and someone not on the call cannot |
 | `web-ui/tests/unit/fax`, `web-ui/e2e/fax` | The page logic; the pages in a browser against a seeded server |
 
 The carrier simulator's fax peer receives on +49 30 555 81xx (over T.38 when NeoPBX offers it, else
@@ -492,7 +525,8 @@ by pixel, apart from the header line the sender prints.
 ## Limits
 
 - The calling tone is the only sign fax detection uses; a fax machine that calls without CNG (some
-  older machines do) is not detected and reaches the voice destination.
+  older machines do) is not detected and reaches the voice destination, where the person who
+  answers can take it as a fax.
 - Sending supports one recipient per fax; a list of recipients is one fax each.
 - T.38 gateway mode for analogue adapters (the adapter converts audio to T.38) works through the
   endpoint options, but the call tests only cover fax peers that speak T.38 or audio themselves.

@@ -232,6 +232,7 @@ the far end, a door opener). Digits are 0 to 9, A to D, `*` and `#`, at most 40.
 | `POST /api/calls/{id}/hangup` | `neopbx calls hangup` | own call, else call.control |
 | `POST /api/calls/{id}/hold`, `/resume` | `neopbx calls hold`, `resume` | own extension, else call.control |
 | `POST /api/calls/{id}/transfer`, `/merge` | `neopbx calls transfer`, `merge` | own extension, else call.control |
+| `POST /api/calls/{id}/fax` | `neopbx calls fax` | own call only, into one's own fax box ([fax.md](fax.md#take-as-fax)) |
 | `POST /api/calls/{id}/dtmf` | `neopbx calls dtmf` | own extension, else call.control |
 | `GET /api/calls/live` | `neopbx calls live` | own calls, call.view |
 | `GET /api/call-control/state` | `neopbx calls state` | signed in |

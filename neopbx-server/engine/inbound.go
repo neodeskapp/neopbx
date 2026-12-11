@@ -242,14 +242,20 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		return
 	}
 	if !detect.IsZero() && dest.Kind != DestinationFax {
-		// One number for voice and fax: listen first. A trunk without a
-		// default destination still takes faxes; a call without the tone
-		// is then refused after the listening, as it is without detection.
+		// One number for voice and fax: the call is answered, listens for
+		// a fax machine and goes to its destination at once, through the
+		// same routing as without detection (docs/fax.md). A trunk without
+		// a default destination still takes faxes; a call without the tone
+		// is then refused once the listening is over.
+		if err := c.ListenForFax(detect, seconds); err != nil {
+			c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+			return
+		}
 		c.save()
-		a := NewFaxDetect(dest, detect, seconds)
-		a.refuse = refuse
-		c.Enter(a)
-		return
+		if dest.IsZero() {
+			c.Enter(&listenOnly{refuse: refuse})
+			return
+		}
 	}
 	c.sendTo(dest)
 }

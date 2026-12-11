@@ -300,6 +300,36 @@ engine hands it to its companion, never starts a call for it, and the orphan che
 Snoops and companion media still running when the call ends are cleaned up with it.
 `Engine.WithCall` runs a function on a live call inside the loop, for an API that acts on a call.
 
+### Listening for fax machines
+
+A call for a number or line with fax detection listens next to its application, not in one
+(`engine/faxlisten.go`, [fax.md](fax.md#fax-detection)). `Call.ListenForFax` answers the caller,
+sets `FAXOPT(faxdetect)`, starts the journal segment `fax_detect` (a span next to the others) and
+returns; the call then goes to its destination as without detection. The engine ends the listening
+when a person answers (`stepDone` sees the record answered), when its time is over and when the
+call ends. It turns detection off from outside the loop, because Asterisk carries out a command on
+a channel only after the playback that runs on it (a menu's greeting), and the loop must not wait
+for that.
+
+When Asterisk hears the calling tone, its jump to the `fax` extension sends, in this order,
+`ChannelVarset` of `FAXEXTEN`, `ChannelLeftBridge` when the channel was in a bridge,
+`PlaybackFinished` (state `failed`) for a playback on it, `StasisEnd`, and `StasisStart` with the
+argument `fax-detected`. `dispatch` hands these events of the listening caller to
+`Call.faxEvent` before the application sees them, in every state of the call: at `FAXEXTEN` the
+call becomes a fax (`turnIntoFax`: every other leg hangs up, ringing ones with cause 26 as
+answered elsewhere; companions end; calls that listen in end), the application leaves through
+`Call.Enter` of a waiting application, and the `StasisStart` sends the call to the fax box. The
+caller's `expectLeave` keeps its `StasisEnd` from making it gone.
+
+A caller answered only for the listening and then refused by the system (busy, unavailable, no
+route, an unknown number) does not hang up at once: `Call.End` hands the call to `refusalTone`,
+which plays the busy or the congestion tone for four seconds and then ends the call with the
+outcome and cause it was given.
+
+A fax call (`Call.FaxCall`) refuses hold, resume, transfer, join and merge (`Engine.control`),
+recording control and listening in with `ErrFaxCall`; `Engine.TakeAsFax` turns an answered call of
+two into one, with the other party as the fax machine.
+
 ## Adding an application
 
 A new feature (queue, IVR menu, voicemail, parking, conference) is a new type that implements
@@ -414,6 +444,12 @@ operations named `op` ("originate", "hang up channel", ...) hang like a request 
 not answer, until their context ends. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
 `TalksTo`, `ShownCaller`, `ConnectedLine`, `TransferStates`, `ReceivedDTMF`), on the operations the engine called (`Actions`, `Did`,
 `Count`) and on what is left (`Leftovers`). `Disconnect` and `Reconnect` drop the connection.
+
+For fax, the fake plays the dialplan itself: `InDialplan` says where a channel the engine sent out
+of the application went, `SetDialplanVars` and `ReturnToApp` play the fax helpers, and
+`FaxTone(channel)` plays a fax machine's calling tone. With detection on it sends the events of
+Asterisk 24's jump to the `fax` extension in their order (`FAXEXTEN`, leaving the bridge, the end
+of a playback, `StasisEnd`, `StasisStart` with `fax-detected`), in whatever state the call is.
 
 The engine's own tests use a harness (`engine/harness_test.go`, inside the package) that runs the
 engine on the fake:

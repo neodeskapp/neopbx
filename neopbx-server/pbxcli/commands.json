@@ -9513,6 +9513,23 @@
       ]
     },
     {
+      "name": "calls fax",
+      "summary": "Take a call as a fax: the other party's fax goes into your own fax box.",
+      "description": "For when you answered a call and hear a fax machine. Your side of the call ends, and the fax lands in your fax box (the box of the kind user for your extension) and shows under Fax like any received fax. Only for your own call: there is no acting for another extension. A calling fax machine gives up some 35 to 60 seconds after the answer, so take the fax within about 30 seconds.",
+      "route": "POST /api/calls/{id}/fax",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx calls live"
+        }
+      ],
+      "destructive": true,
+      "exec": true,
+      "examples": [
+        "neopbx calls fax 3f2a9c1e0b7d4a55 --yes"
+      ]
+    },
+    {
       "name": "calls merge",
       "summary": "Merge two calls of the extension into a conference of three.",
       "description": "The other party of the call named with --call joins this call, and that call ends. The three talk until fewer than two are left.",
