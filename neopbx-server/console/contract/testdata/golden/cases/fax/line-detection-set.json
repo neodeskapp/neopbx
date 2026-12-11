@@ -94,8 +94,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "permission_denied",
-     "error": "Your permission does not reach this record.",
+     "code": "fax_line_not_covered",
+     "error": "This line also takes calls of departments you do not manage. Ask someone who manages all of them.",
      "success": false
     }
    }
