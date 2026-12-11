@@ -113,6 +113,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// disturb is on (the call still shows, silently).
   final Future<bool> Function()? mayRing;
   bool _ringing = false;
+  bool _waiting = false;
 
   void _syncOwnRinging() {
     if (!ringsItself) return;
@@ -120,17 +121,35 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final ringing = live.any((c) => c.snapshot.state == ce.CallState.ringingIn);
     final talking = live.any((c) => c.snapshot.state != ce.CallState.ringingIn);
     final ring = ringing && !talking;
-    if (ring == _ringing) return;
-    _ringing = ring;
-    if (ring) {
-      unawaited(
-        () async {
-          if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
-          if (_ringing && !_disposed) await _tonePlayer.playRingtone(_settings.ringTone);
-        }().catchError((Object _) {}),
-      );
-    } else {
-      unawaited(_tonePlayer.stopRingtone().catchError((Object _) {}));
+    if (ring != _ringing) {
+      _ringing = ring;
+      if (ring) {
+        unawaited(
+          () async {
+            if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
+            if (_ringing && !_disposed) await _tonePlayer.playRingtone(_settings.ringTone);
+          }().catchError((Object _) {}),
+        );
+      } else {
+        unawaited(_tonePlayer.stopRingtone().catchError((Object _) {}));
+      }
+    }
+    // A second call during a call: the call-waiting tone, which a phone's
+    // call system plays and a computer has none of (#1289). Silent under do
+    // not disturb, as the ringer is.
+    final waiting = ringing && talking;
+    if (waiting != _waiting) {
+      _waiting = waiting;
+      if (waiting) {
+        unawaited(
+          () async {
+            if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
+            if (_waiting && !_disposed) await _tonePlayer.playCallWaiting();
+          }().catchError((Object _) {}),
+        );
+      } else {
+        unawaited(_tonePlayer.stopCallWaiting().catchError((Object _) {}));
+      }
     }
   }
 

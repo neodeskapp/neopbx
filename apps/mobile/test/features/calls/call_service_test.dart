@@ -1576,13 +1576,33 @@ void main() {
       await _pumpMicrotasks();
       expect(localTones.ringtonePlaying, isNull, reason: 'answered');
 
-      // A second call while talking does not ring over the call.
+      // A second call while talking does not ring over the call; the
+      // call-waiting tone says it is there (#1289), until its caller gives up.
       final starts = localTones.ringtoneStarts;
       final second = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
       await _pumpMicrotasks();
       expect(localTones.ringtoneStarts, starts);
-      desktop.hangUp();
+      expect(localTones.callWaitingPlaying, isTrue, reason: 'a computer has no call system that plays it');
       second.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isFalse, reason: 'the second caller gave up');
+
+      // Declined, it stops too.
+      localUas['fernhill']!.simulateIncoming(number: '205', displayName: 'Jonas');
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isTrue);
+      desktop.decline();
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isFalse, reason: 'declined');
+
+      // Under do not disturb the second call shows, silently.
+      doNotDisturb = true;
+      final third = localUas['fernhill']!.simulateIncoming(number: '206', displayName: 'Mira');
+      await _pumpMicrotasks();
+      expect(localTones.callWaitingPlaying, isFalse);
+      doNotDisturb = false;
+      desktop.hangUp();
+      third.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
       await _pumpMicrotasks();
 
       // Do not disturb: the call shows, silently.

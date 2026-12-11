@@ -940,6 +940,9 @@ Who else can use the install key and the session on the same computer:
   `just_audio`. There is no audio engine of the app's; devices come with the call engine.
 - Ringing: a phone's call system rings (CallKit, the Android ringer); a computer has none, so the
   app rings itself while a call rings and no other call runs (`MobileCallService.ringsItself`).
+  A call that rings during a call plays the call-waiting tone instead (425 Hz, twice 0.2 s, then
+  5 s quiet, low under the call; `CallToneGenerator.callWaitingWav`), silent under do not disturb
+  like the ringer (#1289). A phone's call system plays its own.
 - **A ringing call while the app is not in front** (`callNotificationsProvider`,
   `lib/features/desktop/call_notifications.dart`): on Linux a notification of the freedesktop
   service with Answer and Decline, critical so it stays until the call is answered or ends; on
