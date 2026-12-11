@@ -802,7 +802,9 @@
 		{#if canEdit && places.length}
 			<!-- Where the provider put the called number on the last calls (#1308) -->
 			<Disclosure class="called-places" title={t('lines.called_places')}>
-				<p class="muted more">{t('lines.called_places_hint')}</p>
+				{#if generic}
+					<p class="muted more">{t('lines.called_places_hint')}</p>
+				{/if}
 				<Table rows={places} columns={placeColumns} key={(p) => p.at} label={t('lines.called_places')} />
 			</Disclosure>
 		{/if}
