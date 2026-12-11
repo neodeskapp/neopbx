@@ -14021,7 +14021,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error) or unavailable. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -14077,7 +14077,7 @@
         "operationId": "startProviderStepUp",
         "tags": ["identity"],
         "summary": "Prove the sign-in again through the provider",
-        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=0. The callback sets the session's step-up when the same person signed in within the last five minutes.",
+        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=300. The callback sets the session's step-up when the same person signed in within the last five minutes (auth_time).",
         "security": [
           { "session": [] }
         ],

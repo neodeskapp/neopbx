@@ -56,6 +56,9 @@ var (
 	ErrProvider = errors.New("oidc: the provider did not answer as expected")
 	// ErrToken: the ID token did not pass a check.
 	ErrToken = errors.New("oidc: the ID token was refused")
+	// ErrNotSignedInAgain: the sign-in asked for MaxAge and the token's
+	// auth_time is missing or older. It wraps ErrToken.
+	ErrNotSignedInAgain = fmt.Errorf("%w: the provider did not sign the person in again", ErrToken)
 )
 
 // Config is one provider as the client needs it.
@@ -234,7 +237,10 @@ type AuthRequest struct {
 	Verifier string
 	// MaxAge, when set, asks the provider to sign the person in again if
 	// their sign-in there is older (step-up); the token then must carry
-	// auth_time.
+	// auth_time. It goes out in whole seconds, rounded up: a part of a
+	// second never becomes max_age=0, which providers read differently
+	// (authentik takes 0 for "no limit" and only its prompt=login rule
+	// applies).
 	MaxAge time.Duration
 	// Prompt is sent as it is ("login", "select_account"), "" for none.
 	Prompt string
@@ -255,7 +261,7 @@ func (c *Client) AuthURL(r AuthRequest) string {
 		q.Set("code_challenge_method", "S256")
 	}
 	if r.MaxAge > 0 {
-		q.Set("max_age", strconv.FormatInt(int64(r.MaxAge/time.Second), 10))
+		q.Set("max_age", strconv.FormatInt(int64((r.MaxAge+time.Second-1)/time.Second), 10))
 	}
 	if r.Prompt != "" {
 		q.Set("prompt", r.Prompt)
@@ -499,7 +505,7 @@ func (c *Client) checkClaims(claims map[string]any, nonce string, maxAge time.Du
 	if maxAge > 0 {
 		at, ok := numericDate(claims["auth_time"])
 		if !ok || now.Sub(at) > maxAge+Leeway {
-			return fmt.Errorf("%w: the provider did not sign the person in again", ErrToken)
+			return ErrNotSignedInAgain
 		}
 	}
 	return nil

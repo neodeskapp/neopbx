@@ -819,7 +819,9 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.jobs), 'e2e')
     name: browser tests against a seeded server (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The nightly run adds two step-ups through a real authentik to part 3,
+    # with the server's five minutes between them
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 45 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -844,6 +846,12 @@ jobs:
       - name: Install dependencies
         working-directory: web-ui
         run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      # A real authentik (.github/authentik) pulls and migrates while the
+      # rest builds; only the nightly run and a run by hand take it
+      - name: Start a real authentik in the background
+        if: matrix.part == 3 && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: nohup .github/authentik/up.sh start nightly >"$RUNNER_TEMP/authentik.log" 2>&1 &
 
       - name: Chromium and Firefox
         uses: ./.github/actions/playwright
@@ -920,10 +928,28 @@ jobs:
         working-directory: web-ui
         run: npx playwright test e2e/lines/lines.spec.ts --project firefox --workers=1
 
+      # Two step-ups in one authentik session, past the server's window
+      # (docs/identity.md, "Step-up"), on a stack of their own
+      - name: Step-ups through a real authentik
+        if: matrix.part == 3 && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          for _ in $(seq 1 300); do
+            grep -q '^http' "$RUNNER_TEMP/authentik.log" && break
+            grep -q 'up.sh:' "$RUNNER_TEMP/authentik.log" && break
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/authentik.log"
+          grep -q '^http' "$RUNNER_TEMP/authentik.log"
+          s=.github/test-stack/up.sh
+          $s start authentik "$RUNNER_TEMP/bin"
+          cd web-ui
+          AUTHENTIK_ENV="$(../.github/authentik/up.sh env-file nightly)" NEOPBX_URL="$(../$s url authentik)" \
+            E2E_SECRETS_DIR="$(../$s secrets authentik)" npx playwright test e2e/identity/authentik-step-up.spec.ts --project chromium
+
       - name: The servers' logs
         if: failure()
         run: |
-          for n in main fresh idle live; do .github/test-stack/up.sh logs "$n"; done
+          for n in main fresh idle live authentik; do .github/test-stack/up.sh logs "$n" || true; done
 
       # Screenshots and the page snapshots of the failed tests. The traces
       # stay out (they hold the requests, with the sign-ins' passwords), and
@@ -941,7 +967,8 @@ jobs:
       - name: Stop the test stack
         if: always()
         run: |
-          for n in main fresh idle live; do .github/test-stack/up.sh stop "$n"; done
+          for n in main fresh idle live authentik; do .github/test-stack/up.sh stop "$n"; done
+          .github/authentik/up.sh stop nightly
 
   # The Docker install from start to end on the runner, which has the
   # host's ports to itself: install with --images-from, sign in, update,
