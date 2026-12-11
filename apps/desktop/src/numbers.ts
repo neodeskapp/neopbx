@@ -1,3 +1,10 @@
+import at from '../../../neopbx-server/numbering/countries/at.json' with { type: 'json' };
+import ch from '../../../neopbx-server/numbering/countries/ch.json' with { type: 'json' };
+import de from '../../../neopbx-server/numbering/countries/de.json' with { type: 'json' };
+import fr from '../../../neopbx-server/numbering/countries/fr.json' with { type: 'json' };
+import it from '../../../neopbx-server/numbering/countries/it.json' with { type: 'json' };
+import lu from '../../../neopbx-server/numbering/countries/lu.json' with { type: 'json' };
+
 /**
  * Numbers that come from outside the web caller: tel:, callto: and sip:
  * links the system hands the app, and the text of the selection or the
@@ -19,13 +26,23 @@ const NUMBER = new RegExp(
 );
 const LINK_SCHEME = /^(tel|callto|sip):/i;
 
+/**
+ * The server's number plans, built into the app (and the browser
+ * extension): every one of them, numbers-plans.test.ts fails when the
+ * folder holds another.
+ */
+export const PLAN_FILES = [at, ch, de, fr, it, lu] as const;
+
 export type LinkScheme = 'tel' | 'callto' | 'sip';
 
 /**
  * Common emergency numbers across Europe, North America, Australia and
- * international standards. Links targeting these always ask for confirmation.
+ * international standards, and those of every country a NeoPBX server can
+ * be in. Without a phone system's own list, links to these always ask for
+ * confirmation (P90).
  */
 const EMERGENCY_NUMBERS = new Set([
+	...PLAN_FILES.flatMap((p) => p.emergency.numbers),
 	'112',
 	'110',
 	'911',
@@ -111,10 +128,43 @@ export function numberOfLink(link: string): string | null {
 	return cleanNumber(raw);
 }
 
-/** Whether a cleaned or raw number is a known emergency number. */
-export function isEmergencyNumber(input: string): boolean {
+/**
+ * What a phone system says of its emergency numbers
+ * (GET /api/emergency/numbers): its country, the numbers and every form
+ * the server takes, without separators, mapped to the number.
+ */
+export interface EmergencyList {
+	country: string;
+	numbers: string[];
+	forms: Record<string, string>;
+}
+
+/** The data of a GET /api/emergency/numbers answer, or null when it is not one. */
+export function parseEmergencyList(data: unknown): EmergencyList | null {
+	if (!data || typeof data !== 'object') return null;
+	const d = data as Record<string, unknown>;
+	if (typeof d.country !== 'string' || !Array.isArray(d.numbers) || !d.forms || typeof d.forms !== 'object')
+		return null;
+	if (!d.numbers.every((n) => typeof n === 'string')) return null;
+	const forms: Record<string, string> = {};
+	for (const [k, v] of Object.entries(d.forms as Record<string, unknown>)) {
+		if (typeof v !== 'string') return null;
+		forms[k] = v;
+	}
+	return { country: d.country, numbers: d.numbers as string[], forms };
+}
+
+/**
+ * Whether a cleaned or raw number is an emergency number. With the lists
+ * of the phone systems the number may go to, by their forms; when one of
+ * them has none yet, every country's numbers count (P90): an emergency
+ * call is never treated as an ordinary one because the app was unsure.
+ */
+export function isEmergencyNumber(input: string, lists: readonly (EmergencyList | null)[] = []): boolean {
 	const cleaned = cleanNumber(input);
 	if (!cleaned) return false;
+	if (lists.length > 0 && lists.every((l) => l !== null))
+		return lists.some((l) => Object.hasOwn(l!.forms, cleaned));
 	const bare = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
 	return EMERGENCY_NUMBERS.has(bare);
 }
