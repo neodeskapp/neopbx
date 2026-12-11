@@ -5,6 +5,7 @@
   "path": "/api/fax/settings",
   "body": {
    "cover_template": "Fax\n{to_name}",
+   "detect_new_numbers": "direct",
    "retry_minutes": 7
   },
   "notes": [
@@ -41,6 +42,7 @@
       "adapter_t38": true,
       "attempts": 3,
       "cover_template": "Fax\n999999999",
+      "detect_new_numbers": "direct",
       "detect_seconds": 5,
       "ecm": true,
       "max_pages": 50,

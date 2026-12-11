@@ -93,6 +93,7 @@
       "adapter_t38": true,
       "attempts": 3,
       "cover_template": "",
+      "detect_new_numbers": "all",
       "detect_seconds": 5,
       "ecm": true,
       "max_pages": 50,
