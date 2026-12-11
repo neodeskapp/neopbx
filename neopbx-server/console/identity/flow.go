@@ -45,6 +45,11 @@ var (
 	// ErrNotAgain: a step-up whose token says the person signed in at the
 	// provider earlier than StepUpMaxAge ago, or does not say when.
 	ErrNotAgain = errors.New("step_up_not_again")
+	// ErrNoSignInTime: a step-up whose token says nothing of when the
+	// person signed in (no auth_time): the provider confirmed, but the
+	// server cannot tell how fresh it is. An administrator lets the
+	// provider send auth_time (Microsoft Entra ID: an optional claim).
+	ErrNoSignInTime = errors.New("step_up_no_sign_in_time")
 )
 
 // HTTPClient is the client for a provider: through ssrfguard with its
@@ -258,10 +263,17 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 		if st.purpose == PurposeStepUp && errors.Is(err, oidc.ErrNotSignedInAgain) {
 			return f, fmt.Errorf("%w: %w", ErrNotAgain, err)
 		}
+		if st.purpose == PurposeStepUp && errors.Is(err, oidc.ErrNoAuthTime) {
+			s.noteAuthTime(ctx, p.ID, false)
+			return f, fmt.Errorf("%w: %w", ErrNoSignInTime, err)
+		}
 		if errors.Is(err, oidc.ErrToken) {
 			return f, fmt.Errorf("%w: %w", ErrRefused, err)
 		}
 		return f, ErrProviderOff
+	}
+	if st.purpose != PurposeStepUp {
+		s.noteAuthTime(ctx, p.ID, !id.AuthTime.IsZero())
 	}
 	person, err := personOf(p, id)
 	if err != nil {
@@ -297,6 +309,20 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 		s.takePicture(f.Account, person, p.AllowedNetworks)
 	}
 	return f, err
+}
+
+// noteAuthTime keeps whether the last ID token of the provider carried
+// auth_time, for its settings (Provider.AuthTimeClaim). A failure to note
+// it is logged; it never stops a sign-in.
+func (s *Service) noteAuthTime(ctx context.Context, providerID int64, sent bool) {
+	v := AuthTimeMissing
+	if sent {
+		v = AuthTimeSent
+	}
+	if _, err := s.db.Exec(ctx, `UPDATE oidc_providers SET auth_time_claim = ? WHERE id = ? AND auth_time_claim <> ?`,
+		v, providerID, v); err != nil {
+		s.log("provider %d: noting auth_time: %v", providerID, err)
+	}
 }
 
 // personOf reads a person from the provider's claims.

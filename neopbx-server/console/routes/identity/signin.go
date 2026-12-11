@@ -341,6 +341,9 @@ const (
 	StepUpRefused = "refused"
 	// StepUpUnavailable: the provider could not be reached or is off.
 	StepUpUnavailable = "unavailable"
+	// StepUpNoSignInTime: the provider confirmed but its token says nothing
+	// of when the person signed in (no auth_time).
+	StepUpNoSignInTime = "no_sign_in_time"
 )
 
 // stepUpAnswer is the answer of a failed step-up, "" for an error that is
@@ -349,6 +352,8 @@ func stepUpAnswer(err error) string {
 	switch {
 	case errors.Is(err, identity.ErrNotAgain):
 		return StepUpNotAgain
+	case errors.Is(err, identity.ErrNoSignInTime):
+		return StepUpNoSignInTime
 	case errors.Is(err, identity.ErrNotYours):
 		return StepUpOtherPerson
 	case errors.Is(err, identity.ErrSignInEnded):
