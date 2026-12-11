@@ -20453,6 +20453,94 @@
         }
       }
     },
+    "/api/trunks/{id}/called-places": {
+      "get": {
+        "operationId": "listTrunkCalledPlaces",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "List where a line's last calls carried the called number",
+        "description": "What the request, To and P-Called-Party-ID (and the header the line reads, when it reads one) carried on the line's last inbound calls since the server started, at most 10, newest first, and the place the called number was taken from. To may hold the provider account's name, so only trunk.edit for every department sees it.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrunkCalledPlacePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/trunks/{id}/departments": {
       "put": {
         "operationId": "setTrunkDepartments",
@@ -70630,6 +70718,73 @@
         },
         "unevaluatedProperties": false
       },
+      "TrunkCalledPlace": {
+        "type": "object",
+        "required": [
+          "at",
+          "request",
+          "to",
+          "called_party",
+          "header",
+          "header_value",
+          "used"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "request": {
+            "type": "string",
+            "description": "The user part of the request: the called number, or s when the provider calls the line's registration."
+          },
+          "to": {
+            "type": "string",
+            "description": "The user part of To."
+          },
+          "called_party": {
+            "type": "string",
+            "description": "The user part of P-Called-Party-ID, empty without the header."
+          },
+          "header": {
+            "type": "string",
+            "description": "The header the line reads the number from (inbound_source header), empty otherwise."
+          },
+          "header_value": {
+            "type": "string",
+            "description": "The user part of that header."
+          },
+          "used": {
+            "type": "string",
+            "enum": [
+              "request_uri",
+              "to",
+              "header",
+              "called_party"
+            ],
+            "description": "Where the called number was taken from."
+          }
+        },
+        "description": "What the places of the called number carried on one inbound call of a line."
+      },
+      "TrunkCalledPlacePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrunkCalledPlace"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
       "IncomingStep": {
         "type": "object",
         "required": [
@@ -83370,7 +83525,10 @@
           "department_id",
           "box_id",
           "box_name",
-          "updated_at"
+          "updated_at",
+          "last_calls",
+          "last_calls_matched",
+          "last_calls_unmatched"
         ],
         "additionalProperties": false,
         "properties": {
@@ -83397,6 +83555,18 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_calls": {
+            "type": "integer",
+            "description": "How many of the line's last inbound calls were looked at, at most 20."
+          },
+          "last_calls_matched": {
+            "type": "integer",
+            "description": "Of those, how many were for this number."
+          },
+          "last_calls_unmatched": {
+            "type": "integer",
+            "description": "Of those, how many were for no entered number of the line."
           }
         },
         "description": "A DID whose calls are checked for a fax machine first."
@@ -83425,7 +83595,10 @@
           "department_id",
           "box_id",
           "box_name",
-          "updated_at"
+          "updated_at",
+          "last_calls",
+          "last_calls_matched",
+          "last_calls_unmatched"
         ],
         "additionalProperties": false,
         "properties": {
@@ -83451,6 +83624,18 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_calls": {
+            "type": "integer",
+            "description": "How many of the line's last inbound calls were looked at, at most 20."
+          },
+          "last_calls_matched": {
+            "type": "integer",
+            "description": "Of those, how many were for an entered number, which the line's detection leaves to the number."
+          },
+          "last_calls_unmatched": {
+            "type": "integer",
+            "description": "Of those, how many were for no entered number: the calls the line listens to."
           }
         },
         "description": "A line whose calls for a number no DID knows are checked for a fax machine first."
