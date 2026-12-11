@@ -197,16 +197,19 @@ func (s *Service) PhoneURL(set Settings, ph Phone) (string, error) {
 		return "", err
 	}
 	if f, ok := d.(phoneFileURL); ok {
-		return f.PhoneFileURL(folder, ph.MAC), nil
+		if url, ok := f.PhoneFileURL(folder, s.Catalog.Model(ph.Model), ph.MAC); ok {
+			return url, nil
+		}
 	}
 	return d.PhoneURL(folder), nil
 }
 
-// phoneFileURL is a driver whose phones take the full URL of their own
-// file and have no MAC macro NeoPBX can write in a URL: the URL names the
-// phone's file itself.
+// phoneFileURL is a driver whose phones, or some of its models, take the
+// full URL of their own file and have no MAC macro NeoPBX can write in a
+// URL: the URL names the phone's file itself. It says false for a model
+// that takes the driver's PhoneURL.
 type phoneFileURL interface {
-	PhoneFileURL(folder, mac string) string
+	PhoneFileURL(folder string, m *Model, mac string) (string, bool)
 }
 
 // MACURL is the URL for DHCP option 66 and SIP PnP: phones append their
