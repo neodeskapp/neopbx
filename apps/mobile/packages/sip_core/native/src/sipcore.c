@@ -58,6 +58,7 @@ struct job {
 	int (*fn)(void *arg);
 	void *arg;
 	int ret;
+	bool started;
 	bool done;
 	bool abandoned;
 	mtx_t lock;
@@ -379,7 +380,9 @@ static void bevent_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 
 /* Running a function on the engine thread and waiting for it, at most
  * RUN_TIMEOUT_MS: a stuck engine thread gives the caller ETIMEDOUT, not a
- * hang. The job is shared (refcounted) so a late run can still finish. */
+ * hang. Once the function has started it reads the caller's arguments,
+ * so the caller waits for it to finish whatever the time. The job is
+ * shared (refcounted) so a late run can still finish. */
 #define RUN_TIMEOUT_MS 15000
 
 static void job_destructor(void *arg)
@@ -417,7 +420,7 @@ static int run(int (*fn)(void *), void *arg)
 	}
 	until = tmr_jiffies() + RUN_TIMEOUT_MS;
 	mtx_lock(&j->lock);
-	while (!j->done && tmr_jiffies() < until) {
+	while (!j->done && (j->started || tmr_jiffies() < until)) {
 		mtx_unlock(&j->lock);
 		sys_usleep(200);
 		mtx_lock(&j->lock);
@@ -444,6 +447,7 @@ static void mq_handler(int id, void *data, void *arg)
 		bool skip;
 		mtx_lock(&j->lock);
 		skip = j->abandoned;
+		j->started = !skip;
 		mtx_unlock(&j->lock);
 		if (!skip)
 			j->ret = j->fn(j->arg);
