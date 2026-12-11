@@ -226,18 +226,25 @@ func (c *Call) pollFax(p *faxProgress) {
 	})
 }
 
-// noteFaxState takes what a poll read. Until the machines agreed the fax
+// faxNextPageAfter is how long after a received page ended the next page
+// is named: after the last page Asterisk names a page that never comes
+// for about two seconds, while the machines say goodbye (docs/fax.md).
+const faxNextPageAfter = 3 * time.Second
+
+// noteFaxSession takes what a poll read. Until the machines agreed the fax
 // negotiates; from then on a page goes over. A sent fax's page never goes
-// past its page count: Asterisk names the page after the last while the
-// machines say goodbye.
+// past its page count; a received fax, whose count nobody knows, names its
+// next page faxNextPageAfter after a page ended.
 func (c *Call) noteFaxSession(st FaxSessionState, report func(FaxProgress)) {
 	f := c.faxCall
 	if f == nil || f.Stage == FaxEnded || f.Stage == FaxDialling {
 		return
 	}
 	next := *f
+	now := c.e.now()
 	if st.PagesDone > next.PagesDone {
 		next.PagesDone = st.PagesDone
+		c.faxPageEnded = now
 	}
 	if st.Negotiated {
 		next.Stage = FaxTransferring
@@ -247,6 +254,9 @@ func (c *Call) noteFaxSession(st FaxSessionState, report func(FaxProgress)) {
 		next.Page = max(st.Page, next.PagesDone+1)
 		if next.PageCount > 0 && next.Page > next.PageCount {
 			next.Page = next.PageCount
+		}
+		if f.Direction == FaxIn && next.PagesDone > 0 && now.Sub(c.faxPageEnded) < faxNextPageAfter {
+			next.Page = next.PagesDone
 		}
 	}
 	if next == *f {

@@ -163,6 +163,9 @@ type FaxScript struct {
 	RemoteStationID string
 }
 
+// faxGoodbye is how long the machines take after the last page.
+const faxGoodbye = 2 * time.Second
+
 // FaxSessionInfo is a running fax as the fake's FaxSession tells it.
 type FaxSessionInfo struct {
 	// Operation is "send" or "receive".
@@ -261,7 +264,9 @@ func (f *Fake) faxPageLocked(c *channel) {
 		return
 	}
 	if p.done >= p.pages {
-		f.endFaxLocked(c, true, "")
+		// The machines say goodbye: Asterisk names the page after the
+		// last for about two seconds before the fax ends.
+		f.afterLocked(c, faxGoodbye, func() { f.endFaxLocked(c, true, "") })
 		return
 	}
 	f.afterLocked(c, p.script.PageTime, func() {

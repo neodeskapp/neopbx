@@ -324,6 +324,8 @@ type Call struct {
 	// faxCall is what the fax call is and how far it got, nil for a call
 	// that is no fax (faxprogress.go).
 	faxCall *FaxCall
+	// faxPageEnded is when the fax's last page ended (faxprogress.go).
+	faxPageEnded time.Time
 }
 
 // newCall starts a call for a channel that entered the application.

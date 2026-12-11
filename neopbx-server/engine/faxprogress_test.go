@@ -108,7 +108,7 @@ func TestASentFaxReportsEveryStageAndPageInOrder(t *testing.T) {
 		h.step()
 	}
 	want := []string{"dialling 0/3 done 0", "connected 0/3 done 0", "transferring 1/3 done 0", "transferring 2/3 done 1",
-		"transferring 3/3 done 2", "ended 0/3 done 3"}
+		"transferring 3/3 done 2", "transferring 3/3 done 3", "ended 0/3 done 3"}
 	got := h.trail()
 	// The T.38 switch adds a change of its own; the pages must be these.
 	var pages []string
@@ -151,13 +151,16 @@ func TestASentFaxReportsEveryStageAndPageInOrder(t *testing.T) {
 }
 
 func TestAReceivedFaxReportsThePagesThatArrived(t *testing.T) {
-	h := newProgressHarness(t, fake.FaxScript{Pages: 2, Negotiate: 2 * time.Second, PageTime: 3 * time.Second})
+	h := newProgressHarness(t, fake.FaxScript{Pages: 2, Negotiate: 2 * time.Second, PageTime: 6 * time.Second})
 	h.carrierA.CallIn("03023125002", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
-	for range 15 {
+	for range 20 {
 		h.step()
 	}
-	want := "connected 0/0 done 0, transferring 1/0 done 0, transferring 2/0 done 1, ended 0/0 done 2"
+	// After a page the next is named three seconds later; after the last
+	// no page 3 shows, although Asterisk names one while the machines say
+	// goodbye.
+	want := "connected 0/0 done 0, transferring 1/0 done 0, transferring 1/0 done 1, transferring 2/0 done 1, transferring 2/0 done 2, ended 0/0 done 2"
 	if got := strings.Join(h.trail(), ", "); got != want {
 		t.Fatalf("progress\n got %s\nwant %s", got, want)
 	}
