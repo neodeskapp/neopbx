@@ -1,0 +1,138 @@
+{
+  "format": 1,
+  "id": "cpn-voip",
+  "country": "IT",
+  "provider": "CPN",
+  "product": "VoIP (CheapVoIP)",
+  "aliases": [
+    "Cheapnet",
+    "CheapVoIP"
+  ],
+  "sources": [
+    {
+      "url": "https://www.cpn.it/voip/assistenza.php",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.cpn.it/static/guide/zoiper-windows.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.cpn.it"
+      },
+      "outbound_proxy": {
+        "host": "sip.cpn.it"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "g729",
+          "g726",
+          "gsm",
+          "ilbc",
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true
+      },
+      "nat": {
+        "notes": [
+          "CPN's guide opens UDP port 5060 to the client by port forwarding when the router's firewall blocks it."
+        ]
+      },
+      "quirks": [
+        "The VoIP user name (6554xxxxxx) and its password are not the website login: they are in the customer area under Servizi Attivi, CheapVoIP. CPN names sip.cpn.it as the SIP proxy; its Zoiper guide still writes sip.cheapnet.it, which has the same address.",
+        "Fax goes as T.38."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.cpn.it/voip/assistenza.php"
+        ],
+        "/media": [
+          "https://www.cpn.it/voip/assistenza.php"
+        ],
+        "/mode": [
+          "https://www.cpn.it/voip/assistenza.php"
+        ],
+        "/nat": [
+          "https://www.cpn.it/static/guide/zoiper-windows.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.cpn.it/voip/assistenza.php"
+        ],
+        "/quirks": [
+          "https://www.cpn.it/voip/assistenza.php",
+          "https://www.cpn.it/static/guide/zoiper-windows.pdf"
+        ],
+        "/recommended_transport": [
+          "https://www.cpn.it/voip/assistenza.php"
+        ],
+        "/registrar": [
+          "https://www.cpn.it/voip/assistenza.php"
+        ],
+        "/transports": [
+          "https://www.cpn.it/static/guide/zoiper-windows.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/opus",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

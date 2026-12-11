@@ -167,3 +167,17 @@ export function phonesViewSearch(v: PhonesView): string {
 	const s = p.toString();
 	return s ? `?${s}` : '';
 }
+
+/**
+ * The device's keys a model cannot hold: those past its key capacity (its
+ * own keys and every expansion module). The server leaves them out of the
+ * phone's file, so the page says so before a switch or a model change
+ * (#1151).
+ */
+export function keysPastCapacity<K extends { position: number }>(
+	keys: readonly K[],
+	model: Pick<PhoneModel, 'key_capacity'> | null
+): K[] {
+	if (!model) return [];
+	return keys.filter((k) => k.position > model.key_capacity);
+}

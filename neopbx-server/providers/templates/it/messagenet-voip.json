@@ -1,0 +1,166 @@
+{
+  "format": 1,
+  "id": "messagenet-voip",
+  "country": "IT",
+  "provider": "messagenet",
+  "product": "VoIP account",
+  "sources": [
+    {
+      "url": "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://helpcenter.messagenet.com/hc/it/articles/115003177747-Wildix-PBX",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.messagenet.it"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5061,
+          "alternate_ports": [
+            5060
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "sip.messagenet.it"
+        },
+        "realm": "sip.messagenet.it"
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "national"
+          ],
+          "use": "accepted"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "to",
+          "format": "national"
+        }
+      ],
+      "dial_formats": [
+        "national"
+      ],
+      "media": {
+        "codecs": [
+          "g729",
+          "alaw",
+          "ulaw",
+          "gsm"
+        ],
+        "codec_order": "listed",
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 300
+      },
+      "nat": {
+        "notes": [
+          "messagenet needs no port forwarding: keep the system behind NAT with a short registration (300 seconds) and keep-alives; if registration or calls drop, SIP over TCP on port 5060 helps."
+        ]
+      },
+      "quirks": [
+        "The user name is the account's URI (5xxxxxx), which is also the From user; it and its password are under \"Dettagli numero\" in the customer area. Plain UDP works on port 5060 or 5061, TCP on 5060.",
+        "Several numbers can ride on one URI: the called number arrives in the national form in the user part of To, and the number shown for an outgoing call goes in P-Preferred-Identity (national form) once messagenet has switched that on for the URI; the display name of From works too.",
+        "Fax goes as T.38 with redundancy (the Wildix guide sets redundancy:400)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/caller_id": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP",
+          "https://helpcenter.messagenet.com/hc/it/articles/115003177747-Wildix-PBX"
+        ],
+        "/dial_formats": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/inbound": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/media": [
+          "https://helpcenter.messagenet.com/hc/it/articles/115003177747-Wildix-PBX"
+        ],
+        "/mode": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/nat": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/quirks": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP",
+          "https://helpcenter.messagenet.com/hc/it/articles/115003177747-Wildix-PBX"
+        ],
+        "/recommended_transport": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/registrar": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/registration": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ],
+        "/transports": [
+          "https://helpcenter.messagenet.com/hc/it/articles/7901736083485-Asterisk-Chan-SIP"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/registrar/dns",
+        "/session_timers"
+      ]
+    }
+  ]
+}
