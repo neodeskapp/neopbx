@@ -345,22 +345,17 @@
 		});
 	});
 
-	// Faxes that arrive or change: the tab's count, and the list when it is loaded
+	// Faxes that arrive or change: the tab's count, the list, and a line about a fax that arrived
 	$effect(() =>
 		onConsoleEvents((ev) => {
-			if (!ev.type.startsWith('fax.') && ev.type !== 'resync') return;
-			void callerFax.loadBoxes();
-			if (callerFax.state === 'ready') void callerFax.load();
+			if (ev.type === 'fax.changed' && ev.fax && typeof ev.fax === 'object') {
+				void callerFax.changed(ev.fax as { id: string; box_id: string; event: string });
+			} else if (ev.type === 'resync') {
+				void callerFax.loadBoxes();
+				if (callerFax.state === 'ready') void callerFax.load();
+			}
 		})
 	);
-
-	// Builds with the component kit: ?fax=a|b|c picks a concept of the Fax tab and shows example progress
-	$effect(() => {
-		const which = __NEOPBX_KIT__ ? page.url.searchParams.get('fax') : null;
-		if (!which) return;
-		if (which === 'a' || which === 'b' || which === 'c') callerFax.concept = which;
-		untrack(() => void import('#lib/caller/fax-demo.ts').then((m) => m.startFaxDemo(which)));
-	});
 
 	afterNavigate(({ from, to, type }) => {
 		if (type === 'enter' || !from || !to || from.url.pathname === to.url.pathname) return;

@@ -15,7 +15,8 @@ The code:
 | `neopbx-server/engine/fax.go`, `engine/faxlisten.go` | Receiving and sending in the call engine; fax detection next to the call and taking a call as a fax |
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
-| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/phone/fax`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/lib/caller/Fax*.svelte`, `fax.ts`, `fax.svelte.ts`, `fax-send.svelte.ts` | The web caller's Fax tab at `/phone/fax` |
 | `neopbx-server/carriersim` | The carrier simulator's fax peer for the call tests |
 
 ## Fax boxes

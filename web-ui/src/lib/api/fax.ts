@@ -136,10 +136,18 @@ export type FaxSettings = v.InferOutput<typeof FaxSettings>;
 const DeleteCount = v.object({ deleted: v.number() });
 
 export function listBoxes(
-	query: { limit: number; offset: number },
+	query: { limit: number; offset: number; mine?: boolean; sendable?: boolean },
 	signal?: AbortSignal
 ): Promise<FaxBoxPage> {
-	return api(wrapped(FaxBoxPage), '/api/fax/boxes', { query: { ...query }, signal });
+	return api(wrapped(FaxBoxPage), '/api/fax/boxes', {
+		query: {
+			limit: query.limit,
+			offset: query.offset,
+			mine: query.mine ? 'true' : undefined,
+			sendable: query.sendable ? 'true' : undefined
+		},
+		signal
+	});
 }
 
 /** Every box one sees, for pickers: up to 500 */
@@ -178,13 +186,15 @@ export interface FaxQuery {
 	direction?: 'in' | 'out';
 	status?: string;
 	unread?: boolean;
+	/** Only the boxes one reads oneself, without what fax.view reaches */
+	mine?: boolean;
 	limit: number;
 	offset: number;
 }
 
 export function listFaxes(query: FaxQuery, signal?: AbortSignal): Promise<FaxPage> {
 	return api(wrapped(FaxPage), '/api/faxes', {
-		query: { ...query, unread: query.unread ? 'true' : undefined },
+		query: { ...query, unread: query.unread ? 'true' : undefined, mine: query.mine ? 'true' : undefined },
 		signal
 	});
 }

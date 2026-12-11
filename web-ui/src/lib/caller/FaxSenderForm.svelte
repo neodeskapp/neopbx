@@ -77,11 +77,11 @@
 		</div>
 	{/if}
 
-	{#if callerFax.boxes.length > 1}
+	{#if callerFax.sendable.length > 1}
 		<div class="field">
 			<label for={`${uid}-from`}>{t('caller.fax.from')}</label>
 			<select id={`${uid}-from`} bind:value={send.boxId} onchange={() => send.schedule(0)}>
-				{#each callerFax.boxes as b (b.id)}
+				{#each callerFax.sendable as b (b.id)}
 					<option value={b.id}
 						>{b.fax_number ? `${boxName(b)}, ${formatPhone(b.fax_number)}` : boxName(b)}</option
 					>

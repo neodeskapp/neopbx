@@ -1,7 +1,7 @@
 <!--
   An opened fax: who and when, where a live fax stands (with Cancel, or
-  Send again after a failure), the actions, then the pages the concept
-  draws (children). Answer by fax opens the sender with the number; the
+  Send again after a failure), the actions, then its pages (children,
+  the reader). Answer by fax opens the sender with the number; the
   rare actions (forward by mail, mark unread, delete) are in one menu.
 -->
 <script lang="ts">
@@ -15,7 +15,7 @@
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import Btn from './Btn.svelte';
 	import DetailHead from './DetailHead.svelte';
-	import { boxName, callerFax, isExample, isLive, nameOf, share, stateText } from './fax.svelte.ts';
+	import { boxName, callerFax, isFailed, isLive, nameOf, share, stateText } from './fax.svelte.ts';
 	import Sheet from './Sheet.svelte';
 	import { ui, upCalls } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
@@ -25,12 +25,10 @@
 		fax: Fax;
 		/** In a column beside the list: Close instead of Back */
 		side: boolean;
-		/** No title of its own: the concept draws one */
-		bare?: boolean;
 		children?: Snippet;
 	}
 
-	let { fax: f, side, bare = false, children }: Props = $props();
+	let { fax: f, side, children }: Props = $props();
 
 	const uid = $props.id();
 	let moreOpen = $state(false);
@@ -42,7 +40,7 @@
 
 	const p = $derived(callerFax.progress[f.id]);
 	const live = $derived(isLive(f, p));
-	const failed = $derived(p ? p.phase === 'failed' : f.status === 'failed');
+	const failed = $derived(isFailed(f, p));
 	const stateLine = $derived(stateText(f, p));
 	const meter = $derived(share(f, p));
 	const name = $derived(nameOf(f));
@@ -96,7 +94,7 @@
 		forwarding = true;
 		forwardError = '';
 		try {
-			if (!isExample(f)) await forwardFax(f.id, to);
+			await forwardFax(f.id, to);
 			forwardOpen = false;
 			forwardTo = '';
 			ui.say(tn('caller.fax.forwarded_one', 'caller.fax.forwarded_other', to.length));
@@ -109,11 +107,9 @@
 </script>
 
 <section class={['np-fax-detail', side && 'side']} aria-label={name}>
-	{#if !bare}
-		<DetailHead title={name} back={t('caller.fax.back')} {side} onclose={() => callerFax.open(null)}>
-			{#snippet sub()}{subLine}{/snippet}
-		</DetailHead>
-	{/if}
+	<DetailHead title={name} back={t('caller.fax.back')} {side} onclose={() => callerFax.open(null)}>
+		{#snippet sub()}{subLine}{/snippet}
+	</DetailHead>
 
 	{#if stateLine && (live || failed || f.status === 'cancelled' || f.error)}
 		<div class="state" role="status">
@@ -146,7 +142,7 @@
 				>{t('caller.fax.call')}</Btn
 			>
 		{/if}
-		{#if f.has_document && !isExample(f) && viewport.layout !== 'phone'}
+		{#if f.has_document && viewport.layout !== 'phone'}
 			<Btn glyph="download" href={documentURL(f.id, true)}>{t('caller.fax.download')}</Btn>
 		{/if}
 		<span class="apart">
@@ -172,7 +168,7 @@
 			}}
 		>
 			{#if f.has_document && viewport.layout === 'phone'}
-				<MenuItem href={isExample(f) ? undefined : documentURL(f.id, true)} download={`fax-${f.id}.pdf`}
+				<MenuItem href={documentURL(f.id, true)} download={`fax-${f.id}.pdf`}
 					>{t('caller.fax.download_pdf')}</MenuItem
 				>
 			{/if}

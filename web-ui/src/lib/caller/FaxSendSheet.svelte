@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Btn from './Btn.svelte';
-	import { callerFax } from './fax.svelte.ts';
+	import { callerFax, defaultBox } from './fax.svelte.ts';
 	import { dropFiles } from './fax-drop.ts';
 	import { FaxSend } from './fax-send.svelte.ts';
 	import FaxPreviewPages from './FaxPreviewPages.svelte';
@@ -21,6 +21,14 @@
 	$effect(() => {
 		const s = send;
 		return () => s?.stop();
+	});
+
+	// The box it goes out from: the one it was opened with when one may send from it, else one's own
+	$effect(() => {
+		const list = callerFax.sendable;
+		if (!send || !list.length || list.some((b) => b.id === send.boxId)) return;
+		send.boxId = defaultBox(list)?.id ?? '';
+		send.schedule(0);
 	});
 
 	async function go() {

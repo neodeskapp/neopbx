@@ -1,13 +1,11 @@
 /**
- * The person's faxes for the Fax tab: the boxes they read
- * (GET /api/fax/boxes), received and sent in one list per box, newest
- * first, with the unread count for the tab. Opening a received fax marks
- * it read; the opened fax, the search and the box filter live here, so the
- * list, the reader and the sender share them.
- *
- * Builds with the component kit take `?fax=a|b|c` (the three concepts of
- * the page) and draw live progress from fixed example data
- * (fax-demo.ts); other builds show concept a and the server's states.
+ * The person's faxes for the Fax tab: the boxes they read themselves
+ * (GET /api/fax/boxes?mine=true), received and sent in one list, newest
+ * first, with the unread count for the tab. The opened fax, the search,
+ * the box filter and the sender's start live here, so the list, the
+ * reader and the sender share them. A fax.changed event of the console's
+ * socket loads the list again, and a fax that arrived is told in the page
+ * and, while the tab is hidden, by the browser.
  */
 
 import { ApiError } from '#lib/api/client.ts';
@@ -22,31 +20,15 @@ import {
 	type Fax,
 	type FaxBox
 } from '#lib/api/fax.ts';
-import { formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
-import { t } from '#lib/i18n/i18n.svelte.ts';
+import { tn, t } from '#lib/i18n/i18n.svelte.ts';
+import { goto } from '$app/navigation';
+import { link } from '#lib/nav.ts';
 import { caller } from '#lib/webcaller/caller.svelte.ts';
+import { notificationsAllowed } from '#lib/webcaller/notify.ts';
+import { isUnread, matches, nameOf as nameOfWith, type FaxProgress } from './fax.ts';
+import { ui } from './ui.svelte.ts';
 
-export type FaxConcept = 'a' | 'b' | 'c';
-
-/**
- * Where a fax that goes out or comes in stands. The server does not
- * report these yet; until it does, only the example data of kit builds
- * sets them.
- */
-export interface FaxProgress {
-	phase: 'waiting' | 'dialling' | 'connected' | 'pages' | 'retry' | 'done' | 'failed';
-	/** The page being sent or received, 1 for the first */
-	page: number;
-	/** All pages; 0 while a received fax's count is not known */
-	pages: number;
-	rateBps: number;
-	/** A retry: when, which try and how many */
-	retryAt: string | null;
-	attempt: number;
-	attempts: number;
-	/** The reason of a retry or a failure: a code of fax.error */
-	reason: string;
-}
+export { isFailed, isLive, isUnread, share, stateText, type FaxProgress } from './fax.ts';
 
 /** What a fax to send starts with: a number and a name, from a contact or a fax being answered */
 export interface FaxDraft {
@@ -55,8 +37,17 @@ export interface FaxDraft {
 	boxId: string;
 }
 
+/** A fax.changed event of the console's socket */
+interface FaxEvent {
+	id: string;
+	box_id: string;
+	event: string;
+}
+
 class CallerFax {
 	boxes = $state.raw<FaxBox[]>([]);
+	/** The boxes the person may send from, read when the sender opens */
+	sendable = $state.raw<FaxBox[]>([]);
 	items = $state.raw<Fax[]>([]);
 	state = $state<'loading' | 'ready' | 'error' | 'none'>('loading');
 	error = $state('');
@@ -66,52 +57,41 @@ class CallerFax {
 	openId = $state<string | null>(null);
 	/** The sender is open with this start */
 	draft = $state<FaxDraft | null>(null);
-	concept = $state<FaxConcept>('a');
-	/** Progress by fax id, from the example data until the server reports it */
+	/** Live progress by fax id, once the server sends it */
 	progress = $state.raw<Record<string, FaxProgress>>({});
-	/** Faxes of the example data that the server does not have */
-	extra = $state.raw<Fax[]>([]);
 	private gen = 0;
 	private loadedBoxes = false;
+	private known = new Set<string>();
 
 	/** The person reads at least one box: the tab is there */
 	get available(): boolean {
 		return this.boxes.length > 0;
 	}
 
+	/** The person has a fax box of their own: a call can be taken as a fax into it */
+	get hasOwnBox(): boolean {
+		const own = caller.profile?.extension?.id;
+		return !!own && this.boxes.some((b) => b.kind === 'user' && b.extension_id === own);
+	}
+
 	/** Received faxes nobody opened, in the boxes the person reads */
 	get unread(): number {
 		if (this.state !== 'ready') return this.boxes.reduce((n, b) => n + b.unread, 0);
-		return this.all.filter((f) => f.direction === 'in' && f.status === 'received' && !f.read_at).length;
-	}
-
-	/** Every fax, the example data's first, newest first */
-	get all(): Fax[] {
-		if (!this.extra.length) return this.items;
-		return [...this.extra, ...this.items].sort((a, b) => b.created_at.localeCompare(a.created_at));
+		return this.items.filter(isUnread).length;
 	}
 
 	/** The faxes the list shows: the chosen box and the search */
 	get shown(): Fax[] {
-		const q = this.query.trim().toLowerCase();
-		const digits = q.replace(/[^\d+]/g, '');
-		return this.all.filter((f) => {
-			if (this.box && f.box_id !== this.box) return false;
-			if (!q) return true;
-			if (nameOf(f).toLowerCase().includes(q)) return true;
-			if (f.subject.toLowerCase().includes(q) || f.box_name.toLowerCase().includes(q)) return true;
-			const n = f.remote_number.replace(/[^\d+]/g, '');
-			return digits.length >= 3 && (n.includes(digits) || n.replace(/^\+49/, '0').includes(digits));
-		});
+		return this.items.filter((f) => (!this.box || f.box_id === this.box) && matches(f, nameOf(f), boxNameOf(f), this.query));
 	}
 
 	get opened(): Fax | null {
-		return this.all.find((f) => f.id === this.openId) ?? null;
+		return this.items.find((f) => f.id === this.openId) ?? null;
 	}
 
 	async loadBoxes(): Promise<void> {
 		try {
-			this.boxes = (await listBoxes({ limit: 100, offset: 0 })).items;
+			this.boxes = (await listBoxes({ limit: 100, offset: 0, mine: true })).items;
 			this.loadedBoxes = true;
 		} catch {
 			// The tab stays away until the boxes load
@@ -127,10 +107,10 @@ class CallerFax {
 				this.state = 'none';
 				return;
 			}
-			const page = await listFaxes({ limit: 200, offset: 0 });
+			const page = await listFaxes({ mine: true, limit: 200, offset: 0 });
 			if (my !== this.gen) return;
-			const mine = new Set(this.boxes.map((b) => b.id));
-			this.items = page.items.filter((f) => mine.has(f.box_id));
+			this.items = page.items;
+			for (const f of page.items) this.known.add(f.id);
 			this.state = 'ready';
 		} catch (err) {
 			if (my !== this.gen) return;
@@ -139,20 +119,30 @@ class CallerFax {
 		}
 	}
 
+	/** A fax.changed event: the count and the list again; a fax that arrived is told */
+	async changed(ev: FaxEvent): Promise<void> {
+		await this.loadBoxes();
+		if (!this.available) return;
+		const arrived = ev.event === 'received' && !this.known.has(ev.id);
+		if (this.state === 'ready' || arrived) await this.load();
+		if (!arrived) return;
+		const f = this.items.find((x) => x.id === ev.id);
+		if (f) tellArrived(f);
+	}
+
 	replace(f: Fax): void {
 		this.items = this.items.map((x) => (x.id === f.id ? f : x));
-		this.extra = this.extra.map((x) => (x.id === f.id ? f : x));
 	}
 
 	add(f: Fax): void {
+		this.known.add(f.id);
 		this.items = [f, ...this.items.filter((x) => x.id !== f.id)];
 	}
 
 	/** Opens a fax; a received one that was unread is read from now on, unless it opened by itself */
 	open(f: Fax | null, read = true): void {
 		this.openId = f?.id ?? null;
-		this.draft = null;
-		if (read && f && f.direction === 'in' && f.status === 'received' && !f.read_at && !isExample(f)) {
+		if (read && f && isUnread(f)) {
 			this.replace({ ...f, read_at: new Date().toISOString() });
 			markRead(f.id)
 				.then((x) => this.replace(x))
@@ -160,50 +150,46 @@ class CallerFax {
 		}
 	}
 
+	/** Opens the sender; the boxes one may send from are read now */
 	compose(draft: Partial<FaxDraft> = {}): void {
-		this.draft = {
-			number: draft.number ?? '',
-			name: draft.name ?? '',
-			boxId: draft.boxId || this.box || this.boxes[0]?.id || ''
-		};
+		this.draft = { number: draft.number ?? '', name: draft.name ?? '', boxId: draft.boxId ?? '' };
+		void listBoxes({ limit: 100, offset: 0, sendable: true })
+			.then((p) => (this.sendable = p.items))
+			.catch(() => undefined);
 	}
 
 	async unreadAgain(f: Fax): Promise<void> {
 		this.replace({ ...f, read_at: null });
 		if (this.openId === f.id) this.openId = null;
-		if (!isExample(f)) this.replace(await markUnread(f.id));
+		this.replace(await markUnread(f.id));
 	}
 
 	async remove(f: Fax): Promise<void> {
-		if (!isExample(f)) await deleteFax(f.id);
+		await deleteFax(f.id);
 		this.items = this.items.filter((x) => x.id !== f.id);
-		this.extra = this.extra.filter((x) => x.id !== f.id);
 		if (this.openId === f.id) this.openId = null;
 	}
 
 	async retry(f: Fax): Promise<void> {
-		this.replace(isExample(f) ? { ...f, status: 'queued' } : await retryFax(f.id));
+		this.replace(await retryFax(f.id));
 	}
 
 	async cancel(f: Fax): Promise<void> {
-		this.replace(isExample(f) ? { ...f, status: 'cancelled' } : await cancelFax(f.id));
-		const { [f.id]: _gone, ...rest } = this.progress;
-		this.progress = rest;
+		this.replace(await cancelFax(f.id));
 	}
 }
 
 export const callerFax = new CallerFax();
 
-/** A fax of the example data, which the server does not know */
-export function isExample(f: Fax): boolean {
-	return f.id.startsWith('example-');
+/** The box a fax goes out from by default: the person's own, else the first */
+export function defaultBox(boxes: FaxBox[]): FaxBox | null {
+	const own = caller.profile?.extension?.id;
+	return boxes.find((b) => b.kind === 'user' && b.extension_id === own) ?? boxes[0] ?? null;
 }
 
 /** A box's name as the person reads it: their own box is "Personal" */
 export function boxName(b: { kind: string; extension_id: string | null; name: string }): string {
-	return b.kind === 'user' && caller.profile?.extension?.id === b.extension_id
-		? t('caller.fax.my_box')
-		: b.name;
+	return b.kind === 'user' && caller.profile?.extension?.id === b.extension_id ? t('caller.fax.my_box') : b.name;
 }
 
 /** The name of a fax's box as the person reads it */
@@ -214,90 +200,28 @@ export function boxNameOf(f: Fax): string {
 
 /** Who is on the other side: the name the fax carries, the phonebook's, or the number */
 export function nameOf(f: Fax): string {
-	if (f.remote_name) return f.remote_name;
-	const known = f.remote_number ? caller.nameOf(f.remote_number, '') : '';
-	if (known) return known;
-	return f.remote_number ? formatPhone(f.remote_number) : t('fax.unknown_number');
+	return nameOfWith(f, (n) => caller.nameOf(n, ''));
 }
 
-/** A number in one form, so faxes to 030 23125 993 and from +49 30 23125993 group together */
-export function numberKey(n: string): string {
-	const d = n.replace(/[^\d+]/g, '');
-	if (d.startsWith('+49')) return '0' + d.slice(3);
-	if (d.startsWith('0049')) return '0' + d.slice(4);
-	return d;
-}
-
-/** The fax is going out or coming in right now, or waits for its turn */
-export function isLive(f: Fax, p: FaxProgress | undefined): boolean {
-	if (p) return p.phase !== 'done' && p.phase !== 'failed';
-	return f.status === 'queued' || f.status === 'sending' || f.status === 'receiving';
-}
-
-function kbit(bps: number): string {
-	return formatNumber(bps / 1000, { maximumFractionDigits: 1 });
-}
-
-/** The one line that says where a fax stands, in plain words */
-export function stateText(f: Fax, p: FaxProgress | undefined): string {
-	if (p) {
-		switch (p.phase) {
-			case 'waiting':
-				return t('caller.fax.progress.waiting');
-			case 'dialling':
-				return t('caller.fax.progress.dialling');
-			case 'connected':
-				return t('caller.fax.progress.connected');
-			case 'pages':
-				return p.pages
-					? t(f.direction === 'in' ? 'caller.fax.progress.receiving_of' : 'caller.fax.progress.sending_of', {
-							page: p.page,
-							pages: p.pages,
-							speed: kbit(p.rateBps)
-						})
-					: t('caller.fax.progress.receiving', { page: p.page, speed: kbit(p.rateBps) });
-			case 'retry':
-				return t('caller.fax.progress.retry', {
-					reason: t(`caller.fax.reason.${p.reason}`),
-					time: p.retryAt ? formatTime(p.retryAt) : '',
-					attempt: p.attempt,
-					attempts: p.attempts
-				});
-			case 'done':
-				return t(f.direction === 'in' ? 'fax.status_received' : 'fax.status_sent');
-			case 'failed':
-				return t('caller.fax.progress.failed', { reason: t(`fax.error.${p.reason}`) });
-		}
+/** Tells about a fax that arrived: a line in the page, and the browser's notification while the tab is hidden */
+function tellArrived(f: Fax): void {
+	const text = tn('caller.fax.arrived_one', 'caller.fax.arrived_other', f.pages, { name: nameOf(f) });
+	ui.say(text);
+	if (typeof document === 'undefined' || !document.hidden || !notificationsAllowed()) return;
+	try {
+		const n = new Notification(t('caller.fax.arrived_title'), {
+			body: text,
+			tag: 'neopbx-fax-' + f.id,
+			icon: link('/img/brand/favicon.svg')
+		});
+		n.onclick = () => {
+			window.focus();
+			callerFax.open(f);
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(link('/phone/fax'));
+			n.close();
+		};
+	} catch {
+		// Some browsers allow notifications only from a service worker; the line in the page still tells
 	}
-	switch (f.status) {
-		case 'queued':
-			if (f.attempts > 0 && f.next_attempt_at)
-				return t('caller.fax.progress.retry', {
-					reason: t(`caller.fax.reason.${f.error || 'failed'}`),
-					time: formatTime(f.next_attempt_at),
-					attempt: f.attempts + 1,
-					attempts: f.max_attempts
-				});
-			return t('caller.fax.progress.waiting');
-		case 'sending':
-			return t('fax.status_sending');
-		case 'receiving':
-			return t('fax.status_receiving');
-		case 'failed':
-			return t('caller.fax.progress.failed', { reason: t(`fax.error.${f.error || 'failed'}`) });
-		case 'cancelled':
-			return t('fax.status_cancelled');
-		default:
-			if (f.error === 'incomplete') return t('fax.error.incomplete');
-			return '';
-	}
-}
-
-/** How far the fax is, 0 to 1, for the meter of a live fax; null when nothing moves */
-export function share(f: Fax, p: FaxProgress | undefined): number | null {
-	if (!p || !isLive(f, p)) return null;
-	if (p.phase === 'pages') return p.pages ? (p.page - 0.5) / p.pages : null;
-	if (p.phase === 'connected') return 0.02;
-	if (p.phase === 'dialling') return 0;
-	return null;
 }

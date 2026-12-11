@@ -177,6 +177,7 @@ export class FaxSend {
 			this.preview = null;
 			return;
 		}
+		if (!this.boxId) return;
 		if (!this.number || (!this.files.length && !this.cover)) {
 			// The number alone is checked as soon as it is typed; pages need a file or the cover
 			this.preview = null;
