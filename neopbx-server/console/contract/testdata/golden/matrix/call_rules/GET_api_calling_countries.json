@@ -136,11 +136,52 @@
          "112"
         ],
         "national_prefix": "0"
+       },
+       {
+        "country": "FR",
+        "country_code": "33",
+        "emergency_numbers": [
+         "112",
+         "15",
+         "17",
+         "18",
+         "114",
+         "115",
+         "119",
+         "191",
+         "196",
+         "197",
+         "116000",
+         "116117"
+        ],
+        "national_prefix": "0"
+       },
+       {
+        "country": "IT",
+        "country_code": "39",
+        "emergency_numbers": [
+         "112",
+         "113",
+         "114",
+         "115",
+         "118",
+         "1530"
+        ],
+        "national_prefix": ""
+       },
+       {
+        "country": "LU",
+        "country_code": "352",
+        "emergency_numbers": [
+         "112",
+         "113"
+        ],
+        "national_prefix": ""
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 3
+      "total": 6
      },
      "success": true
     }

@@ -18,11 +18,14 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/app/router.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/desktop/desktop_link.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/phone_link_sheet.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 
@@ -194,6 +197,22 @@ void main() {
       strip.show(StripSection.recent);
       await shot('docked-left');
       await wait(c.read(desktopSettingsProvider.notifier).setEdge(DockEdge.right));
+
+      // A tel: link to an emergency number (#1184).
+      strip.show(StripSection.recent);
+      final router = c.read(routerProvider);
+      unawaited(
+        showPhoneLinkSheet(
+          router.routerDelegate.navigatorKey.currentContext!,
+          const PhoneLink(number: '112', scheme: 'tel'),
+        ),
+      );
+      await until(() => find.byKey(const ValueKey('phone-link-emergency')).evaluate().isNotEmpty, 'link sheet');
+      await shot('link-emergency');
+      Navigator.of(tester.element(find.byKey(const ValueKey('phone-link-sheet')))).pop();
+      // Folded only once the sheet has slid out, as Esc closes it first.
+      await until(() => find.byKey(const ValueKey('phone-link-sheet')).evaluate().isEmpty, 'sheet closed');
+      await pumpFor(const Duration(milliseconds: 500));
       strip.fold();
     }
   });

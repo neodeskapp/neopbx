@@ -95,7 +95,7 @@ once it reserves numbers.
 The server's country (its number plan reads every number and names the emergency numbers), the
 area code local numbers get, how many days the call journal keeps calls, and the extension the
 failsafe rings while the server is down. `GET /api/calling/countries` lists the countries with a
-number plan: Germany, Austria and Switzerland. The country also sets the tones the server and the
+number plan: Germany, Austria, Switzerland, France, Italy and Luxembourg. The country also sets the tones the server and the
 phones play, the public holidays new office hours start with and the provider templates the picker
 shows first.
 
@@ -104,6 +104,12 @@ shows first.
 | Germany | 110, 112 | Bundesnetzagentur |
 | Austria | 112, 122, 128, 133, 140, 141, 142, 144, 147 | KEM-V 2009, § 18 |
 | Switzerland | 112, 117, 118, 142, 143, 144, 145, 147, 1414, 1415 | AEFV Art. 28, 28a and 29 (BAKOM) |
+| France | 15, 17, 18, 112, 114, 115, 119, 191, 196, 197, 116000, 116117 | Arcep decision 02-1179, annex as replaced by decision 2022-2372 |
+| Italy | 112, 113, 114, 115, 118, 1530 | AGCOM delibera 8/15/CIR, Allegato A, art. 12 (1530 since delibera 312/20/CIR) |
+| Luxembourg | 112, 113 | ILR regulation 14/174/ILR, art. 64 |
+
+Each plan names the article behind each of its numbers (`emergency.basis`); the loader refuses a
+number without one.
 
 Each country's number plan is a file in `neopbx-server/numbering/countries/` with its sources; the
 emergency numbers are in it, and the engine and Asterisk's failsafe both take them from there, in
@@ -112,7 +118,18 @@ reach 133 like the bare number, while a longer number that starts with one ("133
 call. The list holds every number a line must
 reach directly, not only the emergency services in the narrow sense: Austria's help lines of § 18
 (141, 142, 147) and Switzerland's help lines (142 victim support, 143, 145 poison, 147) and air
-rescue (1414 Rega, 1415 Air-Glaciers). A call limit, a lock or barring never stops them.
+rescue (1414 Rega, 1415 Air-Glaciers); France's list as Arcep keeps it, with the help lines 115,
+119, 116000 and 116117. A call limit, a lock or barring never stops them.
+
+France's 114 is the emergency number for people with hearing impairments. NeoPBX routes a call to
+it like every other emergency number, voice or fax, to the emergency route; text messages are not
+a phone system's matter. France's 3651 before a number hides the caller's number for that call
+(Orange's code; `#31#` works too), also before an emergency number, which still shows it. An
+internal number that starts with 3651 stays internal. Italy and Luxembourg have no national prefix:
+the whole national number is dialled (Italy's `06 12345678`, Luxembourg's `4796 1234`), so the
+forms of their emergency numbers have no `+39 0` or `+352 0`, and in Luxembourg numbers beginning
+with 0 are an operator's own and no number (`not_public_prefixes`), so `0112` there is only 112
+after an outside-line 0.
 
 The country is the server's: every company, department and site of one server takes its number
 plan and its emergency numbers. A site in another country needs a server of its own.

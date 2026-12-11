@@ -8,6 +8,7 @@ import {
 	phoneState,
 	phonesViewFromParams,
 	registrationState,
+	keysPastCapacity,
 	deskPhonePath,
 	phonesViewSearch,
 	readMAC,
@@ -109,6 +110,17 @@ describe('a desk phone in the list', () => {
 		expect(deskPhonePath({ phone_id: '4', device_id: '9' })).toBe('/admin/devices/phones/4');
 		expect(deskPhonePath({ phone_id: null, device_id: '9' })).toBe('/admin/devices/phones/by-hand/9');
 		expect(deskPhonePath({ phone_id: null, device_id: null })).toBeNull();
+	});
+});
+
+describe('keys a model cannot hold (#1151)', () => {
+	const keys = [1, 2, 3, 10].map((position) => ({ position }));
+	test('are the ones past its key capacity', () => {
+		expect(keysPastCapacity(keys, { key_capacity: 2 }).map((k) => k.position)).toEqual([3, 10]);
+		expect(keysPastCapacity(keys, { key_capacity: 10 })).toEqual([]);
+	});
+	test('none without a model', () => {
+		expect(keysPastCapacity(keys, null)).toEqual([]);
 	});
 });
 

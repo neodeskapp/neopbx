@@ -205,6 +205,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funciona quando a chamada for atendida';
 
   @override
+  String get callMicMissing => 'O seu microfone está desligado: o outro lado não o ouve.';
+
+  @override
   String get callMicOpen => 'Abrir as definições do telefone';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Permitir o microfone';
+
+  @override
+  String get callMicTurnOn => 'Ligar o microfone';
 
   @override
   String get callMove => 'Mover esta chamada';
@@ -1500,6 +1506,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Configure primeiro o Windows Hello ou o Touch ID neste computador.';
+
+  @override
+  String get desktopLinkEmergency => 'Este é um número de emergência. Verifique-o antes de ligar.';
 
   @override
   String desktopLinkFrom(String scheme) {

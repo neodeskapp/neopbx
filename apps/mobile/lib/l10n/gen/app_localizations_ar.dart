@@ -203,6 +203,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'يعمل بعد الرد على المكالمة';
 
   @override
+  String get callMicMissing => 'الميكروفون مغلق: لا يسمعك الطرف الآخر.';
+
+  @override
   String get callMicOpen => 'فتح إعدادات الهاتف';
 
   @override
@@ -211,6 +214,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get callMicTitle => 'السماح بالميكروفون';
+
+  @override
+  String get callMicTurnOn => 'تشغيل الميكروفون';
 
   @override
   String get callMove => 'نقل هذه المكالمة';
@@ -1493,6 +1499,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'اضبط Windows Hello أو Touch ID على هذا الكمبيوتر أولًا.';
+
+  @override
+  String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override
   String desktopLinkFrom(String scheme) {
