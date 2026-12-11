@@ -83,6 +83,7 @@ type Message struct {
 	Queue       *Queue           `json:"queue,omitempty"`
 	Move        *Move            `json:"move,omitempty"`
 	Voicemail   *Voicemail       `json:"voicemail,omitempty"`
+	Fax         *Fax             `json:"fax,omitempty"`
 	MissedCalls *MissedCalls     `json:"missed_calls,omitempty"`
 	Status      *ExtensionStatus `json:"status,omitempty"`
 	Audience    Audience         `json:"-"`
@@ -120,6 +121,8 @@ func (m *Message) Key() string {
 		return "app_enrolment:" + m.Enrolment.SessionID
 	case m.Voicemail != nil:
 		return m.Type + ":" + m.Voicemail.BoxID + ":" + m.Voicemail.MessageID
+	case m.Fax != nil:
+		return "fax:" + m.Fax.ID
 	case m.MissedCalls != nil:
 		return missedCallsKey(m)
 	case m.Status != nil:

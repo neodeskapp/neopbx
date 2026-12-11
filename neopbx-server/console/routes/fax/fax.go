@@ -577,7 +577,9 @@ func (h *handlers) document(w http.ResponseWriter, r *http.Request) {
 	}
 	if f.Direction == fax.DirectionIn && f.ReadAt.IsZero() {
 		if reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b); err == nil && reads {
-			_ = fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now())
+			if fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now()) == nil {
+				h.s.Notify(r.Context(), "read", f)
+			}
 		}
 	}
 	disposition := "inline"
@@ -605,6 +607,7 @@ func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 			routeutil.Internal(w, r, "mark read", err)
 			return
 		}
+		h.s.Notify(r.Context(), "read", f)
 	}
 	got, err := fax.GetFax(r.Context(), h.d.Store, f.ID)
 	if err != nil {

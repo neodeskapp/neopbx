@@ -395,3 +395,53 @@ func TestFaxUnreadAndForwardForWhoReadsTheFax(t *testing.T) {
 		}
 	})
 }
+
+// Fax events reach whoever may read the fax, on the console's events
+// socket: the box's readers and fax.view in its department, and nobody of
+// another department.
+func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		w := newFaxWorld(t, ls.server)
+		tinaSock, _ := ls.dial(w.tina)
+		veraSock, _ := ls.dial(w.vera)
+		benSock, _ := ls.dial(w.ben)
+		is := func(box, event string) func(ev map[string]any) bool {
+			return func(ev map[string]any) bool {
+				f, _ := ev["fax"].(map[string]any)
+				return ev["type"] == "fax.changed" && f != nil && f["box_id"] == box && f["event"] == event
+			}
+		}
+		w.ben.sendFax(map[string]string{"box_id": w.benBox, "number": "888"}, faxPNG()).want(t, 201, "ben to sales")
+		if waitLiveEvent(t, tinaSock, 3*time.Second, is(w.salesBox, "received")) == nil {
+			t.Error("tina, who reads the sales box, got no fax.changed")
+		}
+		if waitLiveEvent(t, veraSock, 3*time.Second, is(w.salesBox, "received")) == nil {
+			t.Error("vera, whose fax.view reaches sales, got no fax.changed")
+		}
+		assertNoLiveEvent(t, benSock, 500*time.Millisecond, is(w.salesBox, "received"), "ben, of another department")
+		// Reading and marking unread tell the box's other readers too
+		w.tina.do("POST", "/api/faxes/"+w.salesFax+"/read", nil).want(t, 200, "read")
+		if waitLiveEvent(t, veraSock, 3*time.Second, is(w.salesBox, "read")) == nil {
+			t.Error("vera got no fax.changed for the read fax")
+		}
+		w.tina.do("POST", "/api/faxes/"+w.salesFax+"/unread", nil).want(t, 200, "unread")
+		if waitLiveEvent(t, veraSock, 3*time.Second, is(w.salesBox, "unread")) == nil {
+			t.Error("vera got no fax.changed for the unread fax")
+		}
+		assertNoLiveEvent(t, benSock, 500*time.Millisecond, is(w.salesBox, "unread"), "ben, of another department")
+
+		// Ben's own box: ben, and fax.view in his department, but not fax.view
+		// in another one (vic sees the main department's faxes, vera sales')
+		ls.addUser(w.owner, "vic", defaultDepartment(t, w.owner), "fax_reader")
+		vicSock, _ := ls.dial(ls.login("vic", "vic-password", "192.0.2.207"))
+		w.tina.sendFax(map[string]string{"box_id": w.salesBox, "number": "887"}, faxPNG()).want(t, 201, "tina to ben")
+		if waitLiveEvent(t, benSock, 3*time.Second, is(w.benBox, "received")) == nil {
+			t.Error("ben got no fax.changed for his own box")
+		}
+		if waitLiveEvent(t, vicSock, 3*time.Second, is(w.benBox, "received")) == nil {
+			t.Error("vic, whose fax.view reaches ben's department, got no fax.changed")
+		}
+		assertNoLiveEvent(t, veraSock, 500*time.Millisecond, is(w.benBox, "received"), "vera, whose fax.view reaches only sales")
+	})
+}

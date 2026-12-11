@@ -129,6 +129,7 @@ func (h *handlers) markUnread(w http.ResponseWriter, r *http.Request) {
 			routeutil.Internal(w, r, "mark unread", err)
 			return
 		}
+		h.s.Notify(r.Context(), "unread", f)
 	}
 	got, err := fax.GetFax(r.Context(), h.d.Store, f.ID)
 	if err != nil {

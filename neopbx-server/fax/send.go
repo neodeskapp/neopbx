@@ -598,6 +598,9 @@ func (s *Service) Delete(ctx context.Context, faxes []Fax, audit func(tx *store.
 			logging.Logf("fax", "WARN: %v", err)
 		}
 	}
+	for _, f := range faxes {
+		s.Notify(ctx, "deleted", f)
+	}
 	return nil
 }
 
