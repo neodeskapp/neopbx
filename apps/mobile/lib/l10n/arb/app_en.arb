@@ -3189,42 +3189,6 @@
   "@recentIncoming": {
     "description": "Product key webcaller.history.incoming"
   },
-  "recentKindIncoming": "Incoming, {number}",
-  "@recentKindIncoming": {
-    "description": "Product key mobile.recent.kind_incoming",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindIncomingLine": "Incoming on {line}",
-  "@recentKindIncomingLine": {
-    "description": "Product key mobile.recent.kind_incoming_line",
-    "placeholders": {
-      "line": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindMissed": "Missed, {number}",
-  "@recentKindMissed": {
-    "description": "Product key mobile.recent.kind_missed",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "recentKindOutgoing": "Outgoing, {number}",
-  "@recentKindOutgoing": {
-    "description": "Product key mobile.recent.kind_outgoing",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "recentLoadFailed": "The calls could not be loaded.",
   "@recentLoadFailed": {
     "description": "Product key webcaller.history.load_failed"

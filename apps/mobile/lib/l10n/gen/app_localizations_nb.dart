@@ -2217,26 +2217,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get recentIncoming => 'Innkommende';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Innkommende, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Innkommende på $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Tapt, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Utgående, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Samtalene kunne ikke lastes inn.';
 
   @override

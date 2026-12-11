@@ -2194,26 +2194,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recentIncoming => '着信';
 
   @override
-  String recentKindIncoming(String number) {
-    return '着信、$number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line への着信';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return '不在着信、$number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return '発信、$number';
-  }
-
-  @override
   String get recentLoadFailed => '通話を読み込めませんでした。';
 
   @override

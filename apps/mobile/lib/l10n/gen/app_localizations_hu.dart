@@ -2227,26 +2227,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recentIncoming => 'Bejövő';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Bejövő, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Bejövő itt: $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Nem fogadott, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Kimenő, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'A hívásokat nem sikerült betölteni.';
 
   @override

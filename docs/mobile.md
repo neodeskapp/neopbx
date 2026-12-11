@@ -953,7 +953,11 @@ Who else can use the install key and the session on the same computer:
   Call, the favourites with their busy lamps, Team, Recent, Voicemail and Chat with their counts,
   one mark per phone system and Settings. The content is always beside it and nothing folds; from
   716 px wide a section shows its list and the chosen item side by side. Typing a name or number
-  and Enter calls the first match (`StripController`, `stripMatchesProvider`).
+  and Enter calls the first match (`StripController`, `stripMatchesProvider`). The strip's words scale
+  down to fit its 76 px in every language and text size, and rows of Settings wrap instead of being
+  cut off (`NeoRow(wrap:)`). In the lists a phone number in a row's second line is whole or not
+  there (`NumberLine`), the words beside it are cut at their end, a name has its full text on hover,
+  and no row says in words what its icon shows (Recent's arrows).
 - **Where the window opens** (`lib/features/desktop/window/`): the first time on the screen the
   pointer is on, fully inside its work area; after that where it was, kept per screen layout
   (`layoutKey`), brought back on screen when a monitor is gone (`bringOnScreen`). The rules are
