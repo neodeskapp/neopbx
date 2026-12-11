@@ -898,8 +898,9 @@ Who else can use the install key and the session on the same computer:
   systems gives none, every emergency number of the countries a server can be in counts (Germany,
   Austria, Switzerland, France, Italy, Luxembourg), on a computer and on a phone, in every form the
   server takes (`+43 133`, `00112`, `00049 112`, `3651 17`): an emergency call is never held back
-  because the app was unsure (P90). `emergency_forms_test.dart` builds those forms from the server's
-  number plans and fails when the app misses one or a server's country is missing from the app. For
+  because the app was unsure (P90). `emergency_forms_test.dart` reads those forms from the server's
+  list of them (`neopbx-server/numbering/testdata/emergency_forms.json`) and fails when the app
+  misses one or a server's country is missing from the app. For
   an office that uses 15, 17 or 18 (France's emergency numbers) or another country's emergency
   number as extensions, this means for such a person: the call is placed, never refused; with the
   microphone off it goes out with the note on the call screen instead of being refused; a link to it

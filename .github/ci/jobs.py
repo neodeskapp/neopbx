@@ -57,6 +57,9 @@ APP_KEYS = "apps/mobile/l10n/keys.json"
 # every emergency form from them and fail when a client refuses or misses
 # one, so a change to a plan runs them in its own pull request.
 PLANS = "neopbx-server/numbering/countries/**"
+# Every emergency form of the plans, as the server writes them; the same
+# client tests read it (#1361)
+FORMS = "neopbx-server/numbering/testdata/emergency_forms.json"
 
 # openapi.json describes the API; the server serves it as it is and checks
 # nothing against it at run time. It is read by the repo checks (merge check),
@@ -211,6 +214,7 @@ JOBS = {
         "apps/browser-extension/**",
         "apps/mobile/l10n/keys.json",
         PLANS,
+        FORMS,
     ],
     "calls": [SERVER],
     "browser-calls": [SERVER, WEB],
@@ -224,7 +228,7 @@ JOBS = {
     "apps": [SERVER, WEB, "apps/desktop/**", "apps/browser-extension/**"],
     "apps-macos": ["!", "apps/desktop/**", "web-ui/static/fonts/**"],
     "sbc": [SERVER, INSTALL],
-    "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls", PLANS],
+    "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls", PLANS, FORMS],
     "mobile-car-android": ["!", "apps/mobile/packages/car/**"],
     "mobile-car-ios": ["!", "apps/mobile/packages/car/**"],
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
@@ -247,6 +251,7 @@ JOBS = {
         APP,
         "neopbx-server/console/contract/testdata/golden/cases/**",
         PLANS,
+        FORMS,
         "web-ui/tests/fixtures/smart-paste.json",
         "@sign-in",
     ],
