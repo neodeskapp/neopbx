@@ -41,7 +41,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(
             got,
             {"checks", "go", "go-foundation", "web", "browser-calls", "e2e", "install",
-             "native-install", "helm", "meetings", "apps", "desktop-calls"},
+             "native-install", "helm", "meetings", "apps"},
         )
         for job in ("mobile", "mobile-calling-android", "mobile-push-android", "mobile-car-android",
                     "mobile-telecom-android", "mobile-telecom-ios", "calls", "contract", "vm-image"):
@@ -109,10 +109,10 @@ class Rules(unittest.TestCase):
             "VERSION",
         ):
             with self.subTest(f=f):
-                self.assertEqual(run("README.md", f), ALL - OWN)
+                self.assertEqual(run("README.md", f), ALL - OWN - set(jobs.NIGHTLY))
 
     def test_without_its_base_a_workflow_change_runs_every_job_but_the_vm_image(self):
-        self.assertEqual(run(".github/workflows/ci.yml"), ALL - {"vm-image"})
+        self.assertEqual(run(".github/workflows/ci.yml"), ALL - {"vm-image"} - set(jobs.NIGHTLY))
 
     def test_openapi_json_runs_the_jobs_that_read_it(self):
         got = run("neopbx-server/openapi/openapi.json")
@@ -129,7 +129,7 @@ class Rules(unittest.TestCase):
     def test_texts_the_apps_do_not_take_run_no_app_job(self):
         de = "neopbx-server/console/static/files/lang/de.json"
         web_only = run(de, "neopbx-server/console/static/files/lang/en.json", keys={"people.add.title"})
-        self.assertEqual(web_only, set(jobs.LANG_JOBS))
+        self.assertEqual(web_only, set(jobs.LANG_JOBS) - set(jobs.NIGHTLY))
         for job in ("mobile", "mobile-calling-android", "desktop-app", "install", "calls", "helm"):
             self.assertNotIn(job, web_only)
 
@@ -138,7 +138,7 @@ class Rules(unittest.TestCase):
         for keys in ({"webcaller.incoming.answer"}, {"mobile.add.address"}, {"api_errors.not_found"},
                      {"server.down"}, None):
             with self.subTest(keys=keys):
-                self.assertEqual(run(de, keys=keys), set(jobs.LANG_JOBS) | set(jobs.APP_JOBS))
+                self.assertEqual(run(de, keys=keys), (set(jobs.LANG_JOBS) | set(jobs.APP_JOBS)) - set(jobs.NIGHTLY))
 
     def test_changed_keys_are_read_from_both_versions_of_a_file(self):
         base = {"meta": {"language": "de"}, "a": {"b": "1", "c": "2"}, "d": "3"}
@@ -169,8 +169,10 @@ class Rules(unittest.TestCase):
         self.assertTrue({"calls", "contract", "e2e", "mobile-calling-android"} <= stack, stack)
         self.assertEqual(stack & {"go", "web", "install", "native-install", "helm"}, set())
         apt = run(".github/actions/apt/action.yml")
-        # Through the Playwright action, which installs its packages with apt
-        self.assertTrue({"e2e", "meetings", "desktop-calls"} <= apt, apt)
+        # Through the Playwright action, which installs its packages with apt;
+        # desktop-calls runs at night only
+        self.assertTrue({"e2e", "meetings"} <= apt, apt)
+        self.assertNotIn("desktop-calls", apt)
         self.assertNotIn("go", apt)
         # Named by no job: the checks and the Go tests, which read workflows
         self.assertEqual(run(".github/workflows/release.yml"), {"checks"})
@@ -188,11 +190,19 @@ class Rules(unittest.TestCase):
         self.assertEqual(run(wf, workflow=(base, passed)), {"checks"})
         changes = base.replace("    name: jobs for these changes\n", "    name: jobs for these changes\n    timeout-minutes: 6\n", 1)
         self.assertNotEqual(changes, base)
-        self.assertEqual(run(wf, workflow=(base, changes)), ALL - {"vm-image"})
+        self.assertEqual(run(wf, workflow=(base, changes)), ALL - {"vm-image"} - set(jobs.NIGHTLY))
+
+    def test_a_nightly_job_runs_in_no_pull_request_and_every_night(self):
+        for f in ("apps/desktop/src/main.ts", "web-ui/src/app.html", ".github/workflows/ci.yml", "Makefile"):
+            with self.subTest(f=f):
+                self.assertNotIn("desktop-calls", run(f))
+        self.assertNotIn("desktop-calls", jobs.jobs_for(["apps/desktop/src/main.ts"], "push"))
+        self.assertIn("desktop-calls", jobs.jobs_for(["apps/desktop/src/main.ts"], "schedule"))
+        self.assertIn("desktop-calls", jobs.jobs_for([], "workflow_dispatch"))
 
     def test_a_path_no_rule_names_runs_everything(self):
-        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - OWN)
-        self.assertEqual(run("Makefile"), ALL - OWN)
+        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - OWN - set(jobs.NIGHTLY))
+        self.assertEqual(run("Makefile"), ALL - OWN - set(jobs.NIGHTLY))
 
     def test_no_changed_files_and_other_events_run_everything(self):
         self.assertEqual(run(), ALL)
@@ -267,7 +277,7 @@ class Rules(unittest.TestCase):
         top = base.replace("\npermissions:\n", "\nenv:\n  X: '1'\n\npermissions:\n", 1)
         self.assertNotEqual(top, base)
         self.assertEqual(changed(top), OWN - {"vm-image"})
-        self.assertEqual(run(wf, workflow=(base, top)), ALL - {"vm-image"})
+        self.assertEqual(run(wf, workflow=(base, top)), ALL - {"vm-image"} - set(jobs.NIGHTLY))
         # Without the base, every one of them
         self.assertEqual(run(wf) & OWN, OWN - {"vm-image"})
 
@@ -334,7 +344,7 @@ class Rules(unittest.TestCase):
 
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
-        self.assertEqual(run("web-ui-kit/a.ts"), ALL - OWN)
+        self.assertEqual(run("web-ui-kit/a.ts"), ALL - OWN - set(jobs.NIGHTLY))
 
 
 def ci_yml():

@@ -124,6 +124,8 @@
 #                           README.md, CHANGELOG.md, CONTRIBUTING.md,
 #                           TRADEMARKS.md, NOTICE.md, LICENSE,
 #                           THIRD_PARTY_NOTICES.md
+#   Only the nightly run and a run by hand run:
+#                           desktop-calls (#785)
 #   A merge to main runs:
 #                           checks, go, web, contract
 #   and, when the merged commits touch their paths:
