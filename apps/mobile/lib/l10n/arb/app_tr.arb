@@ -446,6 +446,7 @@
   "deleteLabel": "Sil",
   "desktopAppLockHint": "Uygulamanın açılmasını Windows Hello, Touch ID veya bilgisayarın parolasıyla kilitler. Gelen aramalar ve bildirimler yine görünür.",
   "desktopAppLockUnavailable": "Önce bu bilgisayarda Windows Hello veya Touch ID'yi kur.",
+  "desktopIncomingTitle": "Gelen arama",
   "desktopLinkEmergency": "Bu bir acil durum numarası. Aramadan önce kontrol et.",
   "desktopLinkFrom": "{scheme} bağlantısından",
   "desktopLinkNoSystem": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",

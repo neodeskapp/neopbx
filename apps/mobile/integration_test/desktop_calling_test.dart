@@ -7,7 +7,8 @@
 //     service (Linux) or the system key store (Windows, macOS), the session
 //     in the secret store; the install is a desktop calling device
 //   - SIP registration of that device
-//   - Outgoing call to farm phone B (201) with two-way audio checked by
+//   - Outgoing call to farm phone B (201): ring-back heard while it rings,
+//     then two-way audio checked by
 //     frequency, hold (music on hold to B, silence here) and resume, DTMF
 //     from the in-call keypad, hang up
 //   - Incoming call from phone B: rings in the app, answered, two-way audio,
@@ -18,6 +19,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:call_engine/call_engine.dart' as ce;
+import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +32,8 @@ import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_screens.dart';
 import 'package:neopbx/features/calls/call_sheets.dart';
 import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/desktop/call_notifications.dart';
+import 'package:neopbx/features/desktop/desktop_providers.dart';
 
 const _serverUrl = String.fromEnvironment('NEOPBX_TEST_URL');
 const _password = String.fromEnvironment('NEOPBX_TEST_PASSWORD');
@@ -113,6 +117,9 @@ void main() {
       await control.post('/step/desktop-shot', <String, Object?>{'name': name});
     }
 
+    // Whether the app counts as in front; step 8c puts it in the background.
+    var inFront = true;
+
     // The system's stores, and the install key the platform gives: nothing
     // faked.
     await tester.pumpWidget(
@@ -121,6 +128,7 @@ void main() {
         overrides: [
           secretStoreProvider.overrideWithValue(platformSecretStore()),
           preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
+          appInFrontProvider.overrideWithValue(() => inFront),
         ],
         child: const NeoPbxApp(),
       ),
@@ -141,11 +149,13 @@ void main() {
     await tester.tap(find.text('Sign in'));
 
     await waitForFinder(tester, find.text('Skip'));
-    await tester.tap(find.text('Skip'));
+    await skipFirstRun(tester);
     await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The desktop calling device registers.
     final container = ProviderScope.containerOf(tester.element(find.byKey(const ValueKey('strip'))));
+    // What main() starts beside the app: the call notifications.
+    startDesktopIntegration(container);
     final callService = container.read(mobileCallServiceProvider);
     final systemId = container.read(activeSystemProvider)!.id;
     await waitUntil(
@@ -177,7 +187,9 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.go);
     }
 
-    final answered = control.post('/step/answer-b');
+    // Phone B rings first: the harness hears the app's ring-back (425 Hz) at
+    // the speaker before it answers.
+    final answered = control.post('/step/ring-answer-b');
     await typeAndCall('201');
     await pumpWhileWaiting(tester, answered);
     await waitUntil(tester, () => callService.current?.phase == CallPhase.active, label: 'outgoing call active');
@@ -228,6 +240,42 @@ void main() {
     await waitUntil(tester, () => callService.current == null, label: 'incoming call ended');
     await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
 
+    // 8c. Not in front: the call rings in the system's notification with
+    // Answer and Decline, over the session bus as a desktop's notification
+    // service gets it (the runner has none, so the test is the service), and
+    // Answer there answers the call.
+    final bus = DBusClient.session();
+    final notifications = _Notifications();
+    await pumpWhileWaiting(tester, bus.requestName('org.freedesktop.Notifications'));
+    await pumpWhileWaiting(tester, bus.registerObject(notifications));
+    inFront = false;
+    await control.post('/step/call-from-b', const <String, Object?>{'target': '200'});
+    await waitUntil(tester, () => callService.current?.phase == CallPhase.incoming, label: 'ringing in the background');
+    await waitUntil(tester, () => notifications.posted.isNotEmpty, label: 'the call notification is posted');
+    final posted = notifications.posted.single;
+    expect(posted.actions, ['answer', 'Answer', 'decline', 'Decline']);
+    expect(posted.urgency, 2, reason: 'critical: it stays until the call is answered or ends');
+    debugPrint('desktop calling: notification "${posted.title}" with ${posted.actions}');
+    await pumpWhileWaiting(
+      tester,
+      notifications.emitSignal('org.freedesktop.Notifications', 'ActionInvoked', [
+        DBusUint32(posted.id),
+        const DBusString('answer'),
+      ]),
+    );
+    await waitUntil(
+      tester,
+      () => callService.current?.phase == CallPhase.active,
+      label: 'answered from the notification',
+    );
+    await pumpWhileWaiting(tester, control.post('/step/wait-b-answered'));
+    await waitUntil(tester, () => notifications.closed.contains(posted.id), label: 'the notification is closed');
+    callService.hangUp();
+    await waitUntil(tester, () => callService.current == null, label: 'notification call ended');
+    await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
+    inFront = true;
+    await pumpWhileWaiting(tester, bus.close());
+
     // 9. On a computer an emergency number goes through the phone system, as
     // in the web caller (#1098), and no phone dialer is offered. The test
     // stack's trunks are off, so the call ends at the phone system, which
@@ -261,4 +309,51 @@ void main() {
     );
     expect(emergency.first.fromDeviceId, deviceId);
   });
+}
+
+/// Taps Skip on the first run until it has gone: a tap while the page still
+/// slides in does not reach the button (a macOS run timed out on that).
+Future<void> skipFirstRun(WidgetTester tester) async {
+  for (var i = 0; i < 20 && find.text('Skip').evaluate().isNotEmpty; i++) {
+    await tester.tap(find.text('Skip'), warnIfMissed: false);
+    for (var j = 0; j < 5; j++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+  expect(find.text('Skip'), findsNothing, reason: 'the first run did not take the tap on Skip');
+}
+
+/// A desktop's notification service (org.freedesktop.Notifications), as
+/// much of it as the app uses: Notify and CloseNotification.
+class _Notifications extends DBusObject {
+  _Notifications() : super(DBusObjectPath('/org/freedesktop/Notifications'));
+
+  final posted = <({int id, String title, List<String> actions, int urgency})>[];
+  final closed = <int>[];
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.interface != 'org.freedesktop.Notifications') return DBusMethodErrorResponse.unknownInterface();
+    switch (call.name) {
+      case 'Notify':
+        final hints = call.values[6].asStringVariantDict();
+        final id = 41 + posted.length;
+        posted.add((
+          id: id,
+          title: call.values[3].asString(),
+          actions: call.values[5].asStringArray().toList(),
+          urgency: hints['urgency']?.asByte() ?? 1,
+        ));
+        return DBusMethodSuccessResponse([DBusUint32(id)]);
+      case 'CloseNotification':
+        closed.add(call.values[0].asUint32());
+        return DBusMethodSuccessResponse();
+      case 'GetCapabilities':
+        return DBusMethodSuccessResponse([
+          DBusArray.string(['actions', 'body']),
+        ]);
+      default:
+        return DBusMethodErrorResponse.unknownMethod();
+    }
+  }
 }

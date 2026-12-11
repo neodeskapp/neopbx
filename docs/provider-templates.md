@@ -226,6 +226,34 @@ the providers package's tests fail when it is not what the templates say.
 | Telematica | SIP Trunk | [`telematica-sip-trunk`](../neopbx-server/providers/templates/at/telematica-sip-trunk.json) | `registration` registers over TCP, UDP, TLS |  |
 | TeleTronic | Phone | [`teletronic-phone`](../neopbx-server/providers/templates/at/teletronic-phone.json) | `registration` registers over UDP |  |
 
+### France
+
+2 products of 2 providers.
+
+| Provider | Product | Template | How it connects | Also found as |
+|---|---|---|---|---|
+| Keyyo | SIP account (expert) | [`keyyo-sip`](../neopbx-server/providers/templates/fr/keyyo-sip.json) | `registration` registers over UDP |  |
+| OVHcloud | SIP Trunk line | [`ovhcloud-sip-trunk`](../neopbx-server/providers/templates/fr/ovhcloud-sip-trunk.json) | `registration` registers over UDP | OVH, OVH Telecom |
+
+### Italy
+
+4 products of 4 providers.
+
+| Provider | Product | Template | How it connects | Also found as |
+|---|---|---|---|---|
+| CPN | VoIP (CheapVoIP) | [`cpn-voip`](../neopbx-server/providers/templates/it/cpn-voip.json) | `registration` registers over UDP, TCP | Cheapnet, CheapVoIP |
+| Ehiweb | VoIP (VivaVox) | [`ehiweb-voip`](../neopbx-server/providers/templates/it/ehiweb-voip.json) | `registration` registers over UDP | VivaVox |
+| messagenet | VoIP account | [`messagenet-voip`](../neopbx-server/providers/templates/it/messagenet-voip.json) | `registration` registers over UDP, TCP |  |
+| VoipTel Italia | SIP Trunk-VoipTel | [`voiptel-sip-trunk`](../neopbx-server/providers/templates/it/voiptel-sip-trunk.json) | `registration` registers over UDP | VoipTel |
+
+### Luxembourg
+
+1 products of 1 providers.
+
+| Provider | Product | Template | How it connects | Also found as |
+|---|---|---|---|---|
+| Mixvoip | SIP Trunk | [`mixvoip-sip-trunk`](../neopbx-server/providers/templates/lu/mixvoip-sip-trunk.json) | `registration` registers over UDP, TCP |  |
+
 ### Switzerland
 
 8 products of 8 providers.

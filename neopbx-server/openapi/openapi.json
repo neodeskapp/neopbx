@@ -14021,7 +14021,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done, or with why it failed: step_up=not_signed_in_again (the token's auth_time is missing or older than five minutes), other_person, too_late, refused (also when the provider answers with an error) or unavailable. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -14077,7 +14077,7 @@
         "operationId": "startProviderStepUp",
         "tags": ["identity"],
         "summary": "Prove the sign-in again through the provider",
-        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=0. The callback sets the session's step-up when the same person signed in within the last five minutes.",
+        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=300. The callback sets the session's step-up when the same person signed in within the last five minutes (auth_time).",
         "security": [
           { "session": [] }
         ],
@@ -18808,7 +18808,7 @@
         "operationId": "revealDevicePassword",
         "tags": ["extensions"],
         "summary": "Show a device's SIP password",
-        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without.",
+        "description": "A browser session needs a step-up within the last minutes (step_up_required); an API token may read it without. One account shows at most 30 passwords an hour; more get 429 password_reveal_limited and an audit entry device.password_reveal_refused.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -47226,7 +47226,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -47236,6 +47236,19 @@
           }
         ],
         "parameters": [
+          {
+            "name": "sendable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true: only the boxes one may send from (what POST /api/faxes takes as box_id)."
+          },
           {
             "name": "kind",
             "in": "query",
@@ -68312,7 +68325,20 @@
       },
       "DeviceSIP": {
         "type": "object",
-        "required": ["device_id", "name", "kind", "sip_server", "sip_port", "transport", "sip_username", "phone_id"],
+        "required": [
+          "device_id",
+          "name",
+          "kind",
+          "sip_server",
+          "sip_port",
+          "transport",
+          "sip_username",
+          "phone_id",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "registration"
+        ],
         "additionalProperties": false,
         "properties": {
           "device_id": { "type": "string" },
@@ -68325,6 +68351,13 @@
           "phone_id": {
             "type": ["string", "null"],
             "description": "The provisioned phone that uses the device; null for none."
+          },
+          "extension_id": { "type": "string" },
+          "extension_number": { "type": "string" },
+          "extension_name": { "type": "string" },
+          "registration": {
+            "enum": ["online", "offline", "unknown"],
+            "description": "Whether the device is registered now; unknown without a link to Asterisk."
           }
         }
       },

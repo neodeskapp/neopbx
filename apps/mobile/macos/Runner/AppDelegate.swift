@@ -31,6 +31,96 @@ enum DesktopPlugins {
     AppPermissionsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxPermissions"))
     DesktopLinksPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopLinks"))
     DesktopWindowPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopWindow"))
+    CallNotificationsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxCallNotifications"))
+  }
+}
+
+/// `org.neopbx.app/call_notifications`
+/// (lib/features/desktop/call_notifications.dart): a ringing call in the
+/// Notification Center with Answer and Decline.
+final class CallNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotificationCenterDelegate {
+  private static var shared: CallNotificationsPlugin?
+  private var channel: FlutterMethodChannel?
+  private static let category = "org.neopbx.app.call"
+  // Each call gets a request of its own: a click on an earlier caller's
+  // notification carries that request's id and is dropped.
+  private var count = 0
+  private var current: String?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/call_notifications", binaryMessenger: registrar.messenger)
+    let plugin = CallNotificationsPlugin()
+    plugin.channel = channel
+    shared = plugin
+    registrar.addMethodCallDelegate(plugin, channel: channel)
+    UNUserNotificationCenter.current().delegate = plugin
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let center = UNUserNotificationCenter.current()
+    switch call.method {
+    case "showIncoming":
+      let args = call.arguments as? [String: Any] ?? [:]
+      let answer = UNNotificationAction(
+        identifier: "answer", title: args["answer"] as? String ?? "Answer", options: [.foreground])
+      let decline = UNNotificationAction(
+        identifier: "decline", title: args["decline"] as? String ?? "Decline", options: [.destructive])
+      center.setNotificationCategories([
+        UNNotificationCategory(identifier: Self.category, actions: [answer, decline], intentIdentifiers: [])
+      ])
+      let content = UNMutableNotificationContent()
+      content.title = args["title"] as? String ?? ""
+      content.body = args["body"] as? String ?? ""
+      content.categoryIdentifier = Self.category
+      if #available(macOS 12.0, *) { content.interruptionLevel = .timeSensitive }
+      removeCurrent(center)
+      count += 1
+      let id = "org.neopbx.app.incoming.\(count)"
+      current = id
+      center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+      result(nil)
+    case "close":
+      removeCurrent(center)
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func removeCurrent(_ center: UNUserNotificationCenter) {
+    guard let id = current else { return }
+    current = nil
+    center.removeDeliveredNotifications(withIdentifiers: [id])
+    center.removePendingNotificationRequests(withIdentifiers: [id])
+  }
+
+  // Shown also while the app is in front (another window of it).
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .list])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    switch response.actionIdentifier {
+    case "answer", "decline":
+      let id = response.notification.request.identifier
+      let action = response.actionIdentifier
+      // On the main thread, where the channel and `current` live.
+      DispatchQueue.main.async {
+        if id == self.current {
+          self.channel?.invokeMethod("onAction", arguments: action)
+        }
+      }
+    default:
+      // A click on the notification itself: the app comes forward.
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    completionHandler()
   }
 }
 

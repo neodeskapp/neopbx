@@ -41,7 +41,9 @@ func (d *audiocodesDriver) PhoneURL(folder string) string { return folder }
 
 // PhoneFileURL names the phone's own file: the static provisioning URL
 // takes a file name ("provisioning/configuration/url").
-func (d *audiocodesDriver) PhoneFileURL(folder, mac string) string { return folder + mac + ".cfg" }
+func (d *audiocodesDriver) PhoneFileURL(folder string, _ *Model, mac string) (string, bool) {
+	return folder + mac + ".cfg", true
+}
 
 func (d *audiocodesDriver) BootstrapFile(name string) (FileSpec, string, bool) {
 	m := audiocodesMACFile.FindStringSubmatch(name)

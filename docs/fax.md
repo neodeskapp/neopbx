@@ -83,6 +83,13 @@ the file, and stops at 64 MiB, 200 pages and 4864 × 6000 pixels a page (`Receiv
 decoder caps width and rows and gives up after 64 broken rows. Pages are written into the PDF as
 bilevel images with Flate, the fine and normal resolutions scaled to the right height.
 
+## Printing to fax from the desktop
+
+The desktop app brings a printer named NeoPBX Fax: a print from any program opens a window with
+the pages and sends them through `POST /api/faxes` as one TIFF of fax pages, from a box the person
+may send from (`GET /api/fax/boxes?sendable=true`). What each system needs, the window and the
+tests are in [desktop-fax.md](desktop-fax.md).
+
 ## Fax detection
 
 A voice number can listen for fax machines first, so one number takes calls and faxes. Detection is
@@ -349,7 +356,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 
 | Route | What it does |
 |---|---|
-| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes; deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
+| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
 | `GET /api/faxes` | Faxes of the boxes one reads, by `direction`, `box_id`, `status` and `unread`, a page at a time |
 | `POST /api/faxes` | Send a fax (multipart) |
 | `GET/DELETE /api/faxes/{id}`, `POST /api/faxes/delete` | One fax; deleting several (1 to 500) |

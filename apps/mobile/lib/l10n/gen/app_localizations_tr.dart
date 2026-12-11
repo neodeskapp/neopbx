@@ -1504,6 +1504,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
 
   @override
+  String get desktopIncomingTitle => 'Gelen arama';
+
+  @override
   String get desktopLinkEmergency => 'Bu bir acil durum numarası. Aramadan önce kontrol et.';
 
   @override
