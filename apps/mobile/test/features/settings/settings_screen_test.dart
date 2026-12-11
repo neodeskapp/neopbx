@@ -15,11 +15,15 @@ import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
+import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
+import 'package:neopbx/features/desktop/desktop_integration.dart';
+import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/push/push_providers.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
@@ -332,8 +336,20 @@ void main() {
       tester,
       size: const Size(416, 900),
       biometricAuthenticator: bio,
-      overrides: [settingsClockProvider.overrideWithValue(() => clock)],
+      overrides: [
+        settingsClockProvider.overrideWithValue(() => clock),
+        desktopWindowProvider.overrideWithValue(FixedDesktopWindow(const DockCapabilities(DockMode.appBar))),
+        // Nothing read from this machine's autostart.
+        desktopIntegrationProvider.overrideWithValue(
+          DesktopIntegration(platform: TargetPlatform.android, environment: const {}),
+        ),
+      ],
     );
+    // The strip waits for what the window can do (read before the first
+    // frame in the app).
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.byKey(const ValueKey('strip')), findsOneWidget);
 
     // Another window takes the focus: the strip stays in view, uncovered.

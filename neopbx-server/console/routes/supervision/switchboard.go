@@ -21,13 +21,15 @@ type boardParty struct {
 }
 
 type boardCall struct {
-	CallID    string     `json:"call_id"`
-	State     string     `json:"state"`
-	Direction string     `json:"direction"`
-	OnHold    bool       `json:"on_hold"`
-	Emergency bool       `json:"emergency"`
-	Peer      boardParty `json:"peer"`
-	Since     httpx.Time `json:"since"`
+	CallID    string `json:"call_id"`
+	State     string `json:"state"`
+	Direction string `json:"direction"`
+	OnHold    bool   `json:"on_hold"`
+	Emergency bool   `json:"emergency"`
+	// HelpLine marks a call to a help line: Peer has no number.
+	HelpLine bool       `json:"help_line"`
+	Peer     boardParty `json:"peer"`
+	Since    httpx.Time `json:"since"`
 }
 
 type boardExtension struct {
@@ -178,7 +180,7 @@ func (h *handlers) switchboard(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			byExt[ext] = append(byExt[ext], boardCall{CallID: c.ID, State: string(c.State), Direction: string(c.Direction),
-				OnHold: c.Held, Emergency: c.Emergency, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt)})
+				OnHold: c.Held, Emergency: c.Emergency, HelpLine: c.HelpLine, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt)})
 		}
 		if c.State == engine.CallTalking && len(c.Parties) > 0 {
 			for i, p := range c.Parties {

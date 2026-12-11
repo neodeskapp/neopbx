@@ -16606,7 +16606,7 @@
         "operationId": "updatePhone",
         "tags": ["phones"],
         "summary": "Change a desk phone",
-        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL and needs a step-up from a browser session (403 `step_up_required`, #579); the device's login counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98). The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL, gives the old device a new SIP password (the phone still holds the old one) and needs a step-up from a browser session (403 `step_up_required`, #579); the new device's login counts against the account's hourly SIP login limit (429 `password_reveal_limited`, decision P98). The errors of POST /api/phones, and 404 `phone_not_found`.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -16679,7 +16679,7 @@
         "operationId": "deletePhone",
         "tags": ["phones"],
         "summary": "Remove a desk phone",
-        "description": "Its URL stops working at once. A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused with redirect_failed unless keep_redirect is true.",
+        "description": "Its URL stops working at once, and its own device and every handset's device get new SIP passwords, since the phone still holds the old ones. A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused with redirect_failed unless keep_redirect is true.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -69416,7 +69416,7 @@
           "ringing_device_ids",
           "remote",
           "on_hold",
-          "emergency",
+          "emergency", "help_line",
           "movable",
           "move",
           "started_at",
@@ -69459,6 +69459,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "movable": {
             "type": "boolean",
             "description": "You may move it now."
@@ -72373,7 +72374,7 @@
           "caller_id_received",
           "caller_id_presented",
           "anonymous",
-          "emergency",
+          "emergency", "help_line",
           "started_at",
           "answered_at",
           "ended_at",
@@ -72462,6 +72463,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "started_at": {
             "type": "string",
             "format": "date-time",
@@ -72573,7 +72575,7 @@
           "direction",
           "department_id",
           "trunk_id",
-          "emergency",
+          "emergency", "help_line",
           "from",
           "to",
           "answered_by",
@@ -72614,6 +72616,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "from": {
             "$ref": "#/components/schemas/LiveParty"
           },
@@ -82356,7 +82359,7 @@
           "state",
           "direction",
           "on_hold",
-          "emergency",
+          "emergency", "help_line",
           "peer",
           "since"
         ],
@@ -82378,6 +82381,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "peer": {
             "$ref": "#/components/schemas/SwitchboardParty"
           },
@@ -90642,7 +90646,7 @@
           "department_id",
           "trunk_id",
           "trunk_name",
-          "emergency",
+          "emergency", "help_line",
           "on_hold",
           "from",
           "to",
@@ -90690,6 +90694,7 @@
           "emergency": {
             "type": "boolean"
           },
+          "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
           "on_hold": {
             "type": "boolean"
           },

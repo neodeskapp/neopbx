@@ -7331,6 +7331,7 @@
         "direction",
         "from_number",
         "to_number",
+        "help_line",
         "outcome"
       ],
       "flags": [
