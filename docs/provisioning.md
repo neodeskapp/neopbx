@@ -65,8 +65,8 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 |---|---|---|
 | Models | [yealink.md](provisioning/yealink.md) | [snom.md](provisioning/snom.md) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
-| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>` |
-| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base |
+| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>`; the C620 conference phone `<module>.<setting> = <value>` lines |
+| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base; `snomC620-<MAC>.htm` or `C620_<MAC>.cfg`, and `snomC620.htm` or `C620.cfg`, for the C620 |
 | Moving a phone to its own URL | `static.auto_provision.server.url` and a one-time `reboot_force` | a `<setting-files>` list naming its own file, which sets `setting_server` |
 | User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)`; a base `Mozilla/69.0 (compatible; Snom M900 4.50.0005 <MAC>)` |
 | Resync, reboot | NOTIFY `check-sync;reboot=false`, `check-sync;reboot=true` (with `sip.notify_reboot_enable = 0`) | the same events |
@@ -87,7 +87,18 @@ every parameter that is not obvious:
   comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
   M700, M300 v1.06 (firmware 4.50 and higher), the Service Hub page DECT M-Series Provisioning and
   the datasheets; the M400 datasheet says it shares the M900's architecture, and its manual points to
-  the same guide.
+  the same guide. For the C620: its Administrator and Provisioning Manual (Rev. 3 12/24).
+
+The C620 is a wireless conference phone with three SIP accounts. Its manual gives two pairs of names
+for the MAC path, `snomC620.htm` and `snomC620-<MAC>.htm` (provisioning.server_address) and
+`C620.cfg` and `C620_<MAC>.cfg` (The Provisioning Process); NeoPBX answers both. The MAC file
+sets `provisioning.server_address` to the phone's own file with the MAC address written in, because
+the C620 fetches exactly the file its URL names. That file is `snom-<MAC>.xml` like every Snom
+phone's, in the C620's own text format. Unused accounts are switched off with their password set to
+`%NULL`, which clears it. A value with spaces at either end, or `%NULL` itself, is refused, because
+the line cannot carry it as written. The C520 is not in yet: its manual (2017) names only
+`<model>.cfg` and `<model>_<MAC>.cfg` and no `{mac}` in the URL, so it needs a URL of its own, which
+waits for the per-model file URL of the AudioCodes change (#1196).
 
 ### Older Yealink phones
 
@@ -379,6 +390,11 @@ owner's acceptance run):
   pairing stays on the base. TLS versions: the documents name none, the catalog says 1.2. Whether
   the bases carry a device certificate from Snom's CA: with `client_certificates = require` a base
   without one is refused.
+- Snom C620: the HTTP User-Agent (the manual names only the SIP form `snomC620/1.0.5.17
+  (MAC=...)`). That the C620 moves to the URL the MAC file sets at once. That the header comment
+  `#Model Number = C620` is enough without `#SW Version`. TLS versions. Over SIP PnP NeoPBX hands a
+  Snom phone `snom-<MAC>.xml` on the MAC path, which is the desk phones' XML: set a C620 up through
+  DHCP option 66 or by hand.
 - SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
