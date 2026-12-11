@@ -2219,26 +2219,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recentIncoming => 'Gelen';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Gelen, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return '$line üzerinden gelen';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Cevapsız, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Giden, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Aramalar yüklenemedi.';
 
   @override

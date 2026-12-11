@@ -2219,26 +2219,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recentIncoming => 'Gọi đến';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Gọi đến, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Gọi đến qua $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Gọi nhỡ, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Gọi đi, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'Không thể tải cuộc gọi.';
 
   @override

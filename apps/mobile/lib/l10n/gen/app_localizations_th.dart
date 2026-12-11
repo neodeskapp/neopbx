@@ -2206,26 +2206,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recentIncoming => 'สายเข้า';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'สายเข้า, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'สายเข้าทาง $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'ไม่ได้รับสาย, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'โทรออก, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'ไม่สามารถโหลดรายการโทรได้';
 
   @override

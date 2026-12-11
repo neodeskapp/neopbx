@@ -36,22 +36,27 @@ at any ordinary SIP server, over UDP, TCP or TLS, with RTP or SRTP.
   suppresses noise; on the phones the system's voice processing does (AAudio's voice
   communication preset, iOS's voice processing unit).
 
-Every function runs on the engine's thread and returns when it is done there. Events (a call
-rings, a registration fails, a lamp changes) come in order on `SipCore.events`.
+Every function runs on the engine's thread, called from a helper isolate one after the other, and
+completes when it is done there, so an engine that hangs never freezes the app. Events (a call
+rings, a registration fails, a lamp changes) come in order on `SipCore.events`, through a native
+port of the isolate that started the engine. When that isolate ends (a hot restart, a background
+isolate that is done) the engine runs on, keeps the events, and the next `start()` takes it over
+with its accounts and calls.
 
 ```dart
-final core = SipCore.instance..start();
+final core = SipCore.instance;
 core.events.listen(print);
-core.addAccount('office', const SipAccountConfig(
+await core.start();
+await core.addAccount('office', const SipAccountConfig(
   aor: 'sip:201@pbx.example.com',
   password: '…',
   transport: SipTransport.tls,
   mediaEncryption: SipMediaEncryption.sdes,
   messageWaiting: true,
 ));
-final call = core.dial('office', 'sip:202@pbx.example.com');
-core.hold(call);
-core.attendedTransfer(call, consult);
+final call = await core.dial('office', 'sip:202@pbx.example.com');
+await core.hold(call);
+await core.attendedTransfer(call, consult);
 ```
 
 ## Building
@@ -93,7 +98,10 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
   ways, blind and attended transfer, a local conference of three
   (`NEOPBX_SIPCORE_DIR=<build>/bin go test -tags calls ./calls/sipcore/`).
 - `test/sip_core_test.dart` (`dart test`) and `example/integration_test` (`flutter test
-  integration_test -d <device>`): the loopback call through the Dart interface.
+  integration_test -d <device>`): the loopback call through the Dart interface. The Dart test also
+  starts the engine in an isolate that ends, has the engine report events while no isolate listens
+  and takes it over; and checks that a call into a stuck engine (`testStall`) leaves the calling
+  isolate running and that calls keep their order.
 
 CI runs them in the jobs "sip core on Linux", "… on macOS", "… on Windows", "… on Android" (the
 example app built for arm, arm64 and x86_64, the call in the emulator) and "… on iOS" (built for
