@@ -3870,6 +3870,20 @@ jobs:
           $NATIVE/selftest.sh docker run --rm --network none --entrypoint /b/sipcore-cli -v "$bin:/b:ro" neopbx-asterisk:dev
           docker run --rm --network none --entrypoint /b/sipcore-patches-test -v "$bin:/b:ro" neopbx-asterisk:dev mwi
 
+      # TLS without a CA file trusts the system's store (src/trust.c): a
+      # throwaway authority is refused until it is in the image's store,
+      # and a certificate it issued for another address stays refused.
+      - name: TLS with the system's certificate store
+        run: |
+          $NATIVE/test/trust-ca.sh "$RUNNER_TEMP/trust"
+          docker run --rm --network none --user 0 --entrypoint bash \
+            -v "$RUNNER_TEMP/trixie/prefix/bin:/b:ro" -v "$RUNNER_TEMP/trust:/t:ro" -v "$PWD/$NATIVE:/n:ro" \
+            neopbx-asterisk:dev -c '
+              /n/trusttest.sh before /t /b/sipcore-cli &&
+              cp /t/ca.pem /usr/local/share/ca-certificates/sipcore-test.crt &&
+              update-ca-certificates > /dev/null &&
+              /n/trusttest.sh after /t /b/sipcore-cli'
+
       - name: Calls through Asterisk with the phone farm
         working-directory: neopbx-server
         env:
@@ -3942,6 +3956,15 @@ jobs:
           $NATIVE/selftest.sh "$cli"
           "$cli" --devices
 
+      # See the Linux job; the runner's System keychain is the store.
+      - name: TLS with the system's certificate store
+        run: |
+          cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-macos-*/prefix/bin/sipcore-cli' | head -1)
+          $NATIVE/test/trust-ca.sh "$RUNNER_TEMP/trust"
+          $NATIVE/trusttest.sh before "$RUNNER_TEMP/trust" "$cli"
+          sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$RUNNER_TEMP/trust/ca.pem"
+          $NATIVE/trusttest.sh after "$RUNNER_TEMP/trust" "$cli"
+
       - name: The example app's call on macOS
         working-directory: apps/mobile/packages/sip_core/example
         run: |
@@ -3990,6 +4013,16 @@ jobs:
           cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-windows-*/prefix/bin/sipcore-cli.exe' | head -1)
           $NATIVE/selftest.sh "$cli"
           "$cli" --devices
+
+      # See the Linux job; the machine's Root store is the store.
+      - name: TLS with the system's certificate store
+        run: |
+          cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-windows-*/prefix/bin/sipcore-cli.exe' | head -1)
+          $NATIVE/test/trust-ca.sh "$RUNNER_TEMP/trust"
+          dir=$(cygpath -m "$RUNNER_TEMP/trust")
+          $NATIVE/trusttest.sh before "$dir" "$cli"
+          certutil -addstore -f Root "$(cygpath -w "$RUNNER_TEMP/trust/ca.pem")" > /dev/null
+          $NATIVE/trusttest.sh after "$dir" "$cli"
 
       - name: The example app's call on Windows
         working-directory: apps/mobile/packages/sip_core/example
@@ -4049,9 +4082,13 @@ jobs:
           arch: x86_64
           profile: pixel_6
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # -writable-system for the trust check, which adds a throwaway
+          # authority to /system (native/test/android-trust.sh).
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -writable-system
           disable-animations: true
-          script: cd apps/mobile/packages/sip_core/example && ../../../../../.github/emulator/bounded.sh 900 flutter test integration_test -d emulator-5554
+          script: |
+            cd apps/mobile/packages/sip_core/example && ../../../../../.github/emulator/bounded.sh 900 flutter test integration_test -d emulator-5554
+            .github/emulator/bounded.sh 600 apps/mobile/packages/sip_core/native/test/android-trust.sh "$(find apps/mobile/packages/sip_core/example/.dart_tool -path '*sipcore-android-x86_64*/prefix' -type d | head -1)"
 
   sip-core-ios:
     needs: changes
@@ -4095,10 +4132,12 @@ jobs:
           xcrun simctl bootstatus "$sim" -b > /dev/null
           echo "id=$sim" >> "$GITHUB_OUTPUT"
 
-      # Built for the booted simulator's architecture only (arm64)
+      # Built for the booted simulator's architecture only (arm64). Most
+      # runs take under 4 minutes; the slowest that passed took 13 minutes
+      # 23 seconds (Xcode alone 7 minutes on a busy runner).
       - name: The example app's call in the simulator
         working-directory: apps/mobile/packages/sip_core/example
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
 
       # The command line tool of the hook's simulator build, run inside the
@@ -4109,6 +4148,17 @@ jobs:
         run: |
           cli=$(find apps/mobile/packages/sip_core/example/.dart_tool -path '*sipcore-ios-sim-*/prefix/bin/sipcore-cli' | head -1)
           apps/mobile/packages/sip_core/native/selftest.sh xcrun simctl spawn "${{ steps.sim.outputs.id }}" "$PWD/$cli"
+
+      # See the Linux job; the simulator's own store.
+      - name: TLS with the system's certificate store in the simulator
+        run: |
+          native=apps/mobile/packages/sip_core/native
+          sim="${{ steps.sim.outputs.id }}"
+          cli=$(find apps/mobile/packages/sip_core/example/.dart_tool -path '*sipcore-ios-sim-*/prefix/bin/sipcore-cli' | head -1)
+          $native/test/trust-ca.sh "$RUNNER_TEMP/trust"
+          $native/trusttest.sh before "$RUNNER_TEMP/trust" xcrun simctl spawn "$sim" "$PWD/$cli"
+          xcrun simctl keychain "$sim" add-root-cert "$RUNNER_TEMP/trust/ca.pem"
+          $native/trusttest.sh after "$RUNNER_TEMP/trust" xcrun simctl spawn "$sim" "$PWD/$cli"
 
   passed:
     needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, desktop-fax, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
