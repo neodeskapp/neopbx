@@ -205,6 +205,16 @@ export interface DetectionRow {
 	name: string;
 	box_id: string;
 	box_name: string;
+	/**
+	 * Why the line's last calls did not reach it: 'unmatched' for a number
+	 * none of them was for while some were for no entered number, 'matched'
+	 * for a line whose calls were all for entered numbers, '' when it got
+	 * some. count is how many calls were looked at, unmatched how many were
+	 * for no entered number.
+	 */
+	missed: '' | 'unmatched' | 'matched';
+	count: number;
+	unmatched: number;
 }
 
 /** The numbers first, by number, then the lines, by name, as the server sorts each */
@@ -219,7 +229,13 @@ export function detectionRows(
 			id: d.did_id,
 			name: d.did_number,
 			box_id: d.box_id,
-			box_name: d.box_name
+			box_name: d.box_name,
+			missed:
+				d.last_calls > 0 && d.last_calls_matched === 0 && d.last_calls_unmatched > 0
+					? ('unmatched' as const)
+					: ('' as const),
+			count: d.last_calls,
+			unmatched: d.last_calls_unmatched
 		})),
 		...lines.map((l) => ({
 			key: `line:${l.trunk_id}`,
@@ -227,7 +243,10 @@ export function detectionRows(
 			id: l.trunk_id,
 			name: l.trunk_name,
 			box_id: l.box_id,
-			box_name: l.box_name
+			box_name: l.box_name,
+			missed: l.last_calls > 0 && l.last_calls_unmatched === 0 ? ('matched' as const) : ('' as const),
+			count: l.last_calls,
+			unmatched: l.last_calls_unmatched
 		}))
 	];
 }

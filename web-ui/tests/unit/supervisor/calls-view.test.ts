@@ -58,6 +58,10 @@ const T = (key: string, vars?: Record<string, string>) => {
 		'supervisor.path_voicemail': 'Voicemail',
 		'supervisor.path_ended': 'Call ended',
 		'supervisor.path_caller_hung_up': 'Caller hung up',
+		'supervisor.path_fax_detect': 'Listened for a fax machine',
+		'supervisor.path_fax_heard': 'fax machine heard',
+		'supervisor.path_fax_hung_up': 'caller hung up',
+		'supervisor.path_fax_none': 'no fax machine heard',
 		'supervisor.path_callee_hung_up': 'Callee hung up',
 		'supervisor.path_system_ended': 'Ended by system'
 	};
@@ -289,6 +293,31 @@ describe('buildCallPath', () => {
 		expect(steps[1]?.detail).toBe('Pressed 1');
 		expect(steps[3]?.detail).toBe('Desk phone, 05:13');
 		expect(steps[4]).toMatchObject({ kind: 'end', detail: 'Caller hung up' });
+	});
+
+	test('names the listening for a fax machine and what it heard', () => {
+		const seg = (result: string, ms: number) => ({
+			kind: 'fax_detect',
+			extension_id: '',
+			device_id: '',
+			trunk_id: '',
+			target_kind: 'fax',
+			target_id: '3',
+			target_name: 'Office fax',
+			started_at: '2026-12-07T11:14:06.000Z',
+			ended_at: '2026-12-07T11:14:11.000Z',
+			duration_ms: ms,
+			result,
+			detail: '',
+			recording_id: ''
+		});
+		const step = (result: string, ms: number) =>
+			buildCallPath(sampleCall({ segments: [seg(result, ms)] }), NAMES, T).find(
+				(s) => s.title === 'Listened for a fax machine'
+			);
+		expect(step('none', 5000)?.detail).toBe(`${formatDuration(5)}, no fax machine heard`);
+		expect(step('fax', 2000)?.detail).toBe(`${formatDuration(2)}, fax machine heard`);
+		expect(step('hung_up', 1000)?.detail).toBe(`${formatDuration(1)}, caller hung up`);
 	});
 
 	test('keeps ring step on missed calls with no talk segment', () => {
