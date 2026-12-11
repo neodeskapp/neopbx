@@ -1,11 +1,17 @@
 package console
 
 import (
+	"bytes"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbxcli"
 )
 
 // Fax without setup: the routes, through the whole pipeline.
@@ -296,6 +302,65 @@ func TestATokenThatReadsFaxesDeletesNone(t *testing.T) {
 		other := received(salesBox, sales)
 		if a := sender.do("DELETE", "/api/faxes/"+other, nil); a.status != 404 {
 			t.Errorf("a token deletes a fax of another department: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// The command line sends without a box, switches a number and a
+// person's numbers without one, and changes the setting for new numbers.
+func TestTheFaxCommandsNeedNoBox(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		web := httptest.NewServer(s.srv)
+		t.Cleanup(web.Close)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		owner.do("POST", "/api/roles", map[string]any{"key": "scripting_user", "name": "Scripting user", "base_role": "user",
+			"permissions": []string{"token.create"}}).want(t, 201, "a user who makes API tokens")
+		ben := s.addUser(owner, "ben", main, "scripting_user")
+		benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		trunk := newTrunk(t, owner)
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"detect_new_numbers": "off"}).want(t, 200, "off")
+		did := owner.do("POST", "/api/dids", map[string]any{"number": "+493023125021", "trunk_id": trunk,
+			"destination": map[string]any{"kind": "extension", "id": benExt}}).want(t, 201, "ben's number").data()["id"].(string)
+		b := s.login("ben", "ben-password", "192.0.2.231")
+		benToken := b.do("POST", "/api/tokens", map[string]any{"name": "laptop", "full": true}).want(t, 201, "ben's token").data()["token"].(string)
+		ownerToken := owner.do("POST", "/api/tokens", map[string]any{"name": "admin", "full": true}).want(t, 201, "owner's token").data()["token"].(string)
+
+		cli := func(token string, args ...string) (int, string) {
+			t.Helper()
+			var out, errOut bytes.Buffer
+			env := &pbxcli.Env{
+				Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errOut,
+				Getenv: func(k string) string {
+					return map[string]string{pbxcli.EnvURL: web.URL, pbxcli.EnvToken: token}[k]
+				},
+				UserConfigDir: func() (string, error) { return t.TempDir(), nil },
+				Terminal:      func(any) bool { return false },
+				Version:       "test",
+			}
+			code := pbxcli.Main(args, env)
+			return code, out.String() + errOut.String()
+		}
+		page := filepath.Join(t.TempDir(), "page.png")
+		if err := os.WriteFile(page, faxPNG(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if code, out := cli(benToken, "fax", "send", "--number", "030 23125950", "--file", page); code != 0 || !strings.Contains(out, "queued") {
+			t.Errorf("fax send without a box: %d %s", code, out)
+		}
+		if code, out := cli(ownerToken, "fax", "settings-set", "--detect-new-numbers", "direct"); code != 0 || !strings.Contains(out, "direct") {
+			t.Errorf("settings-set: %d %s", code, out)
+		}
+		if code, out := cli(ownerToken, "users", "fax-on", ben); code != 0 || !strings.Contains(out, "+493023125021") {
+			t.Errorf("users fax-on: %d %s", code, out)
+		}
+		if code, out := cli(ownerToken, "users", "fax-off", ben, "--yes"); code != 0 {
+			t.Errorf("users fax-off: %d %s", code, out)
+		}
+		if code, out := cli(ownerToken, "fax", "detection-set", did); code != 0 || !strings.Contains(out, "ben") {
+			t.Errorf("detection-set without a box: %d %s", code, out)
 		}
 	})
 }

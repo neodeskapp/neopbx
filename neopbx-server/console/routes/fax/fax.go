@@ -915,7 +915,7 @@ func (h *handlers) setDetection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in detectionBody
-	if !kit.Bind(w, r, &in) {
+	if !kit.BindOptional(w, r, &in) {
 		return
 	}
 	var b fax.Box
