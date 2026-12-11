@@ -72,6 +72,17 @@
 				></label>
 				<p class="hint" data-t="desktop.settings_confirm_links_hint"></p>
 
+				<section id="fax-section" aria-labelledby="fax-settings-heading">
+					<h2 id="fax-settings-heading" data-t="desktop.fax_settings_title"></h2>
+					<label class="switch"
+						><input type="checkbox" id="fax-printer" /><span data-t="desktop.fax_settings_switch"></span
+					></label>
+					<p class="fax-state-row">
+						<span id="fax-state" role="status"></span>
+						<button type="button" class="text" id="fax-setup" data-t="desktop.fax_setup" hidden></button>
+					</p>
+				</section>
+
 				<h2 data-t="desktop.settings_hotkeys_title"></h2>
 				<form id="hotkey-form" class="stack">
 					<div>

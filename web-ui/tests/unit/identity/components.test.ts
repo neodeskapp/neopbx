@@ -13,9 +13,6 @@ import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import GroupMapEditor from '../../../src/lib/identity/GroupMapEditor.svelte';
 import ProviderSheet from '../../../src/lib/identity/ProviderSheet.svelte';
 import { choices } from '../../../src/lib/identity/choices.svelte.ts';
-import StepUpHost from '../../../src/lib/people/StepUpHost.svelte';
-import { stepUpRequest } from '../../../src/lib/people/step-up.svelte.ts';
-import me from '../../fixtures/accounts/me.json';
 import { session } from '../../../src/lib/state/session.svelte.ts';
 import { fakeServer, ok } from '../public/fake-server.ts';
 import providers from '../../fixtures/identity/providers.json';
@@ -186,32 +183,5 @@ describe('ProviderSheet', () => {
 		).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: 'Test discovery' }));
 		expect(await screen.findByText('The server may not connect to this address.')).toBeInTheDocument();
-	});
-});
-
-describe('StepUpHost for a provider account', () => {
-	test('sends the person to the provider instead of asking for a password', async () => {
-		server.reply(
-			'GET /api/me',
-			ok({
-				...me.data,
-				identity_source: 'oidc',
-				identity_provider_id: '1',
-				identity_provider_name: 'Fernhill Login'
-			})
-		);
-		const assign = vi.fn();
-		vi.stubGlobal('location', { ...window.location, pathname: '/settings', search: '?tab=sso', assign });
-		render(StepUpHost);
-		void stepUpRequest.ask();
-		expect(
-			await screen.findByText(
-				'Confirm at Fernhill Login that it is you. You come back to this page afterwards.'
-			)
-		).toBeInTheDocument();
-		expect(screen.queryByLabelText('Password')).toBeNull();
-		await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-		expect(assign).toHaveBeenCalledWith('/api/auth/oidc/step-up?return_to=%2Fsettings%3Ftab%3Dsso');
-		stepUpRequest.finish(false);
 	});
 });

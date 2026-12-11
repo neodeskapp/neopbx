@@ -112,20 +112,27 @@ type Service struct {
 	o    Options
 	pins *PINs
 
-	mu          sync.Mutex
-	snap        *snapshot
-	bus         *events.Bus
-	recordings  Recordings
-	lamps       Lamps
-	linkChanged func()
-	dests       *engine.Destinations
-	mailer      Mailer
-	transcriber Transcriber
-	push        func(box, message int64, at time.Time)
-	audit       func(ctx context.Context, q store.Querier, action string, box Box, details map[string]any) error
-	pushed      map[int64][2]int
-	greetings   map[string]greetingRequest
-	calls       CallPlacer
+	mu   sync.Mutex
+	snap *snapshot
+	// refreshing makes refreshes run one at a time: one that read the
+	// settings before a change must not store its snapshot after one that
+	// read the change (#1154, #1166)
+	refreshing sync.Mutex
+	// settingsRead, when set (tests only), runs in each refresh right after
+	// it read the settings
+	settingsRead func()
+	bus          *events.Bus
+	recordings   Recordings
+	lamps        Lamps
+	linkChanged  func()
+	dests        *engine.Destinations
+	mailer       Mailer
+	transcriber  Transcriber
+	push         func(box, message int64, at time.Time)
+	audit        func(ctx context.Context, q store.Querier, action string, box Box, details map[string]any) error
+	pushed       map[int64][2]int
+	greetings    map[string]greetingRequest
+	calls        CallPlacer
 
 	kick    chan struct{}
 	jobs    sync.WaitGroup
@@ -283,9 +290,17 @@ func (s *Service) step(ctx context.Context) {
 
 // Refresh makes the boxes of new extensions and reads every box again.
 func (s *Service) Refresh(ctx context.Context) error {
+	s.refreshing.Lock()
+	defer s.refreshing.Unlock()
 	set, err := LoadSettings(ctx, s.o.DB)
 	if err != nil {
 		return err
+	}
+	s.mu.Lock()
+	hook := s.settingsRead
+	s.mu.Unlock()
+	if hook != nil {
+		hook()
 	}
 	made, err := EnsureBoxes(ctx, s.o.DB, set.DefaultDelivery, s.o.Now())
 	if err != nil {

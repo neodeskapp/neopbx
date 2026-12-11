@@ -397,8 +397,11 @@ func mergeVars(a, b map[string]string) map[string]string {
 type FaxDetect struct {
 	voice, fax Ref
 	seconds    int
-	playback   asterisk.PlaybackID
-	done       bool
+	// refuse is the cause a call without the tone ends with when there is
+	// no voice destination.
+	refuse   asterisk.Cause
+	playback asterisk.PlaybackID
+	done     bool
 }
 
 // NewFaxDetect returns the application that tells fax from voice.
@@ -465,6 +468,14 @@ func (a *FaxDetect) toVoice(c *Call) {
 	c.Do("fax detect off", func(ctx context.Context, p asterisk.Port) error {
 		return p.SetVariable(ctx, ch, "FAXOPT(faxdetect)", "no")
 	})
+	if a.voice.IsZero() {
+		refuse := a.refuse
+		if refuse == 0 {
+			refuse = asterisk.CauseUnallocated
+		}
+		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
+		return
+	}
 	c.sendTo(a.voice)
 }
 
