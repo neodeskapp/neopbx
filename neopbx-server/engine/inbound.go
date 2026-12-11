@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -153,10 +154,11 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 	if called == "" {
 		called = raw
 	}
-	if fromContact && !isNumber {
-		// To of a call to the registered contact named something that is
-		// no number, such as the provider account's name: it is no called
-		// number to show or to look up.
+	if fromContact && !isNumber && slices.Contains(t.AccountUsers, raw) {
+		// To of a call to the registered contact named the provider
+		// account the trunk signs in with: it is no called number to show
+		// or to look up. Anything else in To, such as short direct-dial
+		// digits, is shown as it came (#1344).
 		called = ""
 	}
 	c.rec.DID = called
