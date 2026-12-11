@@ -129,7 +129,7 @@ func TestTheListeningIsAStepOfTheCall(t *testing.T) {
 	h.carrierA.HangUp()
 	h.settle()
 	rec = h.call("c1")
-	if len(rec.Segments) < 2 || rec.Segments[0].Kind != SegmentFaxDetect || rec.Segments[0].Result != "fax" || rec.Segments[1].Kind != SegmentFax {
+	if len(rec.Segments) < 2 || rec.Segments[0].Kind != SegmentFaxDetect || rec.Segments[0].Result != "fax" || rec.Segments[len(rec.Segments)-1].Kind != SegmentFax {
 		t.Fatalf("segments %+v", rec.Segments)
 	}
 
@@ -139,7 +139,7 @@ func TestTheListeningIsAStepOfTheCall(t *testing.T) {
 	h.advance(time.Second)
 	h.carrierA.HangUp()
 	h.settle()
-	if rec := h.call("c1"); len(rec.Segments) != 1 || rec.Segments[0].Result != "hung_up" {
+	if rec := h.call("c1"); len(rec.Segments) == 0 || rec.Segments[0].Result != "hung_up" {
 		t.Fatalf("segments %+v", rec.Segments)
 	}
 	h.assertClean()

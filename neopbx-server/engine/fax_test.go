@@ -162,8 +162,8 @@ func TestFaxDetectionSendsAFaxMachineToTheFaxBox(t *testing.T) {
 	if !h.set(ch, "FAXOPT(faxdetect)", "cng,5") {
 		t.Fatalf("fax detection was not turned on: %v", h.ast.Actions())
 	}
-	if h.a1.Ringing() {
-		t.Fatal("Alice rings while the call is checked for a fax machine")
+	if !h.a1.Ringing() {
+		t.Fatal("Alice does not ring at once while the call listens")
 	}
 	if !h.ast.FaxTone(ch) {
 		t.Fatal("detection is off")
@@ -173,7 +173,7 @@ func TestFaxDetectionSendsAFaxMachineToTheFaxBox(t *testing.T) {
 		t.Fatalf("the detected fax went to %s", got)
 	}
 	if h.a1.Ringing() || h.a2.Ringing() {
-		t.Fatal("Alice rings for a fax")
+		t.Fatal("Alice still rings for a fax")
 	}
 	if err := h.ast.ReturnToApp(ch, []string{astconf.FaxDoneArg}, successVars); err != nil {
 		t.Fatal(err)
@@ -193,17 +193,11 @@ func TestWithoutAFaxToneTheVoiceDestinationRings(t *testing.T) {
 	})
 	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
-	h.advance(5 * time.Second)
-	if h.a1.Ringing() {
-		t.Fatal("Alice rings before detection is over")
-	}
-	h.advance(time.Second)
 	if !h.a1.Ringing() || !h.a2.Ringing() {
-		t.Fatal("Alice does not ring after detection")
+		t.Fatal("Alice does not ring at once")
 	}
-	if !h.set(ch, "FAXOPT(faxdetect)", "no") {
-		t.Fatal("detection was not turned off")
-	}
+	h.advance(5 * time.Second)
+	h.detectOff(ch)
 	// A tone now no longer counts.
 	if h.ast.FaxTone(ch) {
 		t.Fatal("detection still on while Alice rings")

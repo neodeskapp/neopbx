@@ -75,8 +75,12 @@ func (f *Fake) enterAppLocked(c *channel, args []string) {
 // FaxTone plays a fax machine's calling tone on a channel. With fax
 // detection on (FAXOPT(faxdetect) set and not "no"), the channel leaves
 // the application and comes back with astconf.FaxDetectedArg, as the
-// "fax" extension of the trunks' context makes it. It reports whether
-// detection was on.
+// "fax" extension of the trunks' context makes it, in the order Asterisk
+// 24 sends it: a ChannelVarset of FAXEXTEN (the number it was called
+// on), ChannelLeftBridge when it was in a bridge, PlaybackFinished for a
+// playback on it, StasisEnd, then StasisStart. It works in every state
+// of the call: ringing, in a bridge, during a playback. It reports
+// whether detection was on.
 func (f *Fake) FaxTone(id asterisk.ChannelID) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -89,6 +93,9 @@ func (f *Fake) FaxTone(id asterisk.ChannelID) bool {
 	}
 	f.recordLocked("fax detected %s", id)
 	delete(c.vars, "FAXOPT(faxdetect)")
+	c.vars["FAXEXTEN"] = c.Dialplan.Extension
+	ch := c.Channel
+	f.emitLocked(asterisk.ChannelVarset{At: f.at(), Channel: &ch, Variable: "FAXEXTEN", Value: c.Dialplan.Extension})
 	if c.bridge != "" {
 		f.leaveBridgeLocked(c)
 	}

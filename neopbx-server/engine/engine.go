@@ -569,6 +569,13 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 		e.maybeRemove(c)
 		return
 	}
+	if c.listen != nil && c.faxEvent(leg, ev) {
+		// The jump to the fax extension: the call is the fax's now.
+		if !c.ended && c.dirty {
+			c.save()
+		}
+		return
+	}
 	if c.move != nil && c.move.leg == leg {
 		// The leg that rings for a move is the move's, not the
 		// application's.
