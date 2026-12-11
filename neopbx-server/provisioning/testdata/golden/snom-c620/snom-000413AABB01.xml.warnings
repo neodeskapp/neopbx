@@ -1,0 +1,4 @@
+line 2: the C620 has no auto answer per account
+the C620 has no multicast paging
+the C620 takes one time server; it gets ntp1.example.com
+the Snom driver does not set a remote phone book on the C620 yet
