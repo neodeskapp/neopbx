@@ -33,6 +33,19 @@ type Sender interface {
 	SendFax(ctx context.Context, req engine.FaxSendRequest) (string, error)
 }
 
+// Canceller ends a fax call the Sender placed (pbx.Service); a Sender
+// without it can stop a fax only while it waits in the queue.
+type Canceller interface {
+	CancelFax(ctx context.Context, callID string) error
+}
+
+// SessionChecker tells whether Asterisk still runs a fax on a file: after a
+// restart, a fax whose call ran on is waited for, one that is gone is
+// finished (docs/fax.md, A restart while a fax runs).
+type SessionChecker interface {
+	FaxRunning(ctx context.Context, file string) (bool, error)
+}
+
 // Options are what a Service is made of.
 type Options struct {
 	DB *store.DB
@@ -61,6 +74,13 @@ type Options struct {
 	// MailRootCAs are the certificates the fax mailbox's must chain to;
 	// nil is the system's. Tests set their own.
 	MailRootCAs *x509.CertPool
+	// Sessions tells whether a fax runs in Asterisk after a restart; nil
+	// waits for such a fax up to StaleAfter.
+	Sessions SessionChecker
+	// StaleAfter is how long a fax a previous run left sending or
+	// receiving is waited for when Sessions cannot tell; zero means an
+	// hour, the longest a fax may run.
+	StaleAfter time.Duration
 }
 
 // Service runs fax: the boxes the engine resolves, the faxes received,
@@ -80,6 +100,13 @@ type Service struct {
 
 	mail     mailState
 	mailWake chan struct{}
+
+	prog progressState
+	// runStart is when Run began: a fax sending or receiving from before
+	// is a previous run's.
+	runStart time.Time
+	// stale is set while such faxes may wait.
+	stale atomic.Bool
 }
 
 type senderBox struct{ s Sender }
@@ -127,7 +154,11 @@ func New(o Options) *Service {
 	if o.Zone == nil {
 		o.Zone = time.UTC
 	}
+	if o.StaleAfter <= 0 {
+		o.StaleAfter = time.Hour
+	}
 	s := &Service{o: o, wake: make(chan struct{}, 1), mailWake: make(chan struct{}, 1)}
+	s.prog.init()
 	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}, lines: map[string]int64{}})
 	return s
 }
@@ -147,6 +178,10 @@ func (s *Service) PDFSupported() bool {
 	}
 	return true
 }
+
+// SetSessions gives the service what tells whether a fax runs in
+// Asterisk after a restart. Call it before Run.
+func (s *Service) SetSessions(c SessionChecker) { s.o.Sessions = c }
 
 // Attach gives the service the engine that sends faxes.
 func (s *Service) Attach(sender Sender) {
@@ -300,11 +335,13 @@ func (s *Service) Resolver() engine.Resolver {
 		token := newToken()
 		s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: from, callID: c.ID, at: c.Now()})
 		return engine.NewFaxReceive(engine.FaxReceiveSpec{
+			Box:      idText(b.ID),
 			File:     s.spoolFile(token),
 			Settings: s.engineSettings(cc.settings, b),
 			Done: func(r engine.FaxResult) {
 				s.enqueue(job{kind: jobReceived, token: token, result: r})
 			},
+			Progress: s.progressIn(token),
 		}), nil
 	})
 }
@@ -395,7 +432,9 @@ func lineMayUse(r *engine.Routing, t engine.Trunk, b Box) bool {
 func (s *Service) Run(ctx context.Context) {
 	s.running.Add(1)
 	defer s.running.Done()
-	s.recover(ctx)
+	s.runStart = s.now()
+	s.stale.Store(true)
+	go s.runProgress(ctx)
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	hourly := time.NewTicker(time.Hour)
@@ -433,15 +472,12 @@ func (s *Service) RunOnce(ctx context.Context) {
 			logging.Logf("fax", "ERROR: %v", err)
 		}
 	}
+	if s.stale.Load() {
+		s.finishStale(ctx)
+	}
 	if err := s.dispatch(ctx); err != nil && ctx.Err() == nil {
 		logging.Logf("fax", "ERROR: send: %v", err)
 	}
-}
-
-func (s *Service) publish(kind string, f Fax) {
-	s.o.Bus.Publish(events.Event{Type: events.Type(kind), Data: map[string]string{
-		"fax_id": idText(f.ID), "box_id": idText(f.BoxID), "department_id": idText(f.DepartmentID), "status": f.Status,
-	}})
 }
 
 // started writes the row of a fax being received.
@@ -456,24 +492,11 @@ func (s *Service) started(ctx context.Context, j job) error {
 	if err != nil {
 		return err
 	}
-	f.ID = id
-	s.publish("fax.receiving", f)
-	return nil
-}
-
-// errorCode turns a result into the code a fax keeps: why it failed.
-func errorCode(r engine.FaxResult) string {
-	switch {
-	case r.Success:
-		return ""
-	case r.Outcome != "" && r.Outcome != engine.OutcomeAnswered:
-		return string(r.Outcome)
-	case r.Error == "TIMEOUT":
-		return "timeout"
-	case r.Error == "HANGUP":
-		return "hung_up"
+	s.linkToken(j.token, id)
+	if f, err = GetFax(ctx, s.o.DB, id); err == nil {
+		s.notify(ctx, f, EventProgress)
 	}
-	return "fax_failed"
+	return nil
 }
 
 // received turns the TIFF Asterisk wrote into the fax's PDF, records how
@@ -488,6 +511,9 @@ func (s *Service) received(ctx context.Context, j job) error {
 	if err != nil {
 		return err
 	}
+	if f.Status != StatusReceiving {
+		return nil
+	}
 	r := j.result
 	path := s.spoolFile(j.token)
 	pdf, pages, convErr := s.convertReceived(path)
@@ -495,11 +521,11 @@ func (s *Service) received(ctx context.Context, j job) error {
 	status, code := StatusReceived, errorCode(r)
 	if pages == 0 {
 		status = StatusFailed
-		if code == "" {
-			code = "no_pages"
+		if code == "" || code == ReasonFailed {
+			code = ReasonNoPages
 		}
 	} else if !r.Success {
-		code = "incomplete"
+		code = ReasonIncomplete
 	}
 	if convErr != nil && pages == 0 {
 		logging.Logf("fax", "WARN: fax %d: %v", id, convErr)
@@ -519,9 +545,9 @@ func (s *Service) received(ctx context.Context, j job) error {
 		detail = ""
 	}
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE faxes SET status = ?, pages = ?, rate_bps = ?, ecm = ?, t38 = ?, remote_station_id = ?,
-			error = ?, detail = ?, file_bytes = ?, finished_at = ? WHERE id = ?`,
-			status, pages, r.RateBPS, boolInt(r.ECM), boolInt(r.T38), r.RemoteStationID, code, detail, size, store.TimeValue(now), id); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE faxes SET status = ?, pages = ?, pages_done = ?, rate_bps = ?, ecm = ?, t38 = ?, remote_station_id = ?,
+			error = ?, detail = ?, file_bytes = ?, finished_at = ? WHERE id = ? AND status = 'receiving'`,
+			status, pages, pages, r.RateBPS, boolInt(r.ECM), boolInt(r.T38), r.RemoteStationID, code, detail, size, store.TimeValue(now), id); err != nil {
 			return err
 		}
 		details := map[string]any{"box": f.BoxName, "pages": pages, "from": f.RemoteNumber, "error": code}
@@ -536,11 +562,16 @@ func (s *Service) received(ctx context.Context, j job) error {
 		return err
 	}
 	_ = os.Remove(path)
+	s.forget(id, j.token)
 	f, err = GetFax(ctx, s.o.DB, id)
 	if err != nil {
 		return err
 	}
-	s.publish("fax."+status, f)
+	hook := EventReceived
+	if status != StatusReceived {
+		hook = EventFailed
+	}
+	s.notify(ctx, f, hook)
 	if status == StatusReceived {
 		if err := s.mailReceived(ctx, f, pdf); err != nil {
 			logging.Logf("fax", "WARN: fax %d: mail: %v", id, err)
@@ -576,13 +607,78 @@ func (s *Service) convertReceived(path string) ([]byte, int, error) {
 	return out.Bytes(), w.Pages(), readErr
 }
 
-// recover puts faxes a stopped server left behind back in order: one that
-// was being sent is queued again, one that was being received is read
-// from its file when Asterisk finished it, else marked failed.
-func (s *Service) recover(ctx context.Context) {
-	if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'queued', next_attempt_at = ? WHERE status = 'sending'`, store.TimeValue(s.now())); err != nil {
-		logging.Logf("fax", "WARN: recover: %v", err)
+// finishStale ends faxes a previous run left sending or receiving (docs/fax.md,
+// A restart while a fax runs). Their calls ran in Asterisk's dialplan, which
+// a restart does not stop: a fax still running there is waited for, and its
+// result comes back through Returned when it ends. One that runs no more,
+// or one waited for longer than StaleAfter when Asterisk cannot be asked,
+// is finished: a fax sent counts the try as interrupted and is tried again
+// as its tries allow, a fax received keeps the pages that arrived.
+func (s *Service) finishStale(ctx context.Context) {
+	rows, err := s.o.DB.Query(ctx, `SELECT id, direction, file, started_at FROM faxes WHERE status IN ('sending', 'receiving')
+		AND started_at < ?`, store.TimeValue(s.runStart))
+	if err != nil {
+		return
 	}
+	type stale struct {
+		id        int64
+		direction string
+		file      string
+		started   httpx.Time
+	}
+	var list []stale
+	for rows.Next() {
+		var x stale
+		if err := rows.Scan(&x.id, &x.direction, &x.file, &x.started); err == nil {
+			list = append(list, x)
+		}
+	}
+	rows.Close()
+	waiting := false
+	for _, x := range list {
+		file := s.spoolFile(x.file)
+		if x.direction == DirectionOut {
+			file = filepath.Join(s.folder(x.file), tifName)
+		}
+		gone := s.now().Sub(x.started.Time) > s.o.StaleAfter
+		if !gone && s.o.Sessions != nil {
+			runs, err := s.o.Sessions.FaxRunning(ctx, file)
+			gone = err == nil && !runs
+		}
+		if !gone {
+			waiting = true
+			continue
+		}
+		logging.Logf("fax", "fax %d: its call ended while the server restarted", x.id)
+		result := engine.FaxResult{Status: "FAILED", Error: "INTERRUPTED"}
+		if x.direction == DirectionOut {
+			s.enqueue(job{kind: jobSent, faxID: x.id, result: result})
+		} else {
+			s.enqueue(job{kind: jobReceived, token: x.file, result: result})
+		}
+	}
+	s.stale.Store(waiting)
+}
+
+// Returned takes the result of a fax whose call ran on in Asterisk while
+// the server restarted (engine.Config.FaxReturned): file names the fax.
+func (s *Service) Returned(file string, r engine.FaxResult) {
+	base := filepath.Base(file)
+	if token := strings.TrimSuffix(base, ".tif"); base != tifName && reToken.MatchString(token) {
+		s.enqueue(job{kind: jobReceived, token: token, result: r})
+		return
+	}
+	token := filepath.Base(filepath.Dir(file))
+	if !reToken.MatchString(token) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var id int64
+	if err := s.o.DB.QueryRow(ctx, `SELECT id FROM faxes WHERE file = ? AND direction = 'out'`, token).Scan(&id); err != nil {
+		return
+	}
+	s.enqueue(job{kind: jobSent, faxID: id, result: r})
 }
 
 // sweep ends faxes in receipt that no call will finish, deletes faxes past

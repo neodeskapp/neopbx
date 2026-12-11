@@ -437,7 +437,7 @@ func folders(ctx context.Context, q store.Querier, query string, args ...any) ([
 }
 
 const faxColumns = `f.id, f.box_id, b.name, f.department_id, f.direction, f.status, f.remote_number, f.remote_name, f.remote_station_id,
-	f.subject, f.pages, f.rate_bps, f.ecm, f.t38, f.error, f.detail, f.call_id, f.file, f.file_bytes, f.cover, f.attempts,
+	f.subject, f.pages, f.pages_done, f.rate_bps, f.ecm, f.t38, f.error, f.detail, f.call_id, f.file, f.file_bytes, f.cover, f.attempts,
 	f.max_attempts, f.next_attempt_at, f.sent_by, f.read_at, f.created_at, f.started_at, f.finished_at`
 
 func scanFax(s interface{ Scan(...any) error }) (Fax, error) {
@@ -445,7 +445,7 @@ func scanFax(s interface{ Scan(...any) error }) (Fax, error) {
 	var ecm, t38, cover int
 	var sentBy sql.NullInt64
 	err := s.Scan(&f.ID, &f.BoxID, &f.BoxName, &f.DepartmentID, &f.Direction, &f.Status, &f.RemoteNumber, &f.RemoteName,
-		&f.RemoteStationID, &f.Subject, &f.Pages, &f.RateBPS, &ecm, &t38, &f.Error, &f.Detail, &f.CallID, &f.file,
+		&f.RemoteStationID, &f.Subject, &f.Pages, &f.PagesDone, &f.RateBPS, &ecm, &t38, &f.Error, &f.Detail, &f.CallID, &f.file,
 		&f.FileBytes, &cover, &f.Attempts, &f.MaxAttempts, &f.NextAttemptAt, &sentBy, &f.ReadAt, &f.CreatedAt,
 		&f.StartedAt, &f.FinishedAt)
 	f.ECM, f.T38, f.Cover = ecm != 0, t38 != 0, cover != 0
@@ -525,10 +525,10 @@ func timeOrNil(t time.Time) any {
 // insertFax writes a new fax.
 func insertFax(ctx context.Context, q store.Querier, f Fax) (int64, error) {
 	return q.Insert(ctx, `INSERT INTO faxes (box_id, department_id, direction, status, remote_number, remote_name, subject, call_id, file,
-		file_bytes, pages, cover, attempts, max_attempts, next_attempt_at, sent_by, created_at, started_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		file_bytes, pages, pages_done, cover, attempts, max_attempts, next_attempt_at, sent_by, created_at, started_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		f.BoxID, f.DepartmentID, f.Direction, f.Status, f.RemoteNumber, f.RemoteName, f.Subject, f.CallID, f.file, f.FileBytes,
-		f.Pages, boolInt(f.Cover), f.Attempts, f.MaxAttempts, timeOrNil(f.NextAttemptAt.Time), extensionValue(f.SentBy),
+		f.Pages, f.PagesDone, boolInt(f.Cover), f.Attempts, f.MaxAttempts, timeOrNil(f.NextAttemptAt.Time), extensionValue(f.SentBy),
 		store.TimeValue(f.CreatedAt.Time), timeOrNil(f.StartedAt.Time))
 }
 

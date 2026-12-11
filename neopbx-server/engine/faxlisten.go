@@ -224,7 +224,7 @@ func (c *Call) faxHeard() {
 	}
 	c.stopListening(FaxHeard)
 	c.Logger().Info("fax machine detected")
-	c.turnIntoFax(l.leg)
+	c.turnIntoFax(l.leg, l.box)
 	c.Enter(&faxArrival{})
 }
 
@@ -232,8 +232,8 @@ func (c *Call) faxHeard() {
 // other legs stop (ringing ones as answered elsewhere, so the phones show
 // no missed call), recording and listening in end, and nothing of the
 // call is recorded from now on.
-func (c *Call) turnIntoFax(keep *Leg) {
-	c.markFax()
+func (c *Call) turnIntoFax(keep *Leg, box Ref) {
+	c.markFax(box.ID, FaxIn)
 	c.abortMove()
 	for _, l := range c.legs {
 		if l == keep || l.Gone {
@@ -246,29 +246,6 @@ func (c *Call) turnIntoFax(keep *Leg) {
 		}
 	}
 	c.pickedUp = false
-}
-
-// markFax makes c a fax call: its companions end (a recording that runs
-// is dropped, docs/fax.md), no companion starts again, the calls that
-// listen in on it end, and the listening stops.
-func (c *Call) markFax() {
-	if c.fax {
-		return
-	}
-	c.fax = true
-	c.stopListening(FaxNotHeard)
-	if len(c.companions) > 0 {
-		c.endCompanions()
-		c.companions = nil
-	}
-	c.companionsAsked = true
-	c.companionsDue = false
-	for _, o := range c.e.order {
-		if m := o.MonitorOf(); m != nil && m.CallID == c.ID && !o.ended {
-			o.End(OutcomeAnswered, EndedBySystem, 0)
-		}
-	}
-	c.dirty = true
 }
 
 // faxArrival waits for the caller's channel to come back from the "fax"
@@ -477,7 +454,7 @@ func (e *Engine) takeAsFax(callID, extensionID string, box Ref) error {
 	if c.segment >= 0 {
 		c.closeSegment(SegmentTakenAsFax)
 	}
-	c.turnIntoFax(other)
+	c.turnIntoFax(other, box)
 	if c.caller != other {
 		c.caller = other
 	}

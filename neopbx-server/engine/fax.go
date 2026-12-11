@@ -72,6 +72,9 @@ type FaxResult struct {
 	Cause   asterisk.Cause
 	// TrunkID is the trunk the fax went through, for a fax sent.
 	TrunkID string
+	// Cancelled is set for a fax sent that CancelFax ended; Pages are the
+	// pages that went over before.
+	Cancelled bool
 }
 
 var (
@@ -211,8 +214,15 @@ func (s *faxSession) read(c *Call) {
 			}
 		}
 	}
+	s.vars = vals
+	s.parse()
+	s.result.CallID = c.ID
+}
+
+// parse turns the result variables in vars into the result.
+func (s *faxSession) parse() {
+	vals := s.vars
 	r := &s.result
-	r.CallID = c.ID
 	r.Status = vals[astconf.FaxVarStatus]
 	r.Success = r.Status == "SUCCESS"
 	r.Error = vals[astconf.FaxVarError]
@@ -268,17 +278,24 @@ func faxSegmentResult(r FaxResult) string {
 
 // FaxReceiveSpec says where a received fax goes.
 type FaxReceiveSpec struct {
+	// Box is the id of the fax box the fax goes into, for the call's
+	// FaxCall; empty takes the call's destination.
+	Box string
 	// File is the TIFF Asterisk writes the pages to.
 	File     string
 	Settings FaxSettings
 	// Done gets the result once, in the engine's loop: it must not block.
 	Done func(FaxResult)
+	// Progress gets every change of the fax's FaxCall while it runs, in
+	// the engine's loop: it must not block. Optional.
+	Progress func(FaxProgress)
 }
 
 // FaxReceive answers a call and receives a fax on it.
 type FaxReceive struct {
-	spec FaxReceiveSpec
-	s    *faxSession
+	spec  FaxReceiveSpec
+	s     *faxSession
+	polls *faxProgress
 }
 
 // NewFaxReceive returns the application that receives a fax: what a
@@ -290,7 +307,11 @@ func (a *FaxReceive) Name() string { return "fax_receive" }
 
 // Enter answers the caller and hands it to the receive helper.
 func (a *FaxReceive) Enter(c *Call) {
-	c.markFax()
+	box := a.spec.Box
+	if box == "" && c.dest.Kind == DestinationFax {
+		box = c.dest.ID
+	}
+	c.markFax(box, FaxIn)
 	a.s = &faxSession{leg: c.caller, done: a.spec.Done}
 	vars, err := faxVars(a.spec.File, a.spec.Settings, false)
 	if err != nil {
@@ -311,6 +332,7 @@ func (a *FaxReceive) Enter(c *Call) {
 	}
 	c.state = CallTalking
 	c.openSegment(SegmentFax, "", "")
+	c.rec.Segments[c.segment].Target = Ref{Kind: DestinationFax, ID: c.faxCall.BoxID}
 	c.publish(LiveCallAnswered)
 	if err := c.handOff(c.caller, astconf.FaxReceiveContext, vars); err != nil {
 		a.s.result = FaxResult{Status: "FAILED", Error: "HANDOFF", Outcome: OutcomeAnswered}
@@ -319,6 +341,8 @@ func (a *FaxReceive) Enter(c *Call) {
 		return
 	}
 	c.After("fax", maxFaxDuration(a.spec.Settings))
+	c.faxChanged(a.spec.Progress)
+	a.polls = c.startFaxPolls(c.caller, a.spec.Progress)
 	c.save()
 }
 
@@ -336,6 +360,7 @@ func (a *FaxReceive) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		return
 	}
 	a.s.noteVarset(ev)
+	c.noteFaxMode(ev, a.spec.Progress)
 	switch {
 	case isArg(ev, astconf.FaxDoneArg):
 		leg.expectLeave = false
@@ -347,9 +372,11 @@ func (a *FaxReceive) Event(c *Call, leg *Leg, ev asterisk.Event) {
 
 func (a *FaxReceive) finish(c *Call, by EndedBy) {
 	c.keepOpen = false
+	c.stopFaxPolls(a.polls)
 	a.s.read(c)
 	a.s.result.Outcome = OutcomeAnswered
 	c.closeSegment(faxSegmentResult(a.s.result))
+	c.endFax(a.s.result, a.spec.Progress)
 	a.s.settle(c)
 	c.End(OutcomeAnswered, by, asterisk.CauseNormal)
 }
@@ -370,9 +397,11 @@ func (a *FaxReceive) Timer(c *Call, name string) {
 
 // Leave settles a fax that did not finish.
 func (a *FaxReceive) Leave(c *Call) {
+	c.stopFaxPolls(a.polls)
 	if a.s != nil && !a.s.settled {
 		a.s.read(c)
 		a.s.result.Outcome = OutcomeAnswered
+		c.endFax(a.s.result, a.spec.Progress)
 		a.s.settle(c)
 	}
 }
@@ -395,6 +424,10 @@ func mergeVars(a, b map[string]string) map[string]string {
 type FaxSendRequest struct {
 	ExtensionID string
 	Number      string
+	// BoxID is the fax box the fax goes out from, for the call's FaxCall;
+	// Pages its number of pages.
+	BoxID string
+	Pages int
 	// CallerID is the number the fax goes out from (E.164), the fax box's;
 	// empty uses the extension's outbound caller ID. As for every call it
 	// goes out only when it is a number of the trunk.
@@ -403,6 +436,9 @@ type FaxSendRequest struct {
 	Settings FaxSettings
 	// Done gets the result once, in the engine's loop: it must not block.
 	Done func(FaxResult)
+	// Progress gets every change of the fax's FaxCall, from the dialling
+	// on, in the engine's loop: it must not block. Optional.
+	Progress func(FaxProgress)
 }
 
 // The errors of SendFax for numbers a fax cannot go to.
@@ -517,9 +553,18 @@ func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 	c.precall = true
 	e.calls[c.ID] = c
 	e.order = append(e.order, c)
+	// A fax call from its first moment: it is never recorded, and the
+	// journal counts it as a fax, also when it never connects.
+	c.markFax(req.BoxID, FaxOut)
+	c.faxCall.PageCount = req.Pages
+	c.openSegment(SegmentFax, "", "")
+	c.rec.Segments[c.segment].Target = Ref{Kind: DestinationFax, ID: req.BoxID}
 	app := &faxSend{d: d, vars: vars, req: req}
 	c.app = app
 	app.tryNext(c)
+	if !c.ended {
+		c.faxChanged(req.Progress)
+	}
 	if c.ended {
 		return c.ID, nil
 	}
@@ -532,12 +577,32 @@ func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 // leg runs the send helper once answered. Its first trunk leg stands in as
 // the call's caller.
 type faxSend struct {
-	d    Decision
-	vars map[string]string
-	req  FaxSendRequest
-	next int
-	leg  *Leg
-	s    *faxSession
+	d     Decision
+	vars  map[string]string
+	req   FaxSendRequest
+	next  int
+	leg   *Leg
+	s     *faxSession
+	polls *faxProgress
+	// cancelled is set once CancelFax ended the fax.
+	cancelled bool
+}
+
+// cancel ends the fax: a call that dials is cancelled, an answered one is
+// hung up and finishes with the pages that went over.
+func (a *faxSend) cancel(c *Call) {
+	if a.cancelled {
+		return
+	}
+	a.cancelled = true
+	c.Logger().Info("fax cancelled")
+	if a.s != nil && a.s.leg != nil {
+		if !a.s.leg.Gone {
+			c.Hangup(a.s.leg, asterisk.CauseNormal, LegHungUp)
+		}
+		return
+	}
+	a.fail(c, OutcomeCancelled, asterisk.CauseNormal)
 }
 
 func (a *faxSend) Name() string { return "fax_send" }
@@ -569,6 +634,9 @@ func (a *faxSend) tryNext(c *Call) {
 		a.leg = leg
 		c.caller = leg
 		c.rec.TrunkID = choice.TrunkID
+		if c.segment >= 0 {
+			c.rec.Segments[c.segment].TrunkID = choice.TrunkID
+		}
 		c.rec.CallerIDPresented = choice.CallerIDE164
 		c.dirty = true
 		return
@@ -582,6 +650,7 @@ func (a *faxSend) tryNext(c *Call) {
 
 // fail ends a fax that never reached a fax machine.
 func (a *faxSend) fail(c *Call, outcome Outcome, cause asterisk.Cause) {
+	c.closeSegment(string(outcome))
 	a.settle(c, FaxResult{Status: "FAILED", Error: strings.ToUpper(string(outcome)), Outcome: outcome, Cause: cause})
 	if c.caller == nil {
 		// Nothing was dialled: a caller record keeps the call's journal
@@ -600,7 +669,9 @@ func (a *faxSend) settle(c *Call, r FaxResult) {
 	if !a.s.settled {
 		r.CallID = c.ID
 		r.TrunkID = c.rec.TrunkID
+		r.Cancelled = a.cancelled
 		a.s.result = r
+		c.endFax(r, a.req.Progress)
 		a.s.settle(c)
 	}
 }
@@ -612,6 +683,7 @@ func (a *faxSend) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	if a.s != nil && a.s.leg == leg {
 		// The fax runs on the answered leg.
 		a.s.noteVarset(ev)
+		c.noteFaxMode(ev, a.req.Progress)
 		switch {
 		case isArg(ev, astconf.FaxDoneArg):
 			leg.expectLeave = false
@@ -630,8 +702,9 @@ func (a *faxSend) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	}
 	if !leg.Gone {
 		if leg.State == LegRinging && c.state != CallRinging {
-			c.SetRinging("")
-			c.rec.Segments[c.segment].TrunkID = leg.Trunk
+			// The fax segment goes on: a fax call has no ringing segment.
+			c.state = CallRinging
+			c.publish(LiveCallRinging)
 		}
 		return
 	}
@@ -640,6 +713,10 @@ func (a *faxSend) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	if failover(leg.Cause, leg.DialStatus) {
 		c.e.noteTrunkFailure(leg.Trunk, fmt.Sprintf("cause_%d", leg.Cause))
 		a.tryNext(c)
+		return
+	}
+	if a.cancelled {
+		a.fail(c, OutcomeCancelled, asterisk.CauseNormal)
 		return
 	}
 	switch leg.Result {
@@ -662,13 +739,14 @@ func (a *faxSend) answered(c *Call, leg *Leg) {
 	c.precall = false
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	c.closeSegment("answered")
 	now := c.e.now()
 	c.rec.AnsweredAt = now
 	c.rec.AnsweredBy = &Party{TrunkID: leg.Trunk, Number: leg.Number}
 	c.state = CallTalking
-	c.openSegment(SegmentFax, "", "")
-	c.rec.Segments[c.segment].TrunkID = leg.Trunk
+	if c.segment >= 0 {
+		c.rec.Segments[c.segment].TrunkID = leg.Trunk
+	}
+	c.faxCall.Stage = FaxConnected
 	c.publish(LiveCallAnswered)
 	// The leg is in the send helper already; it comes back into the
 	// application when the fax is done.
@@ -676,15 +754,24 @@ func (a *faxSend) answered(c *Call, leg *Leg) {
 	leg.expectLeave = true
 	leg.left = true
 	c.After("fax", maxFaxDuration(a.req.Settings))
+	c.faxChanged(a.req.Progress)
+	a.polls = c.startFaxPolls(leg, a.req.Progress)
 	c.save()
 }
 
 func (a *faxSend) finish(c *Call, by EndedBy) {
 	c.keepOpen = false
+	c.stopFaxPolls(a.polls)
 	a.s.read(c)
 	a.s.result.Outcome = OutcomeAnswered
 	a.s.result.TrunkID = c.rec.TrunkID
-	c.closeSegment(faxSegmentResult(a.s.result))
+	a.s.result.Cancelled = a.cancelled
+	result := faxSegmentResult(a.s.result)
+	if a.cancelled {
+		result = "fax_cancelled"
+	}
+	c.closeSegment(result)
+	c.endFax(a.s.result, a.req.Progress)
 	a.s.settle(c)
 	c.End(OutcomeAnswered, by, asterisk.CauseNormal)
 }
@@ -706,6 +793,7 @@ func (a *faxSend) Timer(c *Call, name string) {
 }
 
 func (a *faxSend) Leave(c *Call) {
+	c.stopFaxPolls(a.polls)
 	if a.leg != nil && !a.leg.Gone && a.leg.State != LegUp {
 		c.Hangup(a.leg, asterisk.CauseNormal, LegCancelled)
 	}

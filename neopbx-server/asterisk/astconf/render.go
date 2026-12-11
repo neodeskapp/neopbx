@@ -787,7 +787,8 @@ func sortedNetworks(list []string) []string {
 
 // renderManager writes the manager interface: off, or on the HTTP
 // server's address with one user that reads the security events and may
-// send no command.
+// send the actions of the reporting class, which tell how far a running
+// fax got (FAXSessions, FAXSession).
 func renderManager(cfg Config) *confWriter {
 	w := newConfWriter(FileManager)
 	s := cfg.System
@@ -798,7 +799,8 @@ func renderManager(cfg Config) *confWriter {
 		w.setBool("webenabled", false)
 		return w
 	}
-	w.comment("Only NeoPBX's server reads Asterisk's security events here. Calls go through ARI.")
+	w.comment("Only NeoPBX's server reads Asterisk's security events and the state of running faxes here.",
+		"Calls go through ARI.")
 	w.setBool("enabled", true)
 	w.setBool("webenabled", false)
 	w.set("bindaddr", s.HTTP.Address)
@@ -812,9 +814,11 @@ func renderManager(cfg Config) *confWriter {
 	w.section(AMIUser)
 	w.set("secret", s.AMI.Secret)
 	w.set("read", "security")
-	// The user may send no action but Login, Logoff and Ping, which need
-	// no class.
-	w.set("write", "none")
+	// The user may send Login, Logoff and Ping, which need no class, and
+	// the actions of the reporting class: res_fax's FAXSessions and
+	// FAXSession, the only place a running fax's page is known
+	// (docs/fax.md). Nothing of that class changes a call or a setting.
+	w.set("write", "reporting")
 	return w
 }
 

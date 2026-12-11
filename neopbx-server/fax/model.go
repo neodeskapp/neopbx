@@ -99,6 +99,17 @@ type Fax struct {
 	StartedAt       httpx.Time `json:"started_at"`
 	FinishedAt      httpx.Time `json:"finished_at"`
 
+	// Stage is how far the fax got (progress.go): queued, retry_wait,
+	// dialling, connected, sending, receiving, done, failed, cancelled.
+	// Pages is the fax's page count (a sent fax's document, the pages a
+	// received one brought); PagesDone went over the line whole, Page is
+	// the page going over now (0 when none does). Error is the reason it
+	// failed or waits for a retry, from the fixed list of progress.go, and
+	// Detail Asterisk's own word for it.
+	Stage     string `json:"stage"`
+	PagesDone int    `json:"pages_done"`
+	Page      int    `json:"page"`
+
 	file string
 }
 

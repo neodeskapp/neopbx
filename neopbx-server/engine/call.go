@@ -321,6 +321,9 @@ type Call struct {
 	listen      *faxListen
 	fax         bool
 	refusalTone bool
+	// faxCall is what the fax call is and how far it got, nil for a call
+	// that is no fax (faxprogress.go).
+	faxCall *FaxCall
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -1242,6 +1245,7 @@ func (c *Call) snapshot() CallSnapshot {
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency, HelpLine: c.helpLine,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
 		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(), DeclinedWake: c.declinedWakeSnapshot(),
+		Fax: c.FaxState(),
 	}
 	if len(s.WakeDevices) > 0 {
 		s.WakeCaller = c.shownCaller(Device{})

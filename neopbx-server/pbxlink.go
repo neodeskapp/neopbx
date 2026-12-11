@@ -124,7 +124,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// The address list becomes Asterisk's SIP ACL, after the trunks,
 	// whose addresses it always permits; the manager interface reports
 	// failed SIP requests (docs/security.md).
-	source.Add(securityPart(cfg, sec, password, registry))
+	secPart, faxSessions := securityPart(cfg, sec, password, registry)
+	source.Add(secPart)
 	// The guest slots of the live chat widgets' calls.
 	if widgets != nil {
 		source.Add(widget.Part{S: widgets})
@@ -243,6 +244,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 				widgets.Tune(c)
 			}
 			c.CallerNames = lookups.EngineNames()
+			// The pages of a running fax, from the manager interface, and
+			// the result of a fax that ran on while the server restarted.
+			c.FaxSessions = faxSessions
+			c.FaxReturned = faxes.Returned
 			// Discord voice channels: their numbers and the rooms
 			// (docs/discord.md).
 			if dsc != nil {
@@ -273,6 +278,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		widgets.SetCallsReady(svc.Connected)
 	}
 	faxes.Attach(svc)
+	if running, ok := faxSessions.(fax.SessionChecker); ok {
+		faxes.SetSessions(running)
+	}
 	faxes.OnChange(calls.Changed)
 	// Voicemail reads its recordings over ARI and lights the lamps
 	// through presence. The simulated Asterisk keeps no recordings, so

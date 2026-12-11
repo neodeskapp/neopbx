@@ -329,7 +329,7 @@ func TestAFaxThatIsNoImageIsRecordedAsFailed(t *testing.T) {
 		f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "HANGUP", Outcome: engine.OutcomeAnswered}})
 		f.s.RunOnce(f.ctx)
 		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}}, 10, 0)
-		if len(list) != 1 || list[0].Status != StatusFailed || list[0].Error != "hung_up" || list[0].HasDocument {
+		if len(list) != 1 || list[0].Status != StatusFailed || list[0].Error != ReasonLineDropped || list[0].HasDocument {
 			t.Fatalf("faxes %+v", list)
 		}
 		if len(f.sinkMails()) != 0 {
@@ -501,7 +501,7 @@ func TestARefusedNumberFailsAtOnce(t *testing.T) {
 		f.s.Attach(&fakeSender{err: &engine.FaxRefusedError{Kind: engine.DecideBarred}})
 		f.s.RunOnce(f.ctx)
 		f.s.RunOnce(f.ctx)
-		if got, _ := GetFax(f.ctx, db, x.ID); got.Status != StatusFailed || got.Error != "barred" || got.Attempts != 1 {
+		if got, _ := GetFax(f.ctx, db, x.ID); got.Status != StatusFailed || got.Error != ReasonRefused || got.Detail != "BARRED" || got.Attempts != 1 {
 			t.Fatalf("barred fax %+v", got)
 		}
 	})

@@ -61,6 +61,9 @@ type CallSnapshot struct {
 	Monitor *Monitor
 	// Queues are the ids of the queues the call went through, newest last.
 	Queues []string
+	// Fax is set for a fax call: the box, the direction and how far the
+	// fax got (faxprogress.go).
+	Fax *FaxCall
 }
 
 // LiveEventType names a live event.
