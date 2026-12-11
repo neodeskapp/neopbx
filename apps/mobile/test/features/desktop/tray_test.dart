@@ -252,6 +252,8 @@ void main() {
       TrayItem.separator(),
       TrayItem('status:dnd', 'Do_not disturb', checked: true),
       TrayItem('quit', 'Quit'),
+      TrayItem('show', 'Show NeoPBX', keys: 'Ctrl+Shift+Space'),
+      TrayItem('dock', 'Dock to the screen edge'),
     ];
 
     test('shows itself to the panel, with its menu, and passes clicks on', () async {
@@ -289,11 +291,20 @@ void main() {
       ]);
       final rows = layout.returnValues[1].asStruct()[2].asVariantArray().map((v) => v.asStruct()).toList();
       Map<String, DBusValue> rowProps(int i) => rows[i][1].asStringVariantDict();
-      expect(rows, hasLength(4));
+      expect(rows, hasLength(6));
       expect(rowProps(0)['enabled'], const DBusBoolean(false));
       expect(rowProps(1)['type'], const DBusString('separator'));
       expect(rowProps(2)['label'], const DBusString('Do__not disturb'));
       expect(rowProps(2)['toggle-state'], const DBusInt32(1));
+      expect(
+        rowProps(4)['shortcut'],
+        DBusArray(DBusSignature('as'), [
+          DBusArray.string(const ['Control', 'Shift', 'space']),
+        ]),
+        reason: 'the menu shows the keys of Show NeoPBX',
+      );
+      expect(rowProps(5)['toggle-type'], const DBusString('checkmark'), reason: 'docking is on or off, no choice');
+      expect(rowProps(5)['toggle-state'], const DBusInt32(0));
 
       Future<void> click(int id) => menuObject.callMethod('com.canonical.dbusmenu', 'Event', [
         DBusInt32(id),
