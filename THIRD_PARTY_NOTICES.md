@@ -223,6 +223,7 @@ was built against next to the library (#1354), Android, iOS and macOS link OpenS
 | libg722 1.2.0 | Public domain (CMU, Steve Underwood) and BSD-2-Clause (Sippy Software) | The G.722 codec |
 | speexdsp 1.2.1 | BSD-3-Clause | Echo cancellation and noise suppression on the desktops |
 | OpenSSL 3.5.10 (Android, iOS, macOS) or the system's OpenSSL 3 (Linux, Windows) | Apache-2.0 | TLS, DTLS and the SRTP ciphers |
+| Dart SDK 3.14.2 headers (`native/third_party/dart`) | BSD-3-Clause | The layout of the table that hands the engine `Dart_PostInteger` for its events port |
 | ffi 2.2.0 | BSD-3-Clause | Strings and memory across Dart's FFI |
 
 Checked and tested with `lints` 6.1.0 and `test` 1.32.0 (BSD-3-Clause), which do not ship.
