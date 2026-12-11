@@ -11,8 +11,8 @@ import (
 
 var (
 	reSIPUser = regexp.MustCompile(`(?i)sips?:([^@;>]+)@`)
-	reTel     = regexp.MustCompile(`(?i)tel:([^;>,\s]+)((?:;[^>,\s]*)?)`)
-	reContext = regexp.MustCompile(`(?i);phone-context=([^;>,\s]+)`)
+	reTel     = regexp.MustCompile(`(?i)^tel:([^;>,\s]+)((?:;[^>,]*)?)`)
+	reContext = regexp.MustCompile(`(?i);phone-context=([^;>,]+)`)
 )
 
 // headerNumber reads the user part of a SIP URI in a header value, such as
@@ -23,18 +23,43 @@ var (
 // ("tel:417;phone-context=+493023125" is +493023125417). RFC 3455 lets
 // P-Called-Party-ID carry either (#1346).
 func headerNumber(v string) string {
-	if m := reSIPUser.FindStringSubmatch(v); m != nil {
+	uri := headerURI(v)
+	if m := reSIPUser.FindStringSubmatch(uri); m != nil {
 		return m[1]
 	}
-	if m := reTel.FindStringSubmatch(v); m != nil {
+	if m := reTel.FindStringSubmatch(uri); m != nil {
 		plain := strings.NewReplacer("-", "", ".", "", "(", "", ")", "")
 		n := plain.Replace(m[1])
-		if c := reContext.FindStringSubmatch(m[2]); c != nil && !strings.HasPrefix(n, "+") {
+		if c := reContext.FindStringSubmatch(m[2]); c != nil && digitsOnly(n) && !strings.HasPrefix(n, "+") {
 			if prefix := plain.Replace(c[1]); strings.HasPrefix(prefix, "+") && digitsOnly(prefix) {
 				n = prefix + n
 			}
 		}
 		return n
+	}
+	return strings.TrimSpace(v)
+}
+
+// headerURI returns the URI of a header value: what stands in angle
+// brackets, else the value without a quoted display name. A display name
+// such as "tel:+493023125999" is no number the header names.
+func headerURI(v string) string {
+	v = strings.TrimSpace(v)
+	if strings.HasPrefix(v, `"`) {
+		for i := 1; i < len(v); i++ {
+			if v[i] == '\\' {
+				i++
+			} else if v[i] == '"' {
+				v = v[i+1:]
+				break
+			}
+		}
+	}
+	if i := strings.IndexByte(v, '<'); i >= 0 {
+		v = v[i+1:]
+		if j := strings.IndexByte(v, '>'); j >= 0 {
+			v = v[:j]
+		}
 	}
 	return strings.TrimSpace(v)
 }
