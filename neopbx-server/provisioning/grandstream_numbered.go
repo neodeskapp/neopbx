@@ -38,6 +38,23 @@ var grandstreamDoorAccounts = []grandstreamAccount{
 		transport: 548, expiry: 512, domain: 2511, chain: 2567, srtp: 543, autoAnswer: 525, codec: []int{551, 552, 553, 554, 555, 556, 557, 558}},
 }
 
+// grandstreamGDSAccounts are the four accounts of the GDS3710 and GDS3712
+// 1.0.13.15 and the GDS3702 and GDS3705 1.0.3.18 templates ("SIP
+// Settings", "Account N"): the numbers of the GDS372x door accounts, a
+// fourth in the 600 block, four vocoder choices each, and no settings for
+// registration, the account label, the certificate chain or auto answer,
+// which is one setting for the whole station (P14580).
+var grandstreamGDSAccounts = []grandstreamAccount{
+	{active: 271, server: 47, user: 35, auth: 36, password: 34, display: 3, transport: 130, expiry: 32, domain: 2311,
+		srtp: 183, codec: []int{57, 58, 59, 60}},
+	{active: 401, server: 402, user: 404, auth: 405, password: 406, display: 407, transport: 448, expiry: 412, domain: 2411,
+		srtp: 443, codec: []int{451, 452, 453, 454}},
+	{active: 501, server: 502, user: 504, auth: 505, password: 506, display: 507, transport: 548, expiry: 512, domain: 2511,
+		srtp: 543, codec: []int{551, 552, 553, 554}},
+	{active: 601, server: 602, user: 604, auth: 605, password: 606, display: 607, transport: 648, expiry: 612, domain: 2611,
+		srtp: 643, codec: []int{651, 652, 653, 654}},
+}
+
 // grandstreamDeskAccounts are the accounts of the GXP16xx 1.0.9.1 and
 // GXP17xx 1.0.1.133 numbered templates ("Account N / General Settings",
 // "SIP Settings", "Audio Settings"): accounts 1 to 3 are the door station's
@@ -78,8 +95,9 @@ func (c *grandstreamConfig) configServer(m *Model, url string) {
 		c.integer(212, 2)
 		c.number(237, strings.TrimPrefix(url, "https://"))
 		c.integer(145, 0)
-		if m.Family != "GXP17xx" {
-			// GXP17xx 1.0.1.133 has no setting for the hostname check
+		if m.Family != "GXP17xx" && m.Family != "GDS37xx" {
+			// GXP17xx 1.0.1.133 and the GDS37xx templates have no
+			// setting for the hostname check
 			c.integer(22030, 1)
 		}
 		c.integer(8463, gsBit(m.Family != "GDS372x"))
@@ -104,7 +122,7 @@ func (c *grandstreamConfig) numbered(v *Vendor, m *Model, p *Profile, warn func(
 		return invalid("codecs", "none of the requested codecs are available on the %s", m.Name)
 	}
 	desk := m.Family == "GXP16xx" || m.Family == "GXP17xx"
-	if len(p.Keys) > 0 && !desk {
+	if len(p.Keys) > 0 && !desk && m.Family != "GDS37xx" {
 		return invalid("keys", "%s has no keys this driver provisions", m.Name)
 	}
 	if p.Server.RegisterSeconds%60 != 0 {
@@ -119,6 +137,10 @@ func (c *grandstreamConfig) numbered(v *Vendor, m *Model, p *Profile, warn func(
 		c.numberedAccounts(p, codecs, grandstreamFXS[:m.Lines], warn)
 	case "GDS372x":
 		c.numberedAccounts(p, codecs, grandstreamDoorAccounts[:m.Lines], warn)
+	case "GDS37xx":
+		if err := c.gdsDoor(m, p, codecs, warn); err != nil {
+			return err
+		}
 	case "GXP16xx", "GXP17xx":
 		accounts := slices.Clone(grandstreamDeskAccounts[:m.Lines])
 		if m.Family == "GXP16xx" {
@@ -151,7 +173,9 @@ func (c *grandstreamConfig) numberedAccounts(p *Profile, codecs []string, accoun
 		c.number(a.auth, line.User)
 		c.number(a.password, line.Password)
 		c.number(a.display, line.DisplayName)
-		c.integer(a.register, 1)
+		if a.register != 0 {
+			c.integer(a.register, 1)
+		}
 		if a.label != 0 {
 			c.number(a.label, firstString(line.Label, line.Extension))
 		}
@@ -183,7 +207,9 @@ func (c *grandstreamConfig) numberedSIP(s Server, a grandstreamAccount, dect boo
 	c.integer(a.transport, transport)
 	c.integer(a.expiry, (s.RegisterSeconds+59)/60)
 	c.integer(a.domain, gsBit(s.Transport == TransportTLS))
-	c.integer(a.chain, gsBit(s.Transport == TransportTLS))
+	if a.chain != 0 {
+		c.integer(a.chain, gsBit(s.Transport == TransportTLS))
+	}
 	c.integer(a.srtp, srtp)
 }
 
@@ -298,9 +324,15 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 			c.number(2, p.AdminPassword)
 		}
 	}
-	if m.Family == "GDS372x" {
+	if strings.HasPrefix(m.Family, "GDS") {
+		// The GDS templates list fixed offsets by number, with daylight
+		// saving as a string of its own
 		if p.TimeZone != "" {
-			warn("configure the Grandstream GDS372x time zone on the device")
+			name := m.Family
+			if name == "GDS37xx" {
+				name = m.Name
+			}
+			warn("configure the Grandstream %s time zone on the device", name)
 		}
 	} else if zone := lookup(v, "timezone", p.TimeZone, "time zone", warn); zone != "" {
 		c.number(64, zone)
@@ -309,6 +341,9 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 	if len(p.NTPServers) > 0 {
 		c.number(30, p.NTPServers[0])
 		c.integer(144, 0)
+		if m.Family == "GDS37xx" {
+			c.integer(5006, 1)
+		}
 	}
 	if isATA && len(p.NTPServers) > 1 {
 		c.number(8333, p.NTPServers[1])
@@ -316,7 +351,12 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 	if len(p.NTPServers) > 2 || (!isATA && len(p.NTPServers) > 1) {
 		warn("Grandstream %s has fewer time server settings than requested", m.Family)
 	}
-	if p.NTPIntervalSeconds > 0 && (!dp || p.NTPIntervalSeconds < 300) {
+	gds := m.Family == "GDS37xx"
+	switch {
+	case gds && p.NTPIntervalSeconds >= 3600:
+		// GDS37xx: Update Interval (m), 60 to 1440
+		c.integer(10006, min((p.NTPIntervalSeconds+59)/60, 1440))
+	case p.NTPIntervalSeconds > 0 && (!dp || p.NTPIntervalSeconds < 300):
 		warn("Grandstream %s keeps its own NTP update interval", m.Family)
 	}
 	if dp && p.NTPIntervalSeconds >= 300 {
@@ -365,8 +405,8 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 		if m.Family == "GXP16xx" || m.Family == "GXP17xx" {
 			periodicMode = 1
 		}
-		if isATA || m.Family == "DP755" {
-			// DP755 1.0.3.27: 1 checks every P193 minutes
+		if isATA || m.Family == "DP755" || gds {
+			// DP755 1.0.3.27 and GDS37xx: 1 checks every P193 minutes
 			periodicMode = 1
 		}
 		c.integer(mode, periodicMode)
