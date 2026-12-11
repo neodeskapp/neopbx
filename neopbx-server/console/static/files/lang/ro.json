@@ -6393,6 +6393,7 @@
       "setup_save_password": "Salvează parola",
       "setup_text": "De acum te autentifici cu asta. Nimeni altcineva nu o află, nici administratorul tău.",
       "setup_title": "Alege cum te autentifici",
+      "step_up_provider": "Confirmă la {name} că ești tu. Se deschide în browser, apoi revii în aplicație.",
       "title": "Conectează-te la {name}",
       "use_app_code": "Folosește codul din aplicație",
       "use_recovery": "Folosește un cod de recuperare"

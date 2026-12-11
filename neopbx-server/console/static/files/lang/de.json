@@ -6393,6 +6393,7 @@
       "setup_save_password": "Passwort speichern",
       "setup_text": "Damit meldest du dich ab jetzt an. Niemand sonst erfährt es, auch dein Administrator nicht.",
       "setup_title": "Wähle, wie du dich anmeldest",
+      "step_up_provider": "Bestätige bei {name}, dass du es bist. Das öffnet sich in deinem Browser, danach kommst du zurück in die App.",
       "title": "Bei {name} anmelden",
       "use_app_code": "Code aus der App verwenden",
       "use_recovery": "Wiederherstellungscode verwenden"

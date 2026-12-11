@@ -2983,6 +2983,41 @@ class AppLocalizationsPl extends AppLocalizations {
   String get stepUpPasswordRequired => 'Wpisz hasło.';
 
   @override
+  String stepUpProvider(String name) {
+    return 'Potwierdź u $name, że to ty. Otworzy się to w przeglądarce, a potem wrócisz do aplikacji.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Dalej';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name nie poprosił cię o ponowne zalogowanie, więc nie mógł potwierdzić, że to ty. Wyloguj się z $name, zaloguj się tam ponownie i spróbuj jeszcze raz.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Zalogowano cię do $name jako kogoś innego. Zaloguj się tam na swoje konto i spróbuj ponownie.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name nie potwierdził, że to ty. Logowanie tam zostało anulowane lub odrzucone.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'W międzyczasie zostałeś wylogowany. Zaloguj się ponownie i wprowadź zmianę jeszcze raz.';
+
+  @override
+  String get stepUpProviderTooLate => 'Potwierdzenie trwało zbyt długo. Spróbuj ponownie.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name jest teraz niedostępny. Spróbuj ponownie za chwilę.';
+  }
+
+  @override
   String get stepUpTitle => 'Potwierdź, że to ty';
 
   @override

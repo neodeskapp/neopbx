@@ -6393,6 +6393,7 @@
       "setup_save_password": "Parolayı kaydet",
       "setup_text": "Bundan sonra bununla oturum açarsın. Başka kimse, yöneticin de bunu öğrenmez.",
       "setup_title": "Nasıl oturum açacağını seç",
+      "step_up_provider": "{name} üzerinde sen olduğunu onayla. Bu tarayıcında açılır, sonra uygulamaya geri dönersin.",
       "title": "{name} sistemine oturum aç",
       "use_app_code": "Uygulamadaki kodu kullan",
       "use_recovery": "Kurtarma kodu kullan"

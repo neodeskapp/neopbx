@@ -6393,6 +6393,7 @@
       "setup_save_password": "Gem adgangskode",
       "setup_text": "Fra nu af logger du ind med dette. Ingen andre får det at vide, heller ikke din administrator.",
       "setup_title": "Vælg, hvordan du logger ind",
+      "step_up_provider": "Bekræft hos {name}, at det er dig. Det åbner i din browser, og bagefter kommer du tilbage til appen.",
       "title": "Log ind på {name}",
       "use_app_code": "Brug koden fra appen",
       "use_recovery": "Brug en gendannelseskode"

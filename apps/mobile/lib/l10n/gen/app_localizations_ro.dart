@@ -2985,6 +2985,41 @@ class AppLocalizationsRo extends AppLocalizations {
   String get stepUpPasswordRequired => 'Introdu parola.';
 
   @override
+  String stepUpProvider(String name) {
+    return 'Confirmă la $name că ești tu. Se deschide în browser, apoi revii în aplicație.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Continuă';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name nu ți-a cerut să te conectezi din nou, așa că nu a putut confirma că ești tu. Deconectează-te de la $name, conectează-te din nou acolo și mai încearcă o dată.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Te-ai conectat la $name ca altă persoană. Conectează-te acolo cu contul tău și încearcă din nou.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name nu a confirmat că ești tu. Conectarea de acolo a fost anulată sau refuzată.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Între timp ai fost deconectat. Conectează-te din nou și fă modificarea încă o dată.';
+
+  @override
+  String get stepUpProviderTooLate => 'Confirmarea a durat prea mult. Încearcă din nou.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name nu poate fi contactat acum. Încearcă din nou peste puțin timp.';
+  }
+
+  @override
   String get stepUpTitle => 'Confirmă că ești tu';
 
   @override

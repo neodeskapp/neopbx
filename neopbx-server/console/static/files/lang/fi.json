@@ -6393,6 +6393,7 @@
       "setup_save_password": "Tallenna salasana",
       "setup_text": "Tästä lähtien kirjaudut tällä. Kukaan muu ei saa sitä tietää, ei edes ylläpitäjäsi.",
       "setup_title": "Valitse, miten kirjaudut",
+      "step_up_provider": "Vahvista palvelussa {name}, että olet sinä. Se avautuu selaimeesi, ja sen jälkeen palaat sovellukseen.",
       "title": "Kirjaudu: {name}",
       "use_app_code": "Käytä sovelluksen koodia",
       "use_recovery": "Käytä palautuskoodia"

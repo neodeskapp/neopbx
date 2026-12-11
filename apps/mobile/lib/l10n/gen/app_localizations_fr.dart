@@ -2995,6 +2995,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stepUpPasswordRequired => 'Saisissez votre mot de passe.';
 
   @override
+  String stepUpProvider(String name) {
+    return 'Confirmez chez $name que c\'est bien vous. Cela s\'ouvre dans votre navigateur, puis vous revenez dans l\'application.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Continuer';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name ne vous a pas demandé de vous reconnecter et n\'a donc pas pu confirmer que c\'est bien vous. Déconnectez-vous de $name, reconnectez-vous et réessayez.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Vous vous êtes connecté chez $name en tant que quelqu\'un d\'autre. Connectez-vous avec votre compte et réessayez.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name n\'a pas confirmé que c\'est bien vous. La connexion a été annulée ou refusée.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Vous avez été déconnecté entre-temps. Reconnectez-vous et refaites la modification.';
+
+  @override
+  String get stepUpProviderTooLate => 'La confirmation a pris trop de temps. Réessayez.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name est injoignable pour le moment. Réessayez dans un instant.';
+  }
+
+  @override
   String get stepUpTitle => 'Confirmez que c\'est vous';
 
   @override

@@ -2984,6 +2984,41 @@ class AppLocalizationsHu extends AppLocalizations {
   String get stepUpPasswordRequired => 'Add meg a jelszavad.';
 
   @override
+  String stepUpProvider(String name) {
+    return 'Erősítsd meg itt: $name, hogy te vagy az. A böngésződben nyílik meg, utána visszatérsz az alkalmazásba.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Tovább';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name nem kért újra bejelentkezést, ezért nem tudta megerősíteni, hogy te vagy az. Jelentkezz ki itt: $name, jelentkezz be újra, és próbáld meg még egyszer.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'Itt: $name, valaki más nevében jelentkeztél be. Jelentkezz be a saját fiókoddal, és próbáld újra.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name nem erősítette meg, hogy te vagy az. Az ottani bejelentkezést megszakították vagy elutasították.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut =>
+      'Közben kijelentkeztettünk. Jelentkezz be újra, és végezd el még egyszer a módosítást.';
+
+  @override
+  String get stepUpProviderTooLate => 'A megerősítés túl sokáig tartott. Próbáld újra.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name most nem érhető el. Próbáld újra egy kicsit később.';
+  }
+
+  @override
   String get stepUpTitle => 'Erősítsd meg, hogy te vagy';
 
   @override

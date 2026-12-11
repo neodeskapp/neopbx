@@ -6393,6 +6393,7 @@
       "setup_save_password": "비밀번호 저장",
       "setup_text": "이제부터 이것으로 로그인합니다. 관리자를 포함해 다른 누구도 알 수 없습니다.",
       "setup_title": "로그인 방법을 정하세요",
+      "step_up_provider": "{name}에서 본인임을 확인하세요. 브라우저에서 열리며, 그다음 앱으로 돌아옵니다.",
       "title": "{name}에 로그인",
       "use_app_code": "앱의 코드 사용",
       "use_recovery": "복구 코드 사용"

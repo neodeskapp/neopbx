@@ -6393,6 +6393,7 @@
       "setup_save_password": "Uložit heslo",
       "setup_text": "Od teď se budete přihlašovat tímto. Nikdo jiný to nezjistí, ani váš správce.",
       "setup_title": "Zvolte, jak se budete přihlašovat",
+      "step_up_provider": "Potvrďte u {name}, že jste to vy. Otevře se to v prohlížeči a potom se vrátíte do aplikace.",
       "title": "Přihlásit se k {name}",
       "use_app_code": "Použít kód z aplikace",
       "use_recovery": "Použít obnovovací kód"
