@@ -97,7 +97,7 @@ export function stateText(f: Fax, p?: FaxProgress): string {
 					: t('caller.fax.progress.receiving', { page: p.page, speed: kbit(p.rateBps) });
 			case 'retry':
 				return t('caller.fax.progress.retry', {
-					reason: t(`caller.fax.reason.${reasonKey(p.reason)}`),
+					reason: reasonText(p.reason),
 					time: p.retryAt ? formatTime(p.retryAt) : '',
 					attempt: p.attempt,
 					attempts: p.attempts
@@ -112,7 +112,7 @@ export function stateText(f: Fax, p?: FaxProgress): string {
 		case 'queued':
 			if (f.attempts > 0 && f.next_attempt_at)
 				return t('caller.fax.progress.retry', {
-					reason: t(`caller.fax.reason.${reasonKey(f.error)}`),
+					reason: reasonText(f.error),
 					time: formatTime(f.next_attempt_at),
 					attempt: f.attempts + 1,
 					attempts: f.max_attempts
@@ -132,10 +132,18 @@ export function stateText(f: Fax, p?: FaxProgress): string {
 }
 
 /** The reasons a retry names in a word or two */
-const RETRY_REASONS = ['busy', 'no_answer', 'unavailable', 'trunks_failed', 'fax_failed', 'hung_up', 'timeout'];
+const RETRY_REASONS: Record<string, string> = {
+	busy: 'caller.fax.reason.busy',
+	no_answer: 'caller.fax.reason.no_answer',
+	unavailable: 'caller.fax.reason.unavailable',
+	trunks_failed: 'caller.fax.reason.trunks_failed',
+	fax_failed: 'caller.fax.reason.fax_failed',
+	hung_up: 'caller.fax.reason.hung_up',
+	timeout: 'caller.fax.reason.timeout'
+};
 
-function reasonKey(code: string): string {
-	return RETRY_REASONS.includes(code) ? code : 'failed';
+function reasonText(code: string): string {
+	return t(RETRY_REASONS[code] ?? 'caller.fax.reason.failed');
 }
 
 function failedText(f: Fax, code: string): string {
