@@ -81,7 +81,11 @@ every parameter that is not obvious:
   (November 2022, the current guide of the V86 firmware line); Administrator Guide V83.10 for the
   firmware 83 line and the T54S and T52S; Auto Provisioning Guides 1.3 and V83.13 for the common
   file names; Release Notes of Version 81 for TLS 1.2; API for Yealink Management Cloud Service,
-  guide version 38.10.0.2.
+  guide version 38.10.0.2. For the W70B: the Number Assignment page of Yealink's W73P (W70B+W73H)
+  documentation on support.yealink.com, and the Administrator's Guide for DECT IP Phones V85.30,
+  which is not on Yealink's site; the copy cited is a third party's, so the W70B's accounts and their
+  parameters, `handset.X.name` and the common file `y000000000146.cfg` are unconfirmed against
+  Yealink until the guide turns up there (#1316).
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
@@ -705,7 +709,8 @@ on. An account without a line is off and rings on no handset. Every handset gets
 the template's own `HS N`, so it shows nobody's name from before.
 
 The Yealink W70B base (and its W73P, W76P and W79P bundles, which are a W70B with one handset) has
-ten accounts and pairs ten handsets (Administrator's Guide for DECT IP Phones V85.30). Account N
+ten accounts and pairs ten handsets (Administrator's Guide for DECT IP Phones V85.30, see the sources
+for what is unconfirmed). Account N
 belongs to handset N: the driver writes handset N's line as account N and sets
 `handset.N.incoming_lines`, `handset.N.dial_out_lines` and `handset.N.dial_out_default_line` to N
 alone, so a handset rings on and calls out with its own extension only. Every account without a
