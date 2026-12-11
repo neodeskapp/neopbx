@@ -248,6 +248,30 @@ func TestNetworkSettingsKeepARangeThatHoldsTheBlockedPort(t *testing.T) {
 	owner.do("PATCH", "/api/settings/network", map[string]any{"rtp_port_start": 10082}).want(t, 200, "the range above 10080")
 }
 
+// The old default saved as such loads as 10082 to 10999. Changing only the
+// range's end must not bring the saved start of 10000 back, which would make
+// a range that holds 10080 without the refusal seeing it (#1201).
+func TestNetworkSettingsChangingTheEndOfTheOldDefaultKeepsTheNewStart(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	for k, v := range map[string]string{"rtp.port_start": "10000", "rtp.port_end": "10999"} {
+		if err := db.SetConfig(ctx, k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	owner := newServer(t, db, nil).setup()
+	owner.stepUp(ownerPassword)
+	n := owner.do("GET", "/api/settings/network", nil).want(t, 200, "network").data()
+	if n["rtp_port_start"] != 10082.0 || n["rtp_port_end"] != 10999.0 {
+		t.Fatalf("old default loads as %v-%v", n["rtp_port_start"], n["rtp_port_end"])
+	}
+	owner.do("PATCH", "/api/settings/network", map[string]any{"rtp_port_end": 11999}).want(t, 200, "a longer range")
+	n = owner.do("GET", "/api/settings/network", nil).want(t, 200, "network after").data()
+	if n["rtp_port_start"] != 10082.0 || n["rtp_port_end"] != 11999.0 {
+		t.Errorf("after changing the end: %v-%v, want 10082-11999", n["rtp_port_start"], n["rtp_port_end"])
+	}
+}
+
 func TestNetworkSettingsRequireIPv4BindForNAT(t *testing.T) {
 	t.Setenv("NEOPBX_SIP_BIND", "2001:db8::8")
 	owner := newServer(t, storetest.Migrated(t), nil).setup()
