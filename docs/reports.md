@@ -25,9 +25,15 @@ written from it. The call journal itself is in [calling.md](calling.md), the cal
 - Hours, weekdays and days follow the time zone exactly, summer time included: the database groups
   the calls by quarter hour in UTC, and the server turns each quarter hour into the reader's hour,
   day or weekday. Every time zone is a whole number of quarter hours off UTC.
-- A call has one of four **classes** by its outcome: answered; missed (`no_answer`, `busy`,
-  `unavailable`); abandoned (`cancelled`: the caller hung up first); failed (everything else, such
-  as `no_route`, `trunks_failed`, `blocked`).
+- A call that became a fax (it has a journal segment of the kind `fax`: received into a box,
+  detected, taken as a fax, or sent from a box, [fax.md](fax.md#a-fax-call-in-the-call-data)) is a
+  **fax** and nothing else: the call reports count it in their column `faxes` and leave it out of
+  `calls`, the classes, the directions, ring and talk times, a person's calls (calls by extension,
+  user activity), queue visits and ring group calls. The line reports (calls by line, outbound by
+  rule, costs and line usage) count it like any call, since it used the line and costs money.
+- Every other call has one of four **classes** by its outcome: answered; missed (`no_answer`,
+  `busy`, `unavailable`); abandoned (`cancelled`: the caller hung up first); failed (everything
+  else, such as `no_route`, `trunks_failed`, `blocked`).
 - A call belongs to its department (the caller's extension's, or the DID's for a call from outside).
   Reports by extension, queue, ring group and IVR menu belong to the department of that extension,
   queue, group or menu.
