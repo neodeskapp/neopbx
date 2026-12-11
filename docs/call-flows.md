@@ -51,13 +51,14 @@ flows 20 times (a flow that sends the call to itself, or flows that send it to e
 the flow's fallback takes the call, once per call and only when it is not a call flow, so two
 flows that are each other's fallback cannot send the call between them without end. Otherwise
 the caller hears that the service is not available and the call ends. A call also stops after
-5000 steps in all its flows together, without a fallback. Its time in flows ends too: each
-flow's `max_seconds` counts from the call's first entry into a flow, so a call that goes round
-flows that wait gets the longest of them once, not each of them anew. At that limit only a
-fallback that is not a call flow takes the call; otherwise the caller hears that the service is
-not available. The check warns at a transfer or a fallback that sends the call into the flow
-itself (`transfer_to_itself`), or into another flow whose published version, or a flow after it,
-sends the call back (`transfer_round`).
+5000 steps in all its flows together, without a fallback. The check warns at a transfer or a
+fallback that sends the call into the flow itself (`transfer_to_itself`), or into another flow
+whose published version, or a flow after it, sends the call back (`transfer_round`).
+
+A call's time in flows ends too: each flow's `max_seconds` counts from the call's first entry
+into a flow, so a call that goes round flows that wait gets the longest of them once, not each
+of them anew. At that limit only a fallback that is not a call flow takes the call; otherwise the
+caller hears that the service is not available.
 
 ## Components
 
