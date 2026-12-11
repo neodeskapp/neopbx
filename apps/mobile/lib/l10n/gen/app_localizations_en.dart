@@ -2214,26 +2214,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentIncoming => 'Incoming';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'Incoming, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'Incoming on $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'Missed, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'Outgoing, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'The calls could not be loaded.';
 
   @override
@@ -2986,6 +2966,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'Enter your password.';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'Confirm at $name that it is you. It opens in your browser, and you come back to the app afterwards.';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'Continue';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name did not ask you to sign in again, so it could not confirm it is you. Sign out at $name, sign in there again and try once more.';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'You signed in at $name as someone else. Sign in there as yourself and try again.';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name did not confirm it is you. The sign-in there was cancelled or refused.';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'You were signed out meanwhile. Sign in again and make the change once more.';
+
+  @override
+  String get stepUpProviderTooLate => 'The confirmation took too long. Try again.';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return '$name cannot be reached right now. Try again in a moment.';
+  }
 
   @override
   String get stepUpTitle => 'Confirm it is you';

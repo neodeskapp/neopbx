@@ -270,7 +270,8 @@ the window the server accepts anyway. A provider that ignores both never re-auth
 step-up is refused with `not_signed_in_again` once its sign-in is older than five minutes, and the
 person gets in by signing out at the provider and signing in there again. In those five minutes
 they can add a passkey, which steps up without the provider from then on. The server never accepts
-the provider's word without `auth_time`.
+the provider's word without `auth_time`. The phone and desktop apps confirm the same way in the system browser
+([app-sign-in.md](app-sign-in.md), "Step-up through the identity provider").
 
 **`auth_time` and the providers that leave it out.** Microsoft Entra ID sends `auth_time` only as an
 optional claim an administrator adds to the app registration (Microsoft: "Optional claims

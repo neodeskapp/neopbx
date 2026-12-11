@@ -2206,26 +2206,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recentIncoming => 'สายเข้า';
 
   @override
-  String recentKindIncoming(String number) {
-    return 'สายเข้า, $number';
-  }
-
-  @override
-  String recentKindIncomingLine(String line) {
-    return 'สายเข้าทาง $line';
-  }
-
-  @override
-  String recentKindMissed(String number) {
-    return 'ไม่ได้รับสาย, $number';
-  }
-
-  @override
-  String recentKindOutgoing(String number) {
-    return 'โทรออก, $number';
-  }
-
-  @override
   String get recentLoadFailed => 'ไม่สามารถโหลดรายการโทรได้';
 
   @override
@@ -2972,6 +2952,40 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get stepUpPasswordRequired => 'ใส่รหัสผ่าน';
+
+  @override
+  String stepUpProvider(String name) {
+    return 'ยืนยันที่ $name ว่าเป็นคุณ ระบบจะเปิดในเบราว์เซอร์ แล้วคุณจะกลับมาที่แอป';
+  }
+
+  @override
+  String get stepUpProviderContinue => 'ดำเนินการต่อ';
+
+  @override
+  String stepUpProviderNotAgain(String name) {
+    return '$name ไม่ได้ขอให้คุณลงชื่อเข้าใช้อีกครั้ง จึงยืนยันไม่ได้ว่าเป็นคุณ ออกจากระบบ $name แล้วลงชื่อเข้าใช้ที่นั่นอีกครั้ง จากนั้นลองใหม่';
+  }
+
+  @override
+  String stepUpProviderOtherPerson(String name) {
+    return 'คุณลงชื่อเข้าใช้ $name เป็นคนอื่น ลงชื่อเข้าใช้ที่นั่นด้วยบัญชีของคุณแล้วลองใหม่';
+  }
+
+  @override
+  String stepUpProviderRefused(String name) {
+    return '$name ไม่ได้ยืนยันว่าเป็นคุณ การลงชื่อเข้าใช้ที่นั่นถูกยกเลิกหรือถูกปฏิเสธ';
+  }
+
+  @override
+  String get stepUpProviderSignedOut => 'ระหว่างนั้นคุณถูกออกจากระบบ ลงชื่อเข้าใช้อีกครั้งแล้วทำการเปลี่ยนแปลงอีกครั้ง';
+
+  @override
+  String get stepUpProviderTooLate => 'การยืนยันใช้เวลานานเกินไป ลองใหม่';
+
+  @override
+  String stepUpProviderUnavailable(String name) {
+    return 'ติดต่อ $name ไม่ได้ในขณะนี้ ลองใหม่อีกสักครู่';
+  }
 
   @override
   String get stepUpTitle => 'ยืนยันว่าเป็นคุณ';

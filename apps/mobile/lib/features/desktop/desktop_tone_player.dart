@@ -167,6 +167,12 @@ class DesktopTonePlayer implements CallTonePlayer {
   Future<void> stopRingtone() => _stop((k) => k.startsWith('ring_'));
 
   @override
+  Future<void> playCallWaiting() => _play('call_waiting', CallToneGenerator.callWaitingWav, loop: true);
+
+  @override
+  Future<void> stopCallWaiting() => _stop((k) => k == 'call_waiting');
+
+  @override
   Future<void> playTestTone() => _play('test_tone', CallToneGenerator.testToneWav, loop: false);
 
   @override

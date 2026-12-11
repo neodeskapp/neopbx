@@ -683,6 +683,12 @@ in the test (`test/features/sign_in/sign_in_flow_test.dart`); `dart run tool/fak
 runs it alone for an emulator. A route the app starts to use gets an answer here from its golden
 case.
 
+Signed in, it also fills the lists beside the strip: calls, contacts, voicemail boxes and their
+messages, the person's queues and departments, from the goldens of the person's role, several of
+one list joined into a page, each `<id>` a new id and each named id (`{ownerbox}`) the same every
+time (`test/tool/fake_server_lists_test.dart`). The chat and the team come from
+`tool/src/fake_chat.dart`.
+
 ## Tests and CI
 
 - `test/` holds unit, widget and golden tests; `test/support/harness.dart` pumps the whole app
@@ -909,16 +915,25 @@ Who else can use the install key and the session on the same computer:
   of the countries a server can be in counts (Germany, Austria, Switzerland, France, Italy,
   Luxembourg), on a computer and on a phone, in every form the server takes (`+43 133`, `00112`,
   `00049 112`, `3651 17`): an emergency call is never held back because the app was unsure (P90).
-  `emergency_forms_test.dart` builds those forms from the server's number plans and fails when the
-  app misses one or a server's country is missing from the app. For an office that uses 15, 17 or
+  `emergency_forms_test.dart` reads those forms from the server's list of them
+  (`neopbx-server/numbering/testdata/emergency_forms.json`) and fails when the app misses one or a
+  server's country is missing from the app. For an office that uses 15, 17 or
   18 (France's emergency numbers) or another country's emergency number as extensions, this means,
   until the app has the list: the call is placed, never refused; with the microphone off it goes
   out with the note on the call screen instead of being refused; a link to it says it may be an
   emergency number; before the app was ever allowed the microphone, it does not ask with its own
   question before the call. A phone does not hand such a number to its own dialer
-  unless it is an emergency number of the country the phone is in. That country is the mobile
-  network's on Android (the SIM's, then the language's region, when there is no network), and the
-  region setting on iOS, which stays at home when the person travels.
+  unless it is an emergency number of the country the phone is in (P95, `phoneCountry` in
+  `lib/core/platform/phone_country.dart`), read anew at every call: on Android the mobile
+  network's country, else the SIM's; then, and first on iPhone, which tells no carrier country, the
+  country of the phone's time zone, which the phone sets from where it is unless the person fixed
+  it by hand; then the region setting, for a zone of no country (UTC). A German iPhone in France
+  hands 15 and 18 to its dialer; back home with the app still open it sends 15 to its phone system.
+  A time zone fixed by hand keeps the country it names, wherever the phone is. The table of zones
+  and countries (`time_zone_countries.dart`) is written by `dart run tool/gen_time_zones.dart` from
+  the tz database's `zone.tab`, which gives each zone the one country it lies in (`zone1970.tab`
+  joins countries in one zone, Germany and Denmark in Europe/Berlin); a test fails when the
+  machine's own tz database has a zone the table lacks.
 - A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
   app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
   hidden, and chat stays in front while the window is visible.
@@ -931,6 +946,9 @@ Who else can use the install key and the session on the same computer:
   `just_audio`. There is no audio engine of the app's; devices come with the call engine.
 - Ringing: a phone's call system rings (CallKit, the Android ringer); a computer has none, so the
   app rings itself while a call rings and no other call runs (`MobileCallService.ringsItself`).
+  A call that rings during a call plays the call-waiting tone instead (425 Hz, twice 0.2 s, then
+  5 s quiet, low under the call; `CallToneGenerator.callWaitingWav`), silent under do not disturb
+  like the ringer (#1289). A phone's call system plays its own.
 - **A ringing call while the app is not in front** (`callNotificationsProvider`,
   `lib/features/desktop/call_notifications.dart`): on Linux a notification of the freedesktop
   service with Answer and Decline, critical so it stays until the call is answered or ends; on
@@ -953,7 +971,11 @@ Who else can use the install key and the session on the same computer:
   Call, the favourites with their busy lamps, Team, Recent, Voicemail and Chat with their counts,
   one mark per phone system and Settings. The content is always beside it and nothing folds; from
   716 px wide a section shows its list and the chosen item side by side. Typing a name or number
-  and Enter calls the first match (`StripController`, `stripMatchesProvider`).
+  and Enter calls the first match (`StripController`, `stripMatchesProvider`). The strip's words scale
+  down to fit its 76 px in every language and text size, and rows of Settings wrap instead of being
+  cut off (`NeoRow(wrap:)`). In the lists a phone number in a row's second line is whole or not
+  there (`NumberLine`), the words beside it are cut at their end, a name has its full text on hover,
+  and no row says in words what its icon shows (Recent's arrows).
 - **Where the window opens** (`lib/features/desktop/window/`): the first time on the screen the
   pointer is on, fully inside its work area; after that where it was, kept per screen layout
   (`layoutKey`), brought back on screen when a monitor is gone (`bringOnScreen`). The rules are

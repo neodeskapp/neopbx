@@ -66,6 +66,7 @@ Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex
 | Data | Licence | Where |
 |---|---|---|
 | G.722 tables and algorithm, after Steve Underwood's spandsp code, based on the CMU G.722 codec (Chengxiang Lu and Alex Hauptmann) | Public domain; the CMU code may be used freely with its notice kept | `neopbx-server/audio/g722.go` |
+| Time zones and their countries from `zone.tab` of the tz database 2026f (IANA) | Public domain | `apps/mobile/lib/core/platform/time_zone_countries.dart`, written by `apps/mobile/tool/gen_time_zones.dart` |
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
 | Noto Sans, Noto Sans Arabic, Noto Sans Devanagari and Noto Sans Thai (Regular), copyright 2022 The Noto Project Authors | SIL Open Font License 1.1, text in `Noto-OFL.txt` | `neopbx-server/pdfdoc/fonts/`, the glyphs a report PDF uses are embedded in it |
 | Nanum Gothic (Regular), copyright 2010 NHN Corporation | SIL Open Font License 1.1, text in `NanumGothic-OFL.txt` | `neopbx-server/pdfdoc/fonts/` |
@@ -223,6 +224,7 @@ was built against next to the library (#1354), Android, iOS and macOS link OpenS
 | libg722 1.2.0 | Public domain (CMU, Steve Underwood) and BSD-2-Clause (Sippy Software) | The G.722 codec |
 | speexdsp 1.2.1 | BSD-3-Clause | Echo cancellation and noise suppression on the desktops |
 | OpenSSL 3.5.10 (Android, iOS, macOS) or the system's OpenSSL 3 (Linux, Windows) | Apache-2.0 | TLS, DTLS and the SRTP ciphers |
+| Dart SDK 3.14.2 headers (`native/third_party/dart`) | BSD-3-Clause | The layout of the table that hands the engine `Dart_PostInteger` for its events port |
 | ffi 2.2.0 | BSD-3-Clause | Strings and memory across Dart's FFI |
 
 Checked and tested with `lints` 6.1.0 and `test` 1.32.0 (BSD-3-Clause), which do not ship.
