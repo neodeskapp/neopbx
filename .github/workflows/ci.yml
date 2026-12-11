@@ -21,7 +21,7 @@
 #   go                      neopbx-server, web-ui, docs, install
 #   go-foundation           neopbx-server, web-ui, docs
 #   asterisk                shared files only
-#   web                     web-ui
+#   web                     web-ui, neopbx-server/numbering/countries
 #   calls                   neopbx-server
 #   browser-calls           neopbx-server, web-ui
 #   e2e                     neopbx-server, web-ui
@@ -38,7 +38,8 @@
 #   apps-macos              apps/desktop, web-ui/static/fonts,
 #                           (not for shared files)
 #   sbc                     neopbx-server, install
-#   mobile-call-engine      apps/mobile/packages/call_engine, @calls
+#   mobile-call-engine      apps/mobile/packages/call_engine, @calls,
+#                           neopbx-server/numbering/countries
 #   mobile-car-android      apps/mobile/packages/car, (not for shared files)
 #   mobile-car-ios          apps/mobile/packages/car, (not for shared files)
 #   desktop-calls           neopbx-server, web-ui, apps/desktop
@@ -48,7 +49,7 @@
 #                           (not for shared files)
 #   mobile                  apps/mobile,
 #                           neopbx-server/console/contract/testdata/golden/cases,
-#                           @sign-in
+#                           @sign-in, neopbx-server/numbering/countries
 #   mobile-ios              @ios, (not for shared files)
 #   mobile-calling-android  apps/mobile, @calls
 #   desktop-app             apps/mobile, @calls

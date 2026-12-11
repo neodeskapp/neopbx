@@ -369,7 +369,7 @@ func (h *handlers) makeCall(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if in.Number == "" || len(in.Number) > 40 {
+	if in.Number == "" || !numberFits(in.Number) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.number_invalid", "number_invalid")
 		return
 	}
@@ -462,3 +462,13 @@ func (h *handlers) mayReadMonitor(r *http.Request, c engine.CallSnapshot) bool {
 	x, ok := h.ownExtension(r)
 	return ok && c.From.ExtensionID == idText(x.ID)
 }
+
+// maxNumber is the longest number a call or a transfer takes as it was
+// typed, separators and all: every emergency form of the number plans
+// written with a space between all its characters ("3 6 5 1 + 3 3 1 7")
+// fits, so the engine, not this check, decides about it (P84).
+const maxNumber = 40
+
+// numberFits reports whether a dialled string is short enough for
+// POST /api/calls and a blind transfer.
+func numberFits(s string) bool { return len(s) <= maxNumber }
