@@ -14,6 +14,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 
 import jobs  # noqa: E402
+import main_issues  # noqa: E402
 import passed  # noqa: E402
 
 ALL = set(jobs.JOBS)
@@ -213,10 +214,25 @@ class Rules(unittest.TestCase):
                   "neopbx-server/console/static/files/lang/de.json",
                   "design/quiet/tokens.json"):
             with self.subTest(f=f):
-                self.assertEqual(run(f, event="push"), main | {"mobile-ios", "desktop-app-macos"})
+                self.assertEqual(run(f, event="push"), main | {"mobile", "mobile-ios", "desktop-app-macos"})
         self.assertEqual(run("apps/desktop/src/main.ts", event="push"), main | {"apps-macos"})
         # Without the list of merged files, every one of them
         self.assertEqual(run(event="push"), main | set(jobs.ON_MAIN_IF))
+
+    def test_a_merge_runs_the_phone_app_s_checks_for_what_its_tests_read(self):
+        # Two pull requests that were each green met in a test of the app
+        # (#1239 and #1265): a merge of anything the app's pull request rule
+        # names runs its checks on main
+        for f in ("apps/mobile/test/features/calls/emergency_forms_test.dart",
+                  "neopbx-server/console/routes/appsignin/routes.go",
+                  "neopbx-server/console/contract/testdata/golden/cases/people/list.json"):
+            with self.subTest(f=f):
+                self.assertIn("mobile", run(f, event="push"))
+        for p in jobs.patterns("mobile"):
+            probe = p[:-2] + "x" if p.endswith("/**") else p.replace("*", "x")
+            with self.subTest(p=p):
+                self.assertIn("mobile", run(probe, event="push"))
+        self.assertNotIn("mobile", run("neopbx-server/console/routes/people/people.go", event="push"))
 
     def test_the_app_s_dart_code_runs_no_apple_job_in_a_pull_request(self):
         got = run("apps/mobile/lib/features/calls/call_service.dart")
@@ -342,7 +358,65 @@ def ci_yml():
         return f.read()
 
 
+class MainIssues(unittest.TestCase):
+    """The issues of failing checks on main (.github/ci/main_issues.py)."""
+
+    def plan(self, results, open_issues=None, passes=None):
+        passes = passes or {}
+        return main_issues.plan(results, open_issues or {}, lambda c: passes.get(c),
+                                "neodeskapp/neopbx", "bad1", "https://run/9")
+
+    def test_a_failing_check_opens_its_issue_with_the_first_bad_commit_s_range(self):
+        acts = self.plan({"phone app (checks)": "failure", "repo checks": "success"},
+                         passes={"phone app (checks)": "good0"})
+        self.assertEqual([(a[0], a[1]) for a in acts], [("create", "CI on main: phone app (checks) fails")])
+        self.assertIn("https://github.com/neodeskapp/neopbx/compare/good0...bad1", acts[0][2])
+        self.assertIn("https://run/9", acts[0][2])
+
+    def test_each_failing_check_has_its_own_issue(self):
+        acts = self.plan({"go vet and test (rest-1)": "failure", "contract on sqlite": "timed_out"})
+        self.assertEqual(sorted(a[1] for a in acts),
+                         ["CI on main: contract on sqlite fails", "CI on main: go vet and test (rest-1) fails"])
+
+    def test_a_check_that_fails_again_comments_on_its_open_issue(self):
+        acts = self.plan({"web unit tests": "failure"}, {"CI on main: web unit tests fails": 77})
+        self.assertEqual(acts, [("comment", 77, "Still failing at bad1: https://run/9")])
+
+    def test_a_check_that_passes_again_closes_its_issue_and_a_skipped_one_leaves_it(self):
+        open_issues = {"CI on main: web unit tests fails": 77, "CI on main: phone app (checks) fails": 78}
+        acts = self.plan({"web unit tests": "success", "phone app (checks)": "skipped", "CI passed": "success"},
+                         open_issues)
+        self.assertEqual(acts, [("close", 77, "Green again at bad1: https://run/9")])
+
+    def test_without_an_earlier_pass_the_issue_says_so(self):
+        acts = self.plan({"repo checks": "failure"})
+        self.assertIn("No earlier run of a merge passed it", acts[0][2])
+
+    def test_the_last_pass_is_the_newest_earlier_run_where_the_check_passed(self):
+        jobs_by_run = {
+            3: [{"name": "repo checks", "conclusion": "failure"}],
+            2: [{"name": "repo checks", "conclusion": "cancelled"}],
+            1: [{"name": "repo checks", "conclusion": "success"}],
+            0: [{"name": "repo checks", "conclusion": "success"}],
+        }
+        runs = [{"id": i, "head_sha": "sha%d" % i} for i in (3, 2, 1, 0)]
+        self.assertEqual(main_issues.last_pass("repo checks", runs, lambda i: jobs_by_run[i]), "sha1")
+        self.assertIsNone(main_issues.last_pass("web unit tests", runs, lambda i: jobs_by_run[i]))
+
+
 class Workflow(unittest.TestCase):
+    def test_main_s_run_is_never_cancelled_by_a_newer_merge(self):
+        text = ci_yml()
+        self.assertIn("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n", text)
+
+    def test_main_runs_the_phone_app_s_checks_part_alone(self):
+        text = ci_yml()
+        job = text[text.index("\n  mobile:\n"):]
+        include = re.search(r"^        include: (.*)$", job, re.M).group(1)
+        on_push, otherwise = re.search(r"github\.event_name == 'push' && '([^']*)' \|\| '([^']*)'", include).groups()
+        self.assertEqual([p["part"] for p in json.loads(on_push)], ["checks"])
+        self.assertEqual([p["part"] for p in json.loads(otherwise)], ["checks", "android"])
+
     def test_the_head_comment_holds_the_table_of_the_rules(self):
         text = ci_yml()
         a = text.index("# path-table-start\n") + len("# path-table-start\n")
