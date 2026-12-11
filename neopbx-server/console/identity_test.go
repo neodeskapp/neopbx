@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -613,6 +614,84 @@ func TestProviderSettingsTakeAnAPITokenWithoutStepUp(t *testing.T) {
 		reader.bearer = ro
 		if a := reader.do("PATCH", "/api/settings/oidc/providers/"+v["id"].(string), map[string]any{"enabled": true}); a.status != 403 {
 			t.Errorf("a read-only token changes a provider: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// Two step-ups at once in one browser (two tabs, or Open again): each
+// window's callback finds its own state and gets its own answer. A fifth
+// running at once pushes out the oldest, which goes to the sign-in page.
+func TestTwoProviderStepUpsAtOnceEachGetTheirAnswer(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		c := s.client("192.0.2.96")
+		providerSignIn(t, c, p, id, mira)
+		start := func(page string) *url.URL {
+			a := c.do("GET", "/api/auth/oidc/step-up?return_to="+url.QueryEscape(page), nil)
+			p.Next(mira)
+			return browse(t, a.header.Get("Location"))
+		}
+		first, second := start("/admin/settings/server"), start("/account")
+		if got := c.do("GET", second.Path+"?"+second.RawQuery, nil).header.Get("Location"); got != "/account?step_up=done" {
+			t.Errorf("second: %s", got)
+		}
+		if got := c.do("GET", first.Path+"?"+first.RawQuery, nil).header.Get("Location"); got != "/admin/settings/server?step_up=done" {
+			t.Errorf("first, after the second: %s", got)
+		}
+		// Each state answers once
+		if got := c.do("GET", first.Path+"?"+first.RawQuery, nil).header.Get("Location"); got != "/login?error=sign_in_ended" {
+			t.Errorf("first again: %s", got)
+		}
+		var backs []*url.URL
+		for i := range 5 {
+			backs = append(backs, start(fmt.Sprintf("/account?tab=%d", i)))
+		}
+		if got := c.do("GET", backs[0].Path+"?"+backs[0].RawQuery, nil).header.Get("Location"); got != "/login?error=sign_in_ended" {
+			t.Errorf("the oldest of five: %s", got)
+		}
+		for i := 1; i < 5; i++ {
+			if got := c.do("GET", backs[i].Path+"?"+backs[i].RawQuery, nil).header.Get("Location"); got != fmt.Sprintf("/account?tab=%d&step_up=done", i) {
+				t.Errorf("step-up %d of five: %s", i, got)
+			}
+		}
+	})
+}
+
+// A step-up whose session ended before the provider answered says so,
+// not that someone else signed in: signed out, or signed in anew in the
+// same browser. The new session is not stepped up by it.
+func TestAProviderStepUpAfterSigningOutSaysSo(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		c := s.client("192.0.2.97")
+		providerSignIn(t, c, p, id, mira)
+		a := c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(mira)
+		back := browse(t, a.header.Get("Location"))
+		c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+		if got := c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location"); got != "/account?step_up=signed_out" {
+			t.Errorf("signed out: %s", got)
+		}
+
+		providerSignIn(t, c, p, id, mira)
+		a = c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(mira)
+		back = browse(t, a.header.Get("Location"))
+		c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+		providerSignIn(t, c, p, id, mira)
+		if got := c.do("GET", back.Path+"?"+back.RawQuery, nil).header.Get("Location"); got != "/account?step_up=signed_out" {
+			t.Errorf("signed in anew: %s", got)
+		}
+		if stepUpAt(t, db) != "" {
+			t.Error("the new session was stepped up by the old one's step-up")
 		}
 	})
 }

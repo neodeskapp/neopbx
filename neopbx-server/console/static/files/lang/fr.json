@@ -4784,6 +4784,7 @@
     "step_up_provider": "Confirmez chez {name} que c'est bien vous. Cela s'ouvre dans une nouvelle fenêtre, et votre modification reste sur cette page.",
     "step_up_provider_page": "Confirmez chez {name} que c'est bien vous. Vous revenez ensuite sur cette page.",
     "step_up_refused": "{name} n'a pas confirmé que c'est bien vous. La connexion a été annulée ou refusée.",
+    "step_up_signed_out": "Vous avez été déconnecté entre-temps. Reconnectez-vous et refaites la modification.",
     "step_up_too_late": "La confirmation a pris trop de temps. Réessayez.",
     "step_up_unavailable": "{name} est injoignable pour le moment. Réessayez dans un instant.",
     "step_up_waiting": "Connectez-vous chez {name} dans la nouvelle fenêtre. Votre modification est enregistrée dès la confirmation.",

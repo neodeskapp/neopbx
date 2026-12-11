@@ -4784,6 +4784,7 @@
     "step_up_provider": "Potwierdź u {name}, że to ty. Otworzy się to w nowym oknie, a twoja zmiana zostanie na tej stronie.",
     "step_up_provider_page": "Potwierdź u {name}, że to ty. Potem wrócisz na tę stronę.",
     "step_up_refused": "{name} nie potwierdził, że to ty. Logowanie tam zostało anulowane lub odrzucone.",
+    "step_up_signed_out": "W międzyczasie zostałeś wylogowany. Zaloguj się ponownie i wprowadź zmianę jeszcze raz.",
     "step_up_too_late": "Potwierdzenie trwało zbyt długo. Spróbuj ponownie.",
     "step_up_unavailable": "{name} jest teraz niedostępny. Spróbuj ponownie za chwilę.",
     "step_up_waiting": "Zaloguj się do {name} w nowym oknie. Twoja zmiana zostanie zapisana, gdy tylko nadejdzie potwierdzenie.",

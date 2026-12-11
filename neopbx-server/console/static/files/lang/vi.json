@@ -4784,6 +4784,7 @@
     "step_up_provider": "Hãy xác nhận ở {name} rằng đó là bạn. Việc này mở trong một cửa sổ mới, và thay đổi của bạn vẫn ở trên trang này.",
     "step_up_provider_page": "Hãy xác nhận ở {name} rằng đó là bạn. Sau đó bạn quay lại trang này.",
     "step_up_refused": "{name} không xác nhận đó là bạn. Việc đăng nhập ở đó đã bị hủy hoặc bị từ chối.",
+    "step_up_signed_out": "Trong lúc đó bạn đã bị đăng xuất. Hãy đăng nhập lại và thực hiện thay đổi thêm lần nữa.",
     "step_up_too_late": "Việc xác nhận mất quá nhiều thời gian. Hãy thử lại.",
     "step_up_unavailable": "Hiện không thể kết nối tới {name}. Hãy thử lại sau ít phút.",
     "step_up_waiting": "Hãy đăng nhập vào {name} trong cửa sổ mới. Thay đổi của bạn được lưu ngay khi có xác nhận.",
