@@ -57,13 +57,21 @@ void main() {
     test('$iso: the app takes every form the server takes for an emergency call', () {
       final numbers = ((plan['emergency']! as Map)['numbers']! as List).cast<String>().toSet();
       expect(EmergencyNumbers.byCountry[iso], numbers, reason: 'emergency_numbers.dart differs from $iso.json');
+      final anonymous = ((plan['anonymous_prefixes'] as List?) ?? const []).cast<String>().toSet()
+        ..removeAll(['#31#', '*31#']);
+      expect(
+        (EmergencyNumbers.anonymousPrefixes[iso] ?? const []).toSet(),
+        anonymous,
+        reason: 'anonymous prefixes in emergency_numbers.dart differ from $iso.json',
+      );
       final missed = <String>[];
       for (final MapEntry(key: form, value: n) in _serverForms(plan).entries) {
         // A phone in that country.
         if (EmergencyNumbers.match(form, countryIso: iso) != n) missed.add('$form on a phone in $iso');
         // A computer knows no country; a person without route.view does
-        // not get the server's list (403).
-        if (EmergencyNumbers.match(form, extraNumbers: EmergencyNumbers.serverCountryNumbers) != n) {
+        // not get the server's list (403): every country's numbers count
+        // (P90).
+        if (EmergencyNumbers.match(form, countries: EmergencyNumbers.serverCountries) != n) {
           missed.add('$form on a computer');
         }
       }

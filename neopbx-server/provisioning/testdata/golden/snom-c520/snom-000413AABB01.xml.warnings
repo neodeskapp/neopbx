@@ -1,0 +1,5 @@
+line 2: the C520 has no auto answer per account
+the C520 has no multicast paging
+the C520 takes one time server; it gets ntp1.example.com
+the C520's web interface has no de; it keeps its own
+the Snom driver does not set a remote phone book on the C520 yet

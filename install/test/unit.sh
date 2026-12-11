@@ -260,6 +260,18 @@ done
 out=$(bash "$install/install.sh" --release 1.0.0 2>&1)
 check "the refusal names the release asked for" yes "$(grep -q 'cannot install 1.0.0' <<<"$out" && echo yes || echo no)"
 
+# A refused port names the program that holds it (#1172)
+ss() {
+	case "$*" in
+	*"sport = :443"*) echo 'LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=12,fd=6),("nginx",pid=13,fd=6))' ;;
+	*"sport = :5060"*) echo 'UNCONN 0 0 0.0.0.0:5060 0.0.0.0:* users:(("kamailio",pid=40,fd=5))' ;;
+	esac
+}
+check "a held TCP port names its program once" " (nginx)" "$(port_holder TCP 443)"
+check "a held UDP port names its program" " (kamailio)" "$(port_holder UDP 5060)"
+check "a port ss names no program for adds nothing" "" "$(port_holder TCP 3376)"
+unset -f ss
+
 if [ "$failures" -gt 0 ]; then
 	printf '\n%d failed\n' "$failures"
 	exit 1
