@@ -156,19 +156,27 @@ func off(w http.ResponseWriter, r *http.Request) {
 
 func idText(id int64) string { return strconv.FormatInt(id, 10) }
 
-// RevealsPerHour is how many SIP passwords one account may show in an
-// hour (POST /api/devices/{id}/password/reveal): enough to set up a room
-// of phones by hand, few enough that a leaked API token cannot read every
-// password of its departments at once (#1152).
+// RevealsPerHour is how many SIP passwords one account may get in an
+// hour: Show password (POST /api/devices/{id}/password/reveal) and New
+// password (POST /api/devices/{id}/password) count together, through a
+// session, an API token or "sign in as", against the account that acts
+// (decision P91). Enough to set up a room of phones by hand, few enough
+// that a leaked API token cannot read or take over every SIP identity of
+// its departments at once (#1152, #1315).
 const RevealsPerHour = 30
 
-// revealLimiter counts Show password per account; a request without an
-// account counts against its address.
+// revealLimiter counts the SIP passwords an account gets. The key is the
+// account that acts: during "sign in as" the admin behind it, not the
+// account being viewed. A request without an account counts against its
+// address.
 func revealLimiter() *limits.Limiter {
 	return limits.New(limits.Config{Name: "password_reveal", WindowMs: time.Hour.Milliseconds(), Max: RevealsPerHour,
 		KeyKind: "person",
 		Key: func(r *http.Request) string {
 			if p := authn.From(r); p != nil {
+				if p.Impersonator != nil {
+					return idText(p.Impersonator.ID)
+				}
 				return idText(p.Account.ID)
 			}
 			return limits.AddressKey(kit.ClientIP(r))

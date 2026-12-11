@@ -404,13 +404,15 @@ func TestRealnetSetupProbeAndSmokeAgainstTheSimulator(t *testing.T) {
 	}
 	opts := realnet.Options{Settings: loaded, Wait: 60 * time.Second}
 
-	// 2. The probe finds the caller ID mode the provider takes and where
-	// the dialled number arrives, and keeps them
+	// 2. The probe finds the caller ID mode the provider takes and keeps
+	// it. The provider calls the registered contact with the number in
+	// P-Called-Party-ID, which the default place reads, so the first place
+	// already works (#1308)
 	probe := opts
 	probe.Probe, probe.Apply = true, true
 	res := realnet.Run(ctx, probe)
 	checkOutcome(t, res, realnet.Passed)
-	want := realnet.FoundSettings{CallerIDMode: "pai", NumberFormat: "national", InboundSource: "header", InboundHeader: "P-Called-Party-ID", Applied: true}
+	want := realnet.FoundSettings{CallerIDMode: "pai", NumberFormat: "national", InboundSource: "request_uri", Applied: true}
 	if res.Found == nil || *res.Found != want {
 		t.Fatalf("found %+v:\n%s", res.Found, res.Summary())
 	}
@@ -426,7 +428,7 @@ func TestRealnetSetupProbeAndSmokeAgainstTheSimulator(t *testing.T) {
 		json.Unmarshal([]byte(out), &env)
 		json.Unmarshal(env.Data, &tr)
 	}
-	if tr.Settings["caller_id_mode"] != "pai" || tr.Settings["inbound_source"] != "header" {
+	if tr.Settings["caller_id_mode"] != "pai" || tr.Settings["inbound_source"] != "request_uri" {
 		t.Errorf("the trunk after the probe: %v", tr.Settings)
 	}
 	probeCalls := len(res.Attempts)

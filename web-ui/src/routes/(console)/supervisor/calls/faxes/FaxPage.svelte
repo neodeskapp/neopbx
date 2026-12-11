@@ -534,9 +534,16 @@
 		>
 	</MenuButton>
 {/snippet}
-{#snippet didCell(d: DetectionRow)}{d.kind === 'line'
-		? t('fax.detection_line', { line: d.name })
-		: formatPhone(d.name)}{/snippet}
+{#snippet didCell(d: DetectionRow)}
+	{d.kind === 'line' ? t('fax.detection_line', { line: d.name }) : formatPhone(d.name)}
+	{#if d.missed === 'unmatched'}
+		<span class="detection-missed"
+			>{t('fax.detection_missed_number', { count: String(d.count), unmatched: String(d.unmatched) })}</span
+		>
+	{:else if d.missed === 'matched'}
+		<span class="detection-missed">{t('fax.detection_missed_line', { count: String(d.count) })}</span>
+	{/if}
+{/snippet}
 {#snippet detectionBoxCell(d: DetectionRow)}{boxName.get(d.box_id) ?? d.box_name}{/snippet}
 {#snippet detectionActionsCell(d: DetectionRow)}
 	<MenuButton kebab label={t('fax.detection_actions_for', { number: detectionName(d) })}>
@@ -721,6 +728,11 @@
 {/if}
 
 <style>
+	.detection-missed {
+		display: block;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
 	.list-count {
 		margin: 0;
 	}

@@ -60,6 +60,31 @@ PLANS = "neopbx-server/numbering/countries/**"
 # Every emergency form of the plans, as the server writes them; the same
 # client tests read it (#1361)
 FORMS = "neopbx-server/numbering/testdata/emergency_forms.json"
+# Server parts a pull request tests where they are read. The jobs that
+# install, package or start the whole server (the docker and native
+# installs, the chart, the meetings, the Electron app and extension, the web
+# caller, the gateway) prove nothing about them that the jobs left do not,
+# so for these paths they run after the merge (ON_MAIN_IF) and at night.
+# - The phone provisioning: the Go tests, the contract, the browser tests of
+#   the phones pages, the calls suite (its phone farm is provisioned) and the
+#   gateway (it serves provisioning and builds the package) still run.
+# - The provider templates: the Go tests, the contract, the web unit tests,
+#   the browser tests and the calls suite (it makes a trunk from the generic
+#   template) still run; the gateway does not read them.
+LEAVES = {
+    "neopbx-server/provisioning/**": ["install", "native-install", "helm", "meetings", "apps", "browser-calls"],
+    "neopbx-server/providers/templates/**": [
+        "install", "native-install", "helm", "meetings", "apps", "browser-calls", "sbc",
+    ],
+}
+# The native install runs on one system for a change of the server or the
+# web app: the binary and the console are the same on every system, and what
+# differs between them (the packages, the service, Asterisk's build) has its
+# own paths (NATIVE_ALL, the shared files, ci.yml). A merge, the nightly run
+# and a run by hand install on every system.
+NATIVE_SYSTEMS = ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04"]
+NATIVE_ONE = ["debian:13"]
+NATIVE_ALL = ["install/**", "appliance/**", "deploy/**", ".github/**"]
 
 # openapi.json describes the API; the server serves it as it is and checks
 # nothing against it at run time. It is read by the repo checks (merge check),
@@ -121,6 +146,15 @@ ON_MAIN_IF = {
     # files its client and texts are made from: two pull requests that were
     # each green can meet in a test of the app (#1239 and #1265)
     "mobile": ["@job:mobile", OPENAPI, LANG + "**", "design/**"],
+    # The jobs a pull request leaves out for the server parts of LEAVES, and
+    # the native install on every system (a pull request installs on one)
+    "install": list(LEAVES),
+    "native-install": [SERVER, WEB],
+    "helm": list(LEAVES),
+    "meetings": list(LEAVES),
+    "apps": list(LEAVES),
+    "browser-calls": list(LEAVES),
+    "sbc": ["neopbx-server/providers/templates/**"],
 }
 
 # Jobs that only the nightly run and a run by hand run, never a pull request
@@ -262,6 +296,11 @@ JOBS = {
     "desktop-app": [APP, "@calls"],
     "desktop-app-macos": ["!", "@macos"],
     "mobile-car-e2e-android": [APP, "@calls"],
+    "sip-core-linux": ["apps/mobile/packages/sip_core/**", "neopbx-server/calls/**", "neopbx-server/phonefarm/**"],
+    "sip-core-macos": ["!", "apps/mobile/packages/sip_core/**"],
+    "sip-core-windows": ["!", "apps/mobile/packages/sip_core/**"],
+    "sip-core-android": ["!", "apps/mobile/packages/sip_core/**"],
+    "sip-core-ios": ["!", "apps/mobile/packages/sip_core/**"],
     "mobile-push-android": [
         APP,
         "relay/**",
@@ -447,12 +486,26 @@ def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
         elif any(matches(f, p) for p in SHARED) or not any(matches(f, p) for p in KNOWN):
             everything = True
         else:
-            picked.update(j for j in JOBS if any(matches(f, p) for p in patterns(j)))
+            later = next((js for leaf, js in LEAVES.items() if matches(f, leaf)), [])
+            picked.update(
+                j for j in JOBS if any(matches(f, p) for p in patterns(j) if not (p == SERVER and j in later))
+            )
     return [
         j
         for j in JOBS
         if j not in NIGHTLY and (j in picked or j == "checks" or (everything and not own_paths_only(j)))
     ]
+
+
+def native_systems(files, event="pull_request"):
+    """The systems the native install runs on (NATIVE_SYSTEMS)."""
+    files = [f.strip() for f in files if f.strip()]
+    if event != "pull_request" or not files:
+        return list(NATIVE_SYSTEMS)
+    for f in files:
+        if any(matches(f, p) for p in NATIVE_ALL + SHARED) or not any(matches(f, p) for p in KNOWN):
+            return list(NATIVE_SYSTEMS)
+    return list(NATIVE_ONE)
 
 
 def _names(ps):
@@ -550,12 +603,18 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--event", default="pull_request")
     ap.add_argument("--table", action="store_true")
+    ap.add_argument("--native-systems", action="store_true", help="the systems of the native install, as JSON")
     ap.add_argument("--base-rev", help="the commit the change is made on (git), to read ci.yml and the texts as they were")
     args = ap.parse_args(argv)
     if args.table:
         print("\n".join(table()))
         return 0
     files = [f.strip() for f in sys.stdin.read().splitlines() if f.strip()]
+    if args.native_systems:
+        import json
+
+        print(json.dumps(native_systems(files, args.event)))
+        return 0
     workflow, keys = None, None
     if args.base_rev:
         workflow, keys = from_git(args.base_rev, files)

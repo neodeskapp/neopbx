@@ -38,7 +38,7 @@ files merged with `apps/desktop/locales/*.json` at build time.
 | Tray and badges | The tray shows the aggregated state across systems (Ready to call, Connecting, Not connected, In a call, A call is ringing, Unread) with a status indicator drawn on the icon, a system switcher, the active system's user status (Available, Away, Do not disturb, Custom 1, Custom 2), the last three dialled or answered numbers for one-click redial, Show NeoPBX, Settings and Quit. Missed calls, unread voicemails and unread chats drive OS badges (Windows taskbar overlay icon, macOS dock badge, Linux launcher count). |
 | Native notifications and incoming window | Every ringing call posts a native OS notification with Answer and Decline actions next to the always-on-top incoming call window. System Do Not Disturb or Focus mode silences notification sounds only; incoming calls are always shown. |
 | Mini window | The web caller's mini window (Mini window on the call screen) is a 320 by 120 window that stays on top of other windows: the name, the time, Mute, Hold and Hang up, or Answer and Decline while a call rings. It opens at the bottom corner of the main screen, or where it was last moved to while that place is still on a screen, and closes when the last call is over. The app lets only a configured system window's blank window named `neopbx-mini` through (`src/mini.ts`); the page draws into it ([caller-design.md](caller-design.md)). |
-| Phone links (`tel:`, `callto:`, `sip:`) | The app registers for `tel:`, `callto:` and `sip:` links during installation and on first run (toggleable in settings). Incoming numbers are normalised before use. A confirmation window shows the formatted number, lets you choose which phone system to use when several exist (with an optional default), and offers Call, Put in dial pad or Cancel. Emergency numbers (such as 110, 112, 911, 999) always require explicit confirmation and focus Cancel first, even if link confirmation is switched off. |
+| Phone links (`tel:`, `callto:`, `sip:`) | The app registers for `tel:`, `callto:` and `sip:` links during installation and on first run (toggleable in settings). Incoming numbers are normalised before use. A confirmation window shows the formatted number, lets you choose which phone system to use when several exist (with an optional default), and offers Call, Put in dial pad or Cancel. Emergency numbers always require explicit confirmation and focus Cancel first, even if link confirmation is switched off: those the phone systems list (`GET /api/emergency/numbers`, read when a system's page loads and kept in `emergency-numbers.json` in the app's data folder for when the server cannot be reached), or, while one of the systems has given no list yet, those of every country a server can be in and the common ones (110, 112, 911, 999). |
 | Global shortcuts | Three configurable global shortcuts: call the selected number (`CommandOrControl+Shift+D` by default; reads the X11/Wayland primary selection on Linux and the clipboard on Windows and macOS), answer a ringing call, and hang up the active call. Settings validate each shortcut and report duplicate shortcuts or bindings already claimed by another application. |
 | Page for incoming calls | A setting: a web address containing `{number}` (such as a CRM lookup) opens in the default browser once per call, either when the call starts ringing or once it is answered (#528). |
 | Devices and power | Microphone, camera, notifications, speaker selection, sanitised clipboard write, screen capture (`desktopCapturer` with a Quiet screen and window picker) and WebHID (with a Quiet headset chooser) are allowed only for each system's own origin. While any call is live or ringing, `powerSaveBlocker` keeps the computer from going to sleep. Sleep/wake, lock/unlock, network changes and Do Not Disturb changes are forwarded to the web caller over the bridge. |
@@ -227,10 +227,10 @@ The device flow of RFC 8628, with a code the person types:
 
 The token is an API token with the purpose `click_to_call`: it holds no permission and reaches only
 `GET /api/clicktocall/me`, `GET /api/clicktocall/calls`, `POST /api/clicktocall/call`,
-`GET /api/tokens/current` and revoking itself; every other route answers 403 `token_purpose`. It
-works 365 days. The page Click to call lists the paired browsers with End access…; they also show
-under API tokens. Unpair in the extension's settings revokes the token and drops the server's host
-permission.
+`GET /api/emergency/numbers`, `GET /api/tokens/current` and revoking itself; every other route
+answers 403 `token_purpose`. It works 365 days. The page Click to call lists the paired browsers
+with End access…; they also show under API tokens. Unpair in the extension's settings revokes the
+token and drops the server's host permission.
 
 ### Numbers on pages
 
@@ -258,8 +258,11 @@ extension's links. So the first call to a number from a site opens the extension
 (not part of the page, which cannot cover or click it): it shows the number the extension parsed,
 never the link's text, and the site, with Cancel focused and Call. After Call, the same number on
 the same site calls at once until the browser closes; the extension remembers up to 200 such pairs
-in its session storage. Emergency numbers (the desktop app's list in `apps/desktop/src/numbers.ts`)
-always ask, also from "Call the selected number", and are never remembered. A request in the
+in its session storage. Emergency numbers always ask, also from "Call the selected number", and
+are never remembered: those of the paired server (`GET /api/emergency/numbers`, read at the
+browser's start and after a pairing, and kept in the extension's storage for when the server
+cannot be reached), or, before the extension has the list, those of every country a server can be
+in and the common ones (`apps/desktop/src/numbers.ts`). A request in the
 window works once and runs out after five minutes.
 
 Where links appear:

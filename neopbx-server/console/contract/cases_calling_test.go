@@ -142,6 +142,7 @@ func init() {
 			Body: map[string]any{"extension_id": "{ext200}", "number": "#31#03023125999"},
 		},
 		contract.Case{Name: "emergency", Path: "/api/emergency"},
+		contract.Case{Name: "emergency-numbers", Path: "/api/emergency/numbers"},
 		contract.Case{
 			Name: "emergency-set-without-caller-id", Method: "PUT", Path: "/api/emergency",
 			Body: map[string]any{"caller_id": ""}, Roles: contract.Roles("system_admin"),

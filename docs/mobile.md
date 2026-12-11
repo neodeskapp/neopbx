@@ -42,7 +42,7 @@ apps/mobile/
     design/                the design system "Quiet": tokens.g.dart, theme, icons, layout, widgets/
     features/<name>/       one folder per feature: screens, its providers, its repository interfaces
     l10n/                  arb/ (written by tool/l10n.dart), gen/ (by flutter gen-l10n), l10n.dart
-  packages/                call_engine, telecom and car: packages of their own (their workstreams)
+  packages/                call_engine, telecom, car and sip_core (the native SIP engine, docs/sip-core.md)
   test/                    unit, widget and golden tests; test/support has the harness
   integration_test/        flows on an emulator or simulator against a real server
   hook/build.dart          writes the API client before every flutter test
@@ -552,7 +552,7 @@ PushKit and Android self-managed `ConnectionService`).
   then opens the next one. A handshake still open 3 seconds after such a request is taken as
   stuck on a network that went away, and the next socket opens without it.
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
-  `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
+  `112`, `911`), country-specific and the phone system's (`GET /api/emergency/numbers`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`
   (`0112`), service prefixes (`#31#`, France's `3651`), `tel:`/`sip:` URIs and post-dial pause
   suffixes. Every outgoing call, transfer, add-person and system/car outgoing call passes through
@@ -862,7 +862,7 @@ Who else can use the install key and the session on the same computer:
   - `tel:`, `callto:` and `sip:` open a sheet with the number, Call and Put in dial pad: a link
     comes from any page, so it never calls without a click. One link is asked at a time: a link
     that arrives while the sheet is open is dropped, so no other number slides in under the click.
-    A link to an emergency number (the phone system's list, `GET /api/emergency`, and the
+    A link to an emergency number (the phone system's list, `GET /api/emergency/numbers`, and the
     country's numbers) says so on the sheet, and no button has the focus, so Enter alone places
     no call (#1184).
 - **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
@@ -893,19 +893,22 @@ Who else can use the install key and the session on the same computer:
   (P84): it is placed with the microphone optional (`CallEngine.dial(microphoneOptional:)`), the
   control centre gets the number and can call back, and the call screen says the microphone is off
   with Turn on microphone, after which the call tries it again every 2 s for 2 minutes. Which
-  numbers are emergency numbers: the phone system's list and country (`GET /api/emergency`) and the
-  phone's country. A person without route.view gets no list, so as soon as one of their phone
-  systems gives none, every emergency number of the countries a server can be in counts (Germany,
-  Austria, Switzerland, France, Italy, Luxembourg), on a computer and on a phone, in every form the
-  server takes (`+43 133`, `00112`, `00049 112`, `3651 17`): an emergency call is never held back
-  because the app was unsure (P90). `emergency_forms_test.dart` reads those forms from the server's
-  list of them (`neopbx-server/numbering/testdata/emergency_forms.json`) and fails when the app
-  misses one or a server's country is missing from the app. For
-  an office that uses 15, 17 or 18 (France's emergency numbers) or another country's emergency
-  number as extensions, this means for such a person: the call is placed, never refused; with the
-  microphone off it goes out with the note on the call screen instead of being refused; a link to it
-  says it may be an emergency number; before the app was ever allowed the microphone, it does not
-  ask with its own question before the call. A phone does not hand such a number to its own dialer
+  numbers are emergency numbers: the phone system's (`GET /api/emergency/numbers`, which every
+  signed-in person may read: the country, its numbers and every form the server takes them in) and
+  the phone's country. The app keeps each phone system's list in its preferences, so it holds while
+  the server cannot be reached; on a German server 15, 17 and 18 are then ordinary extensions.
+  Only as long as one of the person's phone systems has given no list yet, every emergency number
+  of the countries a server can be in counts (Germany, Austria, Switzerland, France, Italy,
+  Luxembourg), on a computer and on a phone, in every form the server takes (`+43 133`, `00112`,
+  `00049 112`, `3651 17`): an emergency call is never held back because the app was unsure (P90).
+  `emergency_forms_test.dart` reads those forms from the server's list of them
+  (`neopbx-server/numbering/testdata/emergency_forms.json`) and fails when the app misses one or a
+  server's country is missing from the app. For an office that uses 15, 17 or
+  18 (France's emergency numbers) or another country's emergency number as extensions, this means,
+  until the app has the list: the call is placed, never refused; with the microphone off it goes
+  out with the note on the call screen instead of being refused; a link to it says it may be an
+  emergency number; before the app was ever allowed the microphone, it does not ask with its own
+  question before the call. A phone does not hand such a number to its own dialer
   unless it is an emergency number of the country the phone is in. That country is the mobile
   network's on Android (the SIM's, then the language's region, when there is no network), and the
   region setting on iOS, which stays at home when the person travels.
