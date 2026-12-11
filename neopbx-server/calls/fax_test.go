@@ -284,3 +284,79 @@ func TestFaxDetectionTakesAFaxOnAVoiceNumber(t *testing.T) {
 	}
 	pbx.AssertIdle(ctx)
 }
+
+// lineDetect gives the address trunk fax detection for calls that match
+// no DID, with Alice as its default destination: the setup of a line whose
+// provider sends only the direct-dial digits (#1308).
+func lineDetect(r *engine.Routing) {
+	t := r.Trunks[calls.TrunkAddress]
+	t.Default = engine.Ref{Kind: engine.DestinationExtension, ID: "alice"}
+	t.FaxDetect = engine.Ref{Kind: engine.DestinationFax, ID: "box1"}
+	t.FaxDetectSeconds = 4
+	r.Trunks[calls.TrunkAddress] = t
+}
+
+// A fax to a line by its direct-dial digits matches no DID: the line's
+// detection hears the calling tone and the page arrives in the box, and
+// Alice, the line's default destination, never rings.
+func TestLineDetectionTakesAFaxSentToDigitsOnly(t *testing.T) {
+	t.Parallel()
+	results := make(chan engine.FaxResult, 1)
+	pbx := calls.Start(t, faxSetup(false, results, lineDetect))
+	ctx := faxContext(t)
+	page, tiff := testPage(t)
+	_, err := pbx.Carrier.SendFax(ctx, carriersim.FaxRequest{Trunk: carriersim.Address, To: "417", From: "+49305557002", Pages: tiff, AudioOnly: true})
+	must(t, err)
+	r := waitResult(t, ctx, results)
+	if !r.Success || r.Pages != 1 {
+		t.Fatalf("result %+v", r)
+	}
+	got, err := sandbox.ReadBinary(ctx, pbx.Asterisk, "/var/spool/asterisk/fax-in-"+r.CallID+".tif")
+	must(t, err)
+	samePage(t, page, got)
+	rec, err := pbx.WaitEnded(ctx, r.CallID)
+	must(t, err)
+	if rec.DID != "417" || rec.TrunkID != calls.TrunkAddress {
+		t.Errorf("record %+v", rec)
+	}
+	for _, l := range rec.Legs {
+		if l.DeviceID == "a1" {
+			t.Fatalf("Alice's phone rang for a fax: %+v", rec.Legs)
+		}
+	}
+	pbx.AssertIdle(ctx)
+}
+
+// A voice call to the same line by digits only is listened to and then
+// rings the line's default destination.
+func TestLineDetectionSendsAVoiceCallToDigitsOnlyToTheDefault(t *testing.T) {
+	t.Parallel()
+	results := make(chan engine.FaxResult, 1)
+	pbx := calls.Start(t, faxSetup(false, results, lineDetect))
+	ctx := faxContext(t)
+	a1 := pbx.Phone("a1")
+	tone := carriersim.EmergencyTone
+	started := time.Now()
+	key, err := pbx.Carrier.Call(ctx, carriersim.CallRequest{Trunk: carriersim.Address, To: "418",
+		From: carriersim.National(carriersim.PhoneNumber(42)), Name: "Outside Caller", Tone: tone})
+	must(t, err)
+	in, err := a1.WaitCall(ctx)
+	must(t, err)
+	if waited := time.Since(started); waited < 4*time.Second {
+		t.Errorf("Alice rang after %s, before the listening was over", waited)
+	}
+	must(t, in.Answer(ctx))
+	must(t, in.HearsOnly(ctx, tone))
+	must(t, in.Hangup(ctx))
+	rec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Key == key && r.Ended() })
+	must(t, err)
+	if !rec.Answered() {
+		t.Errorf("record %+v", rec)
+	}
+	select {
+	case r := <-results:
+		t.Fatalf("a fax result for a voice call: %+v", r)
+	default:
+	}
+	pbx.AssertIdle(ctx)
+}

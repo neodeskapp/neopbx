@@ -446,6 +446,7 @@
   "deleteLabel": "Löschen",
   "desktopAppLockHint": "Sperrt das Öffnen der App mit Windows Hello, Touch ID oder dem Passwort des Computers. Eingehende Anrufe und Mitteilungen erscheinen trotzdem.",
   "desktopAppLockUnavailable": "Richte zuerst Windows Hello oder Touch ID auf diesem Computer ein.",
+  "desktopIncomingTitle": "Eingehender Anruf",
   "desktopLinkEmergency": "Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.",
   "desktopLinkFrom": "Aus einem {scheme}-Link",
   "desktopLinkNoSystem": "Füge zuerst eine Telefonanlage hinzu und öffne den Link dann noch einmal.",

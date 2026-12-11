@@ -14,6 +14,8 @@ import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/phone_platform.dart';
+import '../desktop/desktop_tone_player.dart';
+import '../desktop/system_do_not_disturb.dart';
 import '../recent/recent_providers.dart';
 import '../settings/settings_providers.dart';
 import 'call_service.dart';
@@ -52,16 +54,14 @@ final connectivityMonitorProvider = Provider<ce.ConnectivityMonitor>((ref) {
 
 /// Ringback, ringtone and speaker test tone player.
 final callTonePlayerProvider = Provider<CallTonePlayer>((ref) {
-  // just_audio plays on Android, iOS and macOS; it has no Windows or Linux
-  // player.
-  final justAudio = switch (defaultTargetPlatform) {
-    TargetPlatform.windows || TargetPlatform.linux => false,
-    _ => true,
+  // just_audio plays on Android, iOS and macOS; Windows and Linux play the
+  // tones with the system's own player.
+  final fallback = switch (defaultTargetPlatform) {
+    TargetPlatform.windows => DesktopTonePlayer(const WindowsSoundPlayer()),
+    TargetPlatform.linux => DesktopTonePlayer(LinuxSoundPlayer()),
+    _ => JustAudioCallTonePlayer(),
   };
-  final player = TelecomCallTonePlayer(
-    telecom: ref.watch(telecomProvider),
-    fallback: justAudio ? JustAudioCallTonePlayer() : const SilentCallTonePlayer(),
-  );
+  final player = TelecomCallTonePlayer(telecom: ref.watch(telecomProvider), fallback: fallback);
   ref.onDispose(() => unawaited(player.dispose()));
   return player;
 });
@@ -93,6 +93,8 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     // The busy and ended tones play this long before the call leaves Telecom.
     endToneHold: const Duration(milliseconds: 1500),
     emergencyToPhoneDialer: !isDesktopPlatform,
+    ringsItself: isDesktopPlatform,
+    mayRing: isDesktopPlatform ? () async => !await SystemDoNotDisturb().active() : null,
     screenShown: _screenShownAtStart(),
     onVibrate: () async {
       // Android's ringer vibrates as the phone is set to (CallRinger.kt).

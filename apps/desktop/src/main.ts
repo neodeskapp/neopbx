@@ -142,6 +142,9 @@ import {
 	trayStatus
 } from './tray-model.ts';
 import { NoUpdater, type Updater } from './updater.ts';
+import { FaxService } from './fax/fax-service.ts';
+import { programPath } from './fax/fax-printer-link.ts';
+import { policyPath, readPolicy, type ManagedPolicy } from './managed-policy.ts';
 
 const argv = process.argv;
 const arg = (name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -209,6 +212,9 @@ interface PendingScreen {
 
 let config: Config;
 let settings: Settings;
+let faxService: FaxService | null = null;
+let policy: ManagedPolicy = {};
+let faxRefreshTimer: NodeJS.Timeout | null = null;
 let diagnostics: DiagnosticsLog;
 let tr: T = translator(table, 'en');
 let lang = 'en';
@@ -303,10 +309,23 @@ function displayAreas(): { displays: DisplayArea[]; primary: DisplayArea } {
 
 const OFFLINE_ASSETS = new Set(['offline.html', 'offline.js', 'page.css', 'app-icon-64.png']);
 
-function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response {
+/** The pages of the printout in the fax window come from the printer program. */
+async function faxPageResponse(name: string): Promise<Response | null> {
+	const m = /^fax-pages\/([a-f0-9]{16})-(\d{1,3})\.png$/.exec(name);
+	if (!m) return null;
+	const buf = await faxService?.page(m[1]!, Number(m[2]));
+	if (!buf) return new Response('Not found', { status: 404 });
+	return new Response(new Uint8Array(buf), {
+		headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
+	});
+}
+
+function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response | Promise<Response> {
 	const u = new URL(req.url);
 	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
 	const name = u.pathname.replace(/^\/+/, '');
+	if (!offlineOnly && name.startsWith('fax-pages/'))
+		return faxPageResponse(name).then((r) => r ?? new Response('Not found', { status: 404 }));
 	const thumb = /^thumbnails\/([a-f0-9]{16,32})\.png$/.exec(name);
 	if (thumb) {
 		if (offlineOnly) return new Response('Not found', { status: 404 });
@@ -789,7 +808,12 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 			win.webContents.send(CHANNEL.systemEvent, { type: 'dnd', quiet: dndActive });
 			void refreshSystemStatusFromServer(host);
 			updateAllUi();
+			scheduleFaxRefresh();
 		}
+	});
+	// Signing in and out moves the web app within its own page
+	win.webContents.on('did-navigate-in-page', (_e, _url, isMainFrame) => {
+		if (isMainFrame) scheduleFaxRefresh();
 	});
 
 	win.webContents.on('did-fail-load', (_e, code, _desc, validatedURL, isMainFrame) => {
@@ -872,6 +896,63 @@ async function changeUserStatus(host: SystemHost, nextStatus: UserStatus): Promi
 	} catch {
 		diagnostics.warn('status.change_failed', `id=${host.system.id}`);
 	}
+}
+
+/** Asks the fax printer to look again whether the person may send faxes, once things settled. */
+function scheduleFaxRefresh(): void {
+	if (!faxService) return;
+	if (faxRefreshTimer) clearTimeout(faxRefreshTimer);
+	faxRefreshTimer = setTimeout(() => {
+		faxRefreshTimer = null;
+		void faxService?.refresh();
+	}, 2_000);
+	faxRefreshTimer.unref();
+}
+
+/** Shows a system's window at a path of its web app (the fax list, the sign-in). */
+function showSystemAt(systemId: string, at: string): void {
+	const host = hosts.get(systemId);
+	if (!host || host.window.isDestroyed()) return;
+	switchToSystem(systemId, { show: true, focus: true });
+	if (!host.offline && /^\/[A-Za-z0-9/_?&=.%-]*$/.test(at)) void host.window.loadURL(`${host.system.origin}${at}`);
+}
+
+/** Countries that print on Letter: the printer starts with Letter there. */
+const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI', 'HN', 'BZ']);
+
+function startFaxService(): void {
+	const resources = process.resourcesPath ?? '';
+	const args: string[] = [];
+	// Runs with --profile leave the system's printers alone unless told (the tests)
+	if (profile && !argv.includes('--manage-printer')) args.push('--manage=false');
+	if (LETTER.has(app.getLocaleCountryCode().toUpperCase())) args.push('--media=letter');
+	// The printer's requests in the app's log, for a printer that gets nothing (docs/desktop-fax.md)
+	if (process.env.NEOPBX_FAX_PRINTER_DEBUG === '1') args.push('--debug');
+	args.push(`--icons=${app.isPackaged ? path.join(resources, 'fax-printer', 'icons') : path.join(__dirname, '..', 'build', 'icons')}`);
+	faxService = new FaxService({
+		dataDir: app.getPath('userData'),
+		program: programPath({ packaged: app.isPackaged, resources, appDir: path.join(__dirname, '..'), env: process.env, platform: process.platform, arch: process.arch }),
+		programArgs: args,
+		tr: () => tr,
+		systems: () => settings.systems.map((s) => ({ id: s.id, name: s.name, origin: s.origin })),
+		fetchFor: (id) => {
+			const h = hosts.get(id);
+			return h && !h.window.isDestroyed() ? (u, init) => h.session.fetch(u, init) : null;
+		},
+		offline: (id) => hosts.get(id)?.offline ?? true,
+		showSystem: showSystemAt,
+		openSettings: () => openSetup('settings'),
+		pageWindow,
+		appUrl: (page) => appUrl(page),
+		isTrackedAppPage,
+		icon: () => icon(64),
+		info: (ev, detail) => diagnostics.info(ev, detail),
+		warn: (ev, detail) => diagnostics.warn(ev, detail),
+		settingOn: () => settings.faxPrinter,
+		policyAllows: () => policy.faxPrinter !== false,
+		quiet: () => dndActive
+	});
+	void faxService.start().catch((e: Error) => diagnostics.warn('fax.start_failed', e.message.slice(0, 200)));
 }
 
 function showHostWindow(host: SystemHost, focus = true): void {
@@ -1799,6 +1880,7 @@ async function removeConfiguredSystem(id: string): Promise<boolean> {
 	};
 	config.save(settings);
 	diagnostics.info('system.removed', `id=${id}`);
+	scheduleFaxRefresh();
 	if (settings.activeSystemId) switchToSystem(settings.activeSystemId, { show: wasVisible, focus: false });
 	broadcastSystems();
 	updateAllUi();
@@ -1911,7 +1993,9 @@ function handleIpc(): void {
 				callPage: settings.callPage,
 				callPageTrigger: settings.callPageTrigger,
 				selection: process.platform === 'linux',
-				version: version()
+				version: version(),
+				faxPrinter: settings.faxPrinter && policy.faxPrinter !== false,
+				faxPrinterStatus: faxService?.printerStatus() ?? { state: 'off' }
 			};
 		})
 	);
@@ -1975,9 +2059,25 @@ function handleIpc(): void {
 					return { ok: false, error: 'invalid' };
 				next.callPageTrigger = o.callPageTrigger as CallPageTrigger;
 			}
+			let faxChanged = false;
+			if ('faxPrinter' in o) {
+				if (typeof o.faxPrinter !== 'boolean') return { ok: false, error: 'invalid' };
+				faxChanged = next.faxPrinter !== o.faxPrinter;
+				next.faxPrinter = o.faxPrinter;
+			}
 
 			settings = next;
 			config.save(settings);
+			if (faxChanged && faxService) {
+				return faxService.settingsChanged().then((faxPrinterStatus) => ({
+					ok: true,
+					hotkeys: settings.hotkeys,
+					hotkeyConflicts,
+					callPage: settings.callPage,
+					callPageTrigger: settings.callPageTrigger,
+					faxPrinterStatus
+				}));
+			}
 			return {
 				ok: true,
 				hotkeys: settings.hotkeys,
@@ -2039,6 +2139,11 @@ function handleIpc(): void {
 	ipcMain.handle(
 		'neopbx:save-diagnostics',
 		onlyApp(() => saveDiagnosticsDialog())
+	);
+
+	ipcMain.handle(
+		'neopbx:fax-printer-setup',
+		onlyApp(async () => (faxService ? faxService.installAsAdmin() : { state: 'off' }))
 	);
 
 	// Offline page IPC (strictly bound to a system window currently in offline mode)
@@ -2269,6 +2374,7 @@ function start(): void {
 		for (const h of hosts.values()) clearRetryTimer(h);
 		for (const n of activeNotifications.values()) n.close();
 		activeNotifications.clear();
+		faxService?.stop();
 		tray?.destroy();
 		tray = null;
 		if (powerBlockerId !== null && powerSaveBlocker.isStarted(powerBlockerId)) {
@@ -2297,6 +2403,7 @@ function start(): void {
 		diagnostics.info('app.ready', `version=${version()} platform=${process.platform}`);
 		config = new Config(app.getPath('userData'), safeStorage);
 		settings = config.load();
+		policy = readPolicy(policyPath(process.platform, process.env));
 		appReady = true;
 
 		serveAppPages();
@@ -2325,6 +2432,7 @@ function start(): void {
 		}
 
 		updateAllUi();
+		startFaxService();
 
 		const startupLink = pendingStartupLink ?? linkInArgs(argv);
 		pendingStartupLink = null;

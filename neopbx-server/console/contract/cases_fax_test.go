@@ -26,12 +26,12 @@ func faxPage() []byte {
 	return b.Bytes()
 }
 
-// Fax: boxes, sending, the faxes and their PDF, detection on a DID and
-// the settings. Each turn makes two shared boxes with internal numbers,
-// sends a fax from the first to the second (a fax to a box of the server
-// arrives at once, without Asterisk, which the stack does not run), reads
-// what arrived, and removes it all again. The settings are changed with
-// a token, so no step-up of this group reaches the groups after it.
+// Fax: boxes, sending, the faxes and their PDF, detection on a DID and on
+// a line, and the settings. Each turn makes two shared boxes with internal
+// numbers, sends a fax from the first to the second (a fax to a box of the
+// server arrives at once, without Asterisk, which the stack does not run),
+// reads what arrived, and removes it all again. The settings are changed
+// with a token, so no step-up of this group reaches the groups after it.
 func init() {
 	owner := contract.Role("owner")
 	admins := contract.Roles("signed-out", "manager", "system_admin")
@@ -168,6 +168,12 @@ func init() {
 		contract.Case{Name: "detection", Path: "/api/fax/detection"},
 		contract.Case{Name: "detection-remove", Method: "DELETE", Path: "/api/fax/detection/{seed_did}"},
 		contract.Case{Name: "detection-remove-again", Method: "DELETE", Path: "/api/fax/detection/{seed_did}", Roles: contract.Roles("owner")},
+
+		contract.Case{Name: "seed-trunk", Path: "/api/trunks", Query: url.Values{"limit": {"1"}}, As: owner, Capture: map[string]string{"seed_trunk": "data.items[0].id"}},
+		contract.Case{Name: "line-detection-set", Method: "PUT", Path: "/api/fax/detection/lines/{seed_trunk}", Body: map[string]any{"box_id": "{fax_box}"}},
+		contract.Case{Name: "line-detection", Path: "/api/fax/detection/lines"},
+		contract.Case{Name: "line-detection-remove", Method: "DELETE", Path: "/api/fax/detection/lines/{seed_trunk}"},
+		contract.Case{Name: "line-detection-remove-again", Method: "DELETE", Path: "/api/fax/detection/lines/{seed_trunk}", Roles: contract.Roles("owner")},
 
 		contract.Case{Name: "box-delete", Method: "DELETE", Path: "/api/fax/boxes/{fax_box}"},
 		contract.Case{Name: "box2-delete", Method: "DELETE", Path: "/api/fax/boxes/{fax_box2}"},

@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "desktop_sound.h"
 #include "desktop_window.h"
 #include "install_key.h"
 #include "single_instance.h"
@@ -31,6 +32,7 @@ bool FlutterWindow::OnCreate() {
   RegisterInstallKeyChannel(flutter_controller_->engine()->messenger());
   RegisterDesktopLinksChannel(flutter_controller_->engine()->messenger());
   RegisterDesktopWindowChannel(flutter_controller_->engine()->messenger(), GetHandle());
+  RegisterDesktopSoundChannel(flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

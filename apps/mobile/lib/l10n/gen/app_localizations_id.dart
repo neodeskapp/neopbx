@@ -1506,6 +1506,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.';
 
   @override
+  String get desktopIncomingTitle => 'Panggilan masuk';
+
+  @override
   String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override

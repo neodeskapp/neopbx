@@ -110,6 +110,35 @@ type Detection struct {
 	BoxID        int64      `json:"box_id,string"`
 	BoxName      string     `json:"box_name"`
 	UpdatedAt    httpx.Time `json:"updated_at"`
+	LastCalls
+}
+
+// LastCalls says what the last inbound calls of a line were for, so the
+// console can say when a number or line with detection got none of them:
+// Count is how many were looked at (at most LastCallsLimit), Matched how
+// many were for the number (for a line: for any entered number, which the
+// line's detection leaves to the number) and Unmatched how many were for
+// no entered number (for a line: the calls it listens to).
+type LastCalls struct {
+	Count     int `json:"last_calls"`
+	Matched   int `json:"last_calls_matched"`
+	Unmatched int `json:"last_calls_unmatched"`
+}
+
+// LastCallsLimit is how many of a line's last calls LastCalls looks at.
+const LastCallsLimit = 20
+
+// LineDetection is a trunk whose calls for a number no DID of it knows
+// listen for fax machines.
+type LineDetection struct {
+	TrunkID   int64  `json:"trunk_id,string"`
+	TrunkName string `json:"trunk_name"`
+	// DepartmentID is the box's department.
+	DepartmentID int64      `json:"department_id,string"`
+	BoxID        int64      `json:"box_id,string"`
+	BoxName      string     `json:"box_name"`
+	UpdatedAt    httpx.Time `json:"updated_at"`
+	LastCalls
 }
 
 // Problem is a refusal with the HTTP status and the code of the answer.
@@ -155,6 +184,9 @@ var (
 	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
 	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
 	ErrDIDNotFound       = problem(http.StatusNotFound, "did_not_found")
+	// ErrLineNotCovered refuses a change of a line's detection to an
+	// account whose number.edit misses a department of the line.
+	ErrLineNotCovered = problem(http.StatusForbidden, "fax_line_not_covered")
 
 	ErrMailSettingsInvalid  = problem(http.StatusUnprocessableEntity, "fax_mail_settings_invalid")
 	ErrMailProofRequired    = problem(http.StatusUnprocessableEntity, "fax_mail_proof_required")
