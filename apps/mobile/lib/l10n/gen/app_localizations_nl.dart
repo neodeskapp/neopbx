@@ -1650,6 +1650,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Van deze computer verwijderen';
 
   @override
+  String get desktopRingDevice => 'Overgaan op';
+
+  @override
+  String get desktopRingDeviceGone => 'Niet verbonden: rinkelt op de uitgang van de computer';
+
+  @override
   String get desktopRingToneSystem => 'Standaard';
 
   @override
@@ -2709,6 +2715,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return '$name verwijderen?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'Een Mac rinkelt op zijn eigen geluidsuitgang.';
 
   @override
   String get settingsRingTone => 'Beltoon';

@@ -1649,6 +1649,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Elimină de pe acest computer';
 
   @override
+  String get desktopRingDevice => 'Sună pe';
+
+  @override
+  String get desktopRingDeviceGone => 'Neconectat: sună pe ieșirea computerului';
+
+  @override
   String get desktopRingToneSystem => 'Implicit';
 
   @override
@@ -2711,6 +2717,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Elimini $name?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'Un Mac sună pe propria ieșire audio.';
 
   @override
   String get settingsRingTone => 'Ton de apel';

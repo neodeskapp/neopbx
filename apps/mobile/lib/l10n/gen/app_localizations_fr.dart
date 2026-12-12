@@ -1653,6 +1653,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Retirer de cet ordinateur';
 
   @override
+  String get desktopRingDevice => 'Sonner sur';
+
+  @override
+  String get desktopRingDeviceGone => 'Non connecté : sonne sur la sortie de l’ordinateur';
+
+  @override
   String get desktopRingToneSystem => 'Par défaut';
 
   @override
@@ -2719,6 +2725,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Retirer $name ?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'Un Mac sonne sur sa propre sortie audio.';
 
   @override
   String get settingsRingTone => 'Sonnerie';

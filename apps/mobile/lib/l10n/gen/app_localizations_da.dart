@@ -1644,6 +1644,12 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Fjern fra denne computer';
 
   @override
+  String get desktopRingDevice => 'Ring på';
+
+  @override
+  String get desktopRingDeviceGone => 'Ikke tilsluttet: ringer på computerens udgang';
+
+  @override
   String get desktopRingToneSystem => 'Standard';
 
   @override
@@ -2699,6 +2705,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Fjern $name?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'En Mac ringer på sin egen lydudgang.';
 
   @override
   String get settingsRingTone => 'Ringetone';
