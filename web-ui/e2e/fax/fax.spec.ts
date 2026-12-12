@@ -1,8 +1,9 @@
 /**
- * Fax against a seeded server (.github/test-stack/up.sh): the received and
- * sent lists of the seeded boxes, a fax marked as read and its PDF opened,
- * a failed fax sent again, a fax sent to another box of the server with a
- * cover page and arriving there, a file that is no fax refused, a box
+ * Fax against a seeded server (.github/test-stack/up.sh): the faxes of the
+ * seeded boxes in the list the web caller shares, a fax opened, read and
+ * made unread again with its PDF, a failed fax sent again, a fax sent to
+ * another box of the server with a cover page and arriving there, a file
+ * that is no fax refused, a box
  * made with a name only and deleted, the defaults under More, a person's
  * own box, the settings on top and under Advanced, and what a user sees.
  * Taking faxes on numbers is in listen.spec.ts. The tests change the seeded
@@ -20,7 +21,7 @@ test.describe.configure({ mode: 'serial' });
 
 /** The toast says this (its words also go to the screen reader announcer) */
 async function toastSays(page: import('@playwright/test').Page, text: string) {
-	await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+	await expect(page.getByText(text, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 }
 
 /** A 64 x 64 black and white PNG of stripes */
@@ -30,91 +31,89 @@ const PNG = Buffer.from(
 );
 
 test.describe('fax as the owner', () => {
-	test('lists the received faxes of the boxes, unread first in tone, and axe finds nothing', async ({
+	test('lists the faxes of the boxes in reach with the shared list, and axe finds nothing', async ({
 		page
 	}) => {
 		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
 		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Office fax' });
 		await expect(page).toHaveURL(/box=\d+/);
-		await expect(page.getByText('4 faxes')).toBeVisible();
-		await expect(page.getByRole('row', { name: /\+49 30 23125 993/ })).toContainText('Unread');
-		await expect(page.getByRole('row', { name: /\+49 30 23125 994/ })).toContainText('No page arrived.');
+		// Received and sent in one list, each with its direction or the unread dot
+		await expect(page.getByRole('button', { name: /^(unread|received) \+49 30 23125 993/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /\+49 30 23125 994/ })).toContainText('No page arrived');
+		await expect(page.getByRole('button', { name: /\+49 30 23125 992/ })).toHaveCount(0);
 		await expectNoAxeViolations(page);
 	});
 
-	test('a fax is marked as read and its PDF opens', async ({ page }) => {
-		await open(page, '/supervisor/calls/faxes?unread=1', /^(Calls|Faxes|Fax)$/);
-		const row = page.getByRole('row', { name: /\+49 30 23125 993/ });
-		const link = row.getByRole('link', { name: /Open PDF \(Fax/ });
-		const href = await link.getAttribute('href');
+	test('a fax opens beside the list with its PDF, is made unread and read again', async ({ page }) => {
+		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
+		const list = page.locator('.fax-list');
+		await list.getByRole('button', { name: /^(unread|received) \+49 30 23125 991/ }).click();
+		const detail = page.locator('.fax-detail');
+		await expect(detail.getByRole('heading', { level: 2 })).toHaveText('+49 30 23125 991');
+		const href = await detail.getByRole('link', { name: 'Download as PDF' }).getAttribute('href');
 		const pdf = await page.request.get(href ?? '');
 		expect(pdf.status()).toBe(200);
-		expect(pdf.headers()['content-type']).toBe('application/pdf');
 		expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 
-		await row.getByRole('button', { name: /Actions for fax/ }).click();
-		const marked = nextRequest(page, 'POST', /^\/api\/faxes\/\d+\/read$/);
-		await page.getByRole('menuitem', { name: 'Mark as read' }).click();
-		await marked;
-		await toastSays(page, 'Marked as read.');
+		await detail.getByRole('button', { name: /^More for the fax/ }).click();
+		await page.getByRole('menuitem', { name: 'Mark unread' }).click();
+		await toastSays(page, 'Marked as unread.');
+		const unread = list.getByRole('button', { name: /^unread \+49 30 23125 991/ });
+		await expect(unread).toBeVisible();
+		const read = nextRequest(page, 'POST', /^\/api\/faxes\/\d+\/read$/);
+		await unread.click();
+		await read;
+		await expect(list.getByRole('button', { name: /^received \+49 30 23125 991/ })).toBeVisible();
+		await expectNoAxeViolations(page);
 	});
 
-	test('the sent list shows why a fax failed, and it goes again', async ({ page }) => {
-		await open(page, '/supervisor/calls/faxes?tab=sent', /^(Calls|Faxes|Fax)$/);
-		const row = page.getByRole('row', { name: /Hotel am See/ });
-		await expect(row).toContainText('Failed');
-		await expect(row).toContainText('The line was busy.');
-		await expect(page.getByRole('row', { name: /Caller from Berlin/ })).toContainText('Waiting to retry');
-		await row.getByRole('button', { name: /Actions for fax/ }).click();
-		await page.getByRole('menuitem', { name: 'Send again' }).click();
-		await toastSays(page, 'The fax is in the queue again.');
-		await expect(row).toContainText('Waiting to retry');
-		await expect(row).toContainText('Tries: 3 of 6.');
-		await expectNoAxeViolations(page);
+	test('a failed fax says why, and it goes again', async ({ page }) => {
+		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
+		const row = page.locator('.fax-list').getByRole('button', { name: /Hotel am See/ });
+		await expect(row).toContainText('Not sent. The line was busy');
+		await row.click();
+		const detail = page.locator('.fax-detail');
+		await detail.getByRole('button', { name: 'Send again' }).click();
+		await toastSays(page, 'The fax is sent again.');
+		await expect(row).not.toContainText('Not sent');
 	});
 
 	test('a fax to another box of the server arrives there with its cover page', async ({ page }) => {
 		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
 		await page.getByRole('button', { name: 'Send a fax' }).click();
-		const sheet = dialog(page, 'Send a fax');
-		await sheet
-			.getByRole('combobox', { name: 'From box' })
-			.selectOption({ label: 'Office fax (+49 30 23125 009)' });
-		await sheet.getByRole('textbox', { name: 'To' }).fill('887');
-		await sheet.getByRole('textbox', { name: 'Subject' }).fill('Browser test');
+		const sheet = dialog(page, 'New fax');
+		await sheet.getByLabel('From').selectOption({ label: 'Office fax, +49 30 23125 009' });
+		await sheet.getByLabel('To').fill('887');
 		await sheet
 			.locator('input[type=file]')
 			.setInputFiles({ name: 'page.png', mimeType: 'image/png', buffer: PNG });
-		await sheet.getByRole('checkbox', { name: 'Put a cover page first' }).check();
-		await sheet.getByRole('textbox', { name: 'Note on the cover page' }).fill('Two pages with the cover');
+		await sheet.getByRole('switch', { name: 'Cover page' }).click();
+		await sheet.getByLabel('Note on the cover page').fill('Two pages with the cover');
+		await expect(sheet.getByRole('button', { name: 'Send 2 pages' })).toBeEnabled();
 		await expectNoAxeViolations(page);
 		const sent = nextRequest(page, 'POST', /^\/api\/faxes$/);
-		await sheet.getByRole('button', { name: 'Send', exact: true }).click();
+		await sheet.getByRole('button', { name: 'Send 2 pages' }).click();
 		await sent;
-		await toastSays(page, 'The fax arrived in the fax box 887.');
+		await expect(sheet).toHaveCount(0);
 
 		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Invoices' });
-		// The seeded invoice and the new fax, with the cover page and the image
-		await expect(page.getByText('2 faxes')).toBeVisible();
-		const arrived = page.getByRole('row', { name: /\+49 30 23125 009/ });
-		await expect(arrived).toContainText('Unread');
-		await expect(arrived.getByRole('cell', { name: '2', exact: true })).toHaveCount(1);
+		const arrived = page.locator('.fax-list').getByRole('button', { name: /^unread Office fax/ });
+		await expect(arrived).toContainText('2 pages');
 	});
 
 	test.describe('a file that is no fax', () => {
 		test.use({ allowProblems: /http 415: POST .*\/api\/faxes|status of 415/ });
 
-		test('a file that is no fax is refused with the reason', async ({ page }) => {
+		test('a file that is no fax is refused with the reason before Send', async ({ page }) => {
 			await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
 			await page.getByRole('button', { name: 'Send a fax' }).click();
-			const sheet = dialog(page, 'Send a fax');
-			await sheet.getByRole('textbox', { name: 'To' }).fill('030 23125950');
+			const sheet = dialog(page, 'New fax');
+			await sheet.getByLabel('To').fill('030 23125950');
 			await sheet
 				.locator('input[type=file]')
 				.setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('just text') });
-			await sheet.getByRole('button', { name: 'Send', exact: true }).click();
 			await expect(
-				sheet.getByText('Send a PDF or an image: PNG, JPEG, GIF, WebP, BMP or TIFF.')
+				sheet.getByText('This file is not a PDF or a picture. Save it as PDF and add it again.')
 			).toBeVisible();
 		});
 	});

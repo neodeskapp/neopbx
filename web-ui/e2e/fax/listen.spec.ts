@@ -111,7 +111,11 @@ test.describe('taking faxes as the owner', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Ben Schulz' })).toBeVisible();
 		const { box, lines } = faxSwitch(page, 'Takes faxes on their number');
 		await expect(lines).toContainText('Their number: +49 30 23125 004');
-		await expect(box).not.toBeChecked();
+		// Another spec of this folder may have let the number take faxes: start from off
+		if (await box.isChecked()) {
+			await box.click();
+			await expect(box).not.toBeChecked();
+		}
 		const on = nextRequest(page, 'PUT', /^\/api\/users\/\d+\/fax$/);
 		await box.click();
 		await on;
