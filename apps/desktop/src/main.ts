@@ -301,23 +301,10 @@ function displayAreas(): { displays: DisplayArea[]; primary: DisplayArea } {
 
 const OFFLINE_ASSETS = new Set(['offline.html', 'offline.js', 'page.css', 'app-icon-64.png']);
 
-/** The pages of the printout in the fax window come from the printer program. */
-async function faxPageResponse(name: string): Promise<Response | null> {
-	const m = /^fax-pages\/([a-f0-9]{16})-(\d{1,3})\.png$/.exec(name);
-	if (!m) return null;
-	const buf = await faxService?.page(m[1]!, Number(m[2]));
-	if (!buf) return new Response('Not found', { status: 404 });
-	return new Response(new Uint8Array(buf), {
-		headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
-	});
-}
-
 function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response | Promise<Response> {
 	const u = new URL(req.url);
 	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
 	const name = u.pathname.replace(/^\/+/, '');
-	if (!offlineOnly && name.startsWith('fax-pages/'))
-		return faxPageResponse(name).then((r) => r ?? new Response('Not found', { status: 404 }));
 	const thumb = /^thumbnails\/([a-f0-9]{16,32})\.png$/.exec(name);
 	if (thumb) {
 		if (offlineOnly) return new Response('Not found', { status: 404 });
@@ -987,9 +974,6 @@ function startFaxService(): void {
 		offline: (id) => hosts.get(id)?.offline ?? true,
 		showSystem: showSystemAt,
 		openSettings: () => openSetup('settings'),
-		pageWindow,
-		appUrl: (page) => appUrl(page),
-		isTrackedAppPage,
 		icon: () => icon(64),
 		info: (ev, detail) => diagnostics.info(ev, detail),
 		warn: (ev, detail) => diagnostics.warn(ev, detail),
@@ -1001,9 +985,9 @@ function startFaxService(): void {
 			// From the tray too, and without loading the page again: a call may run in it
 			switchToSystem(id, { show: true, focus: true });
 		},
-		toPage: (id, p) => {
+		toPage: (id, ev) => {
 			const host = hosts.get(id);
-			if (host && !host.window.isDestroyed()) host.window.webContents.send(CHANNEL.faxPrintout, p);
+			if (host && !host.window.isDestroyed()) host.window.webContents.send(CHANNEL.faxPrintout, ev);
 		}
 	});
 	void faxService.start().catch((e: Error) => diagnostics.warn('fax.start_failed', e.message.slice(0, 200)));

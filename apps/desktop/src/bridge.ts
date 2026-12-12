@@ -14,7 +14,7 @@
  *   app -> page   onSystemsChange(fn)     updated list and active system
  *   app -> page   onStatusChange(fn)      user picked a new status from the tray menu
  *   app -> page   onSystemEvent(fn)       suspend, resume, lock, unlock, network, dnd
- *   app -> page   onFaxPrintout(fn)       a printout of the fax printer for the fax sender
+ *   app -> page   onFaxPrintouts(fn)      a printout to open in the fax sender, and how many wait
  *   page -> app   takeFaxPrintout()       the next waiting printout, for the same fax
  *   page -> app   faxPrintoutDone(ids, r) the sender sent them or was closed
  */
@@ -58,7 +58,14 @@ export interface FaxPrintout {
 	pages: number;
 	/** The pages as the receiver gets them: one TIFF of fax pages (image/tiff) */
 	file: Uint8Array;
+}
+
+/** A printout to open now, and the ones that wait (how many, since when) */
+export interface FaxPrintoutsEvent {
+	open: FaxPrintout | null;
 	waiting: number;
+	/** RFC 3339, '' for none */
+	since: string;
 }
 
 /** A printout from the main process, checked before the page sees it */
@@ -68,9 +75,19 @@ export function readFaxPrintout(v: unknown): FaxPrintout | null {
 	if (typeof o.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(o.id)) return null;
 	if (typeof o.name !== 'string' || o.name.length > 200) return null;
 	if (!Number.isInteger(o.pages) || (o.pages as number) < 1 || (o.pages as number) > 1000) return null;
-	if (!Number.isInteger(o.waiting) || (o.waiting as number) < 0 || (o.waiting as number) > 1000) return null;
 	if (!(o.file instanceof Uint8Array) || o.file.length === 0 || o.file.length > 200 * 1024 * 1024) return null;
-	return { id: o.id, name: o.name, pages: o.pages as number, file: o.file, waiting: o.waiting as number };
+	return { id: o.id, name: o.name, pages: o.pages as number, file: o.file };
+}
+
+/** The printouts' news from the main process, checked */
+export function readFaxPrintoutsEvent(v: unknown): FaxPrintoutsEvent | null {
+	if (!v || typeof v !== 'object') return null;
+	const o = v as Record<string, unknown>;
+	const open = o.open === null ? null : readFaxPrintout(o.open);
+	if (o.open !== null && !open) return null;
+	if (!Number.isInteger(o.waiting) || (o.waiting as number) < 0 || (o.waiting as number) > 1000) return null;
+	if (typeof o.since !== 'string' || (o.since !== '' && Number.isNaN(Date.parse(o.since)))) return null;
+	return { open, waiting: o.waiting as number, since: o.since };
 }
 
 export const USER_STATUSES = ['available', 'away', 'dnd', 'custom_1', 'custom_2'] as const;

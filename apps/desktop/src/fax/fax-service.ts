@@ -15,30 +15,17 @@
  * (POST /api/faxes) and then drop the printout, and say how the fax went.
  */
 
-import { BrowserWindow, ipcMain, Notification, screen, type IpcMainInvokeEvent } from 'electron';
-import fs from 'node:fs';
+import { Notification } from 'electron';
 import path from 'node:path';
 import type { T } from '../strings.ts';
 import { FaxApiError, FaxClient, faxDone, type Fetch, type SentFax } from './fax-client.ts';
-import { PrintoutHandoff, readPrintoutDone, type PrintoutForPage } from './fax-handoff.ts';
-import { checkFaxNumber, NUMBER_ERROR_KEY } from './fax-numbers.ts';
-import { PrinterLink, type PrinterEvent, type PrinterStatus, type PrintoutView } from './fax-printer-link.ts';
-import { readSendRequest, type FaxPrinterStatus, type FaxSendResult, type FaxSystemView, type FaxWindowView } from './fax-view.ts';
+import { PrintoutHandoff, readPrintoutDone, type PrintoutsEvent } from './fax-handoff.ts';
+import { PrinterLink, type PrinterEvent, type PrinterStatus } from './fax-printer-link.ts';
+import type { FaxPrinterStatus, FaxSystemView } from './fax-view.ts';
 
 export type { FaxPrinterStatus };
 
 export const PRINTER_NAME = 'NeoPBX Fax';
-
-export const FAX_CHANNEL = {
-	show: 'neopbx:fax-show',
-	send: 'neopbx:fax-send',
-	cancel: 'neopbx:fax-cancel',
-	join: 'neopbx:fax-join',
-	signIn: 'neopbx:fax-sign-in',
-	contacts: 'neopbx:fax-contacts',
-	system: 'neopbx:fax-system',
-	view: 'neopbx:fax-view'
-} as const;
 
 export interface FaxSystem {
 	id: string;
@@ -57,9 +44,6 @@ export interface FaxDeps {
 	offline: (systemId: string) => boolean;
 	showSystem: (systemId: string, path: string) => void;
 	openSettings: () => void;
-	pageWindow: (opts: Electron.BrowserWindowConstructorOptions) => BrowserWindow;
-	appUrl: (page: string) => string;
-	isTrackedAppPage: (e: IpcMainInvokeEvent) => boolean;
 	icon: () => Electron.NativeImage;
 	info: (event: string, detail?: string) => void;
 	warn: (event: string, detail?: string) => void;
@@ -70,8 +54,8 @@ export interface FaxDeps {
 	activeSystem: () => string;
 	/** Shows a system's window, also from the tray, without loading it again */
 	bringUp: (systemId: string) => void;
-	/** Hands a printout to the web caller of a system (the bridge's onFaxPrintout) */
-	toPage: (systemId: string, p: PrintoutForPage) => void;
+	/** Tells the web caller of a system about printouts (the bridge's onFaxPrintouts) */
+	toPage: (systemId: string, e: PrintoutsEvent) => void;
 }
 
 interface Tracked {
@@ -105,10 +89,7 @@ const FIX: Record<string, string> = {
 export class FaxService {
 	private readonly d: FaxDeps;
 	private readonly link: PrinterLink;
-	private list: PrintoutView[] = [];
-	private win: BrowserWindow | null = null;
 	private eligible = new Map<string, 'yes' | 'no' | 'unknown'>();
-	private viewSystems = new Map<string, FaxSystemView>();
 	private status: FaxPrinterStatus = { state: 'off' };
 	private tracked: Tracked[] = [];
 	private trackTimer: NodeJS.Timeout | null = null;
@@ -118,7 +99,6 @@ export class FaxService {
 	private toldStuck = false;
 	/** Whether this run already looked for a printer left in the system from before */
 	private outChecked = false;
-	private last = { systemId: '', boxId: '' };
 	private readonly notes = new Set<Notification>();
 	/** Printouts go to the web caller's sender where the page listens (fax-handoff.ts) */
 	readonly handoff: PrintoutHandoff;
@@ -135,16 +115,9 @@ export class FaxService {
 			sent: (systemId, faxId, pages) => this.followSent(systemId, faxId, pages)
 		});
 		this.link = new PrinterLink(d.program, path.join(d.dataDir, 'fax-printer'), d.programArgs, (e) => this.onEvent(e), d.info);
-		try {
-			const v = JSON.parse(fs.readFileSync(path.join(d.dataDir, 'fax-window.json'), 'utf8')) as { systemId?: unknown; boxId?: unknown };
-			if (typeof v.systemId === 'string' && typeof v.boxId === 'string') this.last = { systemId: v.systemId.slice(0, 64), boxId: v.boxId.slice(0, 20) };
-		} catch {
-			/* first start */
-		}
 	}
 
 	async start(): Promise<void> {
-		this.handleIpc();
 		this.refreshTimer = setInterval(() => void this.refresh(), 10 * 60_000);
 		this.refreshTimer.unref();
 		await this.refresh();
@@ -158,11 +131,6 @@ export class FaxService {
 
 	printerStatus(): FaxPrinterStatus {
 		return this.status;
-	}
-
-	/** A page of the printout on screen, for the app's protocol. */
-	page(printoutId: string, n: number): Promise<Buffer | null> {
-		return this.link.page(printoutId, n).catch(() => null);
 	}
 
 	/** Asks every system whether the person may send faxes there, then has the printer put in or taken out. */
@@ -207,7 +175,6 @@ export class FaxService {
 				view.state = e instanceof FaxApiError && e.status === 401 ? 'signed-out' : 'offline';
 			}
 		}
-		this.viewSystems.set(s.id, view);
 		return view;
 	}
 
@@ -236,7 +203,6 @@ export class FaxService {
 			}
 			this.toldStuck = false;
 			this.link.stop();
-			this.list = [];
 			this.status = { state: !this.d.policyAllows() ? 'policy-off' : !this.d.settingOn() ? 'off' : 'signed-out' };
 			return;
 		}
@@ -295,205 +261,8 @@ export class FaxService {
 		}
 		void this.link
 			.printouts()
-			.then(async (list) => {
-				this.list = list;
-				// The window of an earlier printout finishes it there first
-				if (this.win && !this.win.isDestroyed()) {
-					void this.pushView();
-					return;
-				}
-				if ((await this.handoff.changed(list)) === 'window') this.showWindow();
-			})
+			.then((list) => this.handoff.changed(list))
 			.catch((err: Error) => this.d.warn('fax.printouts_failed', err.message.slice(0, 200)));
-	}
-
-	private async view(): Promise<FaxWindowView | null> {
-		const cur = this.list[0];
-		if (!cur) return null;
-		const systems = this.d.systems();
-		const views = systems.map((s) => this.viewSystems.get(s.id) ?? { id: s.id, name: s.name, state: 'loading' as const, boxes: [], maxPages: 50, maxBytes: 0 });
-		const sys = views.find((v) => v.id === this.last.systemId && v.state === 'ready') ?? views.find((v) => v.state === 'ready') ?? views[0];
-		const box = sys?.boxes.find((b) => b.id === this.last.boxId) ?? sys?.boxes[0];
-		let recent: FaxWindowView['recent'] = [];
-		const fetch = sys ? this.d.fetchFor(sys.id) : null;
-		const origin = systems.find((s) => s.id === sys?.id)?.origin;
-		if (sys?.state === 'ready' && fetch && origin) recent = await new FaxClient(origin, fetch).recentNumbers().catch(() => []);
-		const base = this.d.appUrl('fax').replace(/fax\.html$/, '');
-		return {
-			printoutId: cur.id,
-			name: cur.name,
-			pages: Array.from({ length: cur.pages }, (_, i) => `${base}fax-pages/${cur.id}-${i + 1}.png`),
-			waiting: this.list.length - 1,
-			waitingPages: this.list[1]?.pages ?? 0,
-			systems: views.map((v) => ({ ...v, name: systems.find((s) => s.id === v.id)?.name ?? v.name })),
-			systemId: sys?.id ?? '',
-			boxId: box?.id ?? '',
-			recent,
-			bytes: cur.bytes
-		};
-	}
-
-	private async pushView(): Promise<void> {
-		const v = await this.view();
-		const win = this.win;
-		if (!win || win.isDestroyed()) {
-			if (v) this.showWindow();
-			return;
-		}
-		if (!v) {
-			// Let go of the window before it closes, so a printout arriving now opens a new one
-			this.win = null;
-			win.close();
-			return;
-		}
-		win.webContents.send(FAX_CHANNEL.show, v);
-	}
-
-	private showWindow(): void {
-		if (this.win && !this.win.isDestroyed()) {
-			void this.pushView();
-			this.win.show();
-			this.win.focus();
-			return;
-		}
-		// Large enough to read the pages, within the screen
-		const area = screen.getPrimaryDisplay().workAreaSize;
-		const win = this.d.pageWindow({
-			width: Math.min(1180, area.width - 40),
-			height: Math.min(860, area.height - 40),
-			minWidth: 420,
-			minHeight: 480,
-			title: this.d.tr()('desktop.fax_title'),
-			show: false
-		});
-		this.win = win;
-		win.webContents.once('did-finish-load', () => {
-			void (async () => {
-				await Promise.all(this.d.systems().map((s) => this.loadSystem(s)));
-				await this.pushView();
-				if (!win.isDestroyed()) {
-					win.show();
-					win.focus();
-				}
-			})();
-		});
-		win.on('closed', () => {
-			if (this.win !== win) return;
-			// Closed by the person: that is Cancel for the printout on screen; the next one comes up
-			this.win = null;
-			const cur = this.list[0];
-			if (cur) void this.link.drop(cur.id).catch(() => undefined);
-		});
-		void win.loadURL(this.d.appUrl('fax'));
-	}
-
-	// ---- the window's requests
-
-	private handleIpc(): void {
-		const only =
-			<A extends unknown[], R>(fn: (...a: A) => R) =>
-			(e: IpcMainInvokeEvent, ...a: A): R => {
-				if (!this.win || e.sender !== this.win.webContents || !this.d.isTrackedAppPage(e)) throw new Error('not the fax window');
-				return fn(...a);
-			};
-		ipcMain.handle(FAX_CHANNEL.view, only(() => this.view()));
-		ipcMain.handle(FAX_CHANNEL.send, only((v: unknown) => this.send(v)));
-		ipcMain.handle(
-			FAX_CHANNEL.cancel,
-			only(async (id: unknown) => {
-				if (typeof id !== 'string') return { ok: false };
-				await this.link.drop(id).catch(() => undefined);
-				return { ok: true };
-			})
-		);
-		ipcMain.handle(
-			FAX_CHANNEL.join,
-			only(async (systemId: unknown) => {
-				const sys = typeof systemId === 'string' ? this.viewSystems.get(systemId) : undefined;
-				const max = sys?.maxPages || 200;
-				const cur = this.list[0];
-				if (!cur) return { ok: false };
-				const r = await this.link.join(cur.id, max).catch(() => 'nothing_to_join' as const);
-				return r === 'too_many_pages'
-					? { ok: false, message: this.d.tr()('desktop.fax_join_too_many', { system: sys?.name ?? '', max }) }
-					: { ok: r === 'joined' };
-			})
-		);
-		ipcMain.handle(
-			FAX_CHANNEL.signIn,
-			only((systemId: unknown) => {
-				if (typeof systemId === 'string' && this.d.systems().some((s) => s.id === systemId)) this.d.showSystem(systemId, '/phone');
-				return { ok: true };
-			})
-		);
-		ipcMain.handle(
-			FAX_CHANNEL.system,
-			only(async (systemId: unknown) => {
-				const s = this.d.systems().find((x) => x.id === systemId);
-				if (!s) return null;
-				const view = await this.loadSystem(s);
-				const fetch = this.d.fetchFor(s.id);
-				const recent = view.state === 'ready' && fetch ? await new FaxClient(s.origin, fetch).recentNumbers().catch(() => []) : [];
-				return { system: view, recent };
-			})
-		);
-		ipcMain.handle(
-			FAX_CHANNEL.contacts,
-			only(async (systemId: unknown, q: unknown) => {
-				const s = this.d.systems().find((x) => x.id === systemId);
-				const fetch = s ? this.d.fetchFor(s.id) : null;
-				if (!s || !fetch || typeof q !== 'string') return [];
-				return new FaxClient(s.origin, fetch).contacts(q).catch(() => []);
-			})
-		);
-	}
-
-	private async send(v: unknown): Promise<FaxSendResult> {
-		const tr = this.d.tr();
-		const req = readSendRequest(v);
-		const cur = this.list[0];
-		if (!req || !cur || cur.id !== req.printoutId) return { ok: false, message: tr('desktop.fax_gone') };
-		const sys = this.d.systems().find((s) => s.id === req.systemId);
-		const fetch = sys ? this.d.fetchFor(sys.id) : null;
-		if (!sys || !fetch) return { ok: false, field: 'system', message: tr('desktop.fax_offline', { system: sys?.name ?? '' }) };
-		const number = checkFaxNumber(req.number);
-		if (!number.ok) return { ok: false, field: 'number', message: tr(NUMBER_ERROR_KEY[number.reason]) };
-		const client = new FaxClient(sys.origin, fetch);
-		let csrf = '';
-		try {
-			const auth = await client.authState();
-			if (!auth.signedIn) return { ok: false, signIn: true, message: tr('desktop.fax_signed_out', { system: sys.name }) };
-			csrf = auth.csrf;
-		} catch {
-			return { ok: false, field: 'system', message: tr('desktop.fax_offline', { system: sys.name }) };
-		}
-		const view = this.viewSystems.get(sys.id);
-		if (view && cur.pages > view.maxPages)
-			return { ok: false, message: tr('desktop.fax_too_many_pages', { pages: cur.pages, system: sys.name, max: view.maxPages }) };
-		const tiff = await this.link.tiff(cur.id).catch(() => null);
-		if (!tiff) return { ok: false, message: tr('desktop.fax_gone') };
-		if (view && view.maxBytes > 0 && tiff.length > view.maxBytes) return { ok: false, message: tr('desktop.fax_too_large', { system: sys.name }) };
-		let sent: SentFax;
-		try {
-			sent = await client.send({ csrf, boxId: req.boxId, number: number.number, cover: req.cover, tiff, fileName: 'printout.tif' });
-		} catch (e) {
-			if (e instanceof FaxApiError) {
-				if (e.status === 401) return { ok: false, signIn: true, message: tr('desktop.fax_signed_out', { system: sys.name }) };
-				const field = e.code === 'fax_recipient_invalid' || e.code === 'fax_number_invalid' ? 'number' : e.code === 'fax_box_not_found' ? 'box' : undefined;
-				return { ok: false, ...(field ? { field } : {}), message: e.message || tr('desktop.fax_send_failed') };
-			}
-			return { ok: false, message: tr('desktop.fax_offline', { system: sys.name }) };
-		}
-		this.last = { systemId: sys.id, boxId: req.boxId };
-		try {
-			fs.writeFileSync(path.join(this.d.dataDir, 'fax-window.json'), JSON.stringify(this.last), { mode: 0o600 });
-		} catch {
-			/* only a convenience */
-		}
-		this.d.info('fax.sent_to_server', `pages=${cur.pages}`);
-		await this.link.drop(cur.id).catch(() => undefined);
-		this.follow({ systemId: sys.id, faxId: sent.id, number: sent.remote_number || number.number, boxId: sent.box_id || req.boxId, pages: cur.pages, since: Date.now() }, sent);
-		return { ok: true };
 	}
 
 	/** The page's faxPrintoutDone, checked; true when it named what it held */

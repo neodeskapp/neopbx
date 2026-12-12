@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { readFaxPrintout } from '../../src/bridge.ts';
-import { PrintoutHandoff, readPrintoutDone, type PrintoutForPage } from '../../src/fax/fax-handoff.ts';
+import { readFaxPrintoutsEvent } from '../../src/bridge.ts';
+import { PrintoutHandoff, readPrintoutDone, type PrintoutsEvent } from '../../src/fax/fax-handoff.ts';
 import type { PrintoutView } from '../../src/fax/fax-printer-link.ts';
 
-function printout(id: string, pages = 2): PrintoutView {
-	return { id, name: `Invoice ${id}`, pages, bytes: 1000, received_at: '2026-12-14T09:00:00.000Z' };
+function printout(id: string, pages = 2, at = '2026-12-14T09:00:00.000Z'): PrintoutView {
+	return { id, name: `Invoice ${id}`, pages, bytes: 1000, received_at: at };
 }
 
 function setup(active = 'sys-a') {
 	let list: PrintoutView[] = [];
 	const dropped: string[] = [];
 	const shown: string[] = [];
-	const pages: { systemId: string; p: PrintoutForPage }[] = [];
+	const events: { systemId: string; e: PrintoutsEvent }[] = [];
 	const sent: { systemId: string; faxId: string; pages: number }[] = [];
 	const h = new PrintoutHandoff({
 		printouts: async () => list,
@@ -22,109 +22,107 @@ function setup(active = 'sys-a') {
 		},
 		activeSystem: () => active,
 		bringUp: (id) => shown.push(id),
-		toPage: (systemId, p) => pages.push({ systemId, p }),
+		toPage: (systemId, e) => events.push({ systemId, e }),
 		sent: (systemId, faxId, n) => sent.push({ systemId, faxId, pages: n })
 	});
-	return {
-		h,
-		set: (l: PrintoutView[]) => (list = l),
-		get list() {
-			return list;
-		},
-		dropped,
-		shown,
-		pages,
-		sent
+	const print = async (p: PrintoutView) => {
+		list = [...list, p];
+		await h.changed(list);
 	};
+	return { h, print, list: () => list, dropped, shown, events, sent, opened: () => events.filter((x) => x.e.open).map((x) => x.e.open!.id) };
 }
 
-describe('a printout for the web caller\'s fax sender', () => {
-	it('goes to the page on screen that listens, which comes up from the tray', async () => {
+describe("a printout for the web caller's fax sender", () => {
+	it('made while the page listens: the sender opens with its pages, the window comes up from the tray', async () => {
 		const t = setup();
-		expect(await t.h.listen('sys-a')).toBeNull();
-		t.set([printout('p1', 3)]);
-		expect(await t.h.changed(t.list)).toBe('page');
+		expect(await t.h.listen('sys-a')).toEqual({ open: null, waiting: 0, since: '' });
+		await t.print(printout('p1', 3));
 		expect(t.shown).toEqual(['sys-a']);
-		expect(t.pages).toHaveLength(1);
-		expect(t.pages[0]!.p).toMatchObject({ id: 'p1', name: 'Invoice p1', pages: 3, waiting: 0 });
-		expect(Buffer.from(t.pages[0]!.p.file).toString()).toBe('II*\0p1');
+		const e = t.events.at(-1)!.e;
+		expect(e.open).toMatchObject({ id: 'p1', name: 'Invoice p1', pages: 3 });
+		expect(Buffer.from(e.open!.file).toString()).toBe('II*\0p1');
+		expect(e.waiting).toBe(0);
 	});
 
-	it('goes to the app\'s own window when the page does not listen', async () => {
+	it('made while no page listens: it waits, is offered with how many and since when, and never opens by itself (P93)', async () => {
 		const t = setup();
-		t.set([printout('p1')]);
-		expect(await t.h.changed(t.list)).toBe('window');
-		expect(t.pages).toHaveLength(0);
+		await t.print(printout('p1', 1, '2026-12-14T08:15:00.000Z'));
+		await t.print(printout('p2', 1, '2026-12-14T08:40:00.000Z'));
+		expect(t.events).toEqual([]);
+		expect(t.shown).toEqual([]);
+		// The person signs in: the page hears what waits, and nothing opens
+		expect(await t.h.listen('sys-a')).toEqual({ open: null, waiting: 2, since: '2026-12-14T08:15:00.000Z' });
+		expect(t.shown).toEqual([]);
+		// Only when asked: the oldest first
+		expect((await t.h.take('sys-a'))?.id).toBe('p1');
+		expect(t.dropped).toEqual([]);
 	});
 
-	it('a second printout waits, and joins the same fax when the person adds it', async () => {
+	it('a second printout while the sender holds one waits, and joins the same fax when asked', async () => {
 		const t = setup();
 		await t.h.listen('sys-a');
-		t.set([printout('p1')]);
-		await t.h.changed(t.list);
-		t.set([printout('p1'), printout('p2', 4)]);
-		expect(await t.h.changed(t.list)).toBe('page');
-		expect(t.pages).toHaveLength(1);
-		const next = await t.h.take('sys-a');
-		expect(next).toMatchObject({ id: 'p2', pages: 4, waiting: 0 });
+		await t.print(printout('p1'));
+		await t.print(printout('p2', 4));
+		expect(t.opened()).toEqual(['p1']);
+		expect(t.events.at(-1)!.e).toMatchObject({ open: null, waiting: 1 });
+		expect(await t.h.take('sys-a')).toMatchObject({ id: 'p2', pages: 4 });
 		expect(await t.h.take('sys-a')).toBeNull();
 		expect(await t.h.take('sys-b')).toBeNull();
 	});
 
-	it('sent: the printouts go, the fax is followed with all its pages, and the next printout comes', async () => {
+	it('sent: the printouts go, the fax is followed with all its pages, and one printed meanwhile comes next', async () => {
 		const t = setup();
 		await t.h.listen('sys-a');
-		t.set([printout('p1', 2), printout('p2', 4), printout('p3', 1)]);
-		await t.h.changed(t.list);
+		await t.print(printout('p1', 2));
+		await t.print(printout('p2', 4));
 		await t.h.take('sys-a');
+		await t.print(printout('p3', 1));
 		expect(await t.h.done('sys-a', ['p1', 'p2'], true, '41')).toBe(true);
 		expect(t.dropped).toEqual(['p1', 'p2']);
 		expect(t.sent).toEqual([{ systemId: 'sys-a', faxId: '41', pages: 6 }]);
-		expect(t.pages.at(-1)!.p.id).toBe('p3');
+		expect(t.opened()).toEqual(['p1', 'p3']);
 	});
 
-	it('closed: the printouts go unsent', async () => {
+	it('closed: the printouts go unsent, and waiting ones from before stay offered', async () => {
 		const t = setup();
+		await t.print(printout('old', 1, '2026-12-14T07:00:00.000Z'));
 		await t.h.listen('sys-a');
-		t.set([printout('p1')]);
-		await t.h.changed(t.list);
+		await t.print(printout('p1'));
+		expect(t.opened()).toEqual(['p1']);
 		expect(await t.h.done('sys-a', ['p1'], false, '')).toBe(true);
 		expect(t.dropped).toEqual(['p1']);
 		expect(t.sent).toEqual([]);
+		expect(t.opened()).toEqual(['p1']);
+		expect(t.events.at(-1)!.e).toEqual({ open: null, waiting: 1, since: '2026-12-14T07:00:00.000Z' });
 	});
 
-	it('another system or printouts it does not hold change nothing', async () => {
+	it('another system, or printouts it does not hold, change nothing', async () => {
 		const t = setup();
 		await t.h.listen('sys-a');
-		t.set([printout('p1'), printout('p2')]);
-		await t.h.changed(t.list);
+		await t.print(printout('p1'));
+		await t.print(printout('p2'));
 		expect(await t.h.done('sys-b', ['p1'], true, '41')).toBe(false);
 		expect(await t.h.done('sys-a', ['p2'], true, '41')).toBe(false);
 		expect(t.dropped).toEqual([]);
 	});
 
-	it('a page that loads again gets the printout it held', async () => {
+	it('a page that loads again gets the printout its sender held', async () => {
 		const t = setup();
 		await t.h.listen('sys-a');
-		t.set([printout('p1')]);
-		await t.h.changed(t.list);
+		await t.print(printout('p1'));
 		t.h.unlisten('sys-a');
-		const again = await t.h.listen('sys-a');
-		expect(again?.id).toBe('p1');
-		expect(t.pages).toHaveLength(1);
+		expect((await t.h.listen('sys-a')).open?.id).toBe('p1');
 	});
 
-	it('a printout that came while no page listened goes to the page when it listens', async () => {
+	it('a page that does not listen gets nothing, also when asked', async () => {
 		const t = setup();
-		t.set([printout('p1')]);
-		const p = await t.h.listen('sys-a');
-		expect(p?.id).toBe('p1');
-		expect(t.shown).toEqual(['sys-a']);
-		expect(await setup('sys-b').h.listen('sys-a')).toBeNull();
+		await t.print(printout('p1'));
+		expect(await t.h.take('sys-a')).toBeNull();
+		expect(t.events).toEqual([]);
 	});
 });
 
-describe('the bridge\'s values', () => {
+describe("the bridge's values", () => {
 	it('faxPrintoutDone takes printout ids and a result, nothing else', () => {
 		expect(readPrintoutDone(['p1', 'p2'], { sent: true, faxId: '41' })).toEqual({ ids: ['p1', 'p2'], sent: true, faxId: '41' });
 		expect(readPrintoutDone(['p1'], { sent: false })).toEqual({ ids: ['p1'], sent: false, faxId: '' });
@@ -135,12 +133,16 @@ describe('the bridge\'s values', () => {
 		expect(readPrintoutDone(['p1'], { sent: true, faxId: '4a' })?.faxId).toBe('');
 	});
 
-	it('a printout for the page is checked before the page sees it', () => {
+	it('what reaches the page is checked first', () => {
 		const file = new Uint8Array([73, 73, 42, 0]);
-		expect(readFaxPrintout({ id: 'p1', name: 'Invoice', pages: 2, file, waiting: 0 })).toMatchObject({ id: 'p1', pages: 2 });
-		expect(readFaxPrintout({ id: 'p1', name: 'Invoice', pages: 0, file, waiting: 0 })).toBeNull();
-		expect(readFaxPrintout({ id: 'p1', name: 'Invoice', pages: 2, file: 'x', waiting: 0 })).toBeNull();
-		expect(readFaxPrintout({ id: 'p 1', name: 'Invoice', pages: 2, file, waiting: 0 })).toBeNull();
-		expect(readFaxPrintout({ id: 'p1', name: 'Invoice', pages: 2, file: new Uint8Array(), waiting: 0 })).toBeNull();
+		const open = { id: 'p1', name: 'Invoice', pages: 2, file };
+		expect(readFaxPrintoutsEvent({ open, waiting: 0, since: '' })).toMatchObject({ open: { id: 'p1' } });
+		expect(readFaxPrintoutsEvent({ open: null, waiting: 2, since: '2026-12-14T08:15:00.000Z' })).toMatchObject({ waiting: 2 });
+		expect(readFaxPrintoutsEvent({ open: { ...open, pages: 0 }, waiting: 0, since: '' })).toBeNull();
+		expect(readFaxPrintoutsEvent({ open: { ...open, file: 'C:/Users/x.tif' }, waiting: 0, since: '' })).toBeNull();
+		expect(readFaxPrintoutsEvent({ open: { ...open, id: 'p 1' }, waiting: 0, since: '' })).toBeNull();
+		expect(readFaxPrintoutsEvent({ open: { ...open, file: new Uint8Array() }, waiting: 0, since: '' })).toBeNull();
+		expect(readFaxPrintoutsEvent({ open: null, waiting: -1, since: '' })).toBeNull();
+		expect(readFaxPrintoutsEvent({ open: null, waiting: 0, since: 'yesterday' })).toBeNull();
 	});
 });
