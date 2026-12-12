@@ -168,6 +168,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get callErrorSignedOut => 'Anda telah keluar. Masuk lagi untuk menerima panggilan.';
 
   @override
+  String callFaxIn(String box) {
+    return 'Faks masuk, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'Faks keluar, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'Halaman $page';
+  }
+
+  @override
+  String get callFaxTaken => 'Faks masuk ke kotak faksmu.';
+
+  @override
   String get callFindColleague => 'Cari rekan';
 
   @override
@@ -401,6 +419,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'Ditahan, dibisukan';
+
+  @override
+  String get callTakeFax => 'Terima sebagai faks';
 
   @override
   String get callTonesSent => 'Nada terkirim';
@@ -704,6 +725,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get chatBackToList => 'Kembali ke daftar percakapan';
+
+  @override
+  String get chatCameraOff =>
+      'Kamera dimatikan untuk NeoPBX. Aktifkan Kamera untuk NeoPBX di setelan ponsel, lalu coba lagi.';
 
   @override
   String get chatCameraUnavailable => 'Kamera tidak tersedia di perangkat ini.';
@@ -1844,6 +1869,471 @@ class AppLocalizationsId extends AppLocalizations {
   String get errorTryAgain => 'Coba lagi';
 
   @override
+  String get faxActionFailed => 'Itu tidak berhasil. Coba lagi.';
+
+  @override
+  String get faxAllBoxes => 'Semua';
+
+  @override
+  String get faxAnswer => 'Balas lewat faks';
+
+  @override
+  String get faxApiNoExtension => 'Kamu memerlukan ekstensi untuk mengirim faks.';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'Ekstensimu tidak boleh menelepon nomor ini, jadi nomor ini juga tidak bisa menerima faks darimu. Tanyakan ke administrator.';
+
+  @override
+  String get faxApiNumberUnreachable =>
+      'Tidak ada jalur yang menjangkau nomor ini. Periksa nomornya atau tanyakan ke administrator.';
+
+  @override
+  String get faxApiPagesBusy => 'Server sedang menggambar banyak halaman faks. Coba lagi dalam beberapa detik.';
+
+  @override
+  String get faxApiRecipientEmergency => 'Faks tidak pernah dikirim ke nomor darurat. Telepon nomor itu saja.';
+
+  @override
+  String get faxApiRecipientHelpLine => 'Faks tidak pernah dikirim ke saluran bantuan. Telepon nomor itu saja.';
+
+  @override
+  String get faxApiRecipientInternal => 'Nomor internal ini bukan kotak faks. Masukkan nomor faks.';
+
+  @override
+  String get faxApiRecipientOwnBox => 'Ini nomor kotak itu sendiri. Masukkan nomor faks penerima.';
+
+  @override
+  String get faxBack => 'Kembali ke faks';
+
+  @override
+  String get faxCall => 'Telepon';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'Faks ke $name tidak dikirim. Halaman yang sudah terkirim tetap pada penerima.';
+  }
+
+  @override
+  String get faxCancelTitle => 'Hentikan faks ini?';
+
+  @override
+  String get faxCancelled => 'Faks dihentikan.';
+
+  @override
+  String get faxCover => 'Halaman sampul';
+
+  @override
+  String get faxDelete => 'Hapus';
+
+  @override
+  String get faxDeleteAsk => 'Hapus…';
+
+  @override
+  String get faxDeleteMessage => 'Faks dihapus bagi semua yang membaca kotak ini.';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'Hapus faks dengan $name?';
+  }
+
+  @override
+  String get faxDeleted => 'Faks dihapus.';
+
+  @override
+  String get faxDocuments => 'Dokumen';
+
+  @override
+  String get faxDownloadPdf => 'Unduh sebagai PDF';
+
+  @override
+  String get faxErrorBarred => 'Ekstensi ini tidak boleh menelepon nomor tersebut.';
+
+  @override
+  String get faxErrorBlocked => 'Nomor diblokir.';
+
+  @override
+  String get faxErrorBusy => 'Saluran sedang sibuk.';
+
+  @override
+  String get faxErrorCancelled => 'Faks dibatalkan.';
+
+  @override
+  String get faxErrorDocumentError => 'Dokumen faks tidak dapat dibaca.';
+
+  @override
+  String get faxErrorFailed => 'Faks gagal.';
+
+  @override
+  String get faxErrorFaxFailed => 'Mesin faks tidak dapat menyelesaikan faks.';
+
+  @override
+  String get faxErrorHungUp => 'Pihak lain menutup telepon selama faks.';
+
+  @override
+  String get faxErrorIncomplete => 'Tidak semua halaman sampai.';
+
+  @override
+  String get faxErrorInterrupted => 'Server dimulai ulang saat faks berjalan.';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'Sambungan terputus di halaman $page.';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'Mesin faks tidak sepakat cara mengirim.';
+
+  @override
+  String get faxErrorNoAnswer => 'Tidak ada yang menjawab.';
+
+  @override
+  String get faxErrorNoExtension => 'Pengirim tidak memiliki ekstensi.';
+
+  @override
+  String get faxErrorNoPages => 'Tidak ada halaman yang sampai.';
+
+  @override
+  String get faxErrorNoRoute => 'Tidak ada aturan keluar yang mencakup nomor ini.';
+
+  @override
+  String get faxErrorNotAFax => 'Nomor itu tidak menjawab sebagai mesin faks.';
+
+  @override
+  String get faxErrorRecipientInvalid => 'Faks tidak dapat dikirim ke nomor ini.';
+
+  @override
+  String get faxErrorRefused => 'Panggilan ke nomor ini ditolak.';
+
+  @override
+  String get faxErrorSenderLeft => 'Pengirim tidak boleh lagi mengirim dari kotak ini.';
+
+  @override
+  String get faxErrorTimeout => 'Faks memakan waktu terlalu lama.';
+
+  @override
+  String get faxErrorTooLarge => 'Faks terlalu besar untuk disimpan.';
+
+  @override
+  String get faxErrorTransmissionFailed => 'Halaman tidak terkirim dengan baik.';
+
+  @override
+  String get faxErrorTrunksFailed => 'Tidak ada trunk yang bisa menerima panggilan.';
+
+  @override
+  String get faxErrorUnavailable => 'Nomor tidak dapat dihubungi.';
+
+  @override
+  String get faxErrorUnknownNumber => 'Nomor tidak ada.';
+
+  @override
+  String faxFileDown(String name) {
+    return 'Pindahkan $name ke bawah';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'Hapus $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'Naikkan $name';
+  }
+
+  @override
+  String get faxFiles => 'File';
+
+  @override
+  String get faxForward => 'Teruskan lewat email…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'Hanya alamat di $domains.';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'nama@example.com';
+
+  @override
+  String get faxForwardSend => 'Teruskan';
+
+  @override
+  String get faxForwardTitle => 'Teruskan lewat email';
+
+  @override
+  String get faxForwardTo => 'Kepada';
+
+  @override
+  String get faxForwardedOne => 'Faks dikirim lewat email.';
+
+  @override
+  String get faxFrom => 'Dari';
+
+  @override
+  String get faxLoadFailed => 'Faks tidak dapat dimuat.';
+
+  @override
+  String get faxMarkUnread => 'Tandai belum dibaca';
+
+  @override
+  String faxMore(String name) {
+    return 'Lainnya untuk faks dengan $name';
+  }
+
+  @override
+  String get faxMyBox => 'Pribadi';
+
+  @override
+  String get faxNew => 'Faks baru';
+
+  @override
+  String get faxNewTo => 'Faks baru ke nomor ini';
+
+  @override
+  String get faxNoBoxText => 'Minta kotak faks ke administrator.';
+
+  @override
+  String get faxNoBoxTitle => 'Tidak ada kotak faks';
+
+  @override
+  String get faxNoCamera => 'Perangkat ini tidak punya kamera untuk memindai.';
+
+  @override
+  String get faxNoPictures => 'Server ini tidak bisa menampilkan halaman. Unduh PDF untuk membaca faks.';
+
+  @override
+  String get faxNone => 'Belum ada faks.';
+
+  @override
+  String get faxNoneFound => 'Tidak ada faks yang cocok.';
+
+  @override
+  String get faxNote => 'Catatan di halaman sampul';
+
+  @override
+  String get faxNotePlaceholder => 'Catatan untuk penerima';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'Faks ke $name tidak terkirim. $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'Faks ke $name sudah terkirim.';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'Halaman $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'Halaman $page dari $pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count halaman';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count halaman';
+  }
+
+  @override
+  String get faxPagesStrip => 'Halaman';
+
+  @override
+  String get faxPhotos => 'Foto';
+
+  @override
+  String get faxPreview => 'Halaman seperti yang diterima penerima';
+
+  @override
+  String get faxPreviewEmpty => 'Tambahkan dokumen atau halaman sampul untuk melihat halamannya.';
+
+  @override
+  String get faxPreviewLoading => 'Menyiapkan halaman';
+
+  @override
+  String get faxPreviewTo => 'Ketik nomor faks atau nama untuk mulai.';
+
+  @override
+  String get faxProgressConnected => 'Terhubung';
+
+  @override
+  String get faxProgressDialling => 'Memanggil';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'Tidak terkirim. $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'Tidak diterima. $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'Menerima halaman $page, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason, coba lagi pukul $time ($attempt dari $attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'Mengirim halaman $page dari $pages, $speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => 'Menunggu dikirim';
+
+  @override
+  String get faxReasonBusy => 'Sibuk';
+
+  @override
+  String get faxReasonFailed => 'Gagal';
+
+  @override
+  String get faxReasonFaxFailed => 'Mesin faks tidak saling memahami';
+
+  @override
+  String get faxReasonHungUp => 'Pihak lain menutup telepon';
+
+  @override
+  String get faxReasonNoAnswer => 'Tidak dijawab';
+
+  @override
+  String get faxReasonTimeout => 'Terlalu lama';
+
+  @override
+  String get faxReasonTrunksFailed => 'Tidak ada saluran kosong';
+
+  @override
+  String get faxReasonUnavailable => 'Tidak terjangkau';
+
+  @override
+  String get faxReceived => 'diterima';
+
+  @override
+  String get faxRefuseCorrupt =>
+      'Sebuah berkas tidak bisa dibaca. Buka, simpan ulang sebagai PDF, lalu tambahkan lagi.';
+
+  @override
+  String get faxRefuseFailed => 'Faks tidak bisa disiapkan. Coba lagi sebentar lagi.';
+
+  @override
+  String get faxRefuseNoExtension => 'Kamu butuh ekstensi untuk mengirim faks. Minta ke administrator.';
+
+  @override
+  String get faxRefuseNumber => 'Ini bukan nomor faks. Periksa dan ketik lagi.';
+
+  @override
+  String get faxRefusePdf =>
+      'Server ini tidak bisa membaca PDF. Tambahkan halaman sebagai gambar atau minta administrator memasang poppler-utils.';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'Berkas lebih besar dari $size. Hilangkan sebagian atau pindai dengan resolusi lebih rendah.';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'Faks berisi paling banyak $pages halaman. Hilangkan halaman atau kirim dua faks.';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'Berkas ini bukan PDF atau gambar. Simpan sebagai PDF lalu tambahkan lagi.';
+
+  @override
+  String get faxRetried => 'Faks dikirim lagi.';
+
+  @override
+  String get faxScan => 'Pindai';
+
+  @override
+  String get faxScanAgain => 'Ambil ulang';
+
+  @override
+  String get faxScanCrop => 'Seret sudut ke tepi halaman.';
+
+  @override
+  String faxScanName(String page) {
+    return 'Pindaian $page';
+  }
+
+  @override
+  String get faxScanUse => 'Pakai halaman';
+
+  @override
+  String get faxSearch => 'Cari faks';
+
+  @override
+  String get faxSearchPlaceholder => 'Nama, nomor, atau subjek';
+
+  @override
+  String get faxSend => 'Kirim faks';
+
+  @override
+  String get faxSendAgain => 'Kirim lagi';
+
+  @override
+  String get faxSendNow => 'Kirim';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'Kirim $count halaman';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'Kirim $count halaman';
+  }
+
+  @override
+  String get faxSent => 'terkirim';
+
+  @override
+  String get faxShare => 'Bagikan PDF';
+
+  @override
+  String get faxStatusCancelled => 'Dibatalkan';
+
+  @override
+  String get faxStop => 'Hentikan faks';
+
+  @override
+  String get faxSwitch => 'Pesan suara atau faks';
+
+  @override
+  String faxTabNew(String count) {
+    return 'Pesan suara dan faks, $count baru';
+  }
+
+  @override
+  String get faxTo => 'Kepada';
+
+  @override
+  String get faxToChange => 'Pilih penerima lain';
+
+  @override
+  String get faxToPlaceholder => 'Nomor faks atau nama';
+
+  @override
+  String get faxUnknownNumber => 'Nomor tidak dikenal';
+
+  @override
+  String get faxUnread => 'belum dibaca';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: semua penelepon';
   }
@@ -2216,6 +2706,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get pushEndedOffline => 'Panggilan berakhir saat ponsel ini sedang offline.';
 
   @override
+  String get pushNewFax => 'Faks baru';
+
+  @override
   String get pushNewVoicemail => 'Pesan suara baru';
 
   @override
@@ -2380,6 +2873,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get recentMissed => 'Tak terjawab';
+
+  @override
+  String get recentMissedAsFax => 'Panggilan tak terjawab, terdengar seperti mesin faks';
 
   @override
   String get recentNoExtension => 'Akun Anda belum memiliki ekstensi.';
@@ -2642,6 +3138,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Panggilan masuk';
+
+  @override
+  String get settingsNotifyFax => 'Faks';
 
   @override
   String get settingsNotifyHidePreview => 'Sembunyikan pengirim dan teks pesan';
@@ -3199,6 +3698,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tabsContacts => 'Kontak';
+
+  @override
+  String get tabsFax => 'Faks';
 
   @override
   String get tabsRecent => 'Terbaru';

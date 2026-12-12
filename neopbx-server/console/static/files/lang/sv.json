@@ -1715,6 +1715,7 @@
       "escape_again": "Tryck Escape igen för att lägga på",
       "fax_in": "Inkommande fax, {box}",
       "fax_out": "Utgående fax, {box}",
+      "fax_page": "Sida {page}",
       "fax_taken": "Faxet går till din faxbox.",
       "good_connection": "Bra anslutning",
       "hangup": "Lägg på",
@@ -1846,11 +1847,22 @@
         "not_received": "Inte mottaget. {reason}",
         "receiving": "Tar emot sida {page}, {speed} kbit/s",
         "receiving_of": "Tar emot sida {page} av {pages}, {speed} kbit/s",
+        "retry": "{reason}, försöker igen {time} ({attempt} av {attempts})",
         "sending_of": "Skickar sida {page} av {pages}, {speed} kbit/s",
         "waiting": "Väntar på att skickas"
       },
       "queued_one": "Faxet med {count} sida är på väg.",
       "queued_other": "Faxet med {count} sidor är på väg.",
+      "reason": {
+        "busy": "Upptaget",
+        "failed": "Misslyckades",
+        "fax_failed": "Faxapparaterna förstod inte varandra",
+        "hung_up": "Andra sidan lade på",
+        "no_answer": "Inget svar",
+        "timeout": "Tog för lång tid",
+        "trunks_failed": "Ingen ledig linje",
+        "unavailable": "Går inte att nå"
+      },
       "received": "mottaget",
       "refuse": {
         "corrupt": "En fil går inte att läsa. Öppna den, spara den som PDF och lägg till den igen.",
@@ -6286,6 +6298,7 @@
       "your_room": "Ditt rum"
     },
     "chat": {
+      "camera_off": "Kameran är avstängd för NeoPBX. Slå på Kamera för NeoPBX i telefonens inställningar och försök igen.",
       "camera_unavailable": "Ingen kamera finns tillgänglig på den här enheten.",
       "choose_file": "Välj en fil",
       "choose_photo": "Välj ett foto",
@@ -6423,6 +6436,22 @@
       "smart_paste_label": "Nummer från urklipp",
       "star": "Stjärna"
     },
+    "fax": {
+      "file_down": "Flytta ned {name}",
+      "files": "Filer",
+      "no_camera": "Enheten har ingen kamera att skanna med.",
+      "notify_failed": "Faxet till {name} skickades inte. {reason}",
+      "notify_sent": "Faxet till {name} har skickats.",
+      "photos": "Bilder",
+      "scan": "Skanna",
+      "scan_again": "Ta om",
+      "scan_crop": "Dra hörnen till sidans kanter.",
+      "scan_name": "Skanning {page}",
+      "scan_use": "Använd sidan",
+      "share": "Dela PDF",
+      "switch": "Röstbrevlåda eller fax",
+      "tab_new": "Röstbrevlåda och fax, {count} nya"
+    },
     "push": {
       "check_battery": "Batterisparläge kan hindra samtal från att ringa när NeoPBX är i bakgrunden.",
       "check_do_not_disturb": "Stör ej håller tillbaka samtal. Släpp igenom samtal från alla för att höra dem ringa.",
@@ -6433,6 +6462,7 @@
       "checks_text": "Kontrollera att samtal når den här telefonen när NeoPBX är stängt.",
       "checks_title": "Samtal när appen är stängd",
       "ended_offline": "Samtalet avslutades medan den här telefonen var offline.",
+      "new_fax": "Nytt fax",
       "new_voicemail": "Nytt röstmeddelande",
       "only_while_open": "Den här versionen har ingen push-tjänst, så samtal kommer bara fram medan NeoPBX är öppet.",
       "provisional_caller": "NeoPBX-samtal",
@@ -6459,6 +6489,7 @@
       "fact_quality": "Kvalitet",
       "fact_queue": "Kö",
       "load_more": "Ladda fler",
+      "missed_as_fax": "Missat samtal, lät som en faxmaskin",
       "no_extension": "Ditt konto har ingen anknytning ännu.",
       "open_dial_pad": "Öppna knappsatsen",
       "pause": "Pausa",
@@ -6508,6 +6539,7 @@
       "move_up": "Flytta uppåt",
       "noise_default": "Brusreducering som standard",
       "notify_calls": "Inkommande samtal",
+      "notify_fax": "Fax",
       "notify_hide_preview": "Dölj avsändare och meddelandetext",
       "notify_hide_preview_hint": "Visar bara NeoPBX och Nytt meddelande, utan snabbsvar.",
       "notify_messages": "Meddelanden",

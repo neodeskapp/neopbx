@@ -548,6 +548,9 @@ func New(o Options) (*Server, error) {
 		if o.Voicemail != nil {
 			o.Voicemail.SetPush(o.Notifier.Voicemail)
 		}
+		if o.Fax != nil {
+			o.Fax.SetPush(o.Notifier.Fax)
+		}
 	}
 	chatGroup := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)
 	meetingroutes.Register(d, auth, o.Meetings)

@@ -1715,6 +1715,7 @@
       "escape_again": "Naciśnij Escape jeszcze raz, aby się rozłączyć",
       "fax_in": "Faks przychodzący, {box}",
       "fax_out": "Faks wychodzący, {box}",
+      "fax_page": "Strona {page}",
       "fax_taken": "Faks trafi do twojej skrzynki faksowej.",
       "good_connection": "Dobre połączenie",
       "hangup": "Rozłącz",
@@ -1846,11 +1847,22 @@
         "not_received": "Nie odebrano. {reason}",
         "receiving": "Odbieranie strony {page}, {speed} kbit/s",
         "receiving_of": "Odbieranie strony {page} z {pages}, {speed} kbit/s",
+        "retry": "{reason}, kolejna próba o {time} ({attempt} z {attempts})",
         "sending_of": "Wysyłanie strony {page} z {pages}, {speed} kbit/s",
         "waiting": "Czeka na wysłanie"
       },
       "queued_one": "Faks z {count} stroną jest w drodze.",
       "queued_other": "Faks ze stronami ({count}) jest w drodze.",
+      "reason": {
+        "busy": "Zajęte",
+        "failed": "Nie udało się",
+        "fax_failed": "Faksy się nie porozumiały",
+        "hung_up": "Druga strona się rozłączyła",
+        "no_answer": "Brak odpowiedzi",
+        "timeout": "Trwało za długo",
+        "trunks_failed": "Brak wolnej linii",
+        "unavailable": "Nieosiągalny"
+      },
       "received": "odebrany",
       "refuse": {
         "corrupt": "Nie da się odczytać pliku. Otwórz go, zapisz jako PDF i dodaj ponownie.",
@@ -6286,6 +6298,7 @@
       "your_room": "Twój pokój"
     },
     "chat": {
+      "camera_off": "Aparat jest wyłączony dla NeoPBX. Włącz Aparat dla NeoPBX w ustawieniach telefonu i spróbuj ponownie.",
       "camera_unavailable": "Na tym urządzeniu nie ma dostępnego aparatu.",
       "choose_file": "Wybierz plik",
       "choose_photo": "Wybierz zdjęcie",
@@ -6423,6 +6436,22 @@
       "smart_paste_label": "Numer ze schowka",
       "star": "Gwiazdka"
     },
+    "fax": {
+      "file_down": "Przesuń {name} w dół",
+      "files": "Pliki",
+      "no_camera": "To urządzenie nie ma aparatu do skanowania.",
+      "notify_failed": "Faks do {name} nie został wysłany. {reason}",
+      "notify_sent": "Faks do {name} został wysłany.",
+      "photos": "Zdjęcia",
+      "scan": "Skanuj",
+      "scan_again": "Zrób ponownie",
+      "scan_crop": "Przeciągnij narożniki do krawędzi strony.",
+      "scan_name": "Skan {page}",
+      "scan_use": "Użyj strony",
+      "share": "Udostępnij PDF",
+      "switch": "Poczta głosowa lub faks",
+      "tab_new": "Poczta głosowa i faks, nowe: {count}"
+    },
     "push": {
       "check_battery": "Oszczędzanie baterii może blokować dzwonienie połączeń, gdy NeoPBX działa w tle.",
       "check_do_not_disturb": "Tryb Nie przeszkadzać wstrzymuje połączenia. Zezwól na połączenia od wszystkich, aby dzwoniły.",
@@ -6433,6 +6462,7 @@
       "checks_text": "Sprawdź, czy połączenia docierają na ten telefon, gdy NeoPBX jest zamknięty.",
       "checks_title": "Połączenia przy zamkniętej aplikacji",
       "ended_offline": "Połączenie zakończyło się, gdy ten telefon był offline.",
+      "new_fax": "Nowy faks",
       "new_voicemail": "Nowa wiadomość głosowa",
       "only_while_open": "Ta wersja nie ma usługi push, więc połączenia docierają tylko wtedy, gdy NeoPBX jest otwarty.",
       "provisional_caller": "Połączenie NeoPBX",
@@ -6459,6 +6489,7 @@
       "fact_quality": "Jakość",
       "fact_queue": "Kolejka",
       "load_more": "Załaduj więcej",
+      "missed_as_fax": "Nieodebrane połączenie, brzmiało jak faks",
       "no_extension": "Twoje konto nie ma jeszcze numeru wewnętrznego.",
       "open_dial_pad": "Otwórz klawiaturę",
       "pause": "Wstrzymaj",
@@ -6508,6 +6539,7 @@
       "move_up": "Przesuń w górę",
       "noise_default": "Domyślna redukcja szumów",
       "notify_calls": "Połączenia przychodzące",
+      "notify_fax": "Faksy",
       "notify_hide_preview": "Ukryj nadawcę i treść wiadomości",
       "notify_hide_preview_hint": "Pokazuje tylko NeoPBX i Nowa wiadomość, bez szybkiej odpowiedzi.",
       "notify_messages": "Wiadomości",

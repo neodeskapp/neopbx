@@ -1715,6 +1715,7 @@
       "escape_again": "Appuyez encore sur Échap pour raccrocher",
       "fax_in": "Fax entrant, {box}",
       "fax_out": "Fax sortant, {box}",
+      "fax_page": "Page {page}",
       "fax_taken": "Le fax va dans votre boîte de fax.",
       "good_connection": "Bonne connexion",
       "hangup": "Raccrocher",
@@ -1846,11 +1847,22 @@
         "not_received": "Non reçu. {reason}",
         "receiving": "Réception de la page {page}, {speed} kbit/s",
         "receiving_of": "Réception de la page {page} sur {pages}, {speed} kbit/s",
+        "retry": "{reason}, nouvel essai à {time} ({attempt} sur {attempts})",
         "sending_of": "Envoi de la page {page} sur {pages}, {speed} kbit/s",
         "waiting": "En attente d'envoi"
       },
       "queued_one": "Le fax de {count} page est en route.",
       "queued_other": "Le fax de {count} pages est en route.",
+      "reason": {
+        "busy": "Occupé",
+        "failed": "Échec",
+        "fax_failed": "Les télécopieurs ne se sont pas entendus",
+        "hung_up": "L'autre partie a raccroché",
+        "no_answer": "Pas de réponse",
+        "timeout": "Trop long",
+        "trunks_failed": "Aucune ligne libre",
+        "unavailable": "Injoignable"
+      },
       "received": "reçu",
       "refuse": {
         "corrupt": "Un fichier est illisible. Ouvrez-le, enregistrez-le en PDF et ajoutez-le à nouveau.",
@@ -6286,6 +6298,7 @@
       "your_room": "Votre salle"
     },
     "chat": {
+      "camera_off": "L'appareil photo est désactivé pour NeoPBX. Activez Appareil photo pour NeoPBX dans les réglages du téléphone, puis réessayez.",
       "camera_unavailable": "Aucune caméra disponible sur cet appareil.",
       "choose_file": "Choisir un fichier",
       "choose_photo": "Choisir une photo",
@@ -6423,6 +6436,22 @@
       "smart_paste_label": "Numéro du presse-papiers",
       "star": "Étoile"
     },
+    "fax": {
+      "file_down": "Descendre {name}",
+      "files": "Fichiers",
+      "no_camera": "Cet appareil n’a pas d’appareil photo pour numériser.",
+      "notify_failed": "Le fax pour {name} n’a pas été envoyé. {reason}",
+      "notify_sent": "Le fax pour {name} est parti.",
+      "photos": "Photos",
+      "scan": "Numériser",
+      "scan_again": "Reprendre",
+      "scan_crop": "Faites glisser les coins jusqu’aux bords de la page.",
+      "scan_name": "Numérisation {page}",
+      "scan_use": "Utiliser la page",
+      "share": "Partager le PDF",
+      "switch": "Messagerie ou fax",
+      "tab_new": "Messagerie et fax, {count} nouveaux"
+    },
     "push": {
       "check_battery": "L’économie de batterie peut empêcher les appels de sonner quand NeoPBX est en arrière-plan.",
       "check_do_not_disturb": "Ne pas déranger retient les appels. Autorisez les appels de tout le monde pour les entendre sonner.",
@@ -6433,6 +6462,7 @@
       "checks_text": "Vérifiez que les appels arrivent sur ce téléphone quand NeoPBX est fermé.",
       "checks_title": "Appels quand l’app est fermée",
       "ended_offline": "L’appel s’est terminé pendant que ce téléphone était hors ligne.",
+      "new_fax": "Nouveau fax",
       "new_voicemail": "Nouveau message vocal",
       "only_while_open": "Cette version n’a pas de service push, les appels n’arrivent donc que lorsque NeoPBX est ouvert.",
       "provisional_caller": "Appel NeoPBX",
@@ -6459,6 +6489,7 @@
       "fact_quality": "Qualité",
       "fact_queue": "File d'attente",
       "load_more": "Charger plus",
+      "missed_as_fax": "Appel manqué, ressemblait à un fax",
       "no_extension": "Votre compte n'a pas encore de poste.",
       "open_dial_pad": "Ouvrir le clavier",
       "pause": "Pause",
@@ -6508,6 +6539,7 @@
       "move_up": "Monter",
       "noise_default": "Réduction du bruit par défaut",
       "notify_calls": "Appels entrants",
+      "notify_fax": "Fax",
       "notify_hide_preview": "Masquer l’expéditeur et le texte du message",
       "notify_hide_preview_hint": "Affiche uniquement NeoPBX et Nouveau message, sans réponse rapide.",
       "notify_messages": "Messages",

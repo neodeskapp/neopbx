@@ -1715,6 +1715,7 @@
       "escape_again": "Apasă din nou Escape ca să închizi",
       "fax_in": "Fax primit, {box}",
       "fax_out": "Fax trimis, {box}",
+      "fax_page": "Pagina {page}",
       "fax_taken": "Faxul ajunge în cutia ta de fax.",
       "good_connection": "Conexiune bună",
       "hangup": "Închide",
@@ -1846,11 +1847,22 @@
         "not_received": "Neprimit. {reason}",
         "receiving": "Primește pagina {page}, {speed} kbit/s",
         "receiving_of": "Primește pagina {page} din {pages}, {speed} kbit/s",
+        "retry": "{reason}, nouă încercare la {time} ({attempt} din {attempts})",
         "sending_of": "Trimite pagina {page} din {pages}, {speed} kbit/s",
         "waiting": "Așteaptă trimiterea"
       },
       "queued_one": "Faxul de {count} pagină e pe drum.",
       "queued_other": "Faxul de {count} pagini e pe drum.",
+      "reason": {
+        "busy": "Ocupat",
+        "failed": "Eșuat",
+        "fax_failed": "Faxurile nu s-au înțeles",
+        "hung_up": "Cealaltă parte a închis",
+        "no_answer": "Niciun răspuns",
+        "timeout": "A durat prea mult",
+        "trunks_failed": "Nicio linie liberă",
+        "unavailable": "De neatins"
+      },
       "received": "primit",
       "refuse": {
         "corrupt": "Un fișier nu poate fi citit. Deschide-l, salvează-l ca PDF și adaugă-l din nou.",
@@ -6286,6 +6298,7 @@
       "your_room": "Sala ta"
     },
     "chat": {
+      "camera_off": "Camera este oprită pentru NeoPBX. Activează Camera pentru NeoPBX în setările telefonului, apoi încearcă din nou.",
       "camera_unavailable": "Nu există o cameră disponibilă pe acest dispozitiv.",
       "choose_file": "Alege un fișier",
       "choose_photo": "Alege o fotografie",
@@ -6423,6 +6436,22 @@
       "smart_paste_label": "Număr din clipboard",
       "star": "Stea"
     },
+    "fax": {
+      "file_down": "Mută {name} în jos",
+      "files": "Fișiere",
+      "no_camera": "Acest dispozitiv nu are cameră pentru scanare.",
+      "notify_failed": "Faxul către {name} nu a fost trimis. {reason}",
+      "notify_sent": "Faxul către {name} a plecat.",
+      "photos": "Fotografii",
+      "scan": "Scanează",
+      "scan_again": "Refă poza",
+      "scan_crop": "Trage colțurile la marginile paginii.",
+      "scan_name": "Scanare {page}",
+      "scan_use": "Folosește pagina",
+      "share": "Partajează PDF",
+      "switch": "Mesagerie vocală sau fax",
+      "tab_new": "Mesagerie vocală și fax, noi: {count}"
+    },
     "push": {
       "check_battery": "Economisirea bateriei poate împiedica apelurile să sune când NeoPBX rulează în fundal.",
       "check_do_not_disturb": "Nu deranja reține apelurile. Permite apelurile de la oricine ca să le auzi sunând.",
@@ -6433,6 +6462,7 @@
       "checks_text": "Verifică dacă apelurile ajung pe acest telefon când NeoPBX este închis.",
       "checks_title": "Apeluri când aplicația este închisă",
       "ended_offline": "Apelul s-a încheiat cât timp acest telefon era offline.",
+      "new_fax": "Fax nou",
       "new_voicemail": "Mesaj vocal nou",
       "only_while_open": "Această versiune nu are serviciu push, așa că apelurile sosesc doar cât timp NeoPBX este deschis.",
       "provisional_caller": "Apel NeoPBX",
@@ -6459,6 +6489,7 @@
       "fact_quality": "Calitate",
       "fact_queue": "Coadă",
       "load_more": "Încarcă mai multe",
+      "missed_as_fax": "Apel pierdut, suna ca un fax",
       "no_extension": "Contul tău nu are încă o extensie.",
       "open_dial_pad": "Deschide tastatura",
       "pause": "Pauză",
@@ -6508,6 +6539,7 @@
       "move_up": "Mută în sus",
       "noise_default": "Reducere zgomot implicit",
       "notify_calls": "Apeluri primite",
+      "notify_fax": "Faxuri",
       "notify_hide_preview": "Ascunde expeditorul și textul mesajului",
       "notify_hide_preview_hint": "Afișează doar NeoPBX și Mesaj nou, fără răspuns rapid.",
       "notify_messages": "Mesaje",

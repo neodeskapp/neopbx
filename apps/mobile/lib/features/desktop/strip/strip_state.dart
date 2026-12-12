@@ -29,7 +29,7 @@ abstract final class StripSize {
 const stripColumnMinimum = 240;
 
 /// What the open column shows.
-enum StripSection { recent, team, contacts, chat, voicemail, settings, call }
+enum StripSection { recent, team, contacts, chat, voicemail, fax, settings, call }
 
 @immutable
 class StripState {
