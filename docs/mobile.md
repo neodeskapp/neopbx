@@ -968,7 +968,8 @@ Who else can use the install key and the session on the same computer:
     no call (#1184).
 - **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
   (the `Run` key on Windows, a launch agent on macOS, an XDG autostart entry on Linux, each with
-  `--hidden`, which starts the window minimised) and "Open phone links with NeoPBX"
+  `--hidden`, which starts the window minimised; on Windows the app reads the whole `Run` key, so a
+  key it can't read leaves the state unknown, not off) and "Open phone links with NeoPBX"
   (`DesktopIntegration`). A release build takes `neopbx` and `org.neopbx.app` at every start, and
   `tel`, `callto` and `sip` when the setting is on: `HKCU\Software\Classes` on Windows,
   `LSSetDefaultHandlerForURLScheme` on macOS, a desktop entry in `~/.local/share/applications`
@@ -1128,12 +1129,14 @@ Who else can use the install key and the session on the same computer:
   the file, nor delete, rename, re-permission or take a folder (adding files to the folder is
   fine); none is a junction or other reparse point. Linux and macOS: root owns the file and every
   folder above it, none lets group or others write or is a link, and an access list (Linux: any;
-  macOS: one that lets another account write, append, delete or change it) is refused. The check
-  and the read run off the app's thread within five seconds, and a file over 64 KiB is not used.
-  The window does not wait for them: the managed values apply when the check answers. On Windows
-  the check starts PowerShell only when a file is there; where it cannot run (PowerShell's
-  Constrained Language mode, no PowerShell), Settings says the file could not be checked on this
-  computer.
+  macOS: one that lets an account other than root, wheel or admin write, append, delete or change
+  it; a folder's add_file and add_subdirectory only add entries and are fine) is refused. The
+  check, the read and taking the JSON apart run on an isolate of their own within five seconds,
+  which is ended when the time is up, and a file over 64 KiB is not used. The window does not wait
+  for them: the managed values apply when the check answers. On Windows the check starts
+  PowerShell only when a file is there, from the system folder Windows names (not from the
+  environment, which each person can set); where it cannot run (PowerShell's Constrained Language
+  mode, no PowerShell), Settings says the file could not be checked on this computer.
   A file that is there and not used shows one line in Settings with the reason
   ("A policy file was found but is not used: its owner is not an administrator"), and the
   diagnostics carry its code (`file_owner`, `file_writable`, `file_link`, `file_too_large`,

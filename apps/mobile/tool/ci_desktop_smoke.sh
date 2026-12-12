@@ -39,8 +39,21 @@ if [ -z "$password" ]; then
   exit 1
 fi
 
+# Root's policy file is made through sudo where the runner allows it
+# without a password: there the smoke test must make and read it.
+root_policy=optional
+if [ "$device" != windows ] && sudo -n true 2>/dev/null; then root_policy=required; fi
+
 flutter test integration_test/desktop_smoke_test.dart -d "$device" \
   --dart-define=NEOPBX_ALLOW_HTTP=true \
   --dart-define="NEOPBX_TEST_URL=http://127.0.0.1:$port" \
   --dart-define="NEOPBX_TEST_PASSWORD=$password" \
-  --dart-define="NEOPBX_TEST_AUDIO=$audio"
+  --dart-define="NEOPBX_TEST_AUDIO=$audio" \
+  --dart-define="NEOPBX_TEST_ROOT_POLICY=$root_policy"
+
+# The runner hands --server= of the start to the app.
+if [ "$device" = linux ]; then
+  flutter drive -d linux --driver=test_driver/integration_test.dart \
+    --target=integration_test/desktop_server_argument_test.dart \
+    -a --server=https://pbx.fernhill.example
+fi

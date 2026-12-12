@@ -123,7 +123,8 @@ void main() {
       {'event': 'error', 'type': 'FileSystemException', 'code': 'file'},
       {'event': 'error', 'type': 'unknown'},
     ]);
-    expect(text, isNot(contains('13')), reason: 'no number of the error\'s own');
+    // Without the times, which may hold any digits.
+    expect(jsonEncode(_plain(log.path)), isNot(contains('13')), reason: 'no number of the error\'s own');
     await log.close();
   });
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -39,13 +40,20 @@ class DesktopPolicy {
     this.problems = const [],
   });
 
-  factory DesktopPolicy.parse(String text) {
+  /// [json]: the text as the worker decoded it ([PolicyFile.json]); when
+  /// left out it is decoded here.
+  factory DesktopPolicy.parse(String text, {Object? json = PolicyFile.notDecoded}) {
     final problems = <String>[];
     Object? raw;
-    try {
-      raw = jsonDecode(text);
-    } on FormatException {
-      return const DesktopPolicy(problems: ['not_json']);
+    if (identical(json, PolicyFile.notJson)) return const DesktopPolicy(problems: ['not_json']);
+    if (identical(json, PolicyFile.notDecoded)) {
+      try {
+        raw = jsonDecode(text);
+      } on FormatException {
+        return const DesktopPolicy(problems: ['not_json']);
+      }
+    } else {
+      raw = json;
     }
     if (raw is! Map<String, Object?>) return const DesktopPolicy(problems: ['not_object']);
 
@@ -188,14 +196,31 @@ String? policyFilePath(TargetPlatform platform, Map<String, String> environment)
 /// why it is not used.
 @immutable
 class PolicyFile {
-  const PolicyFile._(this.text, this.problem);
+  const PolicyFile._(this.text, this.problem) : json = notDecoded;
 
-  const PolicyFile.text(String this.text) : problem = null;
-  const PolicyFile.refused(String this.problem) : text = null;
+  const PolicyFile.text(String this.text, {this.json = notDecoded}) : problem = null;
+  const PolicyFile.refused(String this.problem) : text = null, json = notDecoded;
   static const none = PolicyFile._(null, null);
 
   final String? text;
   final String? problem;
+
+  /// [text] decoded as JSON by the worker isolate, so a large or nested
+  /// file is not taken apart on the app's thread; [notJson] when it is not
+  /// JSON, [notDecoded] when nobody decoded it yet.
+  final Object? json;
+
+  static const notDecoded = _JsonMark('not decoded');
+  static const notJson = _JsonMark('not JSON');
+}
+
+class _JsonMark {
+  const _JsonMark(this.name);
+
+  final String name;
+
+  @override
+  String toString() => name;
 }
 
 /// The largest policy file read; a larger one is not used.
@@ -246,6 +271,8 @@ Future<PolicyFile> readPolicyFile(
   @visibleForTesting Map<String, String>? environment,
   @visibleForTesting Future<void> Function()? afterCheck,
   @visibleForTesting Duration stall = Duration.zero,
+  @visibleForTesting String? systemDirectory,
+  @visibleForTesting void Function(Isolate worker)? onWorker,
 }) async {
   final job = _PolicyJob(
     path: path,
@@ -257,6 +284,7 @@ Future<PolicyFile> readPolicyFile(
     maxBytes: maxBytes,
     environment: environment,
     stall: stall,
+    systemDirectory: systemDirectory,
   );
   if (!job.windows && !job.posix) return PolicyFile.none;
   // Helpers the tests hand in cannot go to another isolate: those run here.
@@ -271,9 +299,10 @@ Future<PolicyFile> readPolicyFile(
   Isolate? worker;
   try {
     worker = await Isolate.spawn(_policyWorker, (answer.sendPort, job), debugName: 'policy file');
+    onWorker?.call(worker);
     final reply = await answer.first.timeout(deadline);
-    final (text, problem) = reply! as (String?, String?);
-    if (text != null) return PolicyFile.text(text);
+    final (text, problem, isJson, json) = reply! as (String?, String?, bool, Object?);
+    if (text != null) return PolicyFile.text(text, json: isJson ? json : PolicyFile.notJson);
     return problem == null ? PolicyFile.none : PolicyFile.refused(problem);
   } on TimeoutException {
     return const PolicyFile.refused('file_timeout');
@@ -288,7 +317,19 @@ Future<PolicyFile> readPolicyFile(
 Future<void> _policyWorker((SendPort, _PolicyJob) message) async {
   final (reply, job) = message;
   final file = await job.read();
-  reply.send((file.text, file.problem));
+  final text = file.text;
+  // Decoded here too: the deadline covers it.
+  Object? json;
+  var isJson = false;
+  if (text != null) {
+    try {
+      json = jsonDecode(text);
+      isJson = true;
+    } on FormatException {
+      // Said as not_json.
+    }
+  }
+  reply.send((text, file.problem, isJson, json));
 }
 
 /// One lookup of the policy file, sent to the worker isolate.
@@ -303,6 +344,7 @@ class _PolicyJob {
     required this.maxBytes,
     required this.environment,
     required this.stall,
+    required this.systemDirectory,
   });
 
   final String path;
@@ -314,6 +356,9 @@ class _PolicyJob {
   final int maxBytes;
   final Map<String, String>? environment;
   final Duration stall;
+
+  /// Windows' system folder; null: asked of Windows ([windowsSystemDirectory]).
+  final String? systemDirectory;
 
   Future<PolicyFile> read({PolicyRunner? run, Future<void> Function()? afterCheck}) async {
     try {
@@ -435,10 +480,13 @@ class _PolicyJob {
     // No file, no helper: most computers have none, and the check starts
     // PowerShell only for one that is there.
     if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.notFound) return PolicyFile.none;
-    final system = Platform.environment['SystemRoot'] ?? r'C:\Windows';
+    // Windows' own folder, asked of Windows: the environment (SystemRoot)
+    // is the person's to set, and could start a program of theirs instead.
+    final system = systemDirectory ?? windowsSystemDirectory();
+    if (system == null) return const PolicyFile.refused('file_unchecked');
     final ({int exitCode, String stdout, String stderr}) r;
     try {
-      r = await run('$system\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', [
+      r = await run('$system\\WindowsPowerShell\\v1.0\\powershell.exe', [
         '-NoProfile',
         '-NonInteractive',
         '-Command',
@@ -470,16 +518,50 @@ class _PolicyJob {
   }
 }
 
+/// Windows' system folder (`C:\Windows\System32`), as Windows says it
+/// (`GetSystemDirectoryW`); null elsewhere or when it does not answer.
+String? windowsSystemDirectory() {
+  if (!Platform.isWindows) return null;
+  try {
+    final kernel = DynamicLibrary.open('kernel32.dll');
+    final getDirectory = kernel
+        .lookupFunction<Uint32 Function(Pointer<Uint16>, Uint32), int Function(Pointer<Uint16>, int)>(
+          'GetSystemDirectoryW',
+        );
+    final alloc = kernel.lookupFunction<Pointer<Uint16> Function(Uint32, IntPtr), Pointer<Uint16> Function(int, int)>(
+      'LocalAlloc',
+    );
+    final free = kernel.lookupFunction<IntPtr Function(Pointer<Uint16>), int Function(Pointer<Uint16>)>('LocalFree');
+    const size = 520;
+    final buffer = alloc(0x40, size * 2); // LPTR: fixed, zeroed
+    if (buffer.address == 0) return null;
+    try {
+      final length = getDirectory(buffer, size);
+      if (length == 0 || length >= size) return null;
+      return String.fromCharCodes(buffer.asTypedList(length));
+    } finally {
+      free(buffer);
+    }
+  } on Object {
+    return null;
+  }
+}
+
 /// What macOS's access list entries (the lines `ls -lde` prints under a
 /// path, `0: user:clara allow write,append`) say: `file_access_list` when
 /// an allow entry gives an account other than root or an administrators'
 /// group write, append, delete, delete_child, chown or writesecurity; deny
 /// entries and no list are fine.
 String? macAccessListProblem(Iterable<String> lines) {
+  // root, and macOS's administrators: wheel (root's group) and admin (the
+  // accounts that may administer the Mac), as root owning the file is.
   const trusted = {'user:root', 'group:wheel', 'group:admin'};
+  // On a folder, add_file and add_subdirectory (what `write` and `append`
+  // are called there) only add entries: fine, as on Windows.
   const changes = {'write', 'append', 'delete', 'delete_child', 'chown', 'writesecurity'};
   for (final line in lines) {
-    final m = RegExp(r'^\s*\d+:\s+(\S+)\s+(inherited\s+)?(allow|deny)\s+(\S+)').firstMatch(line);
+    // A name can have spaces (`group:Domain Users`).
+    final m = RegExp(r'^\s*\d+:\s+(.+?)\s+(inherited\s+)?(allow|deny)\s+(\S+)\s*$').firstMatch(line);
     if (m == null) return 'file_access_list';
     if (m[3] != 'allow' || trusted.contains(m[1])) continue;
     if (m[4]!.split(',').any(changes.contains)) return 'file_access_list';
@@ -593,7 +675,7 @@ final desktopPolicyProvider = FutureProvider<DesktopPolicy>((ref) async {
   if (!isDesktopPlatform) return DesktopPolicy.none;
   final file = await ref.watch(policyReaderProvider)();
   final text = file.text;
-  if (text != null) return DesktopPolicy.parse(text);
+  if (text != null) return DesktopPolicy.parse(text, json: file.json);
   final problem = file.problem;
   return problem == null ? DesktopPolicy.none : DesktopPolicy(problems: [problem]);
 });
