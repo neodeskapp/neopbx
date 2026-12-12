@@ -29,6 +29,12 @@ func newFaxHarness(t *testing.T, change ...func(*Routing)) *faxHarness {
 		r.DIDs["+493023125002"] = d
 	}}, change...)
 	h := &faxHarness{routingHarness: newRoutingHarness(t, all...)}
+	h.registerBox()
+	return h
+}
+
+// registerBox makes the engine resolve the box "box1".
+func (h *faxHarness) registerBox() {
 	h.eng.dests.Register(DestinationFax, ResolverFunc(func(c *Call, ref Ref) (Application, error) {
 		if ref.ID != "box1" {
 			return nil, errors.New("no such box")
@@ -39,7 +45,14 @@ func newFaxHarness(t *testing.T, change ...func(*Routing)) *faxHarness {
 			Done:     func(r FaxResult) { h.results = append(h.results, r) },
 		}), nil
 	}))
-	return h
+}
+
+// restart starts the engine again with a changed configuration.
+func (h *faxHarness) restart(change func(*Config)) {
+	h.stopEngine()
+	change(&h.cfg)
+	h.startEngine()
+	h.registerBox()
 }
 
 // in returns where a channel is in the dialplan and fails the test when it

@@ -751,6 +751,7 @@ The call log's full record of a call that ended.
   "help_line": false,
   "kind": "",
   "fax_box_id": "",
+  "missed_as_fax": false,
   "started_at": "2026-12-05T09:13:57.120Z",
   "answered_at": "2026-12-05T09:14:03.120Z",
   "ended_at": "2026-12-05T09:15:26.120Z",
