@@ -105,3 +105,41 @@ func TestACallMissedAsAFaxIsAMissedCallInTheReports(t *testing.T) {
 		}
 	})
 }
+
+// A fax machine that took a queue's place counts in none of the queue's
+// figures, as the live queue counts it (queues/wait.go), also when it
+// brought no page and is a missed call for the agents' phones (#1488).
+func TestAFaxMachineInAQueueIsNoQueueCaller(t *testing.T) {
+	p := play(t)
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		seed(t, db, p)
+		ctx := context.Background()
+		var visit engine.Segment
+		for _, r := range p.records {
+			for _, s := range r.Segments {
+				if s.Kind == "queue" && visit.Kind == "" {
+					visit = s
+				}
+			}
+		}
+		if visit.Kind == "" {
+			t.Fatal("no queue visit in the played calls")
+		}
+		at := visit.StartedAt
+		box := engine.Ref{Kind: engine.DestinationFax, ID: "4"}
+		visit.EndedAt, visit.Result = at.Add(3*time.Second), "fax"
+		missed := engine.CallRecord{ID: "fax-in-queue", Direction: engine.DirectionInbound, DepartmentID: "2", TrunkID: "1", DID: "+493023125002",
+			From: engine.Party{Number: "+493023125950"}, To: engine.Party{Number: "+493023125002"},
+			StartedAt: at, AnsweredAt: at, EndedAt: at.Add(30 * time.Second), Outcome: engine.OutcomeAnswered, EndedBy: engine.EndedByCaller,
+			Segments: []engine.Segment{
+				{Kind: engine.SegmentFaxDetect, Target: box, StartedAt: at, EndedAt: at.Add(3 * time.Second), Result: engine.FaxHeard, Detail: engine.FaxMissed},
+				visit,
+				{Kind: engine.SegmentFax, Target: box, StartedAt: at.Add(3 * time.Second), EndedAt: at.Add(30 * time.Second), Result: "fax_failed"}}}
+		if err := db.InTx(ctx, func(tx *store.Tx) error { return calling.WriteCalls(ctx, tx, []engine.CallRecord{missed}) }); err != nil {
+			t.Fatal(err)
+		}
+		check(t, report(t, db, "queue_details", all, p.end), expect{"queue", map[string]map[string]any{
+			"700": {"calls": 3, "answered": 1, "abandoned": 1},
+		}})
+	})
+}

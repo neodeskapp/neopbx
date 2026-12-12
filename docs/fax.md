@@ -263,10 +263,10 @@ after all:
 A fax whose first page began is no missed call, also when that page broke off or later pages
 failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
 A call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
-line without a default destination) is nobody's missed call. A queue counts such a caller as one of
-its calls, as neither answered nor abandoned, and the agents' offers it stopped as no missed offer,
-whatever the fax brings: the queue's figures are about callers and agents, and the queue hands the
-caller on before the fax's result is known. The call log's `missed_as_fax` is where a wrongly
+line without a default destination) is nobody's missed call. A queue counts such a caller in none of
+its figures, and the agents' offers it stopped as no missed offer, whatever the fax brings: a fax
+machine took the place, and the queue hands the caller on before the fax's result is known. Ring
+group figures leave it out the same way. The call log's `missed_as_fax` is where a wrongly
 detected caller shows; such a call has `kind` `voice`, and the call reports count it as a missed
 call ([reports.md](reports.md)).
 

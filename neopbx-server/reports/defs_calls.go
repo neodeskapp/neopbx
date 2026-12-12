@@ -26,7 +26,10 @@ func derivedCol(k string, t ColumnType, fn func(Row) any) Column {
 // is no fax call: it is a missed call whatever its outcome, and the time
 // the fax machine was on it is no talk time.
 const (
-	condFax         = calling.FaxCallCond
+	condFax = calling.FaxCallCond
+	// condFaxMachine: a fax machine was on the call, also when it brought
+	// no page; queues and ring groups count no such caller (queues/wait.go).
+	condFaxMachine  = "EXISTS (SELECT 1 FROM call_segments fm WHERE fm.call_id = c.id AND fm.kind = 'fax')"
 	condVoice       = "NOT " + condFax
 	condMissedAsFax = calling.MissedAsFaxCond
 	condTalk        = condVoice + " AND NOT " + condMissedAsFax
