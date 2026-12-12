@@ -132,6 +132,7 @@ import {
 	trayStatus
 } from './tray-model.ts';
 import { NoUpdater, type Updater } from './updater.ts';
+import { registerFaxBridge } from './fax/fax-bridge.ts';
 import { FaxService } from './fax/fax-service.ts';
 import { programPath } from './fax/fax-printer-link.ts';
 import { policyPath, readPolicy, type ManagedPolicy } from './managed-policy.ts';
@@ -2232,23 +2233,11 @@ function handleIpc(): void {
 	});
 
 	// The fax printer's printouts for the web caller's sender (fax/fax-handoff.ts)
-	ipcMain.handle(CHANNEL.faxPrintoutListen, async (e) => {
-		const host = validatedBridgeHost(e);
-		if (!host || !faxService) return null;
-		const id = host.system.id;
-		// A page that navigates listens again when it is back
-		e.sender.once('did-navigate', () => faxService?.handoff.unlisten(id));
-		return faxService.handoff.listen(id).catch(() => null);
-	});
-	ipcMain.handle(CHANNEL.faxPrintoutTake, async (e) => {
-		const host = validatedBridgeHost(e);
-		if (!host || !faxService) return null;
-		return faxService.handoff.take(host.system.id).catch(() => null);
-	});
-	ipcMain.on(CHANNEL.faxPrintoutDone, (e, ids: unknown, result: unknown) => {
-		const host = validatedBridgeHost(e);
-		if (host && faxService) void faxService.pageDone(host.system.id, ids, result);
-	});
+	registerFaxBridge(
+		ipcMain,
+		(e) => validatedBridgeHost(e)?.system.id ?? null,
+		() => faxService
+	);
 
 	ipcMain.handle(CHANNEL.systemsGet, (e) => {
 		if (!validatedBridgeHost(e)) return { activeId: '', systems: [] };
