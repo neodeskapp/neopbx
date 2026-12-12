@@ -3256,6 +3256,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsSignInAgain => 'Iniciar sessão de novo';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Sessão terminada. Ainda não foi possível apagar o início de sessão guardado deste dispositivo. O NeoPBX vai tentar novamente.';
+
+  @override
   String get settingsSignOutPhone => 'Terminar sessão neste telefone';
 
   @override

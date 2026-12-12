@@ -5983,6 +5983,12 @@ abstract class AppLocalizations {
   /// **'Sign in again'**
   String get settingsSignInAgain;
 
+  /// Product key mobile.settings.sign_out_not_deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out. The saved sign-in could not be deleted from this device yet. NeoPBX tries again.'**
+  String get settingsSignOutNotDeleted;
+
   /// Product key mobile.settings.sign_out_phone
   ///
   /// In en, this message translates to:
