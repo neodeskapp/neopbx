@@ -289,8 +289,9 @@ func (c *Call) DiscardRecording(name string) {
 	err := e.cfg.Asterisk.CancelRecording(ctx, name)
 	cancel()
 	if err != nil && !errors.Is(err, asterisk.ErrNotFound) {
-		// Not live any more: the stored file goes below.
-		c.Logger().Debug("the recording was not live", "recording", name, "err", err)
+		// Not found means it ended and was stored: the file goes below. Any
+		// other error may leave it running, and its file comes later.
+		c.Logger().Warn("a discarded recording was not cancelled", "recording", name, "err", err)
 	}
 	remove := func() {
 		rec := e.cfg.Recordings
