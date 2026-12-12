@@ -328,6 +328,12 @@
 									onchange={(e) => show({ box: e.currentTarget.value })}
 								/>
 							{/if}
+							<!-- Select sits in the toolbar's row, so the list starts right under it -->
+							{#snippet end()}{#if !picking && shown.some(pickable)}<Button
+										class="fax-pick"
+										variant="link"
+										onclick={() => (picking = true)}>{t('caller.fax.select')}</Button
+									>{/if}{/snippet}
 						</Toolbar>
 						{#if picking}
 							<div class="pick-line">
@@ -342,12 +348,6 @@
 									onclick={() => void deletePicked()}>{t('caller.fax.delete_some')}</Button
 								>
 								<Button variant="link" onclick={stopPicking}>{t('caller.fax.done')}</Button>
-							</div>
-						{:else if shown.some(pickable)}
-							<div class="pick-line">
-								<Button class="fax-pick" variant="link" onclick={() => (picking = true)}
-									>{t('caller.fax.select')}</Button
-								>
 							</div>
 						{/if}
 						<div class="rows">
