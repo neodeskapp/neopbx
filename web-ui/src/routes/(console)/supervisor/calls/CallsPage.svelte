@@ -59,7 +59,7 @@
 	import Toolbar from '#lib/ui/Toolbar.svelte';
 	import type { Column } from '#lib/ui/table.ts';
 	import CallSheet from './CallSheet.svelte';
-	import { listBoxes } from '#lib/api/fax.ts';
+	import { allBoxes } from '#lib/api/fax.ts';
 	import { FAX_CALL_KEY, faxCallBox, isFaxCall } from '#lib/fax/calls.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
@@ -164,8 +164,8 @@
 	$effect(() => {
 		if (faxBoxesAsked || !rows.some((c) => isFaxCall(c))) return;
 		faxBoxesAsked = true;
-		listBoxes({ limit: 500, offset: 0 }).then(
-			(p) => (faxBoxNames = new Map(p.items.map((b) => [b.id, b.name]))),
+		allBoxes().then(
+			(boxes) => (faxBoxNames = new Map(boxes.map((b) => [b.id, b.name]))),
 			() => {}
 		);
 	});

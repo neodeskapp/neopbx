@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
-	import { listBoxes } from '#lib/api/fax.ts';
+	import { allBoxes } from '#lib/api/fax.ts';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -252,8 +252,8 @@
 	$effect(() => {
 		if (faxBoxesAsked || !rows.some((c) => c.kind === 'fax')) return;
 		faxBoxesAsked = true;
-		listBoxes({ limit: 500, offset: 0 }).then(
-			(p) => (faxBoxNames = new Map(p.items.map((b) => [b.id, b.name]))),
+		allBoxes().then(
+			(boxes) => (faxBoxNames = new Map(boxes.map((b) => [b.id, b.name]))),
 			() => {}
 		);
 	});

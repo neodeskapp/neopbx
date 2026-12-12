@@ -10,6 +10,7 @@ import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 const api = vi.hoisted(() => ({
 	listBoxes: vi.fn(),
+	everyBox: vi.fn(),
 	listFaxes: vi.fn(),
 	getFax: vi.fn(),
 	getLimits: vi.fn()
@@ -28,6 +29,10 @@ beforeEach(() => {
 	setStrings('en', 'ltr', en as unknown as Strings);
 	vi.resetAllMocks();
 	api.listBoxes.mockResolvedValue(page([box('2')]));
+	// Every box of a query is the pages of listBoxes, as the server answers them
+	api.everyBox.mockImplementation(
+		async (q: object) => (await api.listBoxes({ ...q, limit: 500, offset: 0 })).items
+	);
 	api.listFaxes.mockResolvedValue(page([]));
 	api.getLimits.mockResolvedValue({ pdf: true });
 	api.getFax.mockImplementation((id: string) =>
@@ -73,5 +78,32 @@ describe('a fax.changed message', () => {
 		);
 		await store.changed({ id: '81', box_id: '5', event: 'received', direction: 'in', status: 'received' });
 		expect(arrived).toHaveBeenCalledWith(expect.objectContaining({ id: '81' }));
+	});
+
+	test("in the console (mine=false), of a colleague's box the person only manages is loaded and told", async () => {
+		// The boxes in reach: the server answers a colleague's own box to whoever has fax.edit
+		api.listBoxes.mockImplementation((q: { mine?: boolean }) =>
+			Promise.resolve(page(q.mine ? [box('2')] : [box('2'), { ...box('9'), kind: 'user' }]))
+		);
+		const arrived = vi.fn();
+		const store = new FaxStore({ mine: false, onArrived: arrived });
+		await store.load();
+		expect(api.listBoxes).toHaveBeenCalledWith(expect.objectContaining({ mine: undefined }));
+		await store.changed({ id: '90', box_id: '9', event: 'received', direction: 'in', status: 'received' });
+		expect(arrived).toHaveBeenCalledWith(expect.objectContaining({ id: '90', box_id: '9' }));
+	});
+
+	test('in the console, of a box past the first page of boxes is loaded and told', async () => {
+		// A server with a box for each of 600 people: the box of the fax is on the second page
+		const many = Array.from({ length: 600 }, (_, i) => ({ ...box(String(100 + i)), kind: 'user' }));
+		api.everyBox.mockResolvedValue(many);
+		const arrived = vi.fn();
+		const store = new FaxStore({ mine: false, onArrived: arrived });
+		await store.load();
+		api.getFax.mockImplementation((id: string) =>
+			Promise.resolve({ id, box_id: '650', direction: 'in', pages: 1 })
+		);
+		await store.changed({ id: '91', box_id: '650', event: 'received', direction: 'in', status: 'received' });
+		expect(arrived).toHaveBeenCalledWith(expect.objectContaining({ id: '91' }));
 	});
 });

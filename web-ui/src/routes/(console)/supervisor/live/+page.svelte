@@ -97,7 +97,7 @@
 	import { initials } from '#lib/util/display.ts';
 	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import SupervisorsDialog from './queues/SupervisorsDialog.svelte';
-	import { listBoxes } from '#lib/api/fax.ts';
+	import { allBoxes } from '#lib/api/fax.ts';
 	import { faxCallAllows, faxCallLine, isFaxCall } from '#lib/fax/calls.ts';
 
 	const baseAllowed = $derived(
@@ -359,8 +359,8 @@
 	$effect(() => {
 		if (faxBoxesAsked || !board?.calls.some((c) => isFaxCall(c))) return;
 		faxBoxesAsked = true;
-		listBoxes({ limit: 500, offset: 0 }).then(
-			(p) => (faxBoxNames = new Map(p.items.map((b) => [b.id, b.name]))),
+		allBoxes().then(
+			(boxes) => (faxBoxNames = new Map(boxes.map((b) => [b.id, b.name]))),
 			() => {}
 		);
 	});

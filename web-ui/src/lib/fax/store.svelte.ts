@@ -19,7 +19,7 @@ import {
 	deleteFaxes,
 	getFax,
 	getLimits,
-	listBoxes,
+	everyBox,
 	listFaxes,
 	markRead,
 	markUnread,
@@ -244,15 +244,16 @@ export class FaxStore {
 	async loadBoxes(): Promise<void> {
 		try {
 			const first = !this.loadedBoxes;
+			// Every box, not a page of them: whether a fax's event is the list's is read from them
 			const [boxes, sendable] = await Promise.all([
-				listBoxes({ limit: 100, offset: 0, mine: this.scope.mine || undefined }),
+				everyBox({ mine: this.scope.mine || undefined }),
 				// Whether the person may send at all, once: it changes only with their extension
-				first ? listBoxes({ limit: 100, offset: 0, sendable: true }).catch(() => null) : null
+				first ? everyBox({ sendable: true }).catch(() => null) : null
 			]);
-			this.boxes = boxes.items;
+			this.boxes = boxes;
 			if (sendable) {
-				this.sendable = sendable.items;
-				this.canSend = sendable.items.length > 0;
+				this.sendable = sendable;
+				this.canSend = sendable.length > 0;
 			}
 			this.loadedBoxes = true;
 		} catch {
@@ -354,8 +355,8 @@ export class FaxStore {
 			boxId: draft.boxId ?? '',
 			files: draft.files ?? []
 		};
-		void listBoxes({ limit: 100, offset: 0, sendable: true })
-			.then((p) => (this.sendable = p.items))
+		void everyBox({ sendable: true })
+			.then((boxes) => (this.sendable = boxes))
 			.catch(() => undefined);
 	}
 

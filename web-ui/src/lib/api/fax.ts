@@ -198,9 +198,25 @@ export function listBoxes(
 	});
 }
 
-/** Every box one sees, for pickers: up to 500 */
-export async function allBoxes(signal?: AbortSignal): Promise<FaxBox[]> {
-	return (await listBoxes({ limit: 500, offset: 0 }, signal)).items;
+/**
+ * Every box of a query, page by page: a server has a box for every person,
+ * so the boxes in reach of an admin are many more than one page holds.
+ */
+export async function everyBox(
+	query: { mine?: boolean; sendable?: boolean } = {},
+	signal?: AbortSignal
+): Promise<FaxBox[]> {
+	const out: FaxBox[] = [];
+	for (;;) {
+		const page = await listBoxes({ ...query, limit: 500, offset: out.length }, signal);
+		out.push(...page.items);
+		if (!page.items.length || out.length >= page.total) return out;
+	}
+}
+
+/** Every box one sees, for pickers */
+export function allBoxes(signal?: AbortSignal): Promise<FaxBox[]> {
+	return everyBox({}, signal);
 }
 
 export interface BoxFields {
