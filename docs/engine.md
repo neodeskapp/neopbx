@@ -327,7 +327,8 @@ unavailable, no route, an unknown number) does not hang up at once: `Call.End` h
 failed), plays the busy tone, the announcement that nobody is available (`Config.Announcements`,
 the prompts `unavailable.person` or `queue.no_agents` and `unavailable.try_later`) or the
 congestion tone, and then ends the call with the outcome and cause it was given, no earlier than
-the listening.
+the listening. An application that told the caller why the call ends (the goodbye of a meeting's
+dial-in) calls `Call.SaidWhy` first, and the call then ends without `refusalTone`.
 
 When the detection took the call from ringing devices (`Call.FaxDiverted`) and the call ends without
 a received page, `Call.End` marks the listening segment with the detail `missed`
