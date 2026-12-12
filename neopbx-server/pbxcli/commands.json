@@ -18371,12 +18371,45 @@
           "type": "string",
           "help": "the cover page's text with placeholders; empty for the built-in one",
           "field": "cover_template"
+        },
+        {
+          "name": "forward",
+          "in": "body",
+          "type": "string",
+          "help": "where a fax may be forwarded by mail: any address, only the listed domains, or not at all",
+          "enum": [
+            "any",
+            "domains",
+            "off"
+          ]
+        },
+        {
+          "name": "forward-domains",
+          "in": "body",
+          "type": "list",
+          "help": "the domains a fax may be forwarded to with --forward domains",
+          "field": "forward_domains"
+        },
+        {
+          "name": "forward-addresses",
+          "in": "body",
+          "type": "int",
+          "help": "how many addresses one forward goes to",
+          "field": "forward_addresses"
+        },
+        {
+          "name": "forwards-per-hour",
+          "in": "body",
+          "type": "int",
+          "help": "how many faxes a person forwards in an hour",
+          "field": "forwards_per_hour"
         }
       ],
       "examples": [
         "neopbx fax settings-set --attempts 5 --retry-minutes 10",
         "neopbx fax settings-set --t38=false",
-        "neopbx fax settings-set --detect-new-numbers direct"
+        "neopbx fax settings-set --detect-new-numbers direct",
+        "neopbx fax settings-set --forward domains --forward-domains fernhill.example,supplies.example"
       ]
     },
     {
