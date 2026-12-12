@@ -125,6 +125,8 @@ export interface FaxPrintoutsBridge {
 	onFaxPrintouts?(listener: (e: FaxPrintoutsEvent) => void): () => void;
 	takeFaxPrintout?(): Promise<FaxPrintout | null>;
 	faxPrintoutDone?(ids: string[], result: { sent: boolean; faxId?: string }): void;
+	/** Discard on the waiting printouts (a click): they go for good; how many went */
+	discardFaxPrintouts?(): Promise<number>;
 }
 
 export interface DesktopBridge extends FaxPrintoutsBridge {

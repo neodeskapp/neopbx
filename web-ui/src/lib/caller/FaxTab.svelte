@@ -48,6 +48,18 @@
 		picking = false;
 		picked = [];
 	}
+	/** Discard on the waiting printouts: asked first, they cannot come back */
+	async function discardPrintouts() {
+		const n = callerPrintouts.waiting;
+		const yes = await confirm({
+			title: tn('caller.fax.printouts_discard_title_one', 'caller.fax.printouts_discard_title_other', n),
+			message: t('caller.fax.printouts_discard_message'),
+			confirmLabel: t('caller.fax.printouts_discard'),
+			danger: true
+		});
+		if (yes) await callerPrintouts.discard();
+	}
+
 	async function deletePicked() {
 		const n = picked.length;
 		const yes = await confirm({
@@ -108,7 +120,12 @@
 				{#if callerPrintouts.waiting && !callerPrintouts.held.length && !callerFax.draft}
 					<p class="printouts">
 						<span>{waitingText(callerPrintouts.waiting, callerPrintouts.since)}</span>
-						<Btn onclick={() => void callerPrintouts.openWaiting()}>{t('caller.fax.printouts_open')}</Btn>
+						<span class="printout-actions">
+							<Btn variant="text" onclick={() => void discardPrintouts()}
+								>{t('caller.fax.printouts_discard')}</Btn
+							>
+							<Btn onclick={() => void callerPrintouts.openWaiting()}>{t('caller.fax.printouts_open')}</Btn>
+						</span>
 					</p>
 				{/if}
 				{#if picking}
@@ -201,6 +218,10 @@
 		margin: 0;
 		padding: var(--np-space-3) 0;
 		border-top: 1px solid var(--np-line);
+	}
+	.printout-actions {
+		display: flex;
+		gap: var(--np-space-2);
 	}
 	.quiet {
 		margin: 0;

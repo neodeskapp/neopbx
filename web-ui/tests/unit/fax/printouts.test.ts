@@ -12,7 +12,8 @@ function fakeBridge() {
 			return () => (listener = null);
 		}),
 		takeFaxPrintout: vi.fn(async () => ({ id: 'p2', name: 'Delivery note', pages: 1, file: tiff })),
-		faxPrintoutDone: vi.fn()
+		faxPrintoutDone: vi.fn(),
+		discardFaxPrintouts: vi.fn(async () => 2)
 	} satisfies FaxPrintoutsBridge;
 	return { bridge, send: (e: FaxPrintoutsEvent) => listener?.(e), listening: () => !!listener };
 }
@@ -97,6 +98,19 @@ describe('printouts of the desktop app for the fax sender', () => {
 		expect(p.held).toEqual(['p1', 'p2']);
 		p.done(true, '41');
 		expect(b.bridge.faxPrintoutDone).toHaveBeenLastCalledWith(['p1', 'p2'], { sent: true, faxId: '41' });
+	});
+
+	it('Discard lets the waiting printouts go through the app, and the row has nothing left to offer (#1549)', async () => {
+		const p = new FaxPrintouts(() => undefined);
+		const b = fakeBridge();
+		p.start(b.bridge);
+		b.send({ open: null, waiting: 2, since: '2026-12-14T08:15:00.000Z' });
+		expect(await p.discard()).toBe(2);
+		expect(b.bridge.discardFaxPrintouts).toHaveBeenCalledOnce();
+		expect(p.waiting).toBe(0);
+		expect(p.since).toBe('');
+		// Without the app's bridge nothing goes
+		expect(await new FaxPrintouts(() => undefined).discard()).toBe(0);
 	});
 
 	it("a printout's name never becomes a path", () => {

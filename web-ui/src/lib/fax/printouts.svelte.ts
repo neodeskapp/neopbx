@@ -98,7 +98,20 @@ export class FaxPrintouts {
 		if (f) this.open([f]);
 	}
 
-	/** The sender sent the printouts (with the fax's id) or was closed: the app lets them go */
+	/** Discard on the waiting row: the waiting printouts go for good, the sender's stay; how many went */
+	async discard(): Promise<number> {
+		const n = (await this.bridge?.discardFaxPrintouts?.()) ?? 0;
+		if (n) {
+			this.waiting = 0;
+			this.since = '';
+		}
+		return n;
+	}
+
+	/**
+	 * The sender sent the printouts (with the fax's id): the app lets them go.
+	 * Closed without Send: they wait again, offered on the Fax tab.
+	 */
 	done(sent: boolean, faxId = ''): void {
 		const ids = this.held;
 		if (!ids.length) return;
