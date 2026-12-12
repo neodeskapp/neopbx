@@ -21,7 +21,9 @@ export interface Line {
  * some were for no entered number: the called number arrives somewhere the
  * line does not read. null when there is nothing to say.
  */
-export function numberNote(d: Pick<FaxDetection, 'last_calls' | 'last_calls_matched' | 'last_calls_unmatched'> | null | undefined): Line | null {
+export function numberNote(
+	d: Pick<FaxDetection, 'last_calls' | 'last_calls_matched' | 'last_calls_unmatched'> | null | undefined
+): Line | null {
 	if (!d || d.last_calls === 0 || d.last_calls_matched > 0 || d.last_calls_unmatched === 0) return null;
 	return {
 		key: 'fax.detection_missed_number',
@@ -33,7 +35,9 @@ export function numberNote(d: Pick<FaxDetection, 'last_calls' | 'last_calls_matc
  * A line that listens but whose last calls were all for entered numbers,
  * so it never listened. null when there is nothing to say.
  */
-export function lineNote(l: Pick<FaxLineDetection, 'last_calls' | 'last_calls_unmatched'> | null | undefined): Line | null {
+export function lineNote(
+	l: Pick<FaxLineDetection, 'last_calls' | 'last_calls_unmatched'> | null | undefined
+): Line | null {
 	if (!l || l.last_calls === 0 || l.last_calls_unmatched > 0) return null;
 	return { key: 'fax.detection_missed_line', values: { count: String(l.last_calls) } };
 }

@@ -569,7 +569,8 @@
 							width="host"
 							options={resolutionOptions}
 							value={draft.values.resolution}
-							onchange={(e) => draft.set('resolution', e.currentTarget.value === 'normal' ? 'normal' : 'fine')}
+							onchange={(e) =>
+								draft.set('resolution', e.currentTarget.value === 'normal' ? 'normal' : 'fine')}
 						/>{/snippet}
 				</SettingRow>
 				<SettingRow

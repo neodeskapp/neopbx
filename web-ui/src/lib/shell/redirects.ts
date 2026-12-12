@@ -20,7 +20,7 @@ export const SETTINGS_TAB_MAP: Readonly<Record<string, string>> = {
 	sso: '/admin/settings/security#sso-directory',
 	directory: '/admin/settings/security#directory-sync',
 	mail: '/admin/settings/mail',
-	fax: '/admin/settings/mail#fax-transfer-group',
+	fax: '/admin/settings/mail#fax-settings',
 	recordings: '/admin/settings/recording',
 	speech: '/admin/settings/recording#speech-transcripts-group',
 	backups: '/admin/settings/backup',

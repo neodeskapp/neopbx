@@ -279,7 +279,7 @@
 	/** Turned on without a choice: the own box of the line's first department */
 	async function faxOn(box?: string): Promise<DIDFax> {
 		const tr = trunk;
-		if (!tr) throw new Error(t('fax.switch_failed'));
+		if (!tr) throw new Error(t('fax.action_failed'));
 		const chosen =
 			box ??
 			lineBox(

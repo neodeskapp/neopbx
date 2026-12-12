@@ -168,7 +168,7 @@
 			}
 			void load();
 		} catch (err) {
-			toast.error(err instanceof Error && err.message ? err.message : t('fax.switch_failed'));
+			toast.error(err instanceof Error && err.message ? err.message : t('fax.action_failed'));
 		}
 	}
 
@@ -265,8 +265,7 @@
 										>{formatPhone(p.number)}{#if p.fax_detect}<span
 												class="fax-mark"
 												title={t('fax.mark_takes_faxes')}
-												><Icon name="fax" /><span class="sr-only">{t('fax.mark_takes_faxes')}</span
-												></span
+												><Icon name="fax" /><span class="sr-only">{t('fax.mark_takes_faxes')}</span></span
 											>{/if}</span
 									>
 									{#if p.name}<span class="number-label">{p.name}</span>{/if}

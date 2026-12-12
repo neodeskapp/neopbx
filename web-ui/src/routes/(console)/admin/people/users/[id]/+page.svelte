@@ -1052,12 +1052,15 @@
 					label={t('fax.switch_person')}
 					value={personFax}
 					editable={canWrite('number.edit')}
-					covers={t(ownNumbers.length === 1 ? 'fax.switch_person_covers_one' : 'fax.switch_person_covers_other', {
-						numbers: formatWords(ownNumbers.map((d) => formatPhone(d.number)))
-					})}
+					covers={t(
+						ownNumbers.length === 1 ? 'fax.switch_person_covers_one' : 'fax.switch_person_covers_other',
+						{
+							numbers: formatWords(ownNumbers.map((d) => formatPhone(d.number)))
+						}
+					)}
 					turnOn={async () => {
 						const r = keepFax(await setPersonFax(p.user.id));
-						if (!r) throw new Error(t('fax.switch_failed'));
+						if (!r) throw new Error(t('fax.action_failed'));
 						return r;
 					}}
 					turnOff={async () => {

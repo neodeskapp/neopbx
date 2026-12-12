@@ -61,7 +61,7 @@
 	});
 
 	function failed(err: unknown) {
-		error = err instanceof Error && err.message ? err.message : t('fax.switch_failed');
+		error = err instanceof Error && err.message ? err.message : t('fax.action_failed');
 	}
 
 	async function toggle() {
@@ -112,11 +112,13 @@
 	}
 
 	const options = $derived(
-		(boxes ?? []).map((b) => ({ value: b.id, label: b.name })).concat(
-			value && boxes && !boxes.some((b) => b.id === value?.box_id)
-				? [{ value: value.box_id, label: value.box_name }]
-				: []
-		)
+		(boxes ?? [])
+			.map((b) => ({ value: b.id, label: b.name }))
+			.concat(
+				value && boxes && !boxes.some((b) => b.id === value?.box_id)
+					? [{ value: value.box_id, label: value.box_name }]
+					: []
+			)
 	);
 </script>
 
@@ -138,13 +140,13 @@
 		{#if value}
 			<p class="fax-switch-box">
 				{#if choosing && boxes}
-					<label class="sr-only" for={`${uid}-box`}>{t('fax.switch_box_label')}</label>
+					<label class="sr-only" for={`${uid}-box`}>{t('fax.switch_into_choose')}</label>
 					<span aria-hidden="true">{t('fax.switch_into_choose')}</span>
 					<Select
 						id={`${uid}-box`}
 						class="fax-switch-select"
 						small
-						options={options}
+						{options}
 						value={value.box_id}
 						disabled={busy}
 						bind:element={select}
@@ -175,7 +177,7 @@
 		display: grid;
 		gap: 2px;
 		/* Under the label, past the switch */
-		padding-inline-start: calc(var(--toggle-w, 36px) + var(--space-2));
+		padding-inline-start: calc(var(--check-size) + var(--check-gap));
 	}
 	.fax-switch-lines p {
 		margin: 0;

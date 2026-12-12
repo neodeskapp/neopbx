@@ -449,10 +449,11 @@
 			onclick={() => (editing = b)}>{b.name}</button
 		>{:else}{b.name}{/if}{/snippet}
 {#snippet kindCell(b: FaxBox)}{t(boxKindKey(b))}{/snippet}
-{#snippet arrivesCell(b: FaxBox)}{@const d = deliveries.get(b.id)}{#if d?.numbers.length || d?.lines.length || b.number}{#each d?.numbers ?? [] as n (n)}<span
+{#snippet arrivesCell(b: FaxBox)}{@const d = deliveries.get(
+		b.id
+	)}{#if d?.numbers.length || d?.lines.length || b.number}{#each d?.numbers ?? [] as n (n)}<span
 				class="arrives">{formatPhone(n)}</span
-			>{/each}{#each d?.lines ?? [] as l (l)}<span class="arrives"
-				>{t('fax.arrives_line', { line: l })}</span
+			>{/each}{#each d?.lines ?? [] as l (l)}<span class="arrives">{t('fax.arrives_line', { line: l })}</span
 			>{/each}{#if b.number}<span class="arrives">{t('fax.arrives_internal', { number: b.number })}</span
 			>{/if}{:else}<Empty word={t('common.none')} />{/if}{/snippet}
 {#snippet unreadCell(b: FaxBox)}{#if b.unread}<a

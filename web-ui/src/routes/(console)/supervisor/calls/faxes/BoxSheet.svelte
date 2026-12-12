@@ -65,7 +65,8 @@
 	const form = createForm({
 		initial: untrack(() => ({
 			name: box?.name ?? '',
-			department_id: box?.department_id ?? (departments.find((d) => d.is_default) ?? departments[0])?.id ?? '',
+			department_id:
+				box?.department_id ?? (departments.find((d) => d.is_default) ?? departments[0])?.id ?? '',
 			kind: (box?.kind ?? 'department') as FaxBox['kind'],
 			extension_id: box?.extension_id ?? '',
 			members: [...(box?.member_ids ?? [])],
@@ -78,7 +79,7 @@
 		})),
 		validate: (v) => ({
 			name: v.name.trim() || automatic ? undefined : t('fax.box_name_required'),
-			extension_id: v.kind === 'user' && !v.extension_id ? t('fax.box_extension_required') : undefined,
+			extension_id: v.kind === 'user' && !v.extension_id ? t('fax.box_person_required') : undefined,
 			number:
 				v.number.trim() === '' || /^[1-9]\d{1,7}$/.test(v.number.trim())
 					? undefined
@@ -110,9 +111,7 @@
 				extension_id: v.kind === 'user' ? v.extension_id : '',
 				member_ids: v.kind === 'shared' ? v.members : []
 			};
-			const saved = box
-				? await updateBox(box.id, automatic ? common : body)
-				: await createBox(body);
+			const saved = box ? await updateBox(box.id, automatic ? common : body) : await createBox(body);
 			toast.success(t(adding ? 'fax.box_added' : 'fax.box_saved', { name: saved.name }));
 			onsaved(saved);
 			onclose();
@@ -121,7 +120,7 @@
 
 	const departmentOptions = $derived(departments.map((d) => ({ value: d.id, label: d.name })));
 	const extensionOptions = $derived([
-		{ value: '', label: t('fax.box_extension_pick') },
+		{ value: '', label: t('fax.box_person_pick') },
 		...extensions
 			.filter((x) => x.account_id)
 			.map((x) => ({ value: x.id, label: `${x.account_name || x.name} (${x.number})` }))
@@ -139,10 +138,10 @@
 	}
 
 	/** What the box goes out as when the fields stay empty */
-	const faxNumberDefault = $derived(
-		numbers[0] ? formatPhone(numbers[0]) : t('fax.box_fax_number_default')
+	const faxNumberDefault = $derived(numbers[0] ? formatPhone(numbers[0]) : t('fax.box_fax_number_default'));
+	const stationDefault = $derived(
+		form.values.fax_number.trim() || numbers[0] || t('fax.box_fax_number_default')
 	);
-	const stationDefault = $derived(form.values.fax_number.trim() || numbers[0] || t('fax.box_fax_number_default'));
 	const headerDefault = $derived(
 		(departments.find((d) => d.id === form.values.department_id) ?? defaultDepartment)?.name ?? ''
 	);
@@ -266,7 +265,12 @@
 
 		<Disclosure id="fax-box-more" class="fax-box-more" title={t('fax.box_more')} level={3} open={moreSet}>
 			<div class="more">
-				<Field label={t('fax.box_fax_number')} error={form.errors.fax_number} width="medium">
+				<Field
+					label={t('fax.box_fax_number')}
+					hint={t('fax.box_fax_number_hint')}
+					error={form.errors.fax_number}
+					width="medium"
+				>
 					{#snippet children(f)}<Input
 							{...f}
 							class="fax-box-fax-number"
@@ -280,7 +284,7 @@
 							{...f}
 							class="fax-box-mail"
 							rows={2}
-							placeholder={t('fax.box_mail_to_none')}
+							placeholder={t('common.none')}
 							bind:value={form.values.mail_to}
 						/>{/snippet}
 				</Field>
@@ -299,7 +303,7 @@
 							{...f}
 							class="fax-box-number"
 							inputmode="numeric"
-							placeholder={t('fax.box_number_none')}
+							placeholder={t('common.none')}
 							bind:value={form.values.number}
 						/>{/snippet}
 				</Field>
