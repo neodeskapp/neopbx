@@ -14,6 +14,7 @@ import 'call_notifications.dart';
 import 'call_page.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
+import 'headset/headset_buttons.dart';
 import 'keep_awake.dart';
 import 'policy.dart';
 import 'shortcuts/global_shortcuts.dart';
@@ -286,6 +287,7 @@ void startDesktopIntegration(ProviderContainer container) {
   container.listen(windowKeeperProvider, (_, _) {});
   container.listen(trayProvider, (_, _) {});
   container.listen(shortcutsProvider, (_, _) {});
+  container.listen(headsetProvider, (_, _) {});
   container.listen(incomingPopupProvider, (_, _) {});
   container.listen(badgeProvider, (_, _) {});
   container.listen(callPageProvider, (_, _) {});
