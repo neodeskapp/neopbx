@@ -82,6 +82,30 @@ Future<void> _allowUntilCamera() async {
 
 bool _isCamera(String front) => front.isNotEmpty && !front.contains('$_app/') && !front.contains(_question);
 
+/// Leaves the camera app without a photo. A Back press does not always
+/// close it (a first-run screen or a dialog can take it, and the photo's
+/// answer then never comes, #1572), so the camera app is stopped: Android
+/// hands the photo back as cancelled. Ends with the app in front again.
+Future<void> _leaveCamera() async {
+  final front = await _front();
+  final pkg = RegExp(r' u\d+ ([A-Za-z0-9_.]+)/').firstMatch(front)?.group(1);
+  if (pkg != null && pkg != _app && !pkg.contains('permissioncontroller')) {
+    await _shell(['am', 'force-stop', pkg]);
+  }
+  final end = DateTime.now().add(const Duration(seconds: 30));
+  while (DateTime.now().isBefore(end)) {
+    if ((await _front()).contains('$_app/')) return;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+  throw StateError('the app did not come back from the camera: ${await _front()}');
+}
+
+/// A request to the app that must answer in time: a step that hangs fails
+/// and keeps its picture instead of blocking the run (requestData's own
+/// timeout does not end a request)
+Future<T> _within<T>(Future<T> answer, String what) =>
+    answer.timeout(const Duration(seconds: 90), onTimeout: () => throw StateError('no answer to $what in 90 s'));
+
 /// The screen into build/screenshots/ (CI keeps them) when a step fails
 Future<void> _shot(String name) async {
   final r = await Process.run('adb', ['exec-out', 'screencap', '-p'], stdoutEncoding: null);
@@ -106,7 +130,7 @@ void _expect(Object? actual, bool Function(Object?) ok, String want) {
 
 Future<void> main() async {
   final driver = await FlutterDriver.connect();
-  Future<String> takePhoto() => driver.requestData('takePhoto', timeout: const Duration(minutes: 2));
+  Future<String> takePhoto() => _within(driver.requestData('takePhoto'), 'takePhoto');
   final steps = <String, Future<void> Function()>{
     'refused for good: nothing is asked, and the photo says the camera is off': () async {
       await _shell(['pm', 'revoke', _app, _camera]);
@@ -124,8 +148,7 @@ Future<void> main() async {
       await _shell(['pm', 'clear-permission-flags', _app, _camera, 'user-fixed', 'user-set']);
       final answer = takePhoto();
       await _allowUntilCamera();
-      // Back out of the camera app without a photo
-      await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
+      await _leaveCamera();
       _expect(await answer, (v) => v == 'no_photo', 'no_photo');
     },
     'allowed before: the phone camera app opens without a question': () async {
@@ -134,12 +157,12 @@ Future<void> main() async {
       await _cameraAppOpens();
       final ui = await _screen();
       _expect(ui.contains('$_question:id/permission_deny_button'), (v) => v == false, 'no question');
-      await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
+      await _leaveCamera();
       _expect(await answer, (v) => v == 'no_photo', 'no_photo');
     },
   };
   steps['Share PDF opens the share sheet with apps that send the file, not a viewer (#1525)'] = () async {
-    _expect(await driver.requestData('sharePdf'), (v) => v == 'shared', 'shared');
+    _expect(await _within(driver.requestData('sharePdf'), 'sharePdf'), (v) => v == 'shared', 'shared');
     // Bluetooth and Nearby Share take a file to send (ACTION_SEND) but do not open one to view
     bool sends(String ui) => ui.contains('text="Bluetooth"') || ui.contains('text="Nearby Share"');
     final end = DateTime.now().add(const Duration(seconds: 30));
@@ -162,7 +185,8 @@ Future<void> main() async {
       failed++;
       stdout.writeln('FAILED: $name: $e');
       await _shot('camera-permission-step-${i + 1}');
-      // Back to the app for the next step
+      // Back to the app for the next step: out of a camera app, then of anything else
+      if (_isCamera(await _front())) await _leaveCamera().catchError((_) {});
       for (var n = 0; n < 3 && !(await _front()).contains('$_app/'); n++) {
         await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
         await Future<void>.delayed(const Duration(seconds: 1));
