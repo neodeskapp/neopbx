@@ -470,6 +470,7 @@
 				onButton,
 				ringing: ringing.length > 0,
 				inCall: !!current && !(viewport.layout === 'phone' && ui.browsing),
+				fax: !!current && caller.ownCallOf(current)?.kind === 'fax',
 				dialing,
 				hasNumber: ui.number.length > 0,
 				escapeAt: ui.escapeAt,
