@@ -293,7 +293,7 @@ func exampleRecord() calling.Call {
 		ID: exampleCallID, DepartmentID: "2", Direction: "inbound", FromNumber: exampleOutside, ToNumber: exampleDID,
 		ToName: "Ben Schulz", ToExtensionID: "6", AnsweredExtensionID: "6", AnsweredDeviceID: "9", TrunkID: "1", DID: exampleDID,
 		CallerIDReceived: exampleOutside, StartedAt: httpx.TimeOf(start), AnsweredAt: &answered, EndedAt: &ended,
-		RingMS: 6000, TalkMS: 83000, Outcome: "answered", EndedBy: "caller", Cause: 16,
+		RingMS: 6000, TalkMS: 83000, Outcome: "answered", EndedBy: "caller", Cause: 16, Kind: "voice",
 		Legs: []calling.CallLeg{
 			{ChannelID: exampleCallID + "-1", Role: "caller", TrunkID: "1", Number: exampleOutside, StartedAt: httpx.TimeOf(start),
 				AnsweredAt: &answered, EndedAt: &ended, Result: "hung_up", Cause: 16},

@@ -562,7 +562,7 @@
          "from_number": "+493023125017",
          "help_line": false,
          "id": "<id>",
-         "kind": "",
+         "kind": "voice",
          "legs": [
           {
            "answered_at": "<time>",

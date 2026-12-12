@@ -749,7 +749,7 @@ The call log's full record of a call that ended.
   "anonymous": false,
   "emergency": false,
   "help_line": false,
-  "kind": "",
+  "kind": "voice",
   "fax_box_id": "",
   "missed_as_fax": false,
   "started_at": "2026-12-05T09:13:57.120Z",
