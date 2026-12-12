@@ -1565,6 +1565,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Otwórz ustawienia systemu';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'Na $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Usuń z tego komputera';
 
   @override

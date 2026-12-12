@@ -1558,6 +1558,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Mở cài đặt hệ thống';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'Trên $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Xóa khỏi máy tính này';
 
   @override

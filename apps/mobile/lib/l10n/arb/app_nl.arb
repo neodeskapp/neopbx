@@ -463,6 +463,7 @@
   "desktopNotifyPermissionOff": "Meldingen staan uit in de instellingen van de computer.",
   "desktopOpenLinks": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX",
   "desktopOpenSystemSettings": "Systeeminstellingen openen",
+  "desktopPopupOn": "Op {line}",
   "desktopRemoveFromComputer": "Van deze computer verwijderen",
   "desktopRingToneSystem": "Standaard",
   "desktopSameAsComputer": "Zoals de computer",

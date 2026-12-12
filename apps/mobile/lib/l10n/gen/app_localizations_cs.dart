@@ -1558,6 +1558,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Otevřít nastavení systému';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'Na $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Odebrat z tohoto počítače';
 
   @override

@@ -1555,6 +1555,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopOpenSystemSettings => 'เปิดการตั้งค่าระบบ';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'ที่ $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'นำออกจากคอมพิวเตอร์เครื่องนี้';
 
   @override

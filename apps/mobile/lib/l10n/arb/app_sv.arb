@@ -463,6 +463,7 @@
   "desktopNotifyPermissionOff": "Notiser är avstängda i datorns inställningar.",
   "desktopOpenLinks": "Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX",
   "desktopOpenSystemSettings": "Öppna systeminställningar",
+  "desktopPopupOn": "På {line}",
   "desktopRemoveFromComputer": "Ta bort från den här datorn",
   "desktopRingToneSystem": "Standard",
   "desktopSameAsComputer": "Som datorn",

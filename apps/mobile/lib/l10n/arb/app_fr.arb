@@ -463,6 +463,7 @@
   "desktopNotifyPermissionOff": "Les notifications sont désactivées dans les réglages de l'ordinateur.",
   "desktopOpenLinks": "Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX",
   "desktopOpenSystemSettings": "Ouvrir les réglages du système",
+  "desktopPopupOn": "Sur {line}",
   "desktopRemoveFromComputer": "Retirer de cet ordinateur",
   "desktopRingToneSystem": "Par défaut",
   "desktopSameAsComputer": "Comme l'ordinateur",

@@ -6209,6 +6209,7 @@
       "notify_permission_off": "कंप्यूटर की सेटिंग में सूचनाएँ बंद हैं।",
       "open_links": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
       "open_system_settings": "सिस्टम सेटिंग खोलें",
+      "popup_on": "{line} पर",
       "remove_from_computer": "इस कंप्यूटर से हटाएँ",
       "ring_tone_system": "डिफ़ॉल्ट",
       "same_as_computer": "कंप्यूटर के समान",

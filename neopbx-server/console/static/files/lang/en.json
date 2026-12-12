@@ -6209,6 +6209,7 @@
       "notify_permission_off": "Notifications are off in the computer's settings.",
       "open_links": "Open phone links (tel:, callto: and sip:) with NeoPBX",
       "open_system_settings": "Open system settings",
+      "popup_on": "On {line}",
       "remove_from_computer": "Remove from this computer",
       "ring_tone_system": "Default",
       "same_as_computer": "Same as the computer",

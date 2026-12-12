@@ -6209,6 +6209,7 @@
       "notify_permission_off": "Notiser är avstängda i datorns inställningar.",
       "open_links": "Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX",
       "open_system_settings": "Öppna systeminställningar",
+      "popup_on": "På {line}",
       "remove_from_computer": "Ta bort från den här datorn",
       "ring_tone_system": "Standard",
       "same_as_computer": "Som datorn",

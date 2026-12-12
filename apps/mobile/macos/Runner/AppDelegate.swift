@@ -321,8 +321,27 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
     }
   }
 
+  private var right = true
+
+  /// The small incoming-call window at the lower corner on the strip's side,
+  /// over other programs, without taking the keyboard.
+  private func popup(width: CGFloat, height: CGFloat) {
+    guard let w = Self.window, let screen = w.screen ?? NSScreen.main else { return }
+    if saved == nil { saved = (w.styleMask, w.level, w.collectionBehavior) }
+    if w.isMiniaturized { w.deminiaturize(nil) }
+    w.styleMask = [.borderless]
+    w.contentMinSize = NSSize(width: 1, height: 1)
+    w.level = .floating
+    w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+    let area = screen.visibleFrame
+    let x = right ? area.maxX - width - 8 : area.minX + 8
+    w.setFrame(NSRect(x: x, y: area.minY + 8, width: width, height: height), display: true)
+    w.orderFrontRegardless()
+  }
+
   private func dock(right: Bool, width: CGFloat, focus: Bool) {
     guard let w = Self.window, let screen = w.screen ?? NSScreen.main else { return }
+    self.right = right
     if saved == nil {
       saved = (w.styleMask, w.level, w.collectionBehavior)
       w.styleMask = [.borderless, .resizable]
@@ -405,6 +424,14 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
       let l = v("left"), t = v("top"), r = v("right"), b = v("bottom")
       w.setFrame(NSRect(x: l, y: Self.top - b, width: r - l, height: b - t), display: true)
       result(nil)
+    case "popup":
+      let args = call.arguments as? [String: Any] ?? [:]
+      popup(width: CGFloat((args["width"] as? NSNumber)?.doubleValue ?? 360),
+            height: CGFloat((args["height"] as? NSNumber)?.doubleValue ?? 104))
+      result(nil)
+    case "visible":
+      let w = Self.window
+      result(w != nil && w!.isVisible && !w!.isMiniaturized)
     case "show":
       if let w = Self.window {
         if w.isMiniaturized { w.deminiaturize(nil) }

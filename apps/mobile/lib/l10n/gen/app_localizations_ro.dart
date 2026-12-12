@@ -1563,6 +1563,11 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Deschide setările sistemului';
 
   @override
+  String desktopPopupOn(String line) {
+    return 'Pe $line';
+  }
+
+  @override
   String get desktopRemoveFromComputer => 'Elimină de pe acest computer';
 
   @override

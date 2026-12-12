@@ -6209,6 +6209,7 @@
       "notify_permission_off": "Bildirimler bilgisayarın ayarlarında kapalı.",
       "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
       "open_system_settings": "Sistem ayarlarını aç",
+      "popup_on": "{line} hattında",
       "remove_from_computer": "Bu bilgisayardan kaldır",
       "ring_tone_system": "Varsayılan",
       "same_as_computer": "Bilgisayarla aynı",

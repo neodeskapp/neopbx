@@ -6209,6 +6209,7 @@
       "notify_permission_off": "Thông báo đang tắt trong cài đặt của máy tính.",
       "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
       "open_system_settings": "Mở cài đặt hệ thống",
+      "popup_on": "Trên {line}",
       "remove_from_computer": "Xóa khỏi máy tính này",
       "ring_tone_system": "Mặc định",
       "same_as_computer": "Giống máy tính",
