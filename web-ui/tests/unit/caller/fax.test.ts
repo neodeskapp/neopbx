@@ -16,7 +16,7 @@ import {
 	share,
 	stateText,
 	type FaxProgress
-} from '../../../src/lib/caller/fax.ts';
+} from '../../../src/lib/fax/faxes.ts';
 import { tabOf } from '../../../src/lib/caller/tabs.ts';
 import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 

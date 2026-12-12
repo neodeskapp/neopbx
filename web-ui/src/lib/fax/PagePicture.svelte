@@ -1,12 +1,12 @@
 <!--
   One page of a fax as the server draws it, held in memory while the fax
-  is open (fax-pictures.svelte.ts): white paper with a hairline edge, so
+  is open (pictures.svelte.ts): white paper with a hairline edge, so
   it reads on the light and the dark background. The picture is asked at
   the width the page takes on the screen, at the screen's density; until
   it is here the paper is blank.
 -->
 <script lang="ts">
-	import { faxPictures } from './fax-pictures.svelte.ts';
+	import { faxPictures } from './pictures.svelte.ts';
 
 	interface Props {
 		/** The fax whose document is drawn */

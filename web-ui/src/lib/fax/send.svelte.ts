@@ -8,11 +8,11 @@
  */
 
 import { ApiError } from '#lib/api/client.ts';
-import { getLimits, previewFax, sendFax, type Fax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
+import { getLimits, previewFax, sendFax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
 import { listPhonebook } from '#lib/api/phonebook.ts';
 import { formatPhone } from '#lib/i18n/format.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
-import { callerFax, type FaxDraft } from './fax.svelte.ts';
+import type { FaxDraft, FaxStore } from './store.svelte.ts';
 
 /** A contact's fax number, for the To field */
 export interface FaxContact {
@@ -30,9 +30,6 @@ function limits(): Promise<FaxLimits | null> {
 function megabytes(bytes: number): string {
 	return `${Math.round(bytes / 1_048_576)} MB`;
 }
-
-/** Hands a fax that was just sent to whoever shows its progress (the example data of kit builds) */
-export const sentHooks: ((f: Fax) => void)[] = [];
 
 export class FaxSend {
 	files = $state.raw<File[]>([]);
@@ -54,8 +51,14 @@ export class FaxSend {
 	private abort: AbortController | null = null;
 	private searchGen = 0;
 
-	constructor(draft: FaxDraft) {
+	/** The list the sent fax joins, and the boxes one may send from */
+	constructor(
+		draft: FaxDraft,
+		readonly store: FaxStore
+	) {
 		this.boxId = draft.boxId;
+		// Documents the opening page handed in (a printout) are in the fax from the start
+		if (draft.files.length) this.files = [...draft.files];
 		if (draft.number) {
 			this.contact = draft.name ? { name: draft.name, number: draft.number } : null;
 			this.to = draft.name ? '' : formatPhone(draft.number);
@@ -222,8 +225,7 @@ export class FaxSend {
 		this.sending = true;
 		try {
 			const f = await sendFax(this.fields());
-			callerFax.add(f);
-			for (const hook of sentHooks) hook(f);
+			this.store.add(f);
 			return true;
 		} catch (err) {
 			this.problem = this.refuse(err);

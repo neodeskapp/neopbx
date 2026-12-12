@@ -7,15 +7,15 @@
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Btn from './Btn.svelte';
 	import { callerFax, defaultBox } from './fax.svelte.ts';
-	import { dropFiles } from './fax-drop.ts';
-	import { FaxSend } from './fax-send.svelte.ts';
-	import FaxPreviewPages from './FaxPreviewPages.svelte';
-	import FaxSenderForm from './FaxSenderForm.svelte';
+	import { dropFiles } from '#lib/fax/drop.ts';
+	import FaxPreviewPages from '#lib/fax/FaxPreviewPages.svelte';
+	import FaxSenderForm from '#lib/fax/FaxSenderForm.svelte';
+	import { FaxSend } from '#lib/fax/send.svelte.ts';
 	import Sheet from './Sheet.svelte';
 	import { ui } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
 
-	const send = $derived(callerFax.draft ? new FaxSend(callerFax.draft) : null);
+	const send = $derived(callerFax.draft ? new FaxSend(callerFax.draft, callerFax) : null);
 	const wide = $derived(viewport.sheetMode === 'popover');
 
 	$effect(() => {

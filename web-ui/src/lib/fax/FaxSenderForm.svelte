@@ -8,10 +8,9 @@
 <script lang="ts">
 	import { formatBytes, formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { boxName, callerFax } from './fax.svelte.ts';
-	import type { FaxSend } from './fax-send.svelte.ts';
-	import Glyph from './Glyph.svelte';
-	import LineRow from './LineRow.svelte';
+	import Glyph from '#lib/caller/Glyph.svelte';
+	import LineRow from '#lib/caller/LineRow.svelte';
+	import type { FaxSend } from './send.svelte.ts';
 
 	interface Props {
 		send: FaxSend;
@@ -77,13 +76,15 @@
 		</div>
 	{/if}
 
-	{#if callerFax.sendable.length > 1}
+	{#if send.store.sendable.length > 1}
 		<div class="field">
 			<label for={`${uid}-from`}>{t('caller.fax.from')}</label>
 			<select id={`${uid}-from`} bind:value={send.boxId} onchange={() => send.schedule(0)}>
-				{#each callerFax.sendable as b (b.id)}
+				{#each send.store.sendable as b (b.id)}
 					<option value={b.id}
-						>{b.fax_number ? `${boxName(b)}, ${formatPhone(b.fax_number)}` : boxName(b)}</option
+						>{b.fax_number
+							? `${send.store.boxName(b)}, ${formatPhone(b.fax_number)}`
+							: send.store.boxName(b)}</option
 					>
 				{/each}
 			</select>

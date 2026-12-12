@@ -10,11 +10,11 @@
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import FaxDetail from './FaxDetail.svelte';
 	import FaxListHead from './FaxListHead.svelte';
-	import FaxReader from './FaxReader.svelte';
-	import FaxRow from './FaxRow.svelte';
+	import FaxReader from '#lib/fax/FaxReader.svelte';
+	import FaxRow from '#lib/fax/FaxRow.svelte';
 	import FaxSendSheet from './FaxSendSheet.svelte';
 	import { callerFax, isLive } from './fax.svelte.ts';
-	import { faxPictures } from './fax-pictures.svelte.ts';
+	import { faxPictures } from '#lib/fax/pictures.svelte.ts';
 	import ListState from './ListState.svelte';
 	import StateScreen from './StateScreen.svelte';
 	import { ringingCalls, upCalls } from './ui.svelte.ts';
@@ -62,6 +62,7 @@
 				<div class="rows">
 					{#each shown as f (f.id)}
 						<FaxRow
+							store={callerFax}
 							fax={f}
 							showBox={callerFax.boxes.length > 1 && !callerFax.box}
 							selected={roomy && callerFax.openId === f.id}
@@ -76,7 +77,9 @@
 		{#if opened}
 			<div class="reader">
 				{#key opened.id}
-					<FaxDetail fax={opened} side={roomy}><FaxReader fax={opened} side={roomy} /></FaxDetail>
+					<FaxDetail fax={opened} side={roomy}
+						><FaxReader fax={opened} store={callerFax} side={roomy} /></FaxDetail
+					>
 				{/key}
 			</div>
 		{/if}

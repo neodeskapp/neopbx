@@ -1,7 +1,8 @@
 /**
- * The Fax tab's logic without state, so the tests reach it: who is on the
- * other side of a fax, whether it matches a search, where a live fax
- * stands in plain words, and how far its pages are.
+ * The fax list's logic without state, shared by the web caller's Fax tab
+ * and the console's fax page: who is on the other side of a fax, whether
+ * it matches a search, where a live fax stands in plain words, and how
+ * far its pages are.
  */
 
 import type { Fax } from '#lib/api/fax.ts';

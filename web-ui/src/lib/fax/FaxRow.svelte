@@ -7,22 +7,25 @@
 <script lang="ts">
 	import type { Fax } from '#lib/api/fax.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
-	import { boxName, callerFax, isFailed, isLive, isUnread, nameOf, share, stateText } from './fax.svelte.ts';
-	import Glyph from './Glyph.svelte';
-	import Row from './Row.svelte';
-	import { whenText } from './when.ts';
+	import Glyph from '#lib/caller/Glyph.svelte';
+	import Row from '#lib/caller/Row.svelte';
+	import { whenText } from '#lib/caller/when.ts';
+	import { isFailed, isLive, isUnread, share, stateText } from './faxes.ts';
+	import type { FaxStore } from './store.svelte.ts';
 
 	interface Props {
 		fax: Fax;
+		/** The list the fax is in: its progress, boxes and names */
+		store: FaxStore;
 		selected?: boolean;
 		/** Name the box in the line: the list shows several */
 		showBox?: boolean;
 		onclick: () => void;
 	}
 
-	let { fax: f, selected = false, showBox = false, onclick }: Props = $props();
+	let { fax: f, store, selected = false, showBox = false, onclick }: Props = $props();
 
-	const p = $derived(callerFax.progress[f.id]);
+	const p = $derived(store.progress[f.id]);
 	const unread = $derived(isUnread(f));
 	const failed = $derived(isFailed(f, p));
 	const line = $derived.by(() => {
@@ -30,15 +33,15 @@
 		if (state && (isLive(f, p) || failed || f.status === 'cancelled')) return state;
 		const parts = [f.subject || tn('caller.fax.pages_one', 'caller.fax.pages_other', f.pages)];
 		if (state) parts.push(state);
-		const box = showBox ? callerFax.boxes.find((b) => b.id === f.box_id) : undefined;
-		if (box && boxName(box) === box.name) parts.push(box.name);
+		const box = showBox ? store.boxes.find((b) => b.id === f.box_id) : undefined;
+		if (box && store.boxName(box) === box.name) parts.push(box.name);
 		return parts.join(', ');
 	});
 	const meter = $derived(share(f, p));
 </script>
 
 <div class={['np-fax-row', failed && 'failed']}>
-	<Row title={nameOf(f)} strong={unread} {selected} {onclick}>
+	<Row title={store.nameOf(f)} strong={unread} {selected} {onclick}>
 		{#snippet start()}
 			{#if unread}
 				<span class="dot" role="img" aria-label={t('caller.fax.unread')}></span>

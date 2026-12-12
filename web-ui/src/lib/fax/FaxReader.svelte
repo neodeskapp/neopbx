@@ -7,17 +7,19 @@
 <script lang="ts">
 	import type { Fax } from '#lib/api/fax.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { callerFax } from './fax.svelte.ts';
-	import { faxPictures } from './fax-pictures.svelte.ts';
+	import { faxPictures } from './pictures.svelte.ts';
+	import type { FaxStore } from './store.svelte.ts';
 	import PagePicture from './PagePicture.svelte';
 
 	interface Props {
 		fax: Fax;
+		/** The list the fax is in: whether the server draws pages */
+		store: FaxStore;
 		/** Beside the list on a wide screen: the strip at the side */
 		side: boolean;
 	}
 
-	let { fax: f, side }: Props = $props();
+	let { fax: f, store, side }: Props = $props();
 
 	const uid = $props.id();
 	let current = $state(1);
@@ -27,7 +29,7 @@
 	// The pages next to the one in view are there before the arrow key asks for them
 	$effect(() => {
 		const w = Math.round(bigWidth * (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
-		if (!w || !callerFax.drawsPages) return;
+		if (!w || !store.drawsPages) return;
 		for (const n of [current + 1, current - 1]) if (n >= 1 && n <= f.pages) void faxPictures.load(f.id, n, w);
 	});
 
@@ -47,7 +49,7 @@
 	}
 </script>
 
-{#if f.pages > 0 && !callerFax.drawsPages}
+{#if f.pages > 0 && !store.drawsPages}
 	<p class="quiet">{t('caller.fax.no_pictures')}</p>
 {:else if f.pages > 0}
 	<!-- The reader takes the keys that move through the pages -->

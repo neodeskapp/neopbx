@@ -4,7 +4,7 @@
  * say "Drop to add".
  */
 
-import type { FaxSend } from './fax-send.svelte.ts';
+import type { FaxSend } from './send.svelte.ts';
 
 export function dropFiles(node: HTMLElement, send: FaxSend) {
 	let depth = 0;

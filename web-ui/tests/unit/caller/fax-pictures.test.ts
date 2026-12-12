@@ -5,7 +5,7 @@
  * pictures when another fax opens or the tab closes.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { faxPictures, stepFor } from '../../../src/lib/caller/fax-pictures.svelte.ts';
+import { faxPictures, stepFor } from '../../../src/lib/fax/pictures.svelte.ts';
 
 let fetched: string[];
 let revoked: string[];

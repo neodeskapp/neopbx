@@ -16,7 +16,8 @@
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import Btn from './Btn.svelte';
 	import DetailHead from './DetailHead.svelte';
-	import { boxName, callerFax, isFailed, isLive, nameOf, share, stateText } from './fax.svelte.ts';
+	import FaxState from '#lib/fax/FaxState.svelte';
+	import { boxName, callerFax, nameOf } from './fax.svelte.ts';
 	import Sheet from './Sheet.svelte';
 	import { ui, upCalls } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
@@ -44,11 +45,6 @@
 			: ''
 	);
 
-	const p = $derived(callerFax.progress[f.id]);
-	const live = $derived(isLive(f, p));
-	const failed = $derived(isFailed(f, p));
-	const stateLine = $derived(stateText(f, p));
-	const meter = $derived(share(f, p));
 	const name = $derived(nameOf(f));
 	const busy = $derived(
 		caller.phone?.snapshot.registration !== 'registered' || upCalls(caller.phone?.snapshot ?? null).length > 0
@@ -117,26 +113,19 @@
 		{#snippet sub()}{subLine}{/snippet}
 	</DetailHead>
 
-	{#if stateLine && (live || failed || f.status === 'cancelled' || f.error)}
-		<div class="state" role="status">
-			<p>{stateLine}</p>
-			{#if meter !== null}<span class="meter" aria-hidden="true"
-					><span style:inline-size={`${Math.round(meter * 100)}%`}></span></span
-				>{/if}
-		</div>
-	{/if}
+	<FaxState fax={f} store={callerFax} />
 
 	<div class="actions">
-		{#if live && f.direction === 'out'}
+		{#if callerFax.allows(f, 'cancel')}
 			<Btn glyph="close" onclick={() => void cancel()}>{t('caller.fax.cancel')}</Btn>
-		{:else if (failed || f.status === 'cancelled') && f.direction === 'out'}
+		{:else if callerFax.allows(f, 'retry')}
 			<Btn
 				variant="primary"
 				glyph="redial"
 				onclick={() => void act(() => callerFax.retry(f), t('caller.fax.retried'))}
 				>{t('caller.fax.send_again')}</Btn
 			>
-		{:else if f.direction === 'in' && f.remote_number}
+		{:else if callerFax.allows(f, 'answer')}
 			<Btn
 				glyph="fax"
 				onclick={() => callerFax.compose({ number: f.remote_number, name: f.remote_name, boxId: f.box_id })}
@@ -178,22 +167,24 @@
 					>{t('caller.fax.download_pdf')}</MenuItem
 				>
 			{/if}
-			{#if f.has_document && callerFax.forward !== 'off'}
+			{#if callerFax.allows(f, 'forward')}
 				<MenuItem haspopup="dialog" onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem>
 			{/if}
-			{#if f.direction === 'in' && f.read_at}
+			{#if callerFax.allows(f, 'unread')}
 				<MenuItem onselect={() => void act(() => callerFax.unreadAgain(f))}
 					>{t('caller.fax.mark_unread')}</MenuItem
 				>
 			{/if}
-			{#if f.direction === 'out' && f.status === 'sent' && f.remote_number}
+			{#if callerFax.allows(f, 'new_to')}
 				<MenuItem
 					onselect={() =>
 						callerFax.compose({ number: f.remote_number, name: f.remote_name, boxId: f.box_id })}
 					>{t('caller.fax.new_to')}</MenuItem
 				>
 			{/if}
-			<MenuItem danger disabled={live} onselect={() => void remove()}>{t('caller.fax.delete_ask')}</MenuItem>
+			<MenuItem danger disabled={!callerFax.allows(f, 'delete')} onselect={() => void remove()}
+				>{t('caller.fax.delete_ask')}</MenuItem
+			>
 		</Menu>
 	</div>
 
@@ -252,25 +243,6 @@
 	}
 	.np-fax-detail > :global(.bar) {
 		margin-bottom: calc(var(--np-space-4) * -1);
-	}
-	.state {
-		display: grid;
-		gap: var(--np-space-2);
-	}
-	.state p {
-		margin: 0;
-		font-weight: 500;
-	}
-	.meter {
-		display: block;
-		block-size: 2px;
-		background: var(--np-line);
-	}
-	.meter > span {
-		display: block;
-		block-size: 100%;
-		background: var(--np-ink);
-		transition: inline-size 400ms var(--np-ease-out);
 	}
 	.actions {
 		display: flex;
