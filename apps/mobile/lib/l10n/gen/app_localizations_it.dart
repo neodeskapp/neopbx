@@ -1952,6 +1952,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get faxErrorRefused => 'Le chiamate a questo numero vengono rifiutate.';
 
   @override
+  String get faxErrorSenderLeft => 'Il mittente non può più inviare da questa casella.';
+
+  @override
   String get faxErrorTimeout => 'Il fax ha richiesto troppo tempo.';
 
   @override

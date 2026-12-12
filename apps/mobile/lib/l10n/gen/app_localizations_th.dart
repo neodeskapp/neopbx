@@ -1939,6 +1939,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxErrorRefused => 'สายที่โทรหาหมายเลขนี้ถูกปฏิเสธ';
 
   @override
+  String get faxErrorSenderLeft => 'ผู้ส่งไม่มีสิทธิ์ส่งจากกล่องนี้อีกแล้ว';
+
+  @override
   String get faxErrorTimeout => 'แฟกซ์ใช้เวลานานเกินไป';
 
   @override

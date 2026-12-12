@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "หมายเลขนี้ไม่ได้รับสายเป็นเครื่องแฟกซ์",
   "faxErrorRecipientInvalid": "ส่งแฟกซ์ไปยังหมายเลขนี้ไม่ได้",
   "faxErrorRefused": "สายที่โทรหาหมายเลขนี้ถูกปฏิเสธ",
+  "faxErrorSenderLeft": "ผู้ส่งไม่มีสิทธิ์ส่งจากกล่องนี้อีกแล้ว",
   "faxErrorTimeout": "แฟกซ์ใช้เวลานานเกินไป",
   "faxErrorTooLarge": "แฟกซ์ใหญ่เกินกว่าจะเก็บไว้",
   "faxErrorTransmissionFailed": "หน้าส่งผ่านไม่สมบูรณ์",

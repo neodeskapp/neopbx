@@ -1952,6 +1952,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxErrorRefused => 'Apelurile către acest număr sunt refuzate.';
 
   @override
+  String get faxErrorSenderLeft => 'Expeditorul nu mai poate trimite din această căsuță.';
+
+  @override
   String get faxErrorTimeout => 'Faxul a durat prea mult.';
 
   @override

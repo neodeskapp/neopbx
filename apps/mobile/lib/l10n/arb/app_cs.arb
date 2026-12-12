@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Na čísle neodpověděl fax.",
   "faxErrorRecipientInvalid": "Faxy nemohou jít na toto číslo.",
   "faxErrorRefused": "Hovory na toto číslo se odmítají.",
+  "faxErrorSenderLeft": "Odesílatel už z této schránky nesmí odesílat.",
   "faxErrorTimeout": "Fax trval příliš dlouho.",
   "faxErrorTooLarge": "Fax byl příliš velký na uložení.",
   "faxErrorTransmissionFailed": "Strany neprošly bez chyb.",

@@ -577,6 +577,7 @@
   "faxErrorNotAFax": "fax.error.not_a_fax",
   "faxErrorRecipientInvalid": "fax.error.recipient_invalid",
   "faxErrorRefused": "fax.error.refused",
+  "faxErrorSenderLeft": "fax.error.sender_left",
   "faxErrorTimeout": "fax.error.timeout",
   "faxErrorTooLarge": "fax.error.too_large",
   "faxErrorTransmissionFailed": "fax.error.transmission_failed",

@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Numarada faks cihazı yanıt vermedi.",
   "faxErrorRecipientInvalid": "Bu numaraya faks gönderilemez.",
   "faxErrorRefused": "Bu numaraya yapılan aramalar reddediliyor.",
+  "faxErrorSenderLeft": "Gönderen artık bu kutudan gönderemez.",
   "faxErrorTimeout": "Faks çok uzun sürdü.",
   "faxErrorTooLarge": "Faks saklanamayacak kadar büyüktü.",
   "faxErrorTransmissionFailed": "Sayfalar düzgün iletilemedi.",

@@ -1941,6 +1941,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxErrorRefused => 'تُرفض المكالمات إلى هذا الرقم.';
 
   @override
+  String get faxErrorSenderLeft => 'لم يعد يحق للمرسل الإرسال من هذا الصندوق.';
+
+  @override
   String get faxErrorTimeout => 'استغرق الفاكس وقتًا طويلًا جدًا.';
 
   @override

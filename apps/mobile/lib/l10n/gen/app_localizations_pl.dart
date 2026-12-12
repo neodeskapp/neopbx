@@ -1951,6 +1951,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get faxErrorRefused => 'Połączenia na ten numer są odrzucane.';
 
   @override
+  String get faxErrorSenderLeft => 'Nadawca nie może już wysyłać z tej skrzynki.';
+
+  @override
   String get faxErrorTimeout => 'Faks trwał za długo.';
 
   @override

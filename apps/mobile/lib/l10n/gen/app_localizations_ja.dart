@@ -1928,6 +1928,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxErrorRefused => 'この番号への通話は拒否されます。';
 
   @override
+  String get faxErrorSenderLeft => '送信者はこのボックスから送信できなくなりました。';
+
+  @override
   String get faxErrorTimeout => 'ファクスに時間がかかりすぎました。';
 
   @override

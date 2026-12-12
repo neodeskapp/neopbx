@@ -226,6 +226,41 @@ void main() {
       expect(repo.calls, contains('retry 41'));
     });
 
+    testWidgets('a stop in the moment the fax starts leaves Stop offered, without an error (#1518)', (tester) async {
+      final repo = await sampleRepository(tester)
+        ..cancelRefusal = const ApiException(
+          ApiFailure.refused,
+          status: 409,
+          code: 'fax_not_cancellable',
+          message: 'Only a fax that waits in the queue can be cancelled.',
+        );
+      await pump(tester, repo: repo);
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-41')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-stop')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-cancel-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Only a fax that waits in the queue can be cancelled.'), findsNothing);
+      expect(find.byKey(const ValueKey('fax-stop')), findsOneWidget, reason: 'Stop again');
+      await tester.tap(find.byKey(const ValueKey('fax-stop')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-cancel-confirm')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((c) => c == 'cancel 41'), hasLength(2));
+      expect(find.byKey(const ValueKey('fax-stop')), findsNothing);
+    });
+
+    testWidgets('a fax that failed for good offers no Send again', (tester) async {
+      await pump(tester, repo: await sampleRepository(tester));
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-37')));
+      await tester.pumpAndSettle();
+      expect(find.text('Not sent. The number did not answer as a fax machine.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('fax-send-again')), findsNothing);
+    });
+
     testWidgets('delete asks first', (tester) async {
       final repo = await sampleRepository(tester);
       await pump(tester, repo: repo);

@@ -1928,6 +1928,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxErrorRefused => '이 번호로 거는 통화는 거부됩니다.';
 
   @override
+  String get faxErrorSenderLeft => '보낸 사람이 더 이상 이 팩스함에서 보낼 수 없습니다.';
+
+  @override
   String get faxErrorTimeout => '팩스가 너무 오래 걸렸습니다.';
 
   @override

@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "該號碼沒有傳真機應答。",
   "faxErrorRecipientInvalid": "無法傳真到此號碼。",
   "faxErrorRefused": "撥往此號碼的通話會被拒絕。",
+  "faxErrorSenderLeft": "傳送人已無權從此傳真箱傳送。",
   "faxErrorTimeout": "傳真耗時過久。",
   "faxErrorTooLarge": "傳真太大，無法保存。",
   "faxErrorTransmissionFailed": "頁面未能完整傳輸。",

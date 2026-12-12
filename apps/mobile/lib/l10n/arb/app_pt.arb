@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Nesse número não atendeu nenhum fax.",
   "faxErrorRecipientInvalid": "Faxes não podem ir para este número.",
   "faxErrorRefused": "Chamadas para este número são recusadas.",
+  "faxErrorSenderLeft": "O remetente não pode mais enviar desta caixa.",
   "faxErrorTimeout": "O fax demorou demais.",
   "faxErrorTooLarge": "O fax era grande demais para guardar.",
   "faxErrorTransmissionFailed": "As páginas não passaram corretamente.",

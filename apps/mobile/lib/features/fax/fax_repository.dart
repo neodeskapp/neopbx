@@ -237,6 +237,9 @@ class FakeFaxRepository implements FaxRepository {
   final calls = <String>[];
   int _next = 900;
 
+  /// What the next cancel answers instead of stopping the fax.
+  ApiException? cancelRefusal;
+
   /// Error of every read, to draw the error state.
   Object? failWith;
 
@@ -316,6 +319,11 @@ class FakeFaxRepository implements FaxRepository {
   @override
   Future<FaxItem> cancel(String id) async {
     calls.add('cancel $id');
+    final refused = cancelRefusal;
+    if (refused != null) {
+      cancelRefusal = null;
+      throw refused;
+    }
     final f = (await get(id)).merge({'status': 'cancelled', 'stage': 'cancelled', 'page': 0});
     _put(f);
     return f;

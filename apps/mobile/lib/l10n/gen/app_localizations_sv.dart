@@ -1950,6 +1950,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxErrorRefused => 'Samtal till det här numret avvisas.';
 
   @override
+  String get faxErrorSenderLeft => 'Avsändaren får inte längre skicka från den här lådan.';
+
+  @override
   String get faxErrorTimeout => 'Faxet tog för lång tid.';
 
   @override

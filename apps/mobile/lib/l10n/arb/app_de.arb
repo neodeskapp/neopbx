@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Unter der Nummer hat kein Faxgerät geantwortet.",
   "faxErrorRecipientInvalid": "An diese Nummer können keine Faxe gehen.",
   "faxErrorRefused": "Anrufe an diese Nummer werden abgewiesen.",
+  "faxErrorSenderLeft": "Der Absender darf aus dieser Box nicht mehr senden.",
   "faxErrorTimeout": "Das Fax hat zu lange gedauert.",
   "faxErrorTooLarge": "Das Fax war zu groß zum Aufbewahren.",
   "faxErrorTransmissionFailed": "Die Seiten kamen nicht fehlerfrei durch.",

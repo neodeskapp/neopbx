@@ -1945,6 +1945,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxErrorRefused => 'Các cuộc gọi tới số này bị từ chối.';
 
   @override
+  String get faxErrorSenderLeft => 'Người gửi không còn được gửi từ hộp này.';
+
+  @override
   String get faxErrorTimeout => 'Bản fax mất quá nhiều thời gian.';
 
   @override

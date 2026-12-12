@@ -1948,6 +1948,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxErrorRefused => 'Виклики на цей номер відхиляються.';
 
   @override
+  String get faxErrorSenderLeft => 'Відправник більше не може надсилати з цієї скриньки.';
+
+  @override
   String get faxErrorTimeout => 'Факс тривав надто довго.';
 
   @override

@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "이 번호에서 팩스가 응답하지 않았습니다.",
   "faxErrorRecipientInvalid": "이 번호로는 팩스를 보낼 수 없습니다.",
   "faxErrorRefused": "이 번호로 거는 통화는 거부됩니다.",
+  "faxErrorSenderLeft": "보낸 사람이 더 이상 이 팩스함에서 보낼 수 없습니다.",
   "faxErrorTimeout": "팩스가 너무 오래 걸렸습니다.",
   "faxErrorTooLarge": "팩스가 너무 커서 보관할 수 없었습니다.",
   "faxErrorTransmissionFailed": "페이지가 제대로 전송되지 않았습니다.",

@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "इस नंबर पर कोई फ़ैक्स मशीन नहीं बोली।",
   "faxErrorRecipientInvalid": "इस नंबर पर फ़ैक्स नहीं जा सकते।",
   "faxErrorRefused": "इस नंबर पर कॉल अस्वीकार की जाती हैं।",
+  "faxErrorSenderLeft": "भेजने वाला अब इस बॉक्स से नहीं भेज सकता।",
   "faxErrorTimeout": "फ़ैक्स में बहुत ज़्यादा समय लगा।",
   "faxErrorTooLarge": "फ़ैक्स रखने के लिए बहुत बड़ा था।",
   "faxErrorTransmissionFailed": "पेज ठीक से नहीं पहुँचे।",

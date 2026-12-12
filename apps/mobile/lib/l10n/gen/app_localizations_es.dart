@@ -1953,6 +1953,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get faxErrorRefused => 'Las llamadas a este número se rechazan.';
 
   @override
+  String get faxErrorSenderLeft => 'El remitente ya no puede enviar desde este buzón.';
+
+  @override
   String get faxErrorTimeout => 'El fax tardó demasiado.';
 
   @override

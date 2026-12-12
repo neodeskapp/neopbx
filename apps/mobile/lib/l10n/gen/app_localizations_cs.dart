@@ -1945,6 +1945,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxErrorRefused => 'Hovory na toto číslo se odmítají.';
 
   @override
+  String get faxErrorSenderLeft => 'Odesílatel už z této schránky nesmí odesílat.';
+
+  @override
   String get faxErrorTimeout => 'Fax trval příliš dlouho.';
 
   @override

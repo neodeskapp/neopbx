@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Nummeret svarte ikke som en faks.",
   "faxErrorRecipientInvalid": "Faks kan ikke gå til dette nummeret.",
   "faxErrorRefused": "Samtaler til dette nummeret avvises.",
+  "faxErrorSenderLeft": "Avsenderen kan ikke lenger sende fra denne boksen.",
   "faxErrorTimeout": "Fakset tok for lang tid.",
   "faxErrorTooLarge": "Fakset var for stort til å lagres.",
   "faxErrorTransmissionFailed": "Sidene kom ikke feilfritt gjennom.",

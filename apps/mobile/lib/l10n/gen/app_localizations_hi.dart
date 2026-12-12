@@ -1946,6 +1946,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxErrorRefused => 'इस नंबर पर कॉल अस्वीकार की जाती हैं।';
 
   @override
+  String get faxErrorSenderLeft => 'भेजने वाला अब इस बॉक्स से नहीं भेज सकता।';
+
+  @override
   String get faxErrorTimeout => 'फ़ैक्स में बहुत ज़्यादा समय लगा।';
 
   @override

@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "A számon nem fax válaszolt.",
   "faxErrorRecipientInvalid": "Erre a számra nem mehet fax.",
   "faxErrorRefused": "Az erre a számra irányuló hívásokat elutasítják.",
+  "faxErrorSenderLeft": "A feladó már nem küldhet ebből a fiókból.",
   "faxErrorTimeout": "A fax túl sokáig tartott.",
   "faxErrorTooLarge": "A fax túl nagy volt a tároláshoz.",
   "faxErrorTransmissionFailed": "Az oldalak nem mentek át hibátlanul.",

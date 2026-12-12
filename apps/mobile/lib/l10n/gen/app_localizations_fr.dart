@@ -1959,6 +1959,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get faxErrorRefused => 'Les appels vers ce numéro sont refusés.';
 
   @override
+  String get faxErrorSenderLeft => 'L\'expéditeur ne peut plus envoyer depuis cette boîte.';
+
+  @override
   String get faxErrorTimeout => 'Le fax a pris trop de temps.';
 
   @override

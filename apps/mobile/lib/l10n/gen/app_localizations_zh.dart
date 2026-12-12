@@ -1928,6 +1928,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxErrorRefused => '拨往此号码的呼叫会被拒绝。';
 
   @override
+  String get faxErrorSenderLeft => '发送人已无权从此传真箱发送。';
+
+  @override
   String get faxErrorTimeout => '传真耗时过长。';
 
   @override
@@ -5978,6 +5981,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get faxErrorRefused => '撥往此號碼的通話會被拒絕。';
+
+  @override
+  String get faxErrorSenderLeft => '傳送人已無權從此傳真箱傳送。';
 
   @override
   String get faxErrorTimeout => '傳真耗時過久。';

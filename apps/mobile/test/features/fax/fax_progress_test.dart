@@ -109,6 +109,22 @@ void main() {
     );
     expect(faxProgressText(en, failed('no_pages', dir: FaxDirection.incoming)), 'Not received. No page arrived.');
     expect(faxProgressText(en, failed('something_new')), 'Not sent. The fax failed.');
+    expect(faxProgressText(en, failed('sender_left')), 'Not sent. The sender may no longer send from this box.');
+    expect(faxProgressText(en, failed('country_refused')), faxProgressText(en, failed('number_not_allowed')));
+    // Send again only where a new try can work.
+    for (final code in ['busy', 'no_answer', 'line_dropped', 'interrupted', 'fax_failed']) {
+      expect(failed(code).retryable, isTrue, reason: code);
+    }
+    for (final code in [
+      'not_a_fax',
+      'number_not_allowed',
+      'country_refused',
+      'recipient_emergency',
+      'sender_left',
+      'document_error',
+    ]) {
+      expect(failed(code).retryable, isFalse, reason: code);
+    }
     expect(failed('busy').retryable, isTrue);
     expect(failed('no_pages', dir: FaxDirection.incoming).retryable, isFalse);
 

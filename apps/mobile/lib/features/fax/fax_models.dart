@@ -157,8 +157,10 @@ class FaxItem {
   /// "Cancel"); the server answers what it did.
   bool get cancellable => !incoming && live;
 
-  /// "Send again" for a sent fax that failed or was stopped.
-  bool get retryable => !incoming && (stage == FaxStage.failed || stage == FaxStage.cancelled);
+  /// "Send again" where a new try can work: a fax that was stopped, or one
+  /// that failed for a reason that may pass (docs/fax.md, "Reasons").
+  bool get retryable =>
+      !incoming && (stage == FaxStage.cancelled || (stage == FaxStage.failed && faxRetryReasons.contains(error)));
 
   /// Applies the members a `fax.changed` message carries. Members it lacks
   /// stay as they are.
@@ -349,6 +351,26 @@ class FaxListPage {
   final List<FaxItem> items;
   final int total;
 }
+
+/// The reasons a fax that failed may go through when it is sent again: the
+/// ones the queue tries again itself, and the codes of faxes from before
+/// the fixed list that meant the same. A refused number, an emergency
+/// number, a sender who may no longer send or a fax machine that is none
+/// fails again.
+const faxRetryReasons = {
+  'busy',
+  'no_answer',
+  'unavailable',
+  'trunks_failed',
+  'negotiation_failed',
+  'line_dropped',
+  'transmission_failed',
+  'timeout',
+  'interrupted',
+  'fax_failed',
+  'hung_up',
+  'failed',
+};
 
 int _int(Object? v) => v is int ? v : (v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0);
 

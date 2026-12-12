@@ -1948,6 +1948,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxErrorRefused => 'Panggilan ke nomor ini ditolak.';
 
   @override
+  String get faxErrorSenderLeft => 'Pengirim tidak boleh lagi mengirim dari kotak ini.';
+
+  @override
   String get faxErrorTimeout => 'Faks memakan waktu terlalu lama.';
 
   @override

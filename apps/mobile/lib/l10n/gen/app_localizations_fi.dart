@@ -1948,6 +1948,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxErrorRefused => 'Puhelut tähän numeroon hylätään.';
 
   @override
+  String get faxErrorSenderLeft => 'Lähettäjä ei enää saa lähettää tästä laatikosta.';
+
+  @override
   String get faxErrorTimeout => 'Faksi kesti liian kauan.';
 
   @override

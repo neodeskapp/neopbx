@@ -1953,6 +1953,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxErrorRefused => 'Az erre a számra irányuló hívásokat elutasítják.';
 
   @override
+  String get faxErrorSenderLeft => 'A feladó már nem küldhet ebből a fiókból.';
+
+  @override
   String get faxErrorTimeout => 'A fax túl sokáig tartott.';
 
   @override

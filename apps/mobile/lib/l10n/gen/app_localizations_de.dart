@@ -1956,6 +1956,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get faxErrorRefused => 'Anrufe an diese Nummer werden abgewiesen.';
 
   @override
+  String get faxErrorSenderLeft => 'Der Absender darf aus dieser Box nicht mehr senden.';
+
+  @override
   String get faxErrorTimeout => 'Das Fax hat zu lange gedauert.';
 
   @override

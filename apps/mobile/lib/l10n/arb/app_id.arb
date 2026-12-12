@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Nomor itu tidak menjawab sebagai mesin faks.",
   "faxErrorRecipientInvalid": "Faks tidak dapat dikirim ke nomor ini.",
   "faxErrorRefused": "Panggilan ke nomor ini ditolak.",
+  "faxErrorSenderLeft": "Pengirim tidak boleh lagi mengirim dari kotak ini.",
   "faxErrorTimeout": "Faks memakan waktu terlalu lama.",
   "faxErrorTooLarge": "Faks terlalu besar untuk disimpan.",
   "faxErrorTransmissionFailed": "Halaman tidak terkirim dengan baik.",

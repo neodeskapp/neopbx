@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Numerossa ei vastannut faksi.",
   "faxErrorRecipientInvalid": "Fakseja ei voi lähettää tähän numeroon.",
   "faxErrorRefused": "Puhelut tähän numeroon hylätään.",
+  "faxErrorSenderLeft": "Lähettäjä ei enää saa lähettää tästä laatikosta.",
   "faxErrorTimeout": "Faksi kesti liian kauan.",
   "faxErrorTooLarge": "Faksi oli liian suuri tallennettavaksi.",
   "faxErrorTransmissionFailed": "Sivut eivät menneet läpi virheittä.",

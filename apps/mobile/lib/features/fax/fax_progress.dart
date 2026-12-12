@@ -87,7 +87,9 @@ String faxErrorText(AppLocalizations l10n, String code, {int pagesDone = 0}) => 
   'no_answer' => l10n.faxErrorNoAnswer,
   'unavailable' => l10n.faxErrorUnavailable,
   'trunks_failed' => l10n.faxErrorTrunksFailed,
-  'number_not_allowed' => l10n.faxApiNumberNotAllowed,
+  // A country the outbound rules leave out is a refused number too.
+  'number_not_allowed' || 'country_refused' => l10n.faxApiNumberNotAllowed,
+  'sender_left' => l10n.faxErrorSenderLeft,
   'number_unreachable' => l10n.faxApiNumberUnreachable,
   'recipient_emergency' => l10n.faxApiRecipientEmergency,
   'recipient_help_line' => l10n.faxApiRecipientHelpLine,

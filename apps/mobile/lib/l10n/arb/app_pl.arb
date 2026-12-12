@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Pod tym numerem nie odpowiedział faks.",
   "faxErrorRecipientInvalid": "Faksy nie mogą iść na ten numer.",
   "faxErrorRefused": "Połączenia na ten numer są odrzucane.",
+  "faxErrorSenderLeft": "Nadawca nie może już wysyłać z tej skrzynki.",
   "faxErrorTimeout": "Faks trwał za długo.",
   "faxErrorTooLarge": "Faks był za duży, by go zapisać.",
   "faxErrorTransmissionFailed": "Strony nie przeszły poprawnie.",

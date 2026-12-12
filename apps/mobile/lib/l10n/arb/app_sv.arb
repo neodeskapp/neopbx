@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Numret svarade inte som en fax.",
   "faxErrorRecipientInvalid": "Fax kan inte gå till det här numret.",
   "faxErrorRefused": "Samtal till det här numret avvisas.",
+  "faxErrorSenderLeft": "Avsändaren får inte längre skicka från den här lådan.",
   "faxErrorTimeout": "Faxet tog för lång tid.",
   "faxErrorTooLarge": "Faxet var för stort att spara.",
   "faxErrorTransmissionFailed": "Sidorna gick inte fram felfritt.",

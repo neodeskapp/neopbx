@@ -1944,6 +1944,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get faxErrorRefused => 'Samtaler til dette nummeret avvises.';
 
   @override
+  String get faxErrorSenderLeft => 'Avsenderen kan ikke lenger sende fra denne boksen.';
+
+  @override
   String get faxErrorTimeout => 'Fakset tok for lang tid.';
 
   @override

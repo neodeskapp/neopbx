@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "La acest număr nu a răspuns un fax.",
   "faxErrorRecipientInvalid": "Faxurile nu pot merge la acest număr.",
   "faxErrorRefused": "Apelurile către acest număr sunt refuzate.",
+  "faxErrorSenderLeft": "Expeditorul nu mai poate trimite din această căsuță.",
   "faxErrorTimeout": "Faxul a durat prea mult.",
   "faxErrorTooLarge": "Faxul era prea mare pentru a fi păstrat.",
   "faxErrorTransmissionFailed": "Paginile nu au trecut corect.",

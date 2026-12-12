@@ -3607,6 +3607,12 @@ abstract class AppLocalizations {
   /// **'Calls to this number are refused.'**
   String get faxErrorRefused;
 
+  /// Product key fax.error.sender_left
+  ///
+  /// In en, this message translates to:
+  /// **'The sender may no longer send from this box.'**
+  String get faxErrorSenderLeft;
+
   /// Product key fax.error.timeout
   ///
   /// In en, this message translates to:

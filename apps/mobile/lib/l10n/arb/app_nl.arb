@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Op dit nummer nam geen faxapparaat op.",
   "faxErrorRecipientInvalid": "Faxen kunnen niet naar dit nummer.",
   "faxErrorRefused": "Gesprekken naar dit nummer worden geweigerd.",
+  "faxErrorSenderLeft": "De afzender mag niet meer vanuit deze box versturen.",
   "faxErrorTimeout": "De fax duurde te lang.",
   "faxErrorTooLarge": "De fax was te groot om te bewaren.",
   "faxErrorTransmissionFailed": "De pagina’s kwamen niet goed door.",

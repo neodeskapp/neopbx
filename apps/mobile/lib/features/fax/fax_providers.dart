@@ -324,10 +324,22 @@ class FaxController extends AsyncNotifier<FaxState> {
     if (f.unread) ref.read(faxUnreadCountProvider.notifier).adjust(-1);
   }
 
-  Future<FaxItem> cancel(FaxItem f) async {
-    final next = await _repo.cancel(f.id);
-    put(next);
-    return next;
+  /// Stops a fax. In the moment the queue starts it the server can answer
+  /// `fax_not_cancellable` (#1518): the fax is read again, it runs now, and
+  /// Stop stays offered; that is no failure. Answers whether it stopped.
+  Future<bool> cancel(FaxItem f) async {
+    try {
+      put(await _repo.cancel(f.id));
+      return true;
+    } on ApiException catch (e) {
+      if (e.status != 409 || e.code != 'fax_not_cancellable') rethrow;
+      try {
+        put(await _repo.get(f.id));
+      } on Object {
+        // The next message brings it.
+      }
+      return false;
+    }
   }
 
   Future<FaxItem> retry(FaxItem f) async {

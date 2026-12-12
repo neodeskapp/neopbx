@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "Số này không trả lời như một máy fax.",
   "faxErrorRecipientInvalid": "Không thể gửi fax tới số này.",
   "faxErrorRefused": "Các cuộc gọi tới số này bị từ chối.",
+  "faxErrorSenderLeft": "Người gửi không còn được gửi từ hộp này.",
   "faxErrorTimeout": "Bản fax mất quá nhiều thời gian.",
   "faxErrorTooLarge": "Bản fax quá lớn để lưu.",
   "faxErrorTransmissionFailed": "Các trang không truyền qua được trọn vẹn.",

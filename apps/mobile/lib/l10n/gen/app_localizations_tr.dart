@@ -1946,6 +1946,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxErrorRefused => 'Bu numaraya yapılan aramalar reddediliyor.';
 
   @override
+  String get faxErrorSenderLeft => 'Gönderen artık bu kutudan gönderemez.';
+
+  @override
   String get faxErrorTimeout => 'Faks çok uzun sürdü.';
 
   @override

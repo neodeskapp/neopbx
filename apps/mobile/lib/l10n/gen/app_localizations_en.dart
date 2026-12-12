@@ -1943,6 +1943,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get faxErrorRefused => 'Calls to this number are refused.';
 
   @override
+  String get faxErrorSenderLeft => 'The sender may no longer send from this box.';
+
+  @override
   String get faxErrorTimeout => 'The fax took too long.';
 
   @override

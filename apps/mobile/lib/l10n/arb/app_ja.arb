@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "この番号ではFAXが応答しませんでした。",
   "faxErrorRecipientInvalid": "この番号にはファクスを送れません。",
   "faxErrorRefused": "この番号への通話は拒否されます。",
+  "faxErrorSenderLeft": "送信者はこのボックスから送信できなくなりました。",
   "faxErrorTimeout": "ファクスに時間がかかりすぎました。",
   "faxErrorTooLarge": "ファクスが大きすぎて保存できませんでした。",
   "faxErrorTransmissionFailed": "ページを正しく送れませんでした。",

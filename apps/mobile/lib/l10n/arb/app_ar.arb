@@ -578,6 +578,7 @@
   "faxErrorNotAFax": "لم يُجب جهاز فاكس على الرقم.",
   "faxErrorRecipientInvalid": "لا يمكن إرسال الفاكسات إلى هذا الرقم.",
   "faxErrorRefused": "تُرفض المكالمات إلى هذا الرقم.",
+  "faxErrorSenderLeft": "لم يعد يحق للمرسل الإرسال من هذا الصندوق.",
   "faxErrorTimeout": "استغرق الفاكس وقتًا طويلًا جدًا.",
   "faxErrorTooLarge": "كان الفاكس أكبر من أن يُحفظ.",
   "faxErrorTransmissionFailed": "لم تصل الصفحات سليمة.",

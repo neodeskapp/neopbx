@@ -2820,6 +2820,10 @@
   "@faxErrorRefused": {
     "description": "Product key fax.error.refused"
   },
+  "faxErrorSenderLeft": "The sender may no longer send from this box.",
+  "@faxErrorSenderLeft": {
+    "description": "Product key fax.error.sender_left"
+  },
   "faxErrorTimeout": "The fax took too long.",
   "@faxErrorTimeout": {
     "description": "Product key fax.error.timeout"

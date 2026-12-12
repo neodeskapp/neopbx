@@ -207,8 +207,7 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
     );
     if (yes != true || !mounted) return;
     try {
-      await ref.read(faxControllerProvider.notifier).cancel(f);
-      if (mounted) _notice(l10n.faxCancelled);
+      if (await ref.read(faxControllerProvider.notifier).cancel(f) && mounted) _notice(l10n.faxCancelled);
     } on ApiException catch (e) {
       if (mounted) _notice(e.message.isNotEmpty ? e.message : l10n.faxActionFailed);
     }
