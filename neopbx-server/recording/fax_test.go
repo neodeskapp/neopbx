@@ -19,7 +19,9 @@ import (
 // turns into a fax, before the fax helper gets the call, the file holds
 // the conversation and nothing of the 30 seconds of fax after it, and
 // recording cannot start again (docs/fax.md).
-func TestARecordedCallTakenAsAFaxKeepsTheConversationBeforeTheTake(t *testing.T) {
+// recordedFaxCall is a call from the carrier that Alice answered and that
+// is recorded (stereo) for 3 seconds; change adjusts the engine.
+func recordedFaxCall(t *testing.T, change func(*engine.Config)) (*harness, asterisk.ChannelID) {
 	plan, err := numbering.Get("DE")
 	if err != nil {
 		t.Fatal(err)
@@ -35,6 +37,9 @@ func TestARecordedCallTakenAsAFaxKeepsTheConversationBeforeTheTake(t *testing.T)
 		c.Destinations.Register(engine.DestinationFax, engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
 			return engine.NewFaxReceive(engine.FaxReceiveSpec{File: "/var/spool/asterisk/fax/in-1.tif", Done: func(engine.FaxResult) {}}), nil
 		}))
+		if change != nil {
+			change(c)
+		}
 	})
 	a := h.ext("1", "201", "10")
 	a1 := h.phone(a, "a1", fake.Behaviour{})
@@ -46,6 +51,11 @@ func TestARecordedCallTakenAsAFaxKeepsTheConversationBeforeTheTake(t *testing.T)
 	if n := h.ast.Count("record npr-"); n == 0 || len(h.recordings()) != 1 {
 		t.Fatalf("the call is not recorded: %v", h.ast.Actions())
 	}
+	return h, ch
+}
+
+func TestARecordedCallTakenAsAFaxKeepsTheConversationBeforeTheTake(t *testing.T) {
+	h, ch := recordedFaxCall(t, nil)
 	ctx := context.Background()
 	if err := h.eng.TakeAsFax(ctx, "c1", "1", engine.Ref{Kind: engine.DestinationFax, ID: "box"}); err != nil {
 		t.Fatal(err)
@@ -87,4 +97,33 @@ func TestARecordedCallTakenAsAFaxKeepsTheConversationBeforeTheTake(t *testing.T)
 		t.Errorf("Asterisk keeps the tracks: %v", h.ast.Stored())
 	}
 	h.assertClean()
+}
+
+// When Asterisk does not stop the tracks in time (the stop commands are
+// lost), the fax machine's track records on through the fax; the file of
+// the kept recording still ends where the conversation did.
+func TestARecordingWhoseStopIsLostKeepsNoFax(t *testing.T) {
+	h, ch := recordedFaxCall(t, func(c *engine.Config) { c.CommandTimeout = 50 * time.Millisecond })
+	h.ast.Stall("stop recording", 2)
+	h.ast.Stall("hang up channel", 2)
+	ctx := context.Background()
+	if err := h.eng.TakeAsFax(ctx, "c1", "1", engine.Ref{Kind: engine.DestinationFax, ID: "box"}); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(30 * time.Second)
+	if err := h.ast.ReturnToApp(ch, []string{astconf.FaxDoneArg}, map[string]string{astconf.FaxVarStatus: "SUCCESS", astconf.FaxVarPages: "1"}); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(35 * time.Second)
+	rows := h.recordings()
+	if len(rows) != 1 || rows[0].State != StateReady {
+		t.Fatalf("recordings %+v", rows)
+	}
+	info, pcm := h.file(rows[0])
+	if n := len(pcm) / int(info.Channels); n > 4*8000 {
+		t.Errorf("the file holds %d samples, more than the 3 s before the take", n)
+	}
+	if d := rows[0].DurationMS; d > 4000 {
+		t.Errorf("the recording lasts %d ms, want the 3 s before the take", d)
+	}
 }

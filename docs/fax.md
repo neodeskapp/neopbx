@@ -152,7 +152,8 @@ A caller who rings for the voice destination on a number that does not listen ge
 own announcement for cause 19 (no answer); the prompt is what NeoPBX has closest to it. The call
 log keeps the outcome (`no_answer`, `unavailable`, `busy`, ...), never `answered`. Phones or legs
 the destination left in the call (a phone that answered just as the bridge failed) hang up before
-the caller hears anything. The listening goes on during the tone or the announcement, and the call
+the caller hears anything. A destination that already told the caller why the call ends (the
+goodbye of a meeting's dial-in) ends it without anything after it. The listening goes on during the tone or the announcement, and the call
 ends no earlier than the listening, so a fax machine that calls while the voice destination is busy
 or offline still reaches the box. On a line without a default destination the caller hears ringing
 while the call listens, then the congestion tone, and the call is refused with the line's cause.
@@ -261,7 +262,8 @@ that moment (decision P106):
   recorded before stays: it is kept and shown like any recording of the same rule, with its
   retention, and transcribed only when that rule transcribes the call. Its segment in the call log
   ends with `fax`. Nothing of the fax itself is in it: the recording stopped before the fax
-  started. A conversation that a person takes as a fax keeps the conversation up to the take.
+  started, and its file ends at that moment (with a second to spare for the clocks) also when
+  Asterisk stopped the tracks late. A conversation that a person takes as a fax keeps the conversation up to the take.
 - A call the detection takes before anyone answered has no recording: call recording starts only
   once two parties talk in the call's bridge, whatever the rule. Voicemail and a call flow's record
   step record the caller's own message, not the call: when the tone takes the call during one, the
