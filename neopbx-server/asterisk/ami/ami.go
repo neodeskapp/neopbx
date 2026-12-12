@@ -114,7 +114,11 @@ func (c *Client) Action(ctx context.Context, action string, done func(Event) boo
 	}
 	select {
 	case msgs := <-p.out:
-		if len(msgs) > 0 && msgs[0]["Response"] == "Error" {
+		if msgs == nil {
+			// The connection broke before the answer (setConn).
+			return nil, ErrNotConnected
+		}
+		if msgs[0]["Response"] == "Error" {
 			return msgs, fmt.Errorf("%w: %s", ErrAction, msgs[0]["Message"])
 		}
 		return msgs, nil
@@ -150,8 +154,8 @@ func (c *Client) setConn(conn net.Conn) {
 	defer c.mu.Unlock()
 	c.conn = conn
 	if conn == nil {
-		// The actions on their way get no answer: they end with what
-		// they have.
+		// The actions on their way get no answer: they end with
+		// ErrNotConnected, since a partial answer says nothing.
 		for id, p := range c.pending {
 			delete(c.pending, id)
 			p.out <- nil
