@@ -5,14 +5,22 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_samples.dart';
 import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/desktop/call_page.dart';
+import 'package:neopbx/features/desktop/desktop_integration.dart';
+import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/keep_awake.dart';
 import 'package:neopbx/features/desktop/policy.dart';
+import 'package:neopbx/features/desktop/strip/strip_state.dart';
+import 'package:neopbx/features/settings/settings_screen.dart';
+
+import '../../support/harness.dart';
 
 class _Calls implements CallStateSource {
   final _changes = StreamController<CallViewState?>.broadcast();
@@ -170,4 +178,30 @@ void main() {
     await k.set(on: false);
     await k.close();
   });
+
+  testWidgets('Settings names the page for incoming calls once: the field is its own heading', (tester) async {
+    final container = await pumpApp(
+      tester,
+      size: const Size(416, 900),
+      extraPrefs: const {'desktop.dock': 'false'},
+      overrides: [
+        desktopWindowProvider.overrideWithValue(FixedDesktopWindow()),
+        desktopIntegrationProvider.overrideWithValue(
+          DesktopIntegration(platform: TargetPlatform.android, environment: const {}),
+        ),
+        policyReaderProvider.overrideWithValue(() async => null),
+      ],
+    );
+    container.read(stripProvider.notifier).show(StripSection.settings);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('desktop-call-page')),
+      find.byType(SettingsScreen),
+      const Offset(0, -200),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Page for incoming calls'), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 }
