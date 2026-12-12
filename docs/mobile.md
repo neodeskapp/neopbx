@@ -983,8 +983,12 @@ Who else can use the install key and the session on the same computer:
   and Enter calls the first match (`StripController`, `stripMatchesProvider`). The strip's words scale
   down to fit its 76 px in every language and text size, and rows of Settings wrap instead of being
   cut off (`NeoRow(wrap:)`). In the lists a phone number in a row's second line is whole or not
-  there (`NumberLine`), the words beside it are cut at their end, a name has its full text on hover,
-  and no row says in words what its icon shows (Recent's arrows).
+  there (`NumberLine`), the words beside it are cut at their end, a number that is a row's whole
+  title or second line is drawn smaller where the room ends instead of being cut, a name has its
+  full text on hover, and no row says in words what its icon shows (Recent's arrows).
+  `test/features/desktop/list_rows_test.dart` opens every list at the window's smallest width in
+  all 26 languages, and at a large text size in the languages with the longest words, and fails
+  when a row runs over or a number is cut.
 - **Where the window opens** (`lib/features/desktop/window/`): the first time on the screen the
   pointer is on, fully inside its work area; after that where it was, kept per screen layout
   (`layoutKey`), brought back on screen when a monitor is gone (`bringOnScreen`). The rules are
