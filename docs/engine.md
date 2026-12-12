@@ -321,10 +321,19 @@ answered elsewhere; companions end; calls that listen in end), the application l
 `Call.Enter` of a waiting application, and the `StasisStart` sends the call to the fax box. The
 caller's `expectLeave` keeps its `StasisEnd` from making it gone.
 
-A caller answered only for the listening and then refused by the system (busy, unavailable, no
-route, an unknown number) does not hang up at once: `Call.End` hands the call to `refusalTone`,
-which plays the busy or the congestion tone for four seconds and then ends the call with the
-outcome and cause it was given.
+A caller answered only for the listening and then refused by the system (busy, no answer,
+unavailable, no route, an unknown number) does not hang up at once: `Call.End` hands the call to
+`refusalTone`, which hangs up the legs the application left (a phone that answered as the bridge
+failed), plays the busy tone, the announcement that nobody is available (`Config.Announcements`,
+the prompts `unavailable.person` or `queue.no_agents` and `unavailable.try_later`) or the
+congestion tone, and then ends the call with the outcome and cause it was given, no earlier than
+the listening. An application that told the caller why the call ends (the goodbye of a meeting's
+dial-in) calls `Call.SaidWhy` first, and the call then ends without `refusalTone`.
+
+When the detection took the call from ringing devices (`Call.FaxDiverted`) and the call ends without
+a received page, `Call.End` marks the listening segment with the detail `missed`
+(`Call.MissedAsFax`, `noteFaxMissed`), and the live call's `FaxDiverted` and `MissedAsFax` tell the
+push notifiers to wait for the end and to send a missed call then.
 
 A fax call (`Call.FaxCall`) refuses hold, resume, transfer, join and merge (`Engine.control`),
 recording control and listening in with `ErrFaxCall`; `Engine.TakeAsFax` turns an answered call of

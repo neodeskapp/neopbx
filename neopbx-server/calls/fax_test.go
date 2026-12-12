@@ -270,8 +270,11 @@ func TestAFaxToOutsideArrivesIntactOverT38(t *testing.T) { send(t, true) }
 func TestAFaxToOutsideArrivesIntactAsAudio(t *testing.T) { send(t, false) }
 
 // One number for voice and fax: the extension rings at once, and the fax
-// machine's calling tone sends the call to the fax box.
+// machine's calling tone sends the call to the fax box. A slow call test:
+// TestAFaxStopsTheRingingPhoneAndLandsInTheBox proves the same on every
+// pull request (#1465).
 func TestFaxDetectionTakesAFaxOnAVoiceNumber(t *testing.T) {
+	slowCallTests(t)
 	t.Parallel()
 	results := make(chan engine.FaxResult, 1)
 	pbx := calls.Start(t, faxSetup(false, results, func(r *engine.Routing) {
