@@ -127,6 +127,7 @@
 			type="file"
 			multiple
 			tabindex="-1"
+			aria-label={t('caller.fax.add_files')}
 			accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,application/pdf,image/*"
 			onchange={(e) => {
 				send.addFiles(e.currentTarget.files);

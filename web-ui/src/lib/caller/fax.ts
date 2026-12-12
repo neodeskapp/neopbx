@@ -148,7 +148,9 @@ function reasonText(code: string): string {
 
 function failedText(f: Fax, code: string): string {
 	const reason = t(`fax.error.${code || 'failed'}`);
-	return t(f.direction === 'in' ? 'caller.fax.progress.not_received' : 'caller.fax.progress.failed', { reason });
+	return t(f.direction === 'in' ? 'caller.fax.progress.not_received' : 'caller.fax.progress.failed', {
+		reason
+	});
 }
 
 /** How far the fax is, 0 to 1, for the meter of a live fax; null when nothing moves */

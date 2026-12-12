@@ -123,7 +123,7 @@
 	<div class="actions">
 		{#if live && f.direction === 'out'}
 			<Btn glyph="close" onclick={() => void cancel()}>{t('caller.fax.cancel')}</Btn>
-		{:else if failed && f.direction === 'out'}
+		{:else if (failed || f.status === 'cancelled') && f.direction === 'out'}
 			<Btn
 				variant="primary"
 				glyph="redial"

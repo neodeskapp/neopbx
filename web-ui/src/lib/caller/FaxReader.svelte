@@ -7,6 +7,7 @@
 <script lang="ts">
 	import type { Fax } from '#lib/api/fax.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { callerFax } from './fax.svelte.ts';
 	import PagePicture from './PagePicture.svelte';
 
 	interface Props {
@@ -37,7 +38,9 @@
 	}
 </script>
 
-{#if f.pages > 0}
+{#if f.pages > 0 && !callerFax.drawsPages}
+	<p class="quiet">{t('caller.fax.no_pictures')}</p>
+{:else if f.pages > 0}
 	<!-- The reader takes the keys that move through the pages -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div
@@ -139,6 +142,10 @@
 	}
 	.big {
 		min-width: 0;
+	}
+	.quiet {
+		margin: 0;
+		color: var(--np-ink-2);
 	}
 	@media (hover: hover) {
 		.strip button:hover {

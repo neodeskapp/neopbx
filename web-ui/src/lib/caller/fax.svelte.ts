@@ -12,6 +12,8 @@ import { ApiError } from '#lib/api/client.ts';
 import {
 	cancelFax,
 	deleteFax,
+	getFax,
+	getLimits,
 	listBoxes,
 	listFaxes,
 	markRead,
@@ -59,6 +61,8 @@ class CallerFax {
 	draft = $state<FaxDraft | null>(null);
 	/** Live progress by fax id, once the server sends it */
 	progress = $state.raw<Record<string, FaxProgress>>({});
+	/** The server draws the pages of a fax (poppler-utils): false shows a line to download the PDF instead */
+	drawsPages = $state(true);
 	private gen = 0;
 	private loadedBoxes = false;
 	private known = new Set<string>();
@@ -82,7 +86,9 @@ class CallerFax {
 
 	/** The faxes the list shows: the chosen box and the search */
 	get shown(): Fax[] {
-		return this.items.filter((f) => (!this.box || f.box_id === this.box) && matches(f, nameOf(f), boxNameOf(f), this.query));
+		return this.items.filter(
+			(f) => (!this.box || f.box_id === this.box) && matches(f, nameOf(f), boxNameOf(f), this.query)
+		);
 	}
 
 	get opened(): Fax | null {
@@ -107,7 +113,11 @@ class CallerFax {
 				this.state = 'none';
 				return;
 			}
-			const page = await listFaxes({ mine: true, limit: 200, offset: 0 });
+			const [page, limits] = await Promise.all([
+				listFaxes({ mine: true, limit: 200, offset: 0 }),
+				getLimits().catch(() => null)
+			]);
+			if (limits) this.drawsPages = limits.pdf;
 			if (my !== this.gen) return;
 			this.items = page.items;
 			for (const f of page.items) this.known.add(f.id);
@@ -121,12 +131,15 @@ class CallerFax {
 
 	/** A fax.changed event: the count and the list again; a fax that arrived is told */
 	async changed(ev: FaxEvent): Promise<void> {
+		// Decided before anything loads: another event of the same moment may load the list first
+		const arrived = ev.event === 'received' && !this.known.has(ev.id);
+		if (arrived) this.known.add(ev.id);
 		await this.loadBoxes();
 		if (!this.available) return;
-		const arrived = ev.event === 'received' && !this.known.has(ev.id);
 		if (this.state === 'ready' || arrived) await this.load();
 		if (!arrived) return;
-		const f = this.items.find((x) => x.id === ev.id);
+		// A later event's load may have replaced this one's: then the fax is read by itself
+		const f = this.items.find((x) => x.id === ev.id) ?? (await getFax(ev.id).catch(() => null));
 		if (f) tellArrived(f);
 	}
 
@@ -189,7 +202,9 @@ export function defaultBox(boxes: FaxBox[]): FaxBox | null {
 
 /** A box's name as the person reads it: their own box is "Personal" */
 export function boxName(b: { kind: string; extension_id: string | null; name: string }): string {
-	return b.kind === 'user' && caller.profile?.extension?.id === b.extension_id ? t('caller.fax.my_box') : b.name;
+	return b.kind === 'user' && caller.profile?.extension?.id === b.extension_id
+		? t('caller.fax.my_box')
+		: b.name;
 }
 
 /** The name of a fax's box as the person reads it */

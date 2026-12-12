@@ -250,6 +250,10 @@ export function markUnread(id: string): Promise<Fax> {
 	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}/unread`, { method: 'POST' });
 }
 
+export function getFax(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}`);
+}
+
 /** The PDF of a fax: the address a link opens in the browser's viewer */
 export function documentURL(id: string, download = false): string {
 	return `/api/faxes/${encodeURIComponent(id)}/document${download ? '?download=1' : ''}`;

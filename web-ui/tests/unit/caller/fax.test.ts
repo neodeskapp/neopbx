@@ -26,11 +26,35 @@ beforeEach(() => setStrings('en', 'ltr', en as unknown as Strings));
 
 function fax(over: Partial<Fax>): Fax {
 	return {
-		id: '1', box_id: '2', box_name: 'Ben Schulz', department_id: '1', direction: 'in', status: 'received',
-		remote_number: '+493023125993', remote_name: '', remote_station_id: '', subject: '', pages: 2, rate_bps: 14400,
-		ecm: true, t38: true, error: '', detail: '', call_id: '', file_bytes: 1000, has_document: true, cover: false,
-		attempts: 0, max_attempts: 3, next_attempt_at: null, sent_by: null, read_at: null,
-		created_at: '2026-12-11T10:00:00.000Z', started_at: null, finished_at: null, ...over
+		id: '1',
+		box_id: '2',
+		box_name: 'Ben Schulz',
+		department_id: '1',
+		direction: 'in',
+		status: 'received',
+		remote_number: '+493023125993',
+		remote_name: '',
+		remote_station_id: '',
+		subject: '',
+		pages: 2,
+		rate_bps: 14400,
+		ecm: true,
+		t38: true,
+		error: '',
+		detail: '',
+		call_id: '',
+		file_bytes: 1000,
+		has_document: true,
+		cover: false,
+		attempts: 0,
+		max_attempts: 3,
+		next_attempt_at: null,
+		sent_by: null,
+		read_at: null,
+		created_at: '2026-12-11T10:00:00.000Z',
+		started_at: null,
+		finished_at: null,
+		...over
 	};
 }
 
@@ -46,7 +70,9 @@ describe('the fax tab', () => {
 
 	test('names the other side by the fax, a known name, or the number', () => {
 		expect(nameOf(fax({ remote_name: 'Kanzlei Berger' }))).toBe('Kanzlei Berger');
-		expect(nameOf(fax({}), (n) => (n === '+493023125993' ? 'Nordlicht Logistik' : ''))).toBe('Nordlicht Logistik');
+		expect(nameOf(fax({}), (n) => (n === '+493023125993' ? 'Nordlicht Logistik' : ''))).toBe(
+			'Nordlicht Logistik'
+		);
 		expect(nameOf(fax({}))).toBe('+49 30 23125 993');
 		expect(nameOf(fax({ remote_number: '' }))).toBe(en.fax.unknown_number);
 	});
@@ -75,10 +101,22 @@ describe('the fax tab', () => {
 		expect(stateText(fax({}))).toBe('');
 		expect(stateText(fax({ direction: 'out', status: 'queued' }))).toBe('Waiting to be sent');
 		expect(
-			stateText(fax({ direction: 'out', status: 'queued', attempts: 1, error: 'busy', next_attempt_at: '2026-12-11T13:05:00.000Z' }))
+			stateText(
+				fax({
+					direction: 'out',
+					status: 'queued',
+					attempts: 1,
+					error: 'busy',
+					next_attempt_at: '2026-12-11T13:05:00.000Z'
+				})
+			)
 		).toMatch(/^Busy, trying again at .+ \(2 of 3\)$/);
-		expect(stateText(fax({ direction: 'out', status: 'failed', error: 'no_answer' }))).toBe(`Not sent. ${en.fax.error.no_answer}`);
-		expect(stateText(fax({ status: 'failed', error: 'no_pages' }))).toBe(`Not received. ${en.fax.error.no_pages}`);
+		expect(stateText(fax({ direction: 'out', status: 'failed', error: 'no_answer' }))).toBe(
+			`Not sent. ${en.fax.error.no_answer}`
+		);
+		expect(stateText(fax({ status: 'failed', error: 'no_pages' }))).toBe(
+			`Not received. ${en.fax.error.no_pages}`
+		);
 		expect(stateText(fax({ error: 'incomplete' }))).toBe(en.fax.error.incomplete);
 		expect(isLive(fax({ direction: 'out', status: 'sending' }))).toBe(true);
 		expect(isFailed(fax({ direction: 'out', status: 'failed' }))).toBe(true);
@@ -89,15 +127,24 @@ describe('the fax tab', () => {
 		expect(stateText(out, progress({ phase: 'waiting' }))).toBe('Waiting to be sent');
 		expect(stateText(out, progress({ phase: 'dialling' }))).toBe('Dialling');
 		expect(stateText(out, progress({ phase: 'connected' }))).toBe('Connected');
-		expect(stateText(out, progress({ phase: 'pages', page: 3, pages: 7, rateBps: 14400 }))).toBe('Sending page 3 of 7, 14.4 kbit/s');
-		expect(stateText(fax({ status: 'receiving' }), progress({ phase: 'pages', page: 2, rateBps: 9600 }))).toBe(
-			'Receiving page 2, 9.6 kbit/s'
+		expect(stateText(out, progress({ phase: 'pages', page: 3, pages: 7, rateBps: 14400 }))).toBe(
+			'Sending page 3 of 7, 14.4 kbit/s'
 		);
-		expect(stateText(out, progress({ phase: 'retry', reason: 'busy', retryAt: '2026-12-11T13:05:00.000Z', attempt: 2 }))).toMatch(
-			/^Busy, trying again at .+ \(2 of 3\)$/
+		expect(
+			stateText(fax({ status: 'receiving' }), progress({ phase: 'pages', page: 2, rateBps: 9600 }))
+		).toBe('Receiving page 2, 9.6 kbit/s');
+		expect(
+			stateText(
+				out,
+				progress({ phase: 'retry', reason: 'busy', retryAt: '2026-12-11T13:05:00.000Z', attempt: 2 })
+			)
+		).toMatch(/^Busy, trying again at .+ \(2 of 3\)$/);
+		expect(stateText(out, progress({ phase: 'retry', reason: 'something_new', attempt: 2 }))).toMatch(
+			/^Failed, trying again/
 		);
-		expect(stateText(out, progress({ phase: 'retry', reason: 'something_new', attempt: 2 }))).toMatch(/^Failed, trying again/);
-		expect(stateText(out, progress({ phase: 'failed', reason: 'busy' }))).toBe(`Not sent. ${en.fax.error.busy}`);
+		expect(stateText(out, progress({ phase: 'failed', reason: 'busy' }))).toBe(
+			`Not sent. ${en.fax.error.busy}`
+		);
 		expect(stateText(out, progress({ phase: 'done' }))).toBe('');
 		expect(share(out, progress({ phase: 'pages', page: 3, pages: 7 }))).toBeCloseTo(2.5 / 7);
 		expect(share(out, progress({ phase: 'dialling' }))).toBe(0);

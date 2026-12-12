@@ -1,0 +1,328 @@
+/**
+ * The web caller's Fax tab (/phone/fax) against a seeded server
+ * (.github/test-stack/up.sh): the list of the boxes one reads with the
+ * unread count, the search and the box filter of someone who reads two
+ * boxes, a fax opened with its reader and each action of it, the sender
+ * with several files, its preview and refusals, a fax on its way that is
+ * cancelled and sent again, and a fax that arrives while the tab is open.
+ * The owner's tests make two boxes of their own (internal numbers 881 and
+ * 882; a fax to an internal number arrives at once, without Asterisk) and
+ * delete them with their faxes, so they run beside the console's fax
+ * tests, which count the seeded boxes' faxes.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test fax/caller-fax
+ */
+import type { APIRequestContext, Page } from '@playwright/test';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { confirm, dialog, open } from '../people/actions.ts';
+import { csrfOf } from '../stack.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+// Without Asterisk the SIP socket is refused; the preview's refusals answer 422 on purpose
+test.use({
+	allowProblems:
+		/\/ws\/sip|WebSocket connection|http 4(15|22): POST .*\/api\/faxes\/preview|status of 4(15|22)/
+});
+
+/** A 64 x 64 black and white PNG of stripes */
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAQAAAACCEkxzAAAAGElEQVR4nGP4AAUMFDL4oYBSxqh7hpR7AJji/wFu7biAAAAAAElFTkSuQmCC',
+	'base64'
+);
+
+interface Box {
+	id: string;
+	name: string;
+	unread: number;
+}
+
+async function boxes(api: APIRequestContext, query = 'mine=true'): Promise<Box[]> {
+	const res = await api.get(`/api/fax/boxes?${query}&limit=100`);
+	return ((await res.json()) as { data: { items: Box[] } }).data.items;
+}
+
+/** Sends a fax from one of the person's boxes by the API; to 888 it lands in the office box at once */
+async function sendByAPI(
+	api: APIRequestContext,
+	box: string,
+	number: string,
+	subject: string
+): Promise<string> {
+	const res = await api.post('/api/faxes', {
+		headers: { 'X-CSRF-Token': await csrfOf(api) },
+		multipart: {
+			box_id: box,
+			number,
+			subject,
+			file: { name: 'page.png', mimeType: 'image/png', buffer: PNG }
+		}
+	});
+	expect(res.status(), await res.text()).toBe(201);
+	return ((await res.json()) as { data: { id: string } }).data.id;
+}
+
+async function removeByAPI(api: APIRequestContext, ids: string[]): Promise<void> {
+	if (!ids.length) return;
+	await api.post('/api/faxes/delete', { headers: { 'X-CSRF-Token': await csrfOf(api) }, data: { ids } });
+}
+
+/** The received fax of a subject in the office box */
+async function receivedWith(api: APIRequestContext, subject: string): Promise<string> {
+	const res = await api.get('/api/faxes?mine=true&direction=in&limit=200');
+	const items = ((await res.json()) as { data: { items: { id: string; subject: string }[] } }).data.items;
+	const f = items.find((x) => x.subject === subject);
+	expect(f, `a received fax "${subject}"`).toBeTruthy();
+	return f!.id;
+}
+
+// The caller's first run (the audio check) is done
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+});
+
+const tabLink = (page: Page) =>
+	page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Fax/ });
+const row = (page: Page, text: string | RegExp) => page.locator('.np-fax-row').filter({ hasText: text });
+/** The row of the received copy of a fax, by its subject */
+const receivedRow = (page: Page, subject: string) =>
+	page.getByRole('button', { name: new RegExp(`^(unread|received) Caller test A.*${subject}`) });
+
+/** Two boxes of the owner's for these tests: A sends to B's internal number */
+async function makeBoxes(api: APIRequestContext): Promise<{ a: string; b: string }> {
+	const me = ((await (await api.get('/api/me')).json()) as { data: { id: string } }).data.id;
+	const headers = { 'X-CSRF-Token': await csrfOf(api) };
+	// What a run that stopped half way left
+	for (const b of await boxes(api, 'kind=shared')) {
+		if (b.name === 'Caller test A' || b.name === 'Caller test B') await api.delete(`/api/fax/boxes/${b.id}`, { headers });
+	}
+	const make = async (name: string, number: string) => {
+		const res = await api.post('/api/fax/boxes', {
+			headers,
+			data: { name, kind: 'shared', number, member_ids: [me] }
+		});
+		expect(res.status(), await res.text()).toBe(201);
+		return ((await res.json()) as { data: { id: string } }).data.id;
+	};
+	return { a: await make('Caller test A', '881'), b: await make('Caller test B', '882') };
+}
+
+/** The unread count the tab shows */
+async function tabCount(page: Page): Promise<number> {
+	// The list is there: the count with it
+	await expect(page.locator('.np-fax-row').first()).toBeVisible();
+	const text = (await tabLink(page).textContent()) ?? '';
+	return Number(/(\d+)\s*unread/.exec(text)?.[1] ?? 0);
+}
+
+/** The tab's name with a count */
+const tabName = (n: number) => (n ? new RegExp(`^Fax\\s*${n} unread$`) : /^Fax$/);
+
+test.describe('the fax tab of someone who reads two boxes', () => {
+	test.use({ role: 'owner', viewport: { width: 1440, height: 900 } });
+	let own = { a: '', b: '' };
+	test.beforeAll(async ({ browser }) => {
+		const ctx = await browser.newContext({ storageState: 'e2e/.auth/owner.json' });
+		own = await makeBoxes(ctx.request);
+		await ctx.close();
+	});
+	test.afterAll(async ({ browser }) => {
+		const ctx = await browser.newContext({ storageState: 'e2e/.auth/owner.json' });
+		const headers = { 'X-CSRF-Token': await csrfOf(ctx.request) };
+		for (const id of [own.a, own.b]) if (id) await ctx.request.delete(`/api/fax/boxes/${id}`, { headers });
+		await ctx.close();
+	});
+
+	test('lists both boxes with the unread count, finds and filters, and axe finds nothing', async ({
+		page
+	}) => {
+		const mine = (await boxes(page.request)).map((b) => b.name);
+		expect(mine).toEqual(
+			expect.arrayContaining(['Invoices', 'Office fax', 'Caller test A', 'Caller test B'])
+		);
+		const subject = `Caller list ${Date.now()}`;
+		await sendByAPI(page.request, own.a, '882', subject);
+		const unread = (await boxes(page.request)).reduce((n, b) => n + b.unread, 0);
+
+		await open(page, '/phone/fax', 'Fax');
+		await expect(tabLink(page)).toHaveAccessibleName(tabName(unread));
+		await expect(row(page, subject)).toHaveCount(2);
+		// The box filter, only for someone who reads more than one box
+		const filter = page.getByRole('group', { name: 'Fax boxes' });
+		await filter.getByRole('button', { name: 'Caller test B' }).click();
+		await expect(row(page, subject)).toHaveCount(1);
+		await expect(row(page, subject)).toContainText('Caller test A');
+		await filter.getByRole('button', { name: 'All', exact: true }).click();
+		// The search: by subject, and none
+		await page.getByRole('searchbox', { name: 'Search faxes' }).fill(subject);
+		await expect(page.locator('.np-fax-row')).toHaveCount(2);
+		await page.getByRole('searchbox', { name: 'Search faxes' }).fill('no fax has this subject');
+		await expect(page.getByText('No fax matches.')).toBeVisible();
+		await page.getByRole('searchbox', { name: 'Search faxes' }).fill('');
+		await expectNoAxeViolations(page);
+	});
+
+	test('opens a fax with its pages and reads it; marks it unread, forwards it, answers it and deletes it', async ({
+		page
+	}) => {
+		const subject = `Caller open ${Date.now()}`;
+		await sendByAPI(page.request, own.a, '882', subject);
+		const id = await receivedWith(page.request, subject);
+		const limits = (await (await page.request.get('/api/fax/limits')).json()) as { data: { pdf: boolean } };
+
+		await open(page, '/phone/fax', 'Fax');
+		const before = await tabCount(page);
+		await receivedRow(page, subject).click();
+		const detail = page.locator('.np-fax-detail');
+		await expect(detail.getByRole('heading', { level: 2 })).toHaveText('Caller test A');
+		// Opening reads it: the count goes down
+		await expect(tabLink(page)).toHaveAccessibleName(tabName(before - 1));
+		if (limits.data.pdf) {
+			await expect(detail.getByRole('img', { name: 'Page 1 of 1' })).toBeVisible();
+		} else {
+			await expect(detail.getByText('This server cannot show the pages.', { exact: false })).toBeVisible();
+		}
+		await expect(detail.getByRole('link', { name: 'PDF' })).toHaveAttribute(
+			'href',
+			`/api/faxes/${id}/document?download=1`
+		);
+		await expectNoAxeViolations(page);
+
+		// Mark unread: the count is back
+		await detail.getByRole('button', { name: /^More for the fax/ }).click();
+		await page.getByRole('menuitem', { name: 'Mark unread' }).click();
+		await expect(tabLink(page)).toHaveAccessibleName(tabName(before));
+
+		// Forward by mail
+		await receivedRow(page, subject).click();
+		await detail.getByRole('button', { name: /^More for the fax/ }).click();
+		await page.getByRole('menuitem', { name: 'Forward by mail…' }).click();
+		const forward = dialog(page, 'Forward by mail');
+		await forward.getByLabel('To').fill('accounting@fernhill.example');
+		await forward.getByRole('button', { name: 'Forward' }).click();
+		await expect(page.getByText('The fax goes out by mail.')).toBeVisible();
+
+		// Answer by fax: the sender opens with the number
+		await detail.getByRole('button', { name: 'Answer by fax' }).click();
+		const sender = dialog(page, 'New fax');
+		await expect(sender).toBeVisible();
+		await expect(sender.locator('.picked strong')).toHaveText('Caller test A');
+		await sender.getByRole('button', { name: 'Close' }).click();
+
+		// Delete
+		await detail.getByRole('button', { name: /^More for the fax/ }).click();
+		await page.getByRole('menuitem', { name: 'Delete…' }).click();
+		await confirm(page, /^Delete the fax with/, 'Delete');
+		await expect(page.getByText('The fax was deleted.')).toBeVisible();
+		await expect(row(page, subject)).toHaveCount(1);
+	});
+
+	test('shows a fax that arrives while the tab is open, without a reload', async ({ page }) => {
+		await open(page, '/phone/fax', 'Fax');
+		const before = await tabCount(page);
+		const subject = `Caller live ${Date.now()}`;
+		await sendByAPI(page.request, own.a, '882', subject);
+		// The line in the page goes after a few seconds: it is checked first
+		await expect(page.getByText(/^Fax from Caller test A, 1 page$/)).toBeVisible({ timeout: 15_000 });
+		await expect(row(page, subject)).toHaveCount(2);
+		await expect(tabLink(page)).toHaveAccessibleName(tabName(before + 1));
+	});
+});
+
+test.describe('the sender', () => {
+	test.use({ role: 'user', viewport: { width: 1440, height: 900 } });
+	const made: string[] = [];
+	test.afterAll(async ({ browser }) => {
+		const ctx = await browser.newContext({ storageState: 'e2e/.auth/user.json' });
+		await removeByAPI(ctx.request, made);
+		await ctx.close();
+	});
+
+	test('takes several files and a contact, shows the pages, refuses before dialling and sends', async ({
+		page
+	}) => {
+		await open(page, '/phone/fax', 'Fax');
+		await page.getByRole('button', { name: 'Send fax' }).click();
+		const sender = dialog(page, 'New fax');
+		// One box to send from: no choice
+		await expect(sender.getByLabel('From')).toHaveCount(0);
+		await sender.getByLabel('To').fill('Fern');
+		await sender.getByRole('button', { name: /Fernhill Supplies/ }).click();
+		await sender.locator('input[type=file]').setInputFiles([
+			{ name: 'first.png', mimeType: 'image/png', buffer: PNG },
+			{ name: 'second.png', mimeType: 'image/png', buffer: PNG }
+		]);
+		await expect(sender.getByRole('img', { name: /^Page \d of 2$/ })).toHaveCount(2);
+		await expect(sender.getByRole('button', { name: 'Send 2 pages' })).toBeEnabled();
+		await sender.getByRole('button', { name: 'Move second.png up' }).click();
+		await expect(sender.getByRole('listitem').filter({ hasText: '.png' }).first()).toContainText(
+			'second.png'
+		);
+		await sender.getByRole('button', { name: 'Remove first.png' }).click();
+		await expect(sender.getByRole('button', { name: 'Send 1 page' })).toBeEnabled();
+		await sender.getByRole('switch', { name: 'Cover page' }).click();
+		await sender.getByLabel('Note on the cover page').fill('Signed order attached.');
+		await expect(sender.getByRole('button', { name: 'Send 2 pages' })).toBeEnabled();
+		await expectNoAxeViolations(page);
+
+		// Refusals before anything is dialled, with what to do
+		await sender.getByRole('button', { name: 'Choose another recipient' }).click();
+		await sender.getByLabel('To').fill('112');
+		await expect(sender.getByRole('alert')).toHaveText(
+			/Faxes never go to emergency numbers\. Call the number instead\./
+		);
+		await expect(sender.getByRole('button', { name: /^Send/ }).last()).toBeDisabled();
+		await sender.getByLabel('To').fill('030 23125950');
+		await expect(sender.getByRole('alert')).toHaveCount(0);
+		await sender
+			.locator('input[type=file]')
+			.setInputFiles([{ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('no fax') }]);
+		await expect(sender.getByRole('alert')).toHaveText(/not a PDF or a picture/);
+		await sender.getByRole('button', { name: 'Remove notes.txt' }).click();
+		await expect(sender.getByRole('alert')).toHaveCount(0);
+
+		await sender.getByRole('button', { name: 'Send 2 pages' }).click();
+		await expect(page.getByText('The fax with 2 pages is on its way.')).toBeVisible();
+		const sent = row(page, '030 23125 950').first();
+		await expect(sent).toContainText('Waiting to be sent');
+		const res = await page.request.get('/api/faxes?mine=true&direction=out&status=queued&limit=50');
+		const items = ((await res.json()) as { data: { items: { id: string; remote_number: string }[] } }).data
+			.items;
+		made.push(...items.filter((f) => f.remote_number === '03023125950').map((f) => f.id));
+
+		// Cancel on its way, then send it again
+		await sent.getByRole('button').first().click();
+		const detail = page.locator('.np-fax-detail');
+		await detail.getByRole('button', { name: 'Cancel' }).click();
+		await confirm(page, 'Stop this fax?', 'Cancel');
+		await expect(sent).toContainText('Cancelled');
+		await detail.getByRole('button', { name: 'Send again' }).click();
+		await expect(sent).toContainText('Waiting to be sent');
+	});
+
+	test('opens from a contact with a fax number', async ({ page }) => {
+		await open(page, '/phone/contacts', /Contacts/);
+		await page.getByRole('button', { name: 'Actions for Fernhill Supplies' }).first().click();
+		await page.getByRole('menuitem', { name: 'Send fax' }).click();
+		await expect(page).toHaveURL(/\/phone\/fax$/);
+		const sender = dialog(page, 'New fax');
+		await expect(sender.getByText('Fernhill Supplies')).toBeVisible();
+		await expect(sender.getByText('+49 30 23125 209')).toBeVisible();
+	});
+});
+
+test.describe('on a phone', () => {
+	test.use({ role: 'owner', viewport: { width: 390, height: 844 } });
+
+	test('shows the list, then the fax with Back, and axe finds nothing', async ({ page }) => {
+		await open(page, '/phone/fax', 'Fax');
+		await expect(
+			page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Fax/ })
+		).toBeVisible();
+		await page.locator('.np-fax-row').first().getByRole('button').click();
+		await expect(page.getByRole('button', { name: 'Back to faxes' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await page.getByRole('button', { name: 'Back to faxes' }).click();
+		await expect(page.getByRole('searchbox', { name: 'Search faxes' })).toBeVisible();
+	});
+});

@@ -179,10 +179,10 @@ export class FaxSend {
 		}
 		if (!this.boxId) return;
 		if (!this.number || (!this.files.length && !this.cover)) {
-			// The number alone is checked as soon as it is typed; pages need a file or the cover
+			// Pages need a file or the cover; the number is checked with them
 			this.preview = null;
 			this.problem = '';
-			if (!this.number) return;
+			return;
 		}
 		const abort = new AbortController();
 		this.abort = abort;

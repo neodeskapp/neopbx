@@ -38,18 +38,14 @@
 </script>
 
 <div class={['np-fax-row', failed && 'failed']}>
-	<Row
-		title={nameOf(f)}
-		strong={unread}
-		{selected}
-		label={`${nameOf(f)}, ${t(f.direction === 'in' ? 'caller.fax.received' : 'caller.fax.sent')}${unread ? `, ${t('caller.fax.unread')}` : ''}, ${line}, ${whenText(f.created_at)}`}
-		{onclick}
-	>
+	<Row title={nameOf(f)} strong={unread} {selected} {onclick}>
 		{#snippet start()}
 			{#if unread}
-				<span class="dot"></span>
+				<span class="dot" role="img" aria-label={t('caller.fax.unread')}></span>
 			{:else}
-				<Glyph name={f.direction === 'in' ? 'incoming' : 'outgoing'} size={20} />
+				<span role="img" aria-label={t(f.direction === 'in' ? 'caller.fax.received' : 'caller.fax.sent')}
+					><Glyph name={f.direction === 'in' ? 'incoming' : 'outgoing'} size={20} /></span
+				>
 			{/if}
 		{/snippet}
 		{#snippet sub()}

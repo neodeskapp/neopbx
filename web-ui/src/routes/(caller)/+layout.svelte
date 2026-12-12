@@ -575,13 +575,14 @@
 				href={link(tb.href)}
 				class="list-tab"
 				aria-current={tab === tb.id ? 'page' : undefined}
-				aria-label={count ? t('caller.fax.tab_unread', { count }) : undefined}
 				onclick={(e) => {
 					if (!viaOpen) return;
 					e.preventDefault();
 					openTab(tb.href);
 				}}
-				>{t(tb.key)}{#if count}<span class="list-count" aria-hidden="true">{count}</span>{/if}</a
+				>{t(tb.key)}{#if count}{' '}<span class="list-count">{count}</span><span class="sr-only"
+						>{' '}{t('caller.fax.unread')}</span
+					>{/if}</a
 			>
 		{/each}
 	</nav>
@@ -781,7 +782,6 @@
 								href={link(tb.href)}
 								class="tab"
 								aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
-								aria-label={count ? t('caller.fax.tab_unread', { count }) : undefined}
 								onclick={(e) => {
 									e.preventDefault();
 									openTab(tb.href);
@@ -790,7 +790,9 @@
 									><Glyph name={tb.glyph} />{#if count}<span class="tab-count" aria-hidden="true"
 											>{count}</span
 										>{/if}</span
-								><span>{t(tb.key)}</span></a
+								><span>{t(tb.key)}</span>{#if count}<span class="sr-only"
+										>{' '}{count}{' '}{t('caller.fax.unread')}</span
+									>{/if}</a
 							>
 						{/each}
 					</nav>
