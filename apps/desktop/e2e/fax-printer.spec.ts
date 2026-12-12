@@ -223,7 +223,10 @@ test('a printout the print system kept until the printer program ran is offered 
 });
 
 test("the sender shows the printout's pages as the recipient gets them and checks the number as the server does", async () => {
-	await expect(sheet().getByText('Type a fax number or a name to start.')).toBeVisible();
+	// Nothing typed yet: the To field says what goes there, and no pages are drawn
+	await expect(sheet().getByLabel('To')).toHaveValue('');
+	await expect(sheet().getByLabel('To')).toHaveAttribute('placeholder', 'Fax number or name');
+	await expect(previewPages()).toHaveCount(0);
 	await expect(sheet().getByRole('button', { name: /^Send/ })).toBeDisabled();
 	await sheet().getByLabel('To').fill('fax the hotel 0');
 	await expect(sheet().getByText('This is not a fax number. Check it and type it again.')).toBeVisible({ timeout: 30_000 });

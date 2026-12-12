@@ -127,6 +127,8 @@ type Service struct {
 
 	// push wakes phones at the end of a fax (push.go).
 	push atomic.Pointer[PushFunc]
+	// arrivedPush tells the browsers of a fax that arrived (push.go).
+	arrivedPush atomic.Pointer[PushFunc]
 }
 
 type senderBox struct{ s Sender }

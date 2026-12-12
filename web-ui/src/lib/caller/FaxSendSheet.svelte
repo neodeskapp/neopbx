@@ -97,7 +97,10 @@
 					</p>
 				{/if}
 			</div>
-			<div class="preview"><FaxPreviewPages {send} layout={wide ? 'grid' : 'strip'} /></div>
+			<!-- On a phone the empty preview takes no room above the fields -->
+			{#if wide || send.preview || send.previewing}
+				<div class="preview"><FaxPreviewPages {send} layout={wide ? 'grid' : 'strip'} /></div>
+			{/if}
 			<p class="drop" aria-hidden="true">{t('caller.fax.drop')}</p>
 			{#if faxByMail.usable}
 				<!-- Mail to fax is on: one quiet line to where its address is -->

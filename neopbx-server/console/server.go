@@ -550,6 +550,7 @@ func New(o Options) (*Server, error) {
 		}
 		if o.Fax != nil {
 			o.Fax.SetPush(o.Notifier.Fax)
+			o.Fax.SetReceivedPush(o.Notifier.FaxReceived)
 		}
 	}
 	chatGroup := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)

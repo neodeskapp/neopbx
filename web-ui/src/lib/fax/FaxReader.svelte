@@ -8,9 +8,10 @@
   the page in view). A tap on the large page zooms it when zoom is on.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { Fax } from '#lib/api/fax.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { faxPictures } from './pictures.svelte.ts';
+	import { PRIORITY, faxPictures } from './pictures.svelte.ts';
 	import type { FaxStore } from './store.svelte.ts';
 	import PagePicture from './PagePicture.svelte';
 
@@ -58,7 +59,16 @@
 		if (!f) return;
 		const w = Math.round(bigWidth * (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
 		if (!w || !draws) return;
-		for (const n of [current + 1, current - 1]) if (n >= 1 && n <= count) void faxPictures.load(f.id, n, w);
+		const id = f.id;
+		const ahead = [current + 1, current - 1].filter((n) => n >= 1 && n <= count);
+		// Untracked: a picture that arrives must not start this again (its cleanup would stop the one running)
+		untrack(() => {
+			for (const n of ahead) void faxPictures.load(id, n, w, PRIORITY.ahead);
+		});
+		// Moved on before they were drawn: they leave the line (a page now in view asks again at its own turn)
+		return () => {
+			for (const n of ahead) faxPictures.drop(id, n, w, true);
+		};
 	});
 
 	function go(to: number) {
@@ -85,7 +95,7 @@
 		{@const src = big ? (images.large?.[n - 1] ?? images.small[n - 1]) : images.small[n - 1]}
 		<div class="np-page"><img {src} {alt} draggable="false" /></div>
 	{:else if f}
-		<PagePicture id={f.id} page={n} {alt} />
+		<PagePicture id={f.id} page={n} {alt} priority={big ? PRIORITY.big : PRIORITY.shown} compact={!big} />
 	{/if}
 {/snippet}
 
