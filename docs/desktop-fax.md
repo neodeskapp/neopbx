@@ -88,7 +88,22 @@ system's admin prompt. On Windows an administrator can set the printer up for an
 
 A second printout while the sender is open waits: two printouts are usually two faxes. The sender
 says "1 more printout waiting" and offers **Add its pages to this fax** for a document printed in
-parts. Closing the sender lets its printouts go unsent; one printed meanwhile comes next.
+parts. Closing the sender, also by a click beside it, loses nothing: its printouts wait again and
+the Fax tab offers them with **Open** and **Discard** (asked first). Only Send or Discard lets a
+printout go.
+
+A printout that is not opened is never silent. When printouts start to wait (none waited before),
+the app shows a notification, such as "2 printouts waiting", with the reason where it knows it
+("Sign in to Fernhill IT to send this fax." or "Fernhill IT cannot be reached right now."); a click
+shows that system's Fax tab. The tray's menu names waiting printouts under its status line. A
+printout whose pages cannot be read is reported ("The printout could not be read. Print it again.")
+and let go, so the ones after it are not stuck behind it.
+
+Printouts live in the printer program's memory. Quitting NeoPBX while some wait asks first ("2
+printouts are waiting and will be discarded", **Go back** or **Quit and discard**). Signing out of
+the last phone system takes the printer out of the system but keeps the program and its printouts
+until they are sent or discarded: they are offered again at the next sign-in. This is the same on
+Windows, where the program takes a printout from the spool file as soon as it comes.
 
 Printouts that waited are offered, never opened or sent by themselves (P93): ones printed while you
 were signed out of the phone system on screen (the printer stays while another system has you
@@ -124,7 +139,11 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
 - The pages reach a page only through the app's own bridge (`window.neopbxDesktop`), which the
   app's preload makes only in the top frame of a configured phone system's own origin; the main
   process answers only that frame (`validatedBridgeHost`, at every call) and hands a printout only
-  to the page of the system on screen that listens; a system in the background cannot take one. Nothing comes through a URL parameter, a global another page
+  to the page of the system on screen that listens; a system in the background cannot take one.
+  Taking or discarding a waiting printout needs a click on the page (its transient user
+  activation, checked in the preload) and the window on screen (checked in the main process), so a
+  script on the page cannot take printouts by itself; only a printout the app pushes opens without
+  a click. Nothing comes through a URL parameter, a global another page
   could call, or `postMessage`. The pages cross as data (one TIFF), never as a path the page could
   ask the app to read. A printout can come from any program on the computer, so the sender treats
   it as an upload from a stranger: the server's preview and limits judge it as any file.
@@ -214,8 +233,9 @@ caller's, with its own routes ([web-caller.md](web-caller.md)).
 |---|---|
 | `neopbx-server/faxprinter` | IPP's encoding with hostile messages; the printer's operations and refusals (no secret, too large, a gzip bomb, another format, bad requests); the loopback server with the secret in the path and as the password, the Host check; the app's channel (its token, pages, TIFF, join, delete); PWG raster in three colour kinds and Apple raster read back pixel for pixel, hostile raster; A4 and Letter on the fax line with the frame at the margins intact, landscape turned upright, the TIFF read by the server's own reader, golden pages (`testdata/golden-pages.json`); CUPS against a fake cupsd on a Unix socket (PeerCred, the queue's address, its account, a second account); the Windows security descriptor and scripts; the state file and its rights; the limits of waiting pages |
 | `apps/desktop/tests/unit/fax-parts.test.ts` | The policy, finding the program, the client of the server's routes |
-| `apps/desktop/tests/unit/fax-handoff.test.ts`, `fax-bridge.test.ts` | Which page gets a printout: one made now opens the sender and brings the window up; ones that waited, also those the print system hands over right after the program started, are only offered; a second one joins when asked; sent or closed lets them go and the next comes; a page that loaded again gets the first one back and the rest wait again; another system, also one in the background, gets nothing; a frame, another origin or another window gets no answer from the main process; the bridge's values checked both ways |
-| `web-ui/tests/unit/fax/printouts.test.ts` | The web caller's side: nothing without the app's bridge, a printout as a TIFF file named without a path, waiting ones said once and opened only when asked, the ids the sender lets go |
+| `apps/desktop/tests/unit/fax-handoff.test.ts`, `fax-bridge.test.ts` | Which page gets a printout: one made now opens the sender and brings the window up; ones that waited, also those the print system hands over right after the program started, are only offered; a second one joins when asked; sent or closed lets them go and the next comes; a page that loaded again gets the first one back and the rest wait again; another system, also one in the background, gets nothing; a frame, another origin or another window gets no answer from the main process; the bridge's values checked both ways; a printout not opened said outside the page once per burst; closing the sender keeps its printouts waiting, Discard lets only the waiting ones go; an unreadable printout reported and let go so the next one opens; one navigation listener per window, the page's own unlisten, take and discard only while the window is on screen |
+| `apps/desktop/tests/unit/fax-quit.test.ts` | Quitting while printouts wait asks once, with how many, Go back first |
+| `web-ui/tests/unit/fax/printouts.test.ts` | The web caller's side: nothing without the app's bridge, a printout as a TIFF file named without a path, waiting ones said once and opened only when asked, the ids the sender lets go, Discard through the app |
 | CI job `apps`, Linux | `ipptool` with `ipp-1.1.test`, `ipp-2.0.test` and `ipp-everywhere.test` against `neopbx-fax-printer serve`, with sample documents from `faxprinter/testdata/ipp-samples.sh`; `e2e/fax-printer.spec.ts`: the app with the seeded server (its web caller built from the branch) and a fake second system, the printer in a real CUPS, documents printed with `lp`, the web caller's sender driven like a person (pages, a page opened large enough to read and back to the sender, number refused as the server refuses it, a second printout joined, cover page), a printout opening the sender while the web caller shows another tab and the window is in the tray, the fax checked page by page in the server's PDF of it, landscape and Letter, printouts that waited offered and never opened by themselves (right after the printer started, and at sign-in after printing while signed out), signing out takes the printer away; removing the deb takes the queues out |
 | CI job `desktop-fax`, Windows and macOS | `e2e/fax-installed.spec.ts` with the installed app and the fake phone system of `e2e/fake-pbx.ts`, whose page stands in for the web caller's sender over the same bridge: the printer in the system, a print from Out-Printer or `lp` into the sender and to the system, three printouts joined into one fax, printouts made while the app was closed offered once it runs, a second account of the computer refused, signing out and back in, uninstalling on Windows |
 | `neopbx-server/console/fax_routes_test.go` | `sendable=true` in two departments |
