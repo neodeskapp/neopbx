@@ -3,9 +3,9 @@
  * sent lists of the seeded boxes, a fax marked as read and its PDF opened,
  * a failed fax sent again, a fax sent to another box of the server with a
  * cover page and arriving there, a file that is no fax refused, a box
- * added and deleted, fax detection turned on and off for a voice number
- * and for the calls of a line that match no entered number,
- * and what a user sees. The tests change the seeded
+ * made with a name only and deleted, the defaults under More, a person's
+ * own box, the settings on top and under Advanced, and what a user sees.
+ * Taking faxes on numbers is in listen.spec.ts. The tests change the seeded
  * faxes, so they run in order.
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test fax
@@ -119,92 +119,98 @@ test.describe('fax as the owner', () => {
 		});
 	});
 
-	test('a box is added and deleted', async ({ page }) => {
-		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
-		await expect(page.getByRole('row', { name: /^Office fax/ })).toContainText('+49 30 23125 009');
-		// The main number listens for fax machines and sends them to the office box
-		await expect(page.getByRole('row', { name: /^\+49 30 23125 000/ })).toContainText('Office fax');
+	test('a box needs only a name and who reads it, and is deleted from its sheet', async ({ page }) => {
+		await open(page, '/supervisor/calls/faxes?tab=boxes', /^(Calls|Faxes|Fax)$/);
+		// What delivers into a box: the main number and its internal number
+		const office = page.getByRole('row', { name: /^Office fax/ });
+		await expect(office).toContainText('+49 30 23125 000');
+		await expect(office).toContainText('Internal 888');
 		await page.getByRole('button', { name: 'Add a box' }).click();
 		const sheet = dialog(page, 'New fax box');
+		// The rest has defaults under More, closed
+		await expect(sheet.getByRole('textbox', { name: 'Fax number' })).toBeHidden();
+		await expectNoAxeViolations(page);
 		await sheet.getByRole('textbox', { name: 'Name' }).fill('Browser box');
-		await sheet.getByRole('textbox', { name: 'Internal number' }).fill('886');
+		const sent = nextRequest(page, 'POST', /^\/api\/fax\/boxes$/);
 		await sheet.getByRole('button', { name: 'Add box' }).click();
+		expect(bodyOf(await sent)).toMatchObject({
+			name: 'Browser box',
+			kind: 'department',
+			department_id: expect.any(String),
+			number: '',
+			fax_number: '',
+			mail_to: []
+		});
 		await toastSays(page, 'Browser box was added.');
-		const row = page.getByRole('row', { name: /Browser box/ });
-		await expect(row).toContainText('886');
-		await row.getByRole('button', { name: 'Actions for Browser box' }).click();
-		await page.getByRole('menuitem', { name: 'Delete…' }).click();
+		const row = page.getByRole('row', { name: /^Browser box/ });
+		await expect(row).toContainText('Department');
+
+		await row.getByRole('button', { name: 'Browser box', exact: true }).click();
+		const edit = dialog(page, 'Edit Browser box');
+		await edit.getByRole('button', { name: 'Delete box…' }).click();
 		await confirm(page, 'Delete fax box', 'Delete');
 		await toastSays(page, 'Browser box was deleted.');
 		await expect(row).toHaveCount(0);
-		await expectNoAxeViolations(page);
 	});
 
-	test('a voice number starts and stops listening for fax machines', async ({ page }) => {
-		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
-		const row = page.getByRole('row', { name: /^\+49 30 23125 005/ });
-		await expect(row).toHaveCount(0);
-		await page.getByRole('button', { name: 'Add a number or line' }).click();
-		const ask = dialog(page, 'Fax detection');
-		const numbers = ask.getByRole('combobox', { name: 'Number or line' });
-		const option = numbers.locator('option', { hasText: /^\+49 30 23125 005/ });
-		await numbers.selectOption({ value: (await option.getAttribute('value')) ?? '' });
-		await ask.getByRole('combobox', { name: 'Faxes go to' }).selectOption({ label: 'Invoices' });
+	test('More shows what each empty field uses', async ({ page }) => {
+		await open(page, '/supervisor/calls/faxes?tab=boxes', /^(Calls|Faxes|Fax)$/);
+		await page
+			.getByRole('row', { name: /^Office fax/ })
+			.getByRole('button', { name: 'Office fax', exact: true })
+			.click();
+		const sheet = dialog(page, 'Edit Office fax');
+		// A box with values there opens More by itself
+		await expect(sheet.getByRole('textbox', { name: 'Fax number' })).toHaveValue('+493023125009');
+		await sheet.getByRole('textbox', { name: 'Fax number' }).fill('');
+		// The fax number falls back to the number whose faxes arrive here
+		await expect(sheet.getByRole('textbox', { name: 'Fax number' })).toHaveAttribute(
+			'placeholder',
+			'+49 30 23125 000'
+		);
+		await expect(sheet.getByRole('textbox', { name: 'Station ID' })).toHaveAttribute(
+			'placeholder',
+			'+493023125000'
+		);
 		await expectNoAxeViolations(page);
-		const sent = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/\d+$/);
-		await ask.getByRole('button', { name: 'Turn on' }).click();
-		expect(bodyOf(await sent)).toMatchObject({ box_id: expect.any(String) });
-		await toastSays(page, '+49 30 23125 005 now listens for fax machines.');
-		await expect(row).toContainText('Invoices');
-
-		await row.getByRole('button', { name: 'Actions for +49 30 23125 005' }).click();
-		await page.getByRole('menuitem', { name: 'Stop listening…' }).click();
-		await confirm(page, 'Stop fax detection', 'Stop listening');
-		await toastSays(page, '+49 30 23125 005 no longer listens for fax machines.');
-		await expect(row).toHaveCount(0);
+		await sheet.getByRole('button', { name: 'Close' }).first().click();
 	});
 
-	test('a line listens for fax machines on its calls that match no entered number', async ({ page }) => {
-		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
-		const label = 'Calls of Fernhill backup line that match no entered number';
-		const row = page.getByRole('row', { name: new RegExp(`^${label}`) });
-		await expect(row).toHaveCount(0);
-		await page.getByRole('button', { name: 'Add a number or line' }).click();
-		const ask = dialog(page, 'Fax detection');
-		await ask.getByRole('combobox', { name: 'Number or line' }).selectOption({ label });
-		await ask.getByRole('combobox', { name: 'Faxes go to' }).selectOption({ label: 'Invoices' });
+	test("a person's own box is marked and says why it cannot be deleted", async ({ page }) => {
+		await open(page, '/supervisor/calls/faxes?tab=boxes', /^(Calls|Faxes|Fax)$/);
+		const row = page.getByRole('row', { name: /^Ben Schulz/ });
+		await expect(row).toContainText('Their own');
+		await row.getByRole('button', { name: 'Ben Schulz', exact: true }).click();
+		const sheet = dialog(page, 'Edit Ben Schulz');
+		await expect(sheet.getByText('Only its person. It is their own box.')).toBeVisible();
+		await expect(sheet.getByRole('radiogroup')).toHaveCount(0);
+		await expect(
+			sheet.getByText('This box goes with its person, so it cannot be deleted or given to someone else.')
+		).toBeVisible();
+		await expect(sheet.getByRole('button', { name: 'Delete box…' })).toHaveCount(0);
 		await expectNoAxeViolations(page);
-		const sent = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/lines\/\d+$/);
-		await ask.getByRole('button', { name: 'Turn on' }).click();
-		expect(bodyOf(await sent)).toMatchObject({ box_id: expect.any(String) });
-		await toastSays(page, 'Fernhill backup line now listens for fax machines.');
-		await expect(row).toContainText('Invoices');
-
-		// It stays after a reload, and the dialog no longer offers it.
-		await page.reload();
-		await expect(row).toContainText('Invoices');
-		await page.getByRole('button', { name: 'Add a number or line' }).click();
-		const again = dialog(page, 'Fax detection');
-		await expect(again.locator('option', { hasText: label })).toHaveCount(0);
-		await again.getByRole('button', { name: 'Cancel' }).click();
-
-		await row.getByRole('button', { name: 'Actions for Fernhill backup line' }).click();
-		await page.getByRole('menuitem', { name: 'Stop listening…' }).click();
-		await confirm(page, 'Stop fax detection', 'Stop listening');
-		await toastSays(page, 'Fernhill backup line no longer listens for fax machines.');
-		await expect(row).toHaveCount(0);
 	});
 
 	test.describe('the fax settings', () => {
 		// The first save may ask for the password again (step-up)
 		test.use({ allowProblems: /http 403: PATCH .*\/api\/fax\/settings$|status of 403/ });
 
-		test('the fax settings send only what changed, and it stays', async ({ page }) => {
+		test('the settings show what admins change and keep the rest under Advanced', async ({ page }) => {
 			await open(page, '/settings?tab=fax', 'Settings');
+			// On top: new numbers (on for a new server), keeping, the cover page
+			await expect(page.getByLabel('New numbers take faxes')).toHaveValue('all');
+			await expect(page.getByText(/so the caller pays from the first second/)).toBeVisible();
+			await expect(page.getByLabel('Keep faxes for days')).toBeVisible();
+			// Advanced is closed, and says nothing while all is at its default
+			await expect(page.getByLabel('Tries per fax')).toBeHidden();
+			const advanced = page.locator('#fax-more > summary');
+			await expect(advanced).not.toContainText('Changed');
+			await expectNoAxeViolations(page);
+
+			await openMore(page, 'Advanced');
 			const attempts = page.getByLabel('Tries per fax');
 			await expect(attempts).toHaveValue('3');
 			await expect(page.getByLabel('Largest file in MB')).toHaveValue('20');
-			await expectNoAxeViolations(page);
 			await attempts.fill('4');
 			const sent = nextRequest(page, 'PATCH', /^\/api\/fax\/settings$/);
 			const saved = page.waitForResponse(
@@ -217,13 +223,36 @@ test.describe('fax as the owner', () => {
 			await saved;
 			expect(bodyOf(await sent)).toEqual({ attempts: 4 });
 			await page.reload();
+			// The changed setting shows without opening Advanced
+			await expect(page.locator('#fax-more > summary')).toContainText('Changed: Tries per fax');
+			await expect(page.getByLabel('Tries per fax')).toBeHidden();
+			await openMore(page, 'Advanced');
 			await expect(page.getByLabel('Tries per fax')).toHaveValue('4');
+		});
+
+		test('which new numbers take faxes is one choice', async ({ page }) => {
+			await open(page, '/settings?tab=fax', 'Settings');
+			await page
+				.getByLabel('New numbers take faxes')
+				.selectOption({ label: "Only a person's direct number" });
+			const sent = nextRequest(page, 'PATCH', /^\/api\/fax\/settings$/);
+			const saved = page.waitForResponse(
+				(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/fax/settings') && r.ok()
+			);
+			await page.getByRole('button', { name: /^Save/ }).click();
+			const ask = dialog(page, 'Confirm it is you');
+			await Promise.race([saved, ask.waitFor()]);
+			if (await ask.isVisible()) await stepUp(page, e2ePassword());
+			await saved;
+			expect(bodyOf(await sent)).toEqual({ detect_new_numbers: 'direct' });
+			await page.reload();
+			await expect(page.getByLabel('New numbers take faxes')).toHaveValue('direct');
 		});
 
 		test('mail to fax saves its own settings and never shows the password', async ({ page }) => {
 			await open(page, '/settings?tab=fax', 'Settings');
-			await openMore(page, 'More fax settings');
-			await expect(page.getByRole('heading', { name: 'Mail to fax' })).toBeVisible();
+			await openMore(page, 'Mail to fax');
+			await expect(page.locator('#fax-mail-group').getByRole('heading', { name: 'Mailbox' })).toBeVisible();
 			await page.getByLabel('Address of the fax mailbox').fill('fax@fernhill.example.com');
 			await page.getByLabel('IMAP server').fill('imap.fernhill.example.com');
 			// The mail server on the same page has a user name and a password too
@@ -249,7 +278,7 @@ test.describe('fax as the owner', () => {
 			});
 			expect(await answer.text()).not.toContain('e2e-imap-password');
 			await page.reload();
-			await openMore(page, 'More fax settings');
+			await openMore(page, 'Mail to fax');
 			await expect(page.getByLabel('IMAP server')).toHaveValue('imap.fernhill.example.com');
 			await expect(mailToFax.getByLabel('Password', { exact: true })).toHaveValue('');
 			await expect(page.getByText('A password is stored. Type a new one to replace it.')).toBeVisible();
