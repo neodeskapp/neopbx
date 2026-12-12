@@ -750,6 +750,22 @@ Fax has one entry, Supervisor > Calls > Faxes (`/supervisor/calls/faxes`), for w
 own faxes are in the web caller's Fax tab (`/phone/fax`). The old addresses `/fax` and
 `/admin/incoming-calls/fax` lead to the entry.
 
+Its Faxes tab is the web caller's Fax tab in the console's frame: the same store, list row, reader,
+progress and sender (`web-ui/src/lib/fax`), with the boxes in reach (`mine=false`) instead of the
+boxes one reads oneself. Received and sent faxes are one list with a search and the box filter; on a
+wide screen the opened fax is beside the list. `fax.changed` moves a running fax's meter and brings
+new faxes in. The opened fax's actions (Stop, Send again, Answer by fax, the PDF, forward by mail,
+mark unread, delete) are the console's own (`supervisor/calls/faxes/FaxDetail.svelte`); the shared
+parts take their sizes inside an element with the class `np-shared`. The sender also shows the
+person's address for mail to fax when that is on.
+
+A fax call looks like a fax wherever the console shows calls (`web-ui/src/lib/fax/calls.ts`): on the
+live board it has the fax mark and the word Fax, the box and the direction ("From Office fax") and,
+while it runs, the page ("Page 3 of 10"); it offers only End, since the server refuses holding,
+moving, parking and listening in on a fax. The call logs show the fax mark and the box in place of
+the direction, and a call that only sounded like a fax machine (`missed_as_fax`) as "Missed call,
+sounded like a fax machine". The call reports' column Faxes comes from the server.
+
 Receiving is switched where the number is, at once and without a dialog:
 
 | Where | Switch | Route |
