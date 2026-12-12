@@ -36,6 +36,7 @@ var (
 	ErrDepartmentNameTaken = errors.New("access: another department has this name")
 	ErrDefaultDepartment   = errors.New("access: the default department cannot be deleted")
 	ErrDepartmentNotEmpty  = errors.New("access: the department still has members")
+	ErrDepartmentHasFaxes  = errors.New("access: the department's own fax box still holds faxes")
 	ErrNumberRange         = errors.New("access: a number range is two numbers of the same length, the first not above the second")
 	ErrRangesOverlap       = errors.New("access: the number range overlaps another department's")
 	ErrOneDepartment       = errors.New("access: in multi-company mode an account belongs to one department")
