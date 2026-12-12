@@ -251,6 +251,15 @@ func TestAPersonsNumbersTakeFaxesInOneStep(t *testing.T) {
 		if a := owner.do("PUT", "/api/users/"+lea+"/fax", nil); a.status != 409 || a.code() != "fax_no_direct_number" {
 			t.Errorf("lea without a number: %d %s", a.status, a.raw)
 		}
+		// A person without an extension: their department's admin is told
+		// why, an admin of another department learns nothing of them.
+		uwe := s.addUser(owner, "uwe", sales, "user")
+		if a := sven.do("GET", "/api/users/"+uwe+"/fax", nil); a.status != 409 || a.code() != "fax_person_no_extension" {
+			t.Errorf("sven asks for uwe without an extension: %d %s", a.status, a.raw)
+		}
+		if a := mona.do("GET", "/api/users/"+uwe+"/fax", nil); a.status != 404 || a.code() != "account_not_found" {
+			t.Errorf("mona asks for uwe of another department: %d %s", a.status, a.raw)
+		}
 		// Off keeps the box and its faxes.
 		got = sven.do("DELETE", "/api/users/"+ben+"/fax", nil).want(t, 200, "ben's numbers off").data()
 		if got["numbers"].([]any)[0].(map[string]any)["fax_detection"] != nil {

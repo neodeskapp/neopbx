@@ -62,6 +62,18 @@ func (h *handlers) person(w http.ResponseWriter, r *http.Request, need string) (
 	}
 	p, err := fax.LoadPerson(r.Context(), h.d.Store, id)
 	if errors.Is(err, fax.ErrNoExtension) {
+		// Without an extension there is no department to check: the
+		// person's departments are, so nobody learns of an account their
+		// permissions do not reach.
+		reached, err := h.reachesMember(r, id, need)
+		if err != nil {
+			routeutil.Internal(w, r, "read person", err)
+			return p, false
+		}
+		if !reached {
+			notFound()
+			return p, false
+		}
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.fax_person_no_extension", "fax_person_no_extension")
 		return p, false
 	}
@@ -75,6 +87,27 @@ func (h *handlers) person(w http.ResponseWriter, r *http.Request, need string) (
 		return p, false
 	}
 	return p, true
+}
+
+// reachesMember reports whether number.view or need reaches a department
+// the account is a member of.
+func (h *handlers) reachesMember(r *http.Request, accountID int64, need string) (bool, error) {
+	rows, err := h.d.Store.Query(r.Context(), `SELECT department_id FROM memberships WHERE account_id = ?`, accountID)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	g := authn.Grants(r)
+	for rows.Next() {
+		var dept int64
+		if err := rows.Scan(&dept); err != nil {
+			return false, err
+		}
+		if g.HasIn("number.view", dept) || g.HasIn(need, dept) {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
 }
 
 func (h *handlers) answerPerson(w http.ResponseWriter, r *http.Request, accountID int64) {
