@@ -59,11 +59,42 @@ Future<String> _front() async {
   return RegExp(r'(?:mResumedActivity|topResumedActivity)[^\n]*').firstMatch(out)?.group(0) ?? '';
 }
 
+/// Answers Allow until the camera app is in front: a tap while the question
+/// still comes up can go nowhere on a slow emulator
+Future<void> _allowUntilCamera() async {
+  final end = DateTime.now().add(const Duration(seconds: 60));
+  while (DateTime.now().isBefore(end)) {
+    if (_isCamera(await _front())) return;
+    final ui = await _screen();
+    if (!await _tapId(ui, 'android:id/aerr_wait')) {
+      for (final id in [
+        '$_question:id/permission_allow_foreground_only_button',
+        '$_question:id/permission_allow_button',
+        '$_question:id/permission_allow_one_time_button',
+      ]) {
+        if (await _tapId(ui, id)) break;
+      }
+    }
+    await Future<void>.delayed(const Duration(seconds: 1));
+  }
+  throw StateError('the camera app did not open: ${await _front()}');
+}
+
+bool _isCamera(String front) => front.isNotEmpty && !front.contains('$_app/') && !front.contains(_question);
+
+/// The screen into build/screenshots/ (CI keeps them) when a step fails
+Future<void> _shot(String name) async {
+  final r = await Process.run('adb', ['exec-out', 'screencap', '-p'], stdoutEncoding: null);
+  final file = File('build/screenshots/$name.png');
+  await file.parent.create(recursive: true);
+  await file.writeAsBytes(r.stdout as List<int>);
+}
+
 Future<void> _cameraAppOpens() async {
   final end = DateTime.now().add(const Duration(seconds: 40));
   while (DateTime.now().isBefore(end)) {
     final front = await _front();
-    if (front.isNotEmpty && !front.contains('$_app/') && !front.contains(_question)) return;
+    if (_isCamera(front)) return;
     await Future<void>.delayed(const Duration(milliseconds: 500));
   }
   throw StateError('the camera app did not open: ${await _front()}');
@@ -92,12 +123,7 @@ Future<void> main() async {
     'allowed when asked: the phone camera app opens': () async {
       await _shell(['pm', 'clear-permission-flags', _app, _camera, 'user-fixed', 'user-set']);
       final answer = takePhoto();
-      await _tap([
-        '$_question:id/permission_allow_foreground_only_button',
-        '$_question:id/permission_allow_button',
-        '$_question:id/permission_allow_one_time_button',
-      ]);
-      await _cameraAppOpens();
+      await _allowUntilCamera();
       // Back out of the camera app without a photo
       await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
       _expect(await answer, (v) => v == 'no_photo', 'no_photo');
@@ -128,13 +154,19 @@ Future<void> main() async {
     await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
   };
   var failed = 0;
-  for (final MapEntry(key: name, value: step) in steps.entries) {
+  for (final (i, MapEntry(key: name, value: step)) in steps.entries.indexed) {
     try {
       await step();
       stdout.writeln('ok: $name');
     } on Object catch (e) {
       failed++;
       stdout.writeln('FAILED: $name: $e');
+      await _shot('camera-permission-step-${i + 1}');
+      // Back to the app for the next step
+      for (var n = 0; n < 3 && !(await _front()).contains('$_app/'); n++) {
+        await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
     }
   }
   await driver.close();
