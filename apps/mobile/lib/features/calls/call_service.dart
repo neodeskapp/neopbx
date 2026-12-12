@@ -2431,9 +2431,13 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   @override
   void takeAsFax() {
     final primary = _primaryCall();
-    if (primary == null) return;
-    unawaited(_takeAsFax(primary));
+    // One request per call: a second press while the first runs does nothing.
+    if (primary == null || !_takingAsFax.add(primary.key)) return;
+    unawaited(_takeAsFax(primary).whenComplete(() => _takingAsFax.remove(primary.key)));
   }
+
+  /// The calls whose "Take as fax" request runs.
+  final _takingAsFax = <String>{};
 
   Future<void> _takeAsFax(_LiveCallRef call) async {
     final slot = call.slot;
@@ -2793,7 +2797,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     // someone from outside (another extension's device is no fax machine).
     final fromOutside = own != null && own.remote.extension.isEmpty && own.remote.trunkId.isNotEmpty;
     final takeFaxAllowed =
-        fax == null && fromOutside && snap.isEstablished && onHold == null && waiting == null && conference == null;
+        fax == null &&
+        fromOutside &&
+        snap.state == ce.CallState.answered &&
+        onHold == null &&
+        waiting == null &&
+        conference == null;
     return CallViewState(
       fax: fax,
       takeFaxAllowed: takeFaxAllowed,
