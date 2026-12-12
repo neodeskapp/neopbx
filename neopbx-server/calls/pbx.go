@@ -791,6 +791,7 @@ func (p *PBX) StartEngine() {
 		Features:     features,
 		Routing:      routing,
 		Asterisk:     port,
+		Recordings:   p.port.Recordings(),
 		Directory:    directory,
 		Route:        p.setup.Route,
 		Journal:      p.Journal,

@@ -18141,7 +18141,7 @@
     },
     {
       "name": "fax detection-list",
-      "summary": "List the DIDs that listen for fax machines.",
+      "summary": "List the numbers that also take faxes, with the box each sends them to.",
       "route": "GET /api/fax/detection",
       "permission": "number.view",
       "list": true,
@@ -18157,8 +18157,8 @@
     },
     {
       "name": "fax detection-set",
-      "summary": "Let a DID listen for fax machines and send them to a box.",
-      "description": "Calls to the DID are answered and checked for a fax machine's calling tone first; everything else goes to the DID's own destination. Without --box the faxes go to the person's own box when the DID leads straight to one, else to the box of the DID's department.",
+      "summary": "Let a number also take faxes: it listens for fax machines while its calls ring as usual.",
+      "description": "Calls to the number are answered at once and go to its own destination without delay, so the caller pays from the first second. While nobody has answered, the server listens for a fax machine's calling tone for up to the fax setting detect_seconds; a tone takes the call into the box. Without --box the faxes go to the person's own box when the number leads straight to one, else to the box of the number's department.",
       "route": "PUT /api/fax/detection/{did}",
       "permission": "number.edit",
       "args": [
@@ -18183,7 +18183,7 @@
     },
     {
       "name": "fax detection-remove",
-      "summary": "Stop a DID listening for fax machines.",
+      "summary": "Stop a number taking faxes; its calls stay as they are.",
       "route": "DELETE /api/fax/detection/{did}",
       "permission": "number.edit",
       "args": [
@@ -18216,7 +18216,7 @@
     {
       "name": "fax detection-line-set",
       "summary": "Let a line listen for fax machines on calls that match no entered number.",
-      "description": "Such calls are answered and checked for a fax machine's calling tone first; everything else goes to the line's default destination. Needs number.edit in every department that uses the line.",
+      "description": "Such calls are answered at once and go to the line's default destination without delay, while the server listens for a fax machine's calling tone. Needs number.edit in every department that uses the line.",
       "route": "PUT /api/fax/detection/lines/{trunk}",
       "permission": "number.edit",
       "args": [

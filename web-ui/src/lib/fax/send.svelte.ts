@@ -40,6 +40,8 @@ export class FaxSend {
 	boxId = $state('');
 	cover = $state(false);
 	note = $state('');
+	/** The cover page's subject, sent only with the cover page */
+	subject = $state('');
 	preview = $state.raw<FaxPreview | null>(null);
 	previewing = $state(false);
 	/** Why the fax would be refused and what to do, empty when it would go */
@@ -221,7 +223,7 @@ export class FaxSend {
 			box_id: this.boxId,
 			number: this.number,
 			recipient_name: this.contact?.name ?? '',
-			subject: '',
+			subject: this.cover ? this.subject.trim() : '',
 			note: this.cover ? this.note : '',
 			cover: this.cover,
 			file: null,
@@ -294,7 +296,8 @@ export class FaxSend {
 	/** What the pages depend on: a change drops the large pages */
 	private signature(): string {
 		const files = this.files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|');
-		return [this.number, this.boxId, this.cover, this.cover ? this.note : '', files].join('\n');
+		const cover = this.cover ? `${this.subject}\n${this.note}` : '';
+		return [this.number, this.boxId, this.cover, cover, files].join('\n');
 	}
 
 	private dropLarge(): void {

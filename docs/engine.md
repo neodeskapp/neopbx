@@ -330,6 +330,14 @@ congestion tone, and then ends the call with the outcome and cause it was given,
 the listening. An application that told the caller why the call ends (the goodbye of a meeting's
 dial-in) calls `Call.SaidWhy` first, and the call then ends without `refusalTone`.
 
+An application that records the caller (voicemail, a call flow's record step, a conference name)
+drops what it recorded when the call turns into a fax (`Call.FaxCall` in its `Leave`) with
+`Call.DiscardRecording`, which cancels a live recording, removes the stored file (Asterisk ends and
+stores a recording itself at the jump to the fax extension) and, for a fax call, removes it once
+more after two seconds in case it was stored after the first removal. The stored file is removed
+through `Config.Recordings`, the ARI client, since the server's and the call tests' ports wrap it. An application that holds the call for a person (voicemail) implements
+`ForAPerson`, so a call the detection takes from it counts as taken from ringing devices.
+
 When the detection took the call from ringing devices (`Call.FaxDiverted`) and the call ends without
 a received page, `Call.End` marks the listening segment with the detail `missed`
 (`Call.MissedAsFax`, `noteFaxMissed`), and the live call's `FaxDiverted` and `MissedAsFax` tell the
