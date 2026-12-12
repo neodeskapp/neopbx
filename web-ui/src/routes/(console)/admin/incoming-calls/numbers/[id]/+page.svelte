@@ -624,8 +624,8 @@
 			{/if}
 		</section>
 
-		<section class="section" aria-labelledby="number-fax-title">
-			<h2 id="number-fax-title" class="section-title">{t('fax.section')}</h2>
+		<section class="number-fax-section" aria-labelledby="number-fax-title">
+			<h2 id="number-fax-title" class="path-preview-label">{t('fax.section')}</h2>
 			<FaxSwitch
 				class="number-fax"
 				label={t('fax.switch_label')}
@@ -917,6 +917,10 @@
 		display: grid;
 		gap: 8px;
 		padding-block: 12px;
+	}
+	.number-fax-section {
+		display: grid;
+		gap: var(--space-2);
 	}
 	.path-preview-label {
 		margin: 0;
