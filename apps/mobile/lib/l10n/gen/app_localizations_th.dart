@@ -206,9 +206,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'สายนี้เป็นแฟกซ์ คุณทำได้เพียงวางสาย';
-
-  @override
   String get callJoin => 'รวมสาย';
 
   @override
@@ -294,9 +291,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get callNoise => 'ลดเสียงรบกวน';
-
-  @override
-  String get callNotFaxable => 'รับเป็นแฟกซ์ได้เฉพาะสายจากภายนอก';
 
   @override
   String callNowOn(String device) {
@@ -1815,34 +1809,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxActionFailed => 'ไม่สำเร็จ ลองอีกครั้ง';
 
   @override
-  String get faxAddFiles => 'เพิ่ม PDF หรือรูปภาพ';
-
-  @override
-  String get faxAddMore => 'เพิ่มอีก';
-
-  @override
   String get faxAllBoxes => 'ทั้งหมด';
 
   @override
   String get faxAnswer => 'ตอบกลับทางแฟกซ์';
 
   @override
-  String get faxApiForwardInvalid => 'ใส่ที่อยู่อีเมลธรรมดา 1 ถึง 5 ที่อยู่';
-
-  @override
-  String get faxApiForwardLimited => 'คุณส่งต่อแฟกซ์ไปแล้ว 20 ฉบับในชั่วโมงที่ผ่านมา ลองใหม่ภายหลัง';
-
-  @override
-  String get faxApiForwardTooLarge => 'แฟกซ์นี้ใหญ่กว่า 10 MiB จึงส่งทางอีเมลไม่ได้ ดาวน์โหลด PDF แล้วแชร์ด้วยวิธีอื่น';
-
-  @override
   String get faxApiNoExtension => 'คุณต้องมีหมายเลขต่อเพื่อส่งแฟกซ์';
-
-  @override
-  String get faxApiNotCancellable => 'ยกเลิกได้เฉพาะแฟกซ์ที่รออยู่ในคิว';
-
-  @override
-  String get faxApiNotRetryable => 'ส่งซ้ำได้เฉพาะแฟกซ์ที่ส่งแล้วซึ่งล้มเหลวหรือถูกยกเลิก และเฉพาะขณะที่ยังเก็บหน้าไว้';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1852,14 +1825,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxApiNumberUnreachable => 'ไม่มีสายใดถึงหมายเลขนี้ ตรวจสอบหมายเลขหรือถามผู้ดูแลระบบ';
 
   @override
-  String get faxApiOwnBoxMissing => 'คุณยังไม่มีกล่องแฟกซ์ของตัวเอง ผู้ดูแลระบบเพิ่มได้ที่แฟกซ์';
-
-  @override
   String get faxApiPagesBusy => 'เซิร์ฟเวอร์กำลังวาดหน้าแฟกซ์จำนวนมาก ลองอีกครั้งในอีกไม่กี่วินาที';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'เซิร์ฟเวอร์นี้อ่านไฟล์ PDF ไม่ได้ ส่งรูปภาพ หรือขอให้ผู้ดูแลติดตั้ง poppler-utils';
 
   @override
   String get faxApiRecipientEmergency => 'แฟกซ์จะไม่ส่งไปยังหมายเลขฉุกเฉิน ให้โทรหาหมายเลขนั้นแทน';
@@ -1871,36 +1837,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxApiRecipientInternal => 'หมายเลขภายในนี้ไม่ใช่กล่องแฟกซ์ ใส่หมายเลขแฟกซ์';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'แฟกซ์ส่งไปยังหมายเลขภายนอกหรือกล่องแฟกซ์อื่นบนเซิร์ฟเวอร์นี้ ไม่ส่งไปยังหมายเลขฉุกเฉินเด็ดขาด';
-
-  @override
   String get faxApiRecipientOwnBox => 'นี่คือหมายเลขของกล่องเอง ใส่หมายเลขแฟกซ์ของผู้รับ';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'แฟกซ์จาก $name, $count หน้า';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'แฟกซ์จาก $name, $count หน้า';
-  }
-
-  @override
-  String get faxArrivedTitle => 'มีแฟกซ์เข้า';
 
   @override
   String get faxBack => 'กลับไปที่แฟกซ์';
 
   @override
-  String get faxBoxes => 'กล่องแฟกซ์';
-
-  @override
   String get faxCall => 'โทร';
-
-  @override
-  String get faxCancel => 'ยกเลิก';
 
   @override
   String faxCancelMessage(String name) {
@@ -1912,9 +1855,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get faxCancelled => 'หยุดแฟกซ์แล้ว';
-
-  @override
-  String get faxContacts => 'รายชื่อที่มีหมายเลขแฟกซ์';
 
   @override
   String get faxCover => 'หน้าปก';
@@ -1940,13 +1880,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxDocuments => 'เอกสาร';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'ดาวน์โหลดเป็น PDF';
-
-  @override
-  String get faxDrop => 'ปล่อยเพื่อเพิ่ม';
 
   @override
   String get faxErrorBarred => 'หมายเลขต่อนี้ไม่ได้รับอนุญาตให้โทรหาหมายเลขนั้น';
@@ -2047,11 +1981,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxForward => 'ส่งต่อทางอีเมล…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'เฉพาะที่อยู่ที่ $domains เท่านั้น';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2067,11 +1996,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxForwardedOne => 'กำลังส่งแฟกซ์ทางอีเมล';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'กำลังส่งแฟกซ์ทางอีเมลไปยัง $count ที่อยู่';
-  }
-
-  @override
   String get faxFrom => 'จาก';
 
   @override
@@ -2084,9 +2008,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String faxMore(String name) {
     return 'เพิ่มเติมสำหรับแฟกซ์กับ $name';
   }
-
-  @override
-  String get faxMoreShort => 'เพิ่มเติม';
 
   @override
   String get faxMyBox => 'ส่วนตัว';
@@ -2188,11 +2109,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'กำลังรับหน้า $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'กำลังรับหน้า $page จาก $pages, $speed kbit/s';
   }
 
   @override

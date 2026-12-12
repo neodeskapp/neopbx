@@ -206,9 +206,6 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Tento hovor je fax. Můžeš ho jen ukončit.';
-
-  @override
   String get callJoin => 'Spojit';
 
   @override
@@ -294,9 +291,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callNoise => 'Potlačení šumu';
-
-  @override
-  String get callNotFaxable => 'Jako fax lze přijmout jen hovor zvenčí.';
 
   @override
   String callNowOn(String device) {
@@ -1821,36 +1815,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxActionFailed => 'To se nepovedlo. Zkus to znovu.';
 
   @override
-  String get faxAddFiles => 'Přidat PDF nebo obrázky';
-
-  @override
-  String get faxAddMore => 'Přidat další';
-
-  @override
   String get faxAllBoxes => 'Všechny';
 
   @override
   String get faxAnswer => 'Odpovědět faxem';
 
   @override
-  String get faxApiForwardInvalid => 'Zadej 1 až 5 prostých e-mailových adres.';
-
-  @override
-  String get faxApiForwardLimited => 'Za poslední hodinu jsi přeposlal(a) 20 faxů. Zkus to později.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Tento fax má přes 10 MiB a e-mailem odejít nemůže. Stáhni PDF a sdílej ho jinak.';
-
-  @override
   String get faxApiNoExtension => 'K odesílání faxů potřebuješ linku.';
-
-  @override
-  String get faxApiNotCancellable => 'Zrušit lze jen fax čekající ve frontě.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Znovu lze odeslat jen odeslaný fax, který selhal nebo byl zrušen, a jen dokud jsou jeho strany uložené.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1860,14 +1831,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxApiNumberUnreachable => 'Na toto číslo nevede žádná linka. Zkontroluj číslo nebo se zeptej správce.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Nemáš vlastní faxovou schránku. Správce ji může přidat v části Fax.';
-
-  @override
   String get faxApiPagesBusy => 'Server právě kreslí mnoho stránek faxů. Zkus to znovu za pár sekund.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Tento server neumí číst soubory PDF. Pošli obrázek nebo požádej správce o instalaci poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Faxy nikdy nejdou na tísňová čísla. Raději na číslo zavolej.';
@@ -1879,36 +1843,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxApiRecipientInternal => 'Toto interní číslo není faxová schránka. Zadej faxové číslo.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Faxy jdou na externí čísla nebo do jiné faxové schránky tohoto serveru, nikdy na tísňová čísla.';
-
-  @override
   String get faxApiRecipientOwnBox => 'To je vlastní číslo schránky. Zadej faxové číslo příjemce.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Fax od $name, $count stránka';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Fax od $name, stránky: $count';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Přišel fax';
 
   @override
   String get faxBack => 'Zpět na faxy';
 
   @override
-  String get faxBoxes => 'Faxové schránky';
-
-  @override
   String get faxCall => 'Zavolat';
-
-  @override
-  String get faxCancel => 'Zrušit';
 
   @override
   String faxCancelMessage(String name) {
@@ -1920,9 +1861,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Fax byl zastaven.';
-
-  @override
-  String get faxContacts => 'Kontakty s faxovým číslem';
 
   @override
   String get faxCover => 'Titulní strana';
@@ -1948,13 +1886,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxDocuments => 'Dokumenty';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Stáhnout jako PDF';
-
-  @override
-  String get faxDrop => 'Pusť pro přidání';
 
   @override
   String get faxErrorBarred => 'Tato linka nesmí volat na toto číslo.';
@@ -2055,11 +1987,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxForward => 'Přeposlat e-mailem…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Jen adresy v doménách $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'jmeno@example.com';
 
   @override
@@ -2075,11 +2002,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxForwardedOne => 'Fax odchází e-mailem.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Fax odchází e-mailem na adresy: $count.';
-  }
-
-  @override
   String get faxFrom => 'Od';
 
   @override
@@ -2092,9 +2014,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String faxMore(String name) {
     return 'Další pro fax s $name';
   }
-
-  @override
-  String get faxMoreShort => 'Další';
 
   @override
   String get faxMyBox => 'Osobní';
@@ -2196,11 +2115,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Přijímá stránku $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Přijímá stránku $page z $pages, $speed kbit/s';
   }
 
   @override

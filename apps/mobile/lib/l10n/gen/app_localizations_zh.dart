@@ -205,9 +205,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => '此通话是传真，只能结束。';
-
-  @override
   String get callJoin => '合并';
 
   @override
@@ -292,9 +289,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get callNoise => '降噪';
-
-  @override
-  String get callNotFaxable => '只有外部来电才能作为传真接收。';
 
   @override
   String callNowOn(String device) {
@@ -1805,34 +1799,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxActionFailed => '操作未成功。请重试。';
 
   @override
-  String get faxAddFiles => '添加 PDF 或图片';
-
-  @override
-  String get faxAddMore => '添加更多';
-
-  @override
   String get faxAllBoxes => '全部';
 
   @override
   String get faxAnswer => '用传真回复';
 
   @override
-  String get faxApiForwardInvalid => '请输入 1 到 5 个普通电子邮件地址。';
-
-  @override
-  String get faxApiForwardLimited => '你在过去一小时内已转发 20 份传真。请稍后再试。';
-
-  @override
-  String get faxApiForwardTooLarge => '此传真超过 10 MiB，无法通过邮件发送。请下载 PDF 并用其他方式分享。';
-
-  @override
   String get faxApiNoExtension => '你需要一个分机才能发送传真。';
-
-  @override
-  String get faxApiNotCancellable => '只能取消在队列中等待的传真。';
-
-  @override
-  String get faxApiNotRetryable => '只有发送失败或已取消的已发传真才能重发，且仅在其页面仍被保留时。';
 
   @override
   String get faxApiNumberNotAllowed => '你的分机不能拨打这个号码，所以也无法向它发送传真。请询问管理员。';
@@ -1841,13 +1814,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxApiNumberUnreachable => '没有线路能到达这个号码。请检查号码或询问管理员。';
 
   @override
-  String get faxApiOwnBoxMissing => '你没有自己的传真箱。管理员可以在“传真”中添加。';
-
-  @override
   String get faxApiPagesBusy => '服务器正在绘制大量传真页面。请几秒后再试。';
-
-  @override
-  String get faxApiPdfUnsupported => '此服务器无法读取 PDF 文件。请发送图片，或请管理员安装 poppler-utils。';
 
   @override
   String get faxApiRecipientEmergency => '传真不会发往紧急号码。请直接拨打该号码。';
@@ -1859,35 +1826,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxApiRecipientInternal => '这个内部号码不是传真箱。请输入传真号码。';
 
   @override
-  String get faxApiRecipientInvalid => '传真只能发往外部号码或本服务器的其他传真箱，绝不会发往紧急号码。';
-
-  @override
   String get faxApiRecipientOwnBox => '这是该传真箱自己的号码。请输入收件人的传真号码。';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return '来自 $name 的传真，$count 页';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return '来自 $name 的传真，$count 页';
-  }
-
-  @override
-  String get faxArrivedTitle => '收到传真';
 
   @override
   String get faxBack => '返回传真';
 
   @override
-  String get faxBoxes => '传真箱';
-
-  @override
   String get faxCall => '呼叫';
-
-  @override
-  String get faxCancel => '取消';
 
   @override
   String faxCancelMessage(String name) {
@@ -1899,9 +1844,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get faxCancelled => '传真已停止。';
-
-  @override
-  String get faxContacts => '有传真号码的联系人';
 
   @override
   String get faxCover => '封面页';
@@ -1927,13 +1869,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxDocuments => '文档';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => '下载为 PDF';
-
-  @override
-  String get faxDrop => '松开以添加';
 
   @override
   String get faxErrorBarred => '此分机不允许拨打该号码。';
@@ -2034,11 +1970,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxForward => '通过邮件转发…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return '仅限 $domains 的地址。';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2054,11 +1985,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxForwardedOne => '传真将通过邮件发出。';
 
   @override
-  String faxForwardedOther(String count) {
-    return '传真将通过邮件发往 $count 个地址。';
-  }
-
-  @override
   String get faxFrom => '发件方';
 
   @override
@@ -2071,9 +1997,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String faxMore(String name) {
     return '与 $name 的传真的更多操作';
   }
-
-  @override
-  String get faxMoreShort => '更多';
 
   @override
   String get faxMyBox => '个人';
@@ -2175,11 +2098,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return '正在接收第 $page 页，$speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return '正在接收第 $page 页，共 $pages 页，$speed kbit/s';
   }
 
   @override
@@ -4342,9 +4260,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get callIsFax => '此通話是傳真，只能結束。';
-
-  @override
   String get callJoin => '合併';
 
   @override
@@ -4429,9 +4344,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callNoise => '降噪';
-
-  @override
-  String get callNotFaxable => '只有外部來電才能作為傳真接收。';
 
   @override
   String callNowOn(String device) {
@@ -5942,34 +5854,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get faxActionFailed => '沒有成功。請再試一次。';
 
   @override
-  String get faxAddFiles => '加入 PDF 或圖片';
-
-  @override
-  String get faxAddMore => '加入更多';
-
-  @override
   String get faxAllBoxes => '全部';
 
   @override
   String get faxAnswer => '用傳真回覆';
 
   @override
-  String get faxApiForwardInvalid => '請輸入 1 到 5 個一般電子郵件地址。';
-
-  @override
-  String get faxApiForwardLimited => '你在過去一小時內已轉寄 20 份傳真。請稍後再試。';
-
-  @override
-  String get faxApiForwardTooLarge => '此傳真超過 10 MiB，無法透過郵件傳送。請下載 PDF 並用其他方式分享。';
-
-  @override
   String get faxApiNoExtension => '你需要一個分機才能傳送傳真。';
-
-  @override
-  String get faxApiNotCancellable => '只能取消在佇列中等待的傳真。';
-
-  @override
-  String get faxApiNotRetryable => '只有傳送失敗或已取消的已傳送傳真可以重送，且僅限其頁面仍保留時。';
 
   @override
   String get faxApiNumberNotAllowed => '你的分機不能撥打這個號碼，所以也無法向它發送傳真。請詢問管理員。';
@@ -5978,13 +5869,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get faxApiNumberUnreachable => '沒有線路能到達這個號碼。請檢查號碼或詢問管理員。';
 
   @override
-  String get faxApiOwnBoxMissing => '你沒有自己的傳真箱。管理員可以在「傳真」中新增。';
-
-  @override
   String get faxApiPagesBusy => '伺服器正在繪製大量傳真頁面。請幾秒後再試。';
-
-  @override
-  String get faxApiPdfUnsupported => '此伺服器無法讀取 PDF 檔案。請傳送圖片，或請管理員安裝 poppler-utils。';
 
   @override
   String get faxApiRecipientEmergency => '傳真不會發往緊急號碼。請直接撥打該號碼。';
@@ -5996,35 +5881,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get faxApiRecipientInternal => '這個內部號碼不是傳真箱。請輸入傳真號碼。';
 
   @override
-  String get faxApiRecipientInvalid => '傳真只會送往外部號碼或此伺服器的其他傳真箱，絕不會送往緊急號碼。';
-
-  @override
   String get faxApiRecipientOwnBox => '這是該傳真箱自己的號碼。請輸入收件人的傳真號碼。';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return '來自 $name 的傳真，$count 頁';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return '來自 $name 的傳真，$count 頁';
-  }
-
-  @override
-  String get faxArrivedTitle => '收到傳真';
 
   @override
   String get faxBack => '返回傳真';
 
   @override
-  String get faxBoxes => '傳真箱';
-
-  @override
   String get faxCall => '撥打';
-
-  @override
-  String get faxCancel => '取消';
 
   @override
   String faxCancelMessage(String name) {
@@ -6036,9 +5899,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get faxCancelled => '傳真已停止。';
-
-  @override
-  String get faxContacts => '有傳真號碼的聯絡人';
 
   @override
   String get faxCover => '封面頁';
@@ -6064,13 +5924,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get faxDocuments => '文件';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => '下載為 PDF';
-
-  @override
-  String get faxDrop => '放開以加入';
 
   @override
   String get faxErrorBarred => '此分機不得撥打該號碼。';
@@ -6171,11 +6025,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get faxForward => '透過郵件轉寄…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return '僅限 $domains 的地址。';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -6191,11 +6040,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get faxForwardedOne => '傳真將透過郵件寄出。';
 
   @override
-  String faxForwardedOther(String count) {
-    return '傳真將透過郵件寄往 $count 個地址。';
-  }
-
-  @override
   String get faxFrom => '寄件方';
 
   @override
@@ -6208,9 +6052,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String faxMore(String name) {
     return '與 $name 的傳真的更多操作';
   }
-
-  @override
-  String get faxMoreShort => '更多';
 
   @override
   String get faxMyBox => '個人';
@@ -6312,11 +6153,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String faxProgressReceiving(String page, String speed) {
     return '正在接收第 $page 頁，$speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return '正在接收第 $page 頁，共 $pages 頁，$speed kbit/s';
   }
 
   @override

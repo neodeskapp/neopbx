@@ -208,9 +208,6 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Tämä puhelu on faksi. Voit vain lopettaa sen.';
-
-  @override
   String get callJoin => 'Yhdistä';
 
   @override
@@ -296,9 +293,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get callNoise => 'Kohinanvaimennus';
-
-  @override
-  String get callNotFaxable => 'Vain ulkoa tuleva puhelu voidaan ottaa vastaan faksina.';
 
   @override
   String callNowOn(String device) {
@@ -1823,36 +1817,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxActionFailed => 'Se ei onnistunut. Yritä uudelleen.';
 
   @override
-  String get faxAddFiles => 'Lisää PDF tai kuvia';
-
-  @override
-  String get faxAddMore => 'Lisää muita';
-
-  @override
   String get faxAllBoxes => 'Kaikki';
 
   @override
   String get faxAnswer => 'Vastaa faksilla';
 
   @override
-  String get faxApiForwardInvalid => 'Anna 1–5 tavallista sähköpostiosoitetta.';
-
-  @override
-  String get faxApiForwardLimited => 'Välitit viimeisen tunnin aikana 20 faksia. Yritä myöhemmin uudelleen.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Faksi on yli 10 MiB eikä voi lähteä sähköpostilla. Lataa PDF ja jaa se muulla tavalla.';
-
-  @override
   String get faxApiNoExtension => 'Tarvitset alanumeron faksien lähettämiseen.';
-
-  @override
-  String get faxApiNotCancellable => 'Vain jonossa odottavan faksin voi perua.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Vain epäonnistuneen tai perutun lähetetyn faksin voi lähettää uudelleen, ja vain niin kauan kuin sen sivut säilytetään.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1862,15 +1833,8 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxApiNumberUnreachable => 'Mikään linja ei tavoita tätä numeroa. Tarkista numero tai kysy ylläpitäjältä.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Sinulla ei ole omaa faksilaatikkoa. Ylläpitäjä voi lisätä sen kohdassa Faksi.';
-
-  @override
   String get faxApiPagesBusy =>
       'Palvelin piirtää juuri nyt monta faksisivua. Yritä uudelleen muutaman sekunnin päästä.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Tämä palvelin ei osaa lukea PDF-tiedostoja. Lähetä kuva tai pyydä ylläpitäjää asentamaan poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Fakseja ei koskaan lähetetä hätänumeroihin. Soita numeroon.';
@@ -1882,36 +1846,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxApiRecipientInternal => 'Tämä sisäinen numero ei ole faksilaatikko. Anna faksinumero.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Faksit menevät ulkoisiin numeroihin tai toiseen tämän palvelimen faksilaatikkoon, ei koskaan hätänumeroihin.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Tämä on laatikon oma numero. Anna vastaanottajan faksinumero.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Faksi lähettäjältä $name, $count sivu';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Faksi lähettäjältä $name, $count sivua';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Faksi saapui';
 
   @override
   String get faxBack => 'Takaisin fakseihin';
 
   @override
-  String get faxBoxes => 'Faksilaatikot';
-
-  @override
   String get faxCall => 'Soita';
-
-  @override
-  String get faxCancel => 'Peruuta';
 
   @override
   String faxCancelMessage(String name) {
@@ -1923,9 +1864,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Faksi pysäytettiin.';
-
-  @override
-  String get faxContacts => 'Yhteystiedot, joilla on faksinumero';
 
   @override
   String get faxCover => 'Saatesivu';
@@ -1951,13 +1889,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxDocuments => 'Asiakirjat';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Lataa PDF-tiedostona';
-
-  @override
-  String get faxDrop => 'Lisää pudottamalla';
 
   @override
   String get faxErrorBarred => 'Tämä alanumero ei saa soittaa numeroon.';
@@ -2058,11 +1990,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxForward => 'Välitä sähköpostilla…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Vain osoitteet verkkotunnuksissa $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'nimi@example.com';
 
   @override
@@ -2078,11 +2005,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxForwardedOne => 'Faksi lähtee sähköpostilla.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Faksi lähtee sähköpostilla $count osoitteeseen.';
-  }
-
-  @override
   String get faxFrom => 'Lähettäjä';
 
   @override
@@ -2095,9 +2017,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String faxMore(String name) {
     return 'Lisää faksille: $name';
   }
-
-  @override
-  String get faxMoreShort => 'Lisää';
 
   @override
   String get faxMyBox => 'Oma';
@@ -2199,11 +2118,6 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Vastaanottaa sivua $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Vastaanottaa sivua $page/$pages, $speed kbit/s';
   }
 
   @override

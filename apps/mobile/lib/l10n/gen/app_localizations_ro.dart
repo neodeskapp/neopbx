@@ -209,9 +209,6 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Acest apel este un fax. Îl poți doar încheia.';
-
-  @override
   String get callJoin => 'Unește';
 
   @override
@@ -297,9 +294,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get callNoise => 'Reducerea zgomotului';
-
-  @override
-  String get callNotFaxable => 'Doar un apel din exterior poate fi preluat ca fax.';
 
   @override
   String callNowOn(String device) {
@@ -1827,36 +1821,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxActionFailed => 'Nu a mers. Încearcă din nou.';
 
   @override
-  String get faxAddFiles => 'Adaugă un PDF sau imagini';
-
-  @override
-  String get faxAddMore => 'Adaugă mai multe';
-
-  @override
   String get faxAllBoxes => 'Toate';
 
   @override
   String get faxAnswer => 'Răspunde prin fax';
 
   @override
-  String get faxApiForwardInvalid => 'Introdu între 1 și 5 adrese de e-mail simple.';
-
-  @override
-  String get faxApiForwardLimited => 'Ai redirecționat 20 de faxuri în ultima oră. Încearcă mai târziu.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Acest fax are peste 10 MiB și nu poate pleca prin e-mail. Descarcă PDF-ul și trimite-l altfel.';
-
-  @override
   String get faxApiNoExtension => 'Ai nevoie de o extensie pentru a trimite faxuri.';
-
-  @override
-  String get faxApiNotCancellable => 'Doar un fax care așteaptă în coadă poate fi anulat.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Doar un fax trimis care a eșuat sau a fost anulat poate pleca din nou, și doar cât timp paginile lui sunt păstrate.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1867,14 +1838,7 @@ class AppLocalizationsRo extends AppLocalizations {
       'Nicio linie nu ajunge la acest număr. Verifică numărul sau întreabă un administrator.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Nu ai o căsuță de fax proprie. Un administrator o poate adăuga la Fax.';
-
-  @override
   String get faxApiPagesBusy => 'Serverul desenează acum multe pagini de fax. Încearcă din nou peste câteva secunde.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Acest server nu poate citi fișiere PDF. Trimite o imagine sau roagă un administrator să instaleze poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Faxurile nu merg niciodată la numere de urgență. Sună la număr.';
@@ -1886,36 +1850,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxApiRecipientInternal => 'Acest număr intern nu este o cutie de fax. Introdu un număr de fax.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Faxurile merg la numere externe sau la altă căsuță de fax de pe acest server, niciodată la numere de urgență.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Acesta este numărul cutiei înseși. Introdu numărul de fax al destinatarului.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Fax de la $name, $count pagină';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Fax de la $name, $count pagini';
-  }
-
-  @override
-  String get faxArrivedTitle => 'A sosit un fax';
 
   @override
   String get faxBack => 'Înapoi la faxuri';
 
   @override
-  String get faxBoxes => 'Cutii de fax';
-
-  @override
   String get faxCall => 'Sună';
-
-  @override
-  String get faxCancel => 'Anulează';
 
   @override
   String faxCancelMessage(String name) {
@@ -1927,9 +1868,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Faxul a fost oprit.';
-
-  @override
-  String get faxContacts => 'Contacte cu număr de fax';
 
   @override
   String get faxCover => 'Copertă';
@@ -1955,13 +1893,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxDocuments => 'Documente';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Descarcă PDF';
-
-  @override
-  String get faxDrop => 'Eliberează pentru a adăuga';
 
   @override
   String get faxErrorBarred => 'Această extensie nu are voie să sune la număr.';
@@ -2062,11 +1994,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxForward => 'Redirecționează pe e-mail…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Doar adrese de la $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'nume@example.com';
 
   @override
@@ -2082,11 +2009,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxForwardedOne => 'Faxul pleacă pe e-mail.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Faxul pleacă pe e-mail la $count adrese.';
-  }
-
-  @override
   String get faxFrom => 'De la';
 
   @override
@@ -2099,9 +2021,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String faxMore(String name) {
     return 'Mai multe pentru faxul cu $name';
   }
-
-  @override
-  String get faxMoreShort => 'Mai multe';
 
   @override
   String get faxMyBox => 'Personală';
@@ -2203,11 +2122,6 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Primește pagina $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Primește pagina $page din $pages, $speed kbit/s';
   }
 
   @override

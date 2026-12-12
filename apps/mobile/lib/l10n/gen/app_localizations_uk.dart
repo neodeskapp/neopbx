@@ -208,9 +208,6 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Цей дзвінок є факсом. Його можна лише завершити.';
-
-  @override
   String get callJoin => 'Об’єднати';
 
   @override
@@ -296,9 +293,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get callNoise => 'Шумозаглушення';
-
-  @override
-  String get callNotFaxable => 'Як факс можна прийняти лише дзвінок ззовні.';
 
   @override
   String callNowOn(String device) {
@@ -1823,36 +1817,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxActionFailed => 'Не вийшло. Спробуй ще раз.';
 
   @override
-  String get faxAddFiles => 'Додати PDF або зображення';
-
-  @override
-  String get faxAddMore => 'Додати ще';
-
-  @override
   String get faxAllBoxes => 'Усі';
 
   @override
   String get faxAnswer => 'Відповісти факсом';
 
   @override
-  String get faxApiForwardInvalid => 'Введи від 1 до 5 простих адрес електронної пошти.';
-
-  @override
-  String get faxApiForwardLimited => 'За останню годину ти переслав(ла) 20 факсів. Спробуй пізніше.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Цей факс більший за 10 МіБ і не може піти поштою. Завантаж PDF і поділися ним інакше.';
-
-  @override
   String get faxApiNoExtension => 'Щоб надсилати факси, потрібен внутрішній номер.';
-
-  @override
-  String get faxApiNotCancellable => 'Скасувати можна лише факс, що чекає в черзі.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Повторно можна надіслати лише надісланий факс, що не вдався або був скасований, і лише поки його сторінки зберігаються.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1863,15 +1834,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Жодна лінія не досягає цього номера. Перевір номер або звернися до адміністратора.';
 
   @override
-  String get faxApiOwnBoxMissing =>
-      'У тебе немає власної факсової скриньки. Адміністратор може додати її в розділі «Факс».';
-
-  @override
   String get faxApiPagesBusy => 'Сервер зараз малює багато сторінок факсів. Спробуй ще раз за кілька секунд.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Цей сервер не вміє читати файли PDF. Надішли зображення або попроси адміністратора встановити poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Факси ніколи не йдуть на екстрені номери. Краще зателефонуй на цей номер.';
@@ -1883,36 +1846,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxApiRecipientInternal => 'Цей внутрішній номер не є факсовою скринькою. Введи номер факсу.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Факси йдуть на зовнішні номери або в іншу факсову скриньку цього сервера, ніколи на екстрені номери.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Це власний номер скриньки. Введи номер факсу одержувача.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Факс від $name, $count сторінка';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Факс від $name, сторінок: $count';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Прийшов факс';
 
   @override
   String get faxBack => 'Назад до факсів';
 
   @override
-  String get faxBoxes => 'Факсові скриньки';
-
-  @override
   String get faxCall => 'Подзвонити';
-
-  @override
-  String get faxCancel => 'Скасувати';
 
   @override
   String faxCancelMessage(String name) {
@@ -1924,9 +1864,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Факс зупинено.';
-
-  @override
-  String get faxContacts => 'Контакти з номером факсу';
 
   @override
   String get faxCover => 'Титульна сторінка';
@@ -1952,13 +1889,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxDocuments => 'Документи';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Завантажити як PDF';
-
-  @override
-  String get faxDrop => 'Відпусти, щоб додати';
 
   @override
   String get faxErrorBarred => 'Цьому внутрішньому номеру не можна дзвонити на цей номер.';
@@ -2059,11 +1990,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxForward => 'Переслати поштою…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Лише адреси в доменах $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2079,11 +2005,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxForwardedOne => 'Факс іде поштою.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Факс іде поштою на адрес: $count.';
-  }
-
-  @override
   String get faxFrom => 'Від';
 
   @override
@@ -2096,9 +2017,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String faxMore(String name) {
     return 'Більше для факсу з $name';
   }
-
-  @override
-  String get faxMoreShort => 'Більше';
 
   @override
   String get faxMyBox => 'Особиста';
@@ -2200,11 +2118,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Отримання сторінки $page, $speed кбіт/с';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Отримання сторінки $page з $pages, $speed кбіт/с';
   }
 
   @override

@@ -207,9 +207,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Bu arama bir faks. Yalnızca sonlandırabilirsin.';
-
-  @override
   String get callJoin => 'Birleştir';
 
   @override
@@ -295,9 +292,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get callNoise => 'Gürültü bastırma';
-
-  @override
-  String get callNotFaxable => 'Yalnızca dışarıdan gelen bir arama faks olarak alınabilir.';
 
   @override
   String callNowOn(String device) {
@@ -1821,36 +1815,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxActionFailed => 'Bu işe yaramadı. Yeniden dene.';
 
   @override
-  String get faxAddFiles => 'PDF ya da resim ekle';
-
-  @override
-  String get faxAddMore => 'Daha fazla ekle';
-
-  @override
   String get faxAllBoxes => 'Tümü';
 
   @override
   String get faxAnswer => 'Faksla yanıtla';
 
   @override
-  String get faxApiForwardInvalid => '1 ile 5 arasında düz e-posta adresi gir.';
-
-  @override
-  String get faxApiForwardLimited => 'Son bir saatte 20 faks ilettin. Daha sonra yeniden dene.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Bu faks 10 MiB\'tan büyük ve e-postayla gidemez. PDF\'yi indir ve başka bir yolla paylaş.';
-
-  @override
   String get faxApiNoExtension => 'Faks göndermek için bir dahili hatta ihtiyacın var.';
-
-  @override
-  String get faxApiNotCancellable => 'Yalnızca kuyrukta bekleyen bir faks iptal edilebilir.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Yalnızca başarısız olan veya iptal edilen gönderilmiş bir faks yeniden gönderilebilir, o da sayfaları saklandığı sürece.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1861,14 +1832,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Hiçbir hat bu numaraya ulaşmıyor. Numarayı kontrol et ya da bir yöneticiye sor.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Kendine ait bir faks kutun yok. Bir yönetici Faks altında ekleyebilir.';
-
-  @override
   String get faxApiPagesBusy => 'Sunucu şu anda çok sayıda faks sayfası çiziyor. Birkaç saniye sonra yeniden dene.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Bu sunucu PDF dosyalarını okuyamıyor. Bir görsel gönder veya bir yöneticiden poppler-utils kurmasını iste.';
 
   @override
   String get faxApiRecipientEmergency => 'Fakslar asla acil durum numaralarına gitmez. Numarayı ara.';
@@ -1880,36 +1844,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxApiRecipientInternal => 'Bu dahili numara bir faks kutusu değil. Bir faks numarası gir.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Fakslar dış numaralara veya bu sunucudaki başka bir faks kutusuna gider, asla acil durum numaralarına gitmez.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Bu, kutunun kendi numarası. Alıcının faks numarasını gir.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return '$name kişisinden faks, $count sayfa';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return '$name kişisinden faks, $count sayfa';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Faks geldi';
 
   @override
   String get faxBack => 'Fakslara dön';
 
   @override
-  String get faxBoxes => 'Faks kutuları';
-
-  @override
   String get faxCall => 'Ara';
-
-  @override
-  String get faxCancel => 'İptal';
 
   @override
   String faxCancelMessage(String name) {
@@ -1921,9 +1862,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Faks durduruldu.';
-
-  @override
-  String get faxContacts => 'Faks numarası olan kişiler';
 
   @override
   String get faxCover => 'Kapak sayfası';
@@ -1949,13 +1887,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxDocuments => 'Belgeler';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'PDF olarak indir';
-
-  @override
-  String get faxDrop => 'Eklemek için bırak';
 
   @override
   String get faxErrorBarred => 'Bu dahili hat numarayı arayamaz.';
@@ -2056,11 +1988,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxForward => 'E-postayla ilet…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Yalnızca şu alan adlarındaki adresler: $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'ad@example.com';
 
   @override
@@ -2076,11 +2003,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxForwardedOne => 'Faks e-postayla gidiyor.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Faks $count adrese e-postayla gidiyor.';
-  }
-
-  @override
   String get faxFrom => 'Gönderen';
 
   @override
@@ -2093,9 +2015,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String faxMore(String name) {
     return '$name faksı için diğer';
   }
-
-  @override
-  String get faxMoreShort => 'Diğer';
 
   @override
   String get faxMyBox => 'Kişisel';
@@ -2197,11 +2116,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Sayfa $page alınıyor, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Sayfa $page/$pages alınıyor, $speed kbit/s';
   }
 
   @override

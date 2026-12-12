@@ -206,9 +206,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'هذه المكالمة فاكس. يمكنك إنهاؤها فقط.';
-
-  @override
   String get callJoin => 'دمج';
 
   @override
@@ -294,9 +291,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get callNoise => 'كتم الضوضاء';
-
-  @override
-  String get callNotFaxable => 'يمكن استقبال مكالمة من الخارج فقط كفاكس.';
 
   @override
   String callNowOn(String device) {
@@ -1817,35 +1811,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxActionFailed => 'لم ينجح ذلك. حاول مرة أخرى.';
 
   @override
-  String get faxAddFiles => 'إضافة PDF أو صور';
-
-  @override
-  String get faxAddMore => 'إضافة المزيد';
-
-  @override
   String get faxAllBoxes => 'الكل';
 
   @override
   String get faxAnswer => 'الرد بفاكس';
 
   @override
-  String get faxApiForwardInvalid => 'أدخل من 1 إلى 5 عناوين بريد إلكتروني عادية.';
-
-  @override
-  String get faxApiForwardLimited => 'أعدت توجيه 20 فاكسًا في الساعة الأخيرة. حاول لاحقًا.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'حجم هذا الفاكس أكبر من 10 ميبيبايت ولا يمكن إرساله بالبريد. نزّل ملف PDF وشاركه بطريقة أخرى.';
-
-  @override
   String get faxApiNoExtension => 'تحتاج إلى تحويلة لإرسال الفاكسات.';
-
-  @override
-  String get faxApiNotCancellable => 'لا يمكن إلغاء إلا فاكس ينتظر في قائمة الانتظار.';
-
-  @override
-  String get faxApiNotRetryable => 'لا يمكن إعادة إرسال إلا فاكس مُرسل فشل أو أُلغي، وما دامت صفحاته محفوظة.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1855,14 +1827,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxApiNumberUnreachable => 'لا يصل أي خط إلى هذا الرقم. تحقق من الرقم أو اسأل أحد المسؤولين.';
 
   @override
-  String get faxApiOwnBoxMissing => 'ليس لديك صندوق فاكس خاص بك. يمكن للمسؤول إضافته ضمن الفاكس.';
-
-  @override
   String get faxApiPagesBusy => 'يرسم الخادم الآن صفحات فاكس كثيرة. حاول مرة أخرى بعد ثوانٍ.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'لا يستطيع هذا الخادم قراءة ملفات PDF. أرسل صورة أو اطلب من مسؤول تثبيت poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'لا يُرسل الفاكس أبدًا إلى أرقام الطوارئ. اتصل بالرقم بدلًا من ذلك.';
@@ -1874,36 +1839,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxApiRecipientInternal => 'هذا الرقم الداخلي ليس صندوق فاكس. أدخل رقم فاكس.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'تذهب الفاكسات إلى أرقام خارجية أو إلى صندوق فاكس آخر على هذا الخادم، ولا تذهب أبدًا إلى أرقام الطوارئ.';
-
-  @override
   String get faxApiRecipientOwnBox => 'هذا رقم الصندوق نفسه. أدخل رقم فاكس المستلم.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'فاكس من $name، $count صفحة';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'فاكس من $name، $count صفحات';
-  }
-
-  @override
-  String get faxArrivedTitle => 'وصل فاكس';
 
   @override
   String get faxBack => 'العودة إلى الفاكسات';
 
   @override
-  String get faxBoxes => 'صناديق الفاكس';
-
-  @override
   String get faxCall => 'اتصال';
-
-  @override
-  String get faxCancel => 'إلغاء';
 
   @override
   String faxCancelMessage(String name) {
@@ -1915,9 +1857,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get faxCancelled => 'تم إيقاف الفاكس.';
-
-  @override
-  String get faxContacts => 'جهات اتصال لها رقم فاكس';
 
   @override
   String get faxCover => 'صفحة الغلاف';
@@ -1943,13 +1882,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxDocuments => 'المستندات';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'تنزيل كملف PDF';
-
-  @override
-  String get faxDrop => 'أفلت للإضافة';
 
   @override
   String get faxErrorBarred => 'لا يُسمح لهذه التحويلة بالاتصال بهذا الرقم.';
@@ -2050,11 +1983,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxForward => 'إعادة توجيه بالبريد…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'العناوين في $domains فقط.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2070,11 +1998,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxForwardedOne => 'يُرسل الفاكس بالبريد.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'يُرسل الفاكس بالبريد إلى $count عناوين.';
-  }
-
-  @override
   String get faxFrom => 'من';
 
   @override
@@ -2087,9 +2010,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String faxMore(String name) {
     return 'المزيد لفاكس $name';
   }
-
-  @override
-  String get faxMoreShort => 'المزيد';
 
   @override
   String get faxMyBox => 'شخصي';
@@ -2191,11 +2111,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'استلام الصفحة $page، $speed كيلوبت/ث';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'استلام الصفحة $page من $pages، $speed كيلوبت/ث';
   }
 
   @override

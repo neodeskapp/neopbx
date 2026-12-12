@@ -284,10 +284,6 @@
       }
     }
   },
-  "callIsFax": "This call is a fax. You can only end it.",
-  "@callIsFax": {
-    "description": "Product key api_errors.call_is_fax"
-  },
   "callJoin": "Join",
   "@callJoin": {
     "description": "Product key mobile.call.join"
@@ -418,10 +414,6 @@
   "callNoise": "Noise suppression",
   "@callNoise": {
     "description": "Product key mobile.call.noise"
-  },
-  "callNotFaxable": "Only a call from outside can be taken as a fax.",
-  "@callNotFaxable": {
-    "description": "Product key api_errors.call_not_faxable"
   },
   "callNowOn": "Now on {device}",
   "@callNowOn": {
@@ -2649,14 +2641,6 @@
   "@faxActionFailed": {
     "description": "Product key fax.action_failed"
   },
-  "faxAddFiles": "Add a PDF or pictures",
-  "@faxAddFiles": {
-    "description": "Product key caller.fax.add_files"
-  },
-  "faxAddMore": "Add more",
-  "@faxAddMore": {
-    "description": "Product key caller.fax.add_more"
-  },
   "faxAllBoxes": "All",
   "@faxAllBoxes": {
     "description": "Product key caller.fax.all_boxes"
@@ -2665,29 +2649,9 @@
   "@faxAnswer": {
     "description": "Product key caller.fax.answer"
   },
-  "faxApiForwardInvalid": "Enter 1 to 5 plain email addresses.",
-  "@faxApiForwardInvalid": {
-    "description": "Product key api_errors.fax_forward_invalid"
-  },
-  "faxApiForwardLimited": "You forwarded 20 faxes in the last hour. Try again later.",
-  "@faxApiForwardLimited": {
-    "description": "Product key api_errors.fax_forward_limited"
-  },
-  "faxApiForwardTooLarge": "This fax is larger than 10 MiB and cannot go by mail. Download the PDF and share it another way.",
-  "@faxApiForwardTooLarge": {
-    "description": "Product key api_errors.fax_forward_too_large"
-  },
   "faxApiNoExtension": "You need an extension to send faxes.",
   "@faxApiNoExtension": {
     "description": "Product key api_errors.fax_no_extension"
-  },
-  "faxApiNotCancellable": "Only a fax that waits in the queue can be cancelled.",
-  "@faxApiNotCancellable": {
-    "description": "Product key api_errors.fax_not_cancellable"
-  },
-  "faxApiNotRetryable": "Only a sent fax that failed or was cancelled can go again, and only while its pages are kept.",
-  "@faxApiNotRetryable": {
-    "description": "Product key api_errors.fax_not_retryable"
   },
   "faxApiNumberNotAllowed": "Your extension may not call this number, so it cannot get a fax from you. Ask an administrator.",
   "@faxApiNumberNotAllowed": {
@@ -2697,17 +2661,9 @@
   "@faxApiNumberUnreachable": {
     "description": "Product key api_errors.fax_number_unreachable"
   },
-  "faxApiOwnBoxMissing": "You have no fax box of your own. An admin can add one under Fax.",
-  "@faxApiOwnBoxMissing": {
-    "description": "Product key api_errors.fax_own_box_missing"
-  },
   "faxApiPagesBusy": "The server is drawing many fax pages right now. Try again in a few seconds.",
   "@faxApiPagesBusy": {
     "description": "Product key api_errors.fax_pages_busy"
-  },
-  "faxApiPdfUnsupported": "This server cannot read PDF files. Send an image, or ask an admin to install poppler-utils.",
-  "@faxApiPdfUnsupported": {
-    "description": "Product key api_errors.fax_pdf_unsupported"
   },
   "faxApiRecipientEmergency": "Faxes never go to emergency numbers. Call the number instead.",
   "@faxApiRecipientEmergency": {
@@ -2721,57 +2677,17 @@
   "@faxApiRecipientInternal": {
     "description": "Product key api_errors.fax_recipient_internal"
   },
-  "faxApiRecipientInvalid": "Faxes go to outside numbers or to another fax box of this server, never to emergency numbers.",
-  "@faxApiRecipientInvalid": {
-    "description": "Product key api_errors.fax_recipient_invalid"
-  },
   "faxApiRecipientOwnBox": "This is the box's own number. Enter the recipient's fax number.",
   "@faxApiRecipientOwnBox": {
     "description": "Product key api_errors.fax_recipient_own_box"
-  },
-  "faxArrivedOne": "Fax from {name}, {count} page",
-  "@faxArrivedOne": {
-    "description": "Product key caller.fax.arrived_one",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "faxArrivedOther": "Fax from {name}, {count} pages",
-  "@faxArrivedOther": {
-    "description": "Product key caller.fax.arrived_other",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "faxArrivedTitle": "Fax arrived",
-  "@faxArrivedTitle": {
-    "description": "Product key caller.fax.arrived_title"
   },
   "faxBack": "Back to faxes",
   "@faxBack": {
     "description": "Product key caller.fax.back"
   },
-  "faxBoxes": "Fax boxes",
-  "@faxBoxes": {
-    "description": "Product key caller.fax.boxes"
-  },
   "faxCall": "Call",
   "@faxCall": {
     "description": "Product key caller.fax.call"
-  },
-  "faxCancel": "Cancel",
-  "@faxCancel": {
-    "description": "Product key caller.fax.cancel"
   },
   "faxCancelMessage": "The fax to {name} is not sent. Pages that went out stay with the recipient.",
   "@faxCancelMessage": {
@@ -2789,10 +2705,6 @@
   "faxCancelled": "The fax was stopped.",
   "@faxCancelled": {
     "description": "Product key caller.fax.cancelled"
-  },
-  "faxContacts": "Contacts with a fax number",
-  "@faxContacts": {
-    "description": "Product key caller.fax.contacts"
   },
   "faxCover": "Cover page",
   "@faxCover": {
@@ -2827,17 +2739,9 @@
   "@faxDocuments": {
     "description": "Product key caller.fax.documents"
   },
-  "faxDownload": "PDF",
-  "@faxDownload": {
-    "description": "Product key caller.fax.download"
-  },
   "faxDownloadPdf": "Download as PDF",
   "@faxDownloadPdf": {
     "description": "Product key caller.fax.download_pdf"
-  },
-  "faxDrop": "Drop to add",
-  "@faxDrop": {
-    "description": "Product key caller.fax.drop"
   },
   "faxErrorBarred": "This extension may not call the number.",
   "@faxErrorBarred": {
@@ -2979,15 +2883,6 @@
   "@faxForward": {
     "description": "Product key caller.fax.forward"
   },
-  "faxForwardDomains": "Only addresses at {domains}.",
-  "@faxForwardDomains": {
-    "description": "Product key caller.fax.forward_domains",
-    "placeholders": {
-      "domains": {
-        "type": "String"
-      }
-    }
-  },
   "faxForwardPlaceholder": "name@example.com",
   "@faxForwardPlaceholder": {
     "description": "Product key caller.fax.forward_placeholder"
@@ -3007,15 +2902,6 @@
   "faxForwardedOne": "The fax goes out by mail.",
   "@faxForwardedOne": {
     "description": "Product key caller.fax.forwarded_one"
-  },
-  "faxForwardedOther": "The fax goes out by mail to {count} addresses.",
-  "@faxForwardedOther": {
-    "description": "Product key caller.fax.forwarded_other",
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
   },
   "faxFrom": "From",
   "@faxFrom": {
@@ -3037,10 +2923,6 @@
         "type": "String"
       }
     }
-  },
-  "faxMoreShort": "More",
-  "@faxMoreShort": {
-    "description": "Product key caller.fax.more_short"
   },
   "faxMyBox": "Personal",
   "@faxMyBox": {
@@ -3201,21 +3083,6 @@
     "description": "Product key caller.fax.progress.receiving",
     "placeholders": {
       "page": {
-        "type": "String"
-      },
-      "speed": {
-        "type": "String"
-      }
-    }
-  },
-  "faxProgressReceivingOf": "Receiving page {page} of {pages}, {speed} kbit/s",
-  "@faxProgressReceivingOf": {
-    "description": "Product key caller.fax.progress.receiving_of",
-    "placeholders": {
-      "page": {
-        "type": "String"
-      },
-      "pages": {
         "type": "String"
       },
       "speed": {

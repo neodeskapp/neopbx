@@ -207,9 +207,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Cuộc gọi này là fax. Bạn chỉ có thể kết thúc nó.';
-
-  @override
   String get callJoin => 'Gộp';
 
   @override
@@ -295,9 +292,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get callNoise => 'Khử tiếng ồn';
-
-  @override
-  String get callNotFaxable => 'Chỉ cuộc gọi từ bên ngoài mới có thể nhận dưới dạng fax.';
 
   @override
   String callNowOn(String device) {
@@ -1821,36 +1815,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxActionFailed => 'Không thành công. Hãy thử lại.';
 
   @override
-  String get faxAddFiles => 'Thêm PDF hoặc ảnh';
-
-  @override
-  String get faxAddMore => 'Thêm nữa';
-
-  @override
   String get faxAllBoxes => 'Tất cả';
 
   @override
   String get faxAnswer => 'Trả lời bằng fax';
 
   @override
-  String get faxApiForwardInvalid => 'Nhập từ 1 đến 5 địa chỉ email thường.';
-
-  @override
-  String get faxApiForwardLimited => 'Bạn đã chuyển tiếp 20 fax trong giờ qua. Hãy thử lại sau.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Fax này lớn hơn 10 MiB và không thể gửi qua email. Hãy tải PDF và chia sẻ theo cách khác.';
-
-  @override
   String get faxApiNoExtension => 'Bạn cần một máy nhánh để gửi fax.';
-
-  @override
-  String get faxApiNotCancellable => 'Chỉ có thể hủy bản fax đang chờ trong hàng đợi.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Chỉ bản fax đã gửi bị lỗi hoặc bị hủy mới được gửi lại, và chỉ khi các trang của nó còn được lưu.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1860,14 +1831,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxApiNumberUnreachable => 'Không có đường dây nào tới số này. Kiểm tra lại số hoặc hỏi quản trị viên.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Bạn chưa có hộp fax riêng. Quản trị viên có thể thêm trong mục Fax.';
-
-  @override
   String get faxApiPagesBusy => 'Máy chủ đang vẽ nhiều trang fax. Hãy thử lại sau vài giây.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Máy chủ này không đọc được tệp PDF. Hãy gửi hình ảnh hoặc nhờ quản trị viên cài poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Fax không bao giờ gửi tới số khẩn cấp. Hãy gọi số đó.';
@@ -1879,36 +1843,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxApiRecipientInternal => 'Số nội bộ này không phải hộp fax. Nhập một số fax.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Fax đi tới số bên ngoài hoặc tới hộp fax khác trên máy chủ này, không bao giờ tới số khẩn cấp.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Đây là số của chính hộp fax. Nhập số fax của người nhận.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Fax từ $name, $count trang';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Fax từ $name, $count trang';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Có fax mới';
 
   @override
   String get faxBack => 'Quay lại fax';
 
   @override
-  String get faxBoxes => 'Hộp fax';
-
-  @override
   String get faxCall => 'Gọi';
-
-  @override
-  String get faxCancel => 'Hủy';
 
   @override
   String faxCancelMessage(String name) {
@@ -1920,9 +1861,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Đã dừng fax.';
-
-  @override
-  String get faxContacts => 'Danh bạ có số fax';
 
   @override
   String get faxCover => 'Trang bìa';
@@ -1948,13 +1886,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxDocuments => 'Tài liệu';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Tải xuống PDF';
-
-  @override
-  String get faxDrop => 'Thả để thêm';
 
   @override
   String get faxErrorBarred => 'Máy nhánh này không được phép gọi số đó.';
@@ -2055,11 +1987,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxForward => 'Chuyển tiếp qua email…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Chỉ địa chỉ thuộc $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'ten@example.com';
 
   @override
@@ -2075,11 +2002,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxForwardedOne => 'Fax được gửi qua email.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Fax được gửi qua email tới $count địa chỉ.';
-  }
-
-  @override
   String get faxFrom => 'Từ';
 
   @override
@@ -2092,9 +2014,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String faxMore(String name) {
     return 'Thêm cho fax với $name';
   }
-
-  @override
-  String get faxMoreShort => 'Thêm';
 
   @override
   String get faxMyBox => 'Cá nhân';
@@ -2196,11 +2115,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Đang nhận trang $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Đang nhận trang $page/$pages, $speed kbit/s';
   }
 
   @override

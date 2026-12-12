@@ -208,9 +208,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Panggilan ini adalah faks. Anda hanya dapat mengakhirinya.';
-
-  @override
   String get callJoin => 'Gabungkan';
 
   @override
@@ -296,9 +293,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get callNoise => 'Peredam bising';
-
-  @override
-  String get callNotFaxable => 'Hanya panggilan dari luar yang dapat diterima sebagai faks.';
 
   @override
   String callNowOn(String device) {
@@ -1823,36 +1817,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxActionFailed => 'Itu tidak berhasil. Coba lagi.';
 
   @override
-  String get faxAddFiles => 'Tambahkan PDF atau gambar';
-
-  @override
-  String get faxAddMore => 'Tambah lagi';
-
-  @override
   String get faxAllBoxes => 'Semua';
 
   @override
   String get faxAnswer => 'Balas lewat faks';
 
   @override
-  String get faxApiForwardInvalid => 'Masukkan 1 sampai 5 alamat email biasa.';
-
-  @override
-  String get faxApiForwardLimited => 'Kamu sudah meneruskan 20 faks dalam satu jam terakhir. Coba lagi nanti.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Faks ini lebih dari 10 MiB dan tidak bisa dikirim lewat email. Unduh PDF-nya dan bagikan dengan cara lain.';
-
-  @override
   String get faxApiNoExtension => 'Kamu memerlukan ekstensi untuk mengirim faks.';
-
-  @override
-  String get faxApiNotCancellable => 'Hanya faks yang menunggu di antrean yang bisa dibatalkan.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Hanya faks terkirim yang gagal atau dibatalkan yang bisa dikirim lagi, dan hanya selama halamannya masih disimpan.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1863,14 +1834,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak ada jalur yang menjangkau nomor ini. Periksa nomornya atau tanyakan ke administrator.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Anda tidak punya kotak faks sendiri. Admin dapat menambahkannya di Faks.';
-
-  @override
   String get faxApiPagesBusy => 'Server sedang menggambar banyak halaman faks. Coba lagi dalam beberapa detik.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Server ini tidak dapat membaca file PDF. Kirim gambar atau minta administrator memasang poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Faks tidak pernah dikirim ke nomor darurat. Telepon nomor itu saja.';
@@ -1882,36 +1846,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxApiRecipientInternal => 'Nomor internal ini bukan kotak faks. Masukkan nomor faks.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Faks dikirim ke nomor luar atau ke kotak faks lain di server ini, tidak pernah ke nomor darurat.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Ini nomor kotak itu sendiri. Masukkan nomor faks penerima.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Faks dari $name, $count halaman';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Faks dari $name, $count halaman';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Faks masuk';
 
   @override
   String get faxBack => 'Kembali ke faks';
 
   @override
-  String get faxBoxes => 'Kotak faks';
-
-  @override
   String get faxCall => 'Telepon';
-
-  @override
-  String get faxCancel => 'Batal';
 
   @override
   String faxCancelMessage(String name) {
@@ -1923,9 +1864,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Faks dihentikan.';
-
-  @override
-  String get faxContacts => 'Kontak dengan nomor faks';
 
   @override
   String get faxCover => 'Halaman sampul';
@@ -1951,13 +1889,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxDocuments => 'Dokumen';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Unduh sebagai PDF';
-
-  @override
-  String get faxDrop => 'Lepas untuk menambah';
 
   @override
   String get faxErrorBarred => 'Ekstensi ini tidak boleh menelepon nomor tersebut.';
@@ -2058,11 +1990,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxForward => 'Teruskan lewat email…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Hanya alamat di $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'nama@example.com';
 
   @override
@@ -2078,11 +2005,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxForwardedOne => 'Faks dikirim lewat email.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Faks dikirim lewat email ke $count alamat.';
-  }
-
-  @override
   String get faxFrom => 'Dari';
 
   @override
@@ -2095,9 +2017,6 @@ class AppLocalizationsId extends AppLocalizations {
   String faxMore(String name) {
     return 'Lainnya untuk faks dengan $name';
   }
-
-  @override
-  String get faxMoreShort => 'Lainnya';
 
   @override
   String get faxMyBox => 'Pribadi';
@@ -2199,11 +2118,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Menerima halaman $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Menerima halaman $page dari $pages, $speed kbit/s';
   }
 
   @override

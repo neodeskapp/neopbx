@@ -210,9 +210,6 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Ez a hívás fax. Csak befejezni tudod.';
-
-  @override
   String get callJoin => 'Összevonás';
 
   @override
@@ -298,9 +295,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get callNoise => 'Zajszűrés';
-
-  @override
-  String get callNotFaxable => 'Csak kívülről érkező hívás fogadható faxként.';
 
   @override
   String callNowOn(String device) {
@@ -1828,36 +1822,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxActionFailed => 'Ez nem sikerült. Próbáld újra.';
 
   @override
-  String get faxAddFiles => 'PDF vagy képek hozzáadása';
-
-  @override
-  String get faxAddMore => 'Továbbiak hozzáadása';
-
-  @override
   String get faxAllBoxes => 'Mind';
 
   @override
   String get faxAnswer => 'Válasz faxon';
 
   @override
-  String get faxApiForwardInvalid => 'Adj meg 1–5 egyszerű e-mail-címet.';
-
-  @override
-  String get faxApiForwardLimited => 'Az elmúlt órában 20 faxot továbbítottál. Próbáld később.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Ez a fax nagyobb 10 MiB-nál, ezért nem mehet e-mailben. Töltsd le a PDF-et, és oszd meg máshogy.';
-
-  @override
   String get faxApiNoExtension => 'Faxküldéshez mellék kell.';
-
-  @override
-  String get faxApiNotCancellable => 'Csak a sorban várakozó fax szakítható meg.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Csak a sikertelen vagy megszakított elküldött fax indítható újra, és csak amíg az oldalai megvannak.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1868,14 +1839,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Egyik vonal sem éri el ezt a számot. Ellenőrizd a számot, vagy kérdezz meg egy rendszergazdát.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Nincs saját faxdobozod. Egy rendszergazda hozzáadhatja a Fax alatt.';
-
-  @override
   String get faxApiPagesBusy => 'A szerver most sok faxoldalt rajzol. Próbáld újra néhány másodperc múlva.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Ez a szerver nem tud PDF-fájlokat olvasni. Küldj képet, vagy kérd meg egy rendszergazdát, hogy telepítse a poppler-utils csomagot.';
 
   @override
   String get faxApiRecipientEmergency => 'Fax soha nem megy segélyhívó számra. Inkább hívd fel a számot.';
@@ -1887,36 +1851,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxApiRecipientInternal => 'Ez a belső szám nem faxfiók. Adj meg egy faxszámot.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'A faxok külső számokra vagy e szerver másik faxdobozába mennek, segélyhívó számra soha.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Ez a fiók saját száma. Add meg a címzett faxszámát.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Fax tőle: $name, $count oldal';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Fax tőle: $name, $count oldal';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Fax érkezett';
 
   @override
   String get faxBack => 'Vissza a faxokhoz';
 
   @override
-  String get faxBoxes => 'Faxfiókok';
-
-  @override
   String get faxCall => 'Hívás';
-
-  @override
-  String get faxCancel => 'Mégse';
 
   @override
   String faxCancelMessage(String name) {
@@ -1928,9 +1869,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get faxCancelled => 'A fax leállt.';
-
-  @override
-  String get faxContacts => 'Faxszámmal rendelkező névjegyek';
 
   @override
   String get faxCover => 'Fedőlap';
@@ -1956,13 +1894,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxDocuments => 'Dokumentumok';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Letöltés PDF-ként';
-
-  @override
-  String get faxDrop => 'Engedd el a hozzáadáshoz';
 
   @override
   String get faxErrorBarred => 'Ez a mellék nem hívhatja ezt a számot.';
@@ -2063,11 +1995,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxForward => 'Továbbítás e-mailben…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Csak ezekben a tartományokban lévő címek: $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'nev@example.com';
 
   @override
@@ -2083,11 +2010,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxForwardedOne => 'A fax e-mailben megy.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'A fax e-mailben megy $count címre.';
-  }
-
-  @override
   String get faxFrom => 'Feladó';
 
   @override
@@ -2100,9 +2022,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String faxMore(String name) {
     return 'Továbbiak a faxhoz ($name)';
   }
-
-  @override
-  String get faxMoreShort => 'Továbbiak';
 
   @override
   String get faxMyBox => 'Személyes';
@@ -2205,11 +2124,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return '$page. oldal fogadása, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return '$page. oldal fogadása / $pages, $speed kbit/s';
   }
 
   @override

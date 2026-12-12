@@ -207,9 +207,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Det här samtalet är ett fax. Du kan bara avsluta det.';
-
-  @override
   String get callJoin => 'Slå ihop';
 
   @override
@@ -295,9 +292,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get callNoise => 'Brusreducering';
-
-  @override
-  String get callNotFaxable => 'Bara ett samtal utifrån kan tas emot som fax.';
 
   @override
   String callNowOn(String device) {
@@ -1825,36 +1819,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxActionFailed => 'Det fungerade inte. Försök igen.';
 
   @override
-  String get faxAddFiles => 'Lägg till en PDF eller bilder';
-
-  @override
-  String get faxAddMore => 'Lägg till fler';
-
-  @override
   String get faxAllBoxes => 'Alla';
 
   @override
   String get faxAnswer => 'Svara med fax';
 
   @override
-  String get faxApiForwardInvalid => 'Ange 1 till 5 vanliga e-postadresser.';
-
-  @override
-  String get faxApiForwardLimited => 'Du har vidarebefordrat 20 fax den senaste timmen. Försök igen senare.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Faxet är större än 10 MiB och kan inte skickas med e-post. Ladda ner PDF:en och dela den på annat sätt.';
-
-  @override
   String get faxApiNoExtension => 'Du behöver en anknytning för att skicka fax.';
-
-  @override
-  String get faxApiNotCancellable => 'Bara ett fax som väntar i kön kan avbrytas.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Bara ett skickat fax som misslyckades eller avbröts kan skickas igen, och bara så länge sidorna sparas.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1865,14 +1836,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Ingen linje når det här numret. Kontrollera numret eller fråga en administratör.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Du har ingen egen faxlåda. En administratör kan lägga till en under Fax.';
-
-  @override
   String get faxApiPagesBusy => 'Servern ritar många faxsidor just nu. Försök igen om några sekunder.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Den här servern kan inte läsa pdf-filer. Skicka en bild eller be en administratör installera poppler-utils.';
 
   @override
   String get faxApiRecipientEmergency => 'Fax skickas aldrig till nödnummer. Ring numret i stället.';
@@ -1884,36 +1848,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxApiRecipientInternal => 'Det här interna numret är ingen faxbox. Ange ett faxnummer.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Fax går till externa nummer eller till en annan faxlåda på den här servern, aldrig till nödnummer.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Det är boxens eget nummer. Ange mottagarens faxnummer.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Fax från $name, $count sida';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Fax från $name, $count sidor';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Fax har kommit';
 
   @override
   String get faxBack => 'Tillbaka till fax';
 
   @override
-  String get faxBoxes => 'Faxboxar';
-
-  @override
   String get faxCall => 'Ring';
-
-  @override
-  String get faxCancel => 'Avbryt';
 
   @override
   String faxCancelMessage(String name) {
@@ -1925,9 +1866,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get faxCancelled => 'Faxet stoppades.';
-
-  @override
-  String get faxContacts => 'Kontakter med faxnummer';
 
   @override
   String get faxCover => 'Försättsblad';
@@ -1953,13 +1891,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxDocuments => 'Dokument';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Ladda ner som PDF';
-
-  @override
-  String get faxDrop => 'Släpp för att lägga till';
 
   @override
   String get faxErrorBarred => 'Den här anknytningen får inte ringa numret.';
@@ -2060,11 +1992,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxForward => 'Vidarebefordra med e-post…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Endast adresser hos $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'namn@example.com';
 
   @override
@@ -2080,11 +2007,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxForwardedOne => 'Faxet skickas med e-post.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'Faxet skickas med e-post till $count adresser.';
-  }
-
-  @override
   String get faxFrom => 'Från';
 
   @override
@@ -2097,9 +2019,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String faxMore(String name) {
     return 'Mer för faxet med $name';
   }
-
-  @override
-  String get faxMoreShort => 'Mer';
 
   @override
   String get faxMyBox => 'Personlig';
@@ -2201,11 +2120,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Tar emot sida $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Tar emot sida $page av $pages, $speed kbit/s';
   }
 
   @override

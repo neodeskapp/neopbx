@@ -207,9 +207,6 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'यह कॉल एक फ़ैक्स है। आप इसे केवल समाप्त कर सकते हैं।';
-
-  @override
   String get callJoin => 'जोड़ें';
 
   @override
@@ -295,9 +292,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callNoise => 'शोर कम करना';
-
-  @override
-  String get callNotFaxable => 'केवल बाहर से आई कॉल को फ़ैक्स के रूप में लिया जा सकता है।';
 
   @override
   String callNowOn(String device) {
@@ -1822,36 +1816,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxActionFailed => 'यह काम नहीं किया। फिर कोशिश करें।';
 
   @override
-  String get faxAddFiles => 'PDF या तस्वीरें जोड़ें';
-
-  @override
-  String get faxAddMore => 'और जोड़ें';
-
-  @override
   String get faxAllBoxes => 'सभी';
 
   @override
   String get faxAnswer => 'फ़ैक्स से जवाब दें';
 
   @override
-  String get faxApiForwardInvalid => '1 से 5 सादे ईमेल पते डालें।';
-
-  @override
-  String get faxApiForwardLimited => 'आपने पिछले घंटे में 20 फ़ैक्स फ़ॉरवर्ड किए। बाद में फिर कोशिश करें।';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'यह फ़ैक्स 10 MiB से बड़ा है और मेल से नहीं जा सकता। PDF डाउनलोड करें और किसी और तरीके से साझा करें।';
-
-  @override
   String get faxApiNoExtension => 'फ़ैक्स भेजने के लिए आपको एक एक्सटेंशन चाहिए।';
-
-  @override
-  String get faxApiNotCancellable => 'केवल कतार में इंतज़ार कर रहा फ़ैक्स रद्द किया जा सकता है।';
-
-  @override
-  String get faxApiNotRetryable =>
-      'केवल विफल या रद्द हुआ भेजा गया फ़ैक्स दोबारा भेजा जा सकता है, और केवल तब तक जब तक उसके पेज रखे हुए हैं।';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1861,14 +1832,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxApiNumberUnreachable => 'कोई लाइन इस नंबर तक नहीं पहुँचती। नंबर जाँचें या किसी एडमिन से पूछें।';
 
   @override
-  String get faxApiOwnBoxMissing => 'आपका अपना कोई फ़ैक्स बॉक्स नहीं है। व्यवस्थापक इसे फ़ैक्स में जोड़ सकता है।';
-
-  @override
   String get faxApiPagesBusy => 'सर्वर अभी बहुत से फ़ैक्स पेज बना रहा है। कुछ सेकंड बाद फिर कोशिश करें।';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'यह सर्वर PDF फ़ाइलें नहीं पढ़ सकता। चित्र भेजें या किसी व्यवस्थापक से poppler-utils इंस्टॉल करने को कहें।';
 
   @override
   String get faxApiRecipientEmergency => 'फ़ैक्स कभी आपातकालीन नंबरों पर नहीं जाते। इसके बजाय नंबर पर कॉल करें।';
@@ -1880,36 +1844,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxApiRecipientInternal => 'यह आंतरिक नंबर कोई फ़ैक्स बॉक्स नहीं है। फ़ैक्स नंबर डालें।';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'फ़ैक्स बाहरी नंबरों या इस सर्वर के किसी दूसरे फ़ैक्स बॉक्स पर जाते हैं, आपातकालीन नंबरों पर कभी नहीं।';
-
-  @override
   String get faxApiRecipientOwnBox => 'यह बॉक्स का अपना नंबर है। पाने वाले का फ़ैक्स नंबर डालें।';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return '$name से फ़ैक्स, $count पेज';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return '$name से फ़ैक्स, $count पेज';
-  }
-
-  @override
-  String get faxArrivedTitle => 'फ़ैक्स आया';
 
   @override
   String get faxBack => 'फ़ैक्स पर वापस जाएँ';
 
   @override
-  String get faxBoxes => 'फ़ैक्स बॉक्स';
-
-  @override
   String get faxCall => 'कॉल करें';
-
-  @override
-  String get faxCancel => 'रद्द करें';
 
   @override
   String faxCancelMessage(String name) {
@@ -1921,9 +1862,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get faxCancelled => 'फ़ैक्स रोक दिया गया।';
-
-  @override
-  String get faxContacts => 'फ़ैक्स नंबर वाले संपर्क';
 
   @override
   String get faxCover => 'कवर पेज';
@@ -1949,13 +1887,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxDocuments => 'दस्तावेज़';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'PDF के रूप में डाउनलोड करें';
-
-  @override
-  String get faxDrop => 'जोड़ने के लिए छोड़ें';
 
   @override
   String get faxErrorBarred => 'यह एक्सटेंशन इस नंबर पर कॉल नहीं कर सकता।';
@@ -2056,11 +1988,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxForward => 'मेल से फ़ॉरवर्ड करें…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'केवल $domains के पते।';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2076,11 +2003,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxForwardedOne => 'फ़ैक्स मेल से जा रहा है।';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'फ़ैक्स मेल से $count पतों पर जा रहा है।';
-  }
-
-  @override
   String get faxFrom => 'किससे';
 
   @override
@@ -2093,9 +2015,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String faxMore(String name) {
     return '$name वाले फ़ैक्स के लिए और';
   }
-
-  @override
-  String get faxMoreShort => 'और';
 
   @override
   String get faxMyBox => 'निजी';
@@ -2197,11 +2116,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'पेज $page मिल रहा है, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'पेज $page/$pages मिल रहा है, $speed kbit/s';
   }
 
   @override

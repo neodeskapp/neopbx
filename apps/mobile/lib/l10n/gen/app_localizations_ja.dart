@@ -205,9 +205,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'この通話はファクスです。終了することしかできません。';
-
-  @override
   String get callJoin => '統合';
 
   @override
@@ -292,9 +289,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get callNoise => 'ノイズ抑制';
-
-  @override
-  String get callNotFaxable => 'ファクスとして受けられるのは外部からの通話だけです。';
 
   @override
   String callNowOn(String device) {
@@ -1805,34 +1799,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxActionFailed => 'うまくいきませんでした。もう一度お試しください。';
 
   @override
-  String get faxAddFiles => 'PDF または画像を追加';
-
-  @override
-  String get faxAddMore => 'さらに追加';
-
-  @override
   String get faxAllBoxes => 'すべて';
 
   @override
   String get faxAnswer => 'ファクスで返信';
 
   @override
-  String get faxApiForwardInvalid => 'メールアドレスを 1〜5 件入力してください。';
-
-  @override
-  String get faxApiForwardLimited => '直近 1 時間に 20 件のファクスを転送しました。しばらくしてからお試しください。';
-
-  @override
-  String get faxApiForwardTooLarge => 'このファクスは 10 MiB を超えるためメールで送れません。PDF をダウンロードして別の方法で共有してください。';
-
-  @override
   String get faxApiNoExtension => 'ファクスを送るには内線が必要です。';
-
-  @override
-  String get faxApiNotCancellable => 'キャンセルできるのは、キューで待っているファクスだけです。';
-
-  @override
-  String get faxApiNotRetryable => '再送できるのは、失敗またはキャンセルされた送信済みファクスで、ページが保存されている間だけです。';
 
   @override
   String get faxApiNumberNotAllowed => 'あなたの内線はこの番号に発信できないため、ファクスも送れません。管理者に問い合わせてください。';
@@ -1841,13 +1814,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxApiNumberUnreachable => 'この番号に届く回線がありません。番号を確認するか、管理者に問い合わせてください。';
 
   @override
-  String get faxApiOwnBoxMissing => '自分のファクスボックスがありません。管理者が「ファクス」で追加できます。';
-
-  @override
   String get faxApiPagesBusy => 'サーバーがいま多くのファクスページを描画しています。数秒後にもう一度お試しください。';
-
-  @override
-  String get faxApiPdfUnsupported => 'このサーバーは PDF ファイルを読めません。画像を送るか、管理者に poppler-utils のインストールを依頼してください。';
 
   @override
   String get faxApiRecipientEmergency => 'ファクスは緊急番号には送れません。代わりにその番号に電話してください。';
@@ -1859,35 +1826,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxApiRecipientInternal => 'この内線番号はファクスボックスではありません。ファクス番号を入力してください。';
 
   @override
-  String get faxApiRecipientInvalid => 'ファクスは外線番号か、このサーバーの別のファクスボックスに送られます。緊急番号には送れません。';
-
-  @override
   String get faxApiRecipientOwnBox => 'これはボックス自身の番号です。受信者のファクス番号を入力してください。';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return '$name からのファクス、$count ページ';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return '$name からのファクス、$count ページ';
-  }
-
-  @override
-  String get faxArrivedTitle => 'ファクスが届きました';
 
   @override
   String get faxBack => 'ファクスに戻る';
 
   @override
-  String get faxBoxes => 'ファクスボックス';
-
-  @override
   String get faxCall => '電話';
-
-  @override
-  String get faxCancel => 'キャンセル';
 
   @override
   String faxCancelMessage(String name) {
@@ -1899,9 +1844,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get faxCancelled => 'ファクスを止めました。';
-
-  @override
-  String get faxContacts => 'ファクス番号のある連絡先';
 
   @override
   String get faxCover => '送付状';
@@ -1927,13 +1869,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxDocuments => '文書';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'PDF でダウンロード';
-
-  @override
-  String get faxDrop => 'ドロップして追加';
 
   @override
   String get faxErrorBarred => 'この内線はその番号に発信できません。';
@@ -2034,11 +1970,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxForward => 'メールで転送…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return '$domains のアドレスのみ。';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2054,11 +1985,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxForwardedOne => 'ファクスをメールで送ります。';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'ファクスを $count 件のアドレスにメールで送ります。';
-  }
-
-  @override
   String get faxFrom => '送信元';
 
   @override
@@ -2071,9 +1997,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String faxMore(String name) {
     return '$name とのファクスのその他';
   }
-
-  @override
-  String get faxMoreShort => 'その他';
 
   @override
   String get faxMyBox => '個人用';
@@ -2175,11 +2098,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return '$page ページ目を受信中、$speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return '$page/$pages ページ目を受信中、$speed kbit/s';
   }
 
   @override

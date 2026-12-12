@@ -208,9 +208,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => 'Dit gesprek is een fax. Je kunt het alleen beëindigen.';
-
-  @override
   String get callJoin => 'Samenvoegen';
 
   @override
@@ -296,9 +293,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get callNoise => 'Ruisonderdrukking';
-
-  @override
-  String get callNotFaxable => 'Alleen een gesprek van buiten kan als fax worden aangenomen.';
 
   @override
   String callNowOn(String device) {
@@ -1828,36 +1822,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get faxActionFailed => 'Dat lukte niet. Probeer het opnieuw.';
 
   @override
-  String get faxAddFiles => 'Pdf of afbeeldingen toevoegen';
-
-  @override
-  String get faxAddMore => 'Meer toevoegen';
-
-  @override
   String get faxAllBoxes => 'Alle';
 
   @override
   String get faxAnswer => 'Antwoorden per fax';
 
   @override
-  String get faxApiForwardInvalid => 'Vul 1 tot 5 gewone e-mailadressen in.';
-
-  @override
-  String get faxApiForwardLimited => 'Je hebt het afgelopen uur 20 faxen doorgestuurd. Probeer het later opnieuw.';
-
-  @override
-  String get faxApiForwardTooLarge =>
-      'Deze fax is groter dan 10 MiB en kan niet per mail. Download de pdf en deel hem op een andere manier.';
-
-  @override
   String get faxApiNoExtension => 'Je hebt een toestel nodig om faxen te versturen.';
-
-  @override
-  String get faxApiNotCancellable => 'Alleen een fax die in de wachtrij staat, kan worden geannuleerd.';
-
-  @override
-  String get faxApiNotRetryable =>
-      'Alleen een verstuurde fax die mislukte of werd geannuleerd kan opnieuw, en alleen zolang de pagina\'s bewaard zijn.';
 
   @override
   String get faxApiNumberNotAllowed =>
@@ -1868,14 +1839,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen lijn bereikt dit nummer. Controleer het nummer of vraag het een beheerder.';
 
   @override
-  String get faxApiOwnBoxMissing => 'Je hebt geen eigen faxbox. Een beheerder kan er een toevoegen onder Fax.';
-
-  @override
   String get faxApiPagesBusy => 'De server tekent nu veel faxpagina\'s. Probeer het over een paar seconden opnieuw.';
-
-  @override
-  String get faxApiPdfUnsupported =>
-      'Deze server kan geen pdf-bestanden lezen. Verstuur een afbeelding of vraag een beheerder poppler-utils te installeren.';
 
   @override
   String get faxApiRecipientEmergency => 'Faxen gaan nooit naar alarmnummers. Bel het nummer liever.';
@@ -1887,36 +1851,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get faxApiRecipientInternal => 'Dit interne nummer is geen faxbox. Vul een faxnummer in.';
 
   @override
-  String get faxApiRecipientInvalid =>
-      'Faxen gaan naar externe nummers of naar een andere faxbox van deze server, nooit naar alarmnummers.';
-
-  @override
   String get faxApiRecipientOwnBox => 'Dit is het eigen nummer van de faxbox. Vul het faxnummer van de ontvanger in.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return 'Fax van $name, $count pagina';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return 'Fax van $name, $count pagina\'s';
-  }
-
-  @override
-  String get faxArrivedTitle => 'Fax binnen';
 
   @override
   String get faxBack => 'Terug naar faxen';
 
   @override
-  String get faxBoxes => 'Faxboxen';
-
-  @override
   String get faxCall => 'Bellen';
-
-  @override
-  String get faxCancel => 'Annuleren';
 
   @override
   String faxCancelMessage(String name) {
@@ -1928,9 +1869,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get faxCancelled => 'De fax is gestopt.';
-
-  @override
-  String get faxContacts => 'Contacten met een faxnummer';
 
   @override
   String get faxCover => 'Voorblad';
@@ -1956,13 +1894,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get faxDocuments => 'Documenten';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'Downloaden als pdf';
-
-  @override
-  String get faxDrop => 'Loslaten om toe te voegen';
 
   @override
   String get faxErrorBarred => 'Dit toestel mag het nummer niet bellen.';
@@ -2063,11 +1995,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get faxForward => 'Doorsturen per mail…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return 'Alleen adressen bij $domains.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'naam@example.com';
 
   @override
@@ -2083,11 +2010,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get faxForwardedOne => 'De fax gaat per mail weg.';
 
   @override
-  String faxForwardedOther(String count) {
-    return 'De fax gaat per mail naar $count adressen.';
-  }
-
-  @override
   String get faxFrom => 'Van';
 
   @override
@@ -2100,9 +2022,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String faxMore(String name) {
     return 'Meer voor de fax met $name';
   }
-
-  @override
-  String get faxMoreShort => 'Meer';
 
   @override
   String get faxMyBox => 'Persoonlijk';
@@ -2204,11 +2123,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return 'Ontvangt pagina $page, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return 'Ontvangt pagina $page van $pages, $speed kbit/s';
   }
 
   @override

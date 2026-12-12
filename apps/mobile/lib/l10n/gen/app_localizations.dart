@@ -493,12 +493,6 @@ abstract class AppLocalizations {
   /// **'Incoming on {line}'**
   String callIncomingOn(String line);
 
-  /// Product key api_errors.call_is_fax
-  ///
-  /// In en, this message translates to:
-  /// **'This call is a fax. You can only end it.'**
-  String get callIsFax;
-
   /// Product key mobile.call.join
   ///
   /// In en, this message translates to:
@@ -642,12 +636,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Noise suppression'**
   String get callNoise;
-
-  /// Product key api_errors.call_not_faxable
-  ///
-  /// In en, this message translates to:
-  /// **'Only a call from outside can be taken as a fax.'**
-  String get callNotFaxable;
 
   /// Product key mobile.call.now_on
   ///
@@ -3373,18 +3361,6 @@ abstract class AppLocalizations {
   /// **'That did not work. Try again.'**
   String get faxActionFailed;
 
-  /// Product key caller.fax.add_files
-  ///
-  /// In en, this message translates to:
-  /// **'Add a PDF or pictures'**
-  String get faxAddFiles;
-
-  /// Product key caller.fax.add_more
-  ///
-  /// In en, this message translates to:
-  /// **'Add more'**
-  String get faxAddMore;
-
   /// Product key caller.fax.all_boxes
   ///
   /// In en, this message translates to:
@@ -3397,41 +3373,11 @@ abstract class AppLocalizations {
   /// **'Answer by fax'**
   String get faxAnswer;
 
-  /// Product key api_errors.fax_forward_invalid
-  ///
-  /// In en, this message translates to:
-  /// **'Enter 1 to 5 plain email addresses.'**
-  String get faxApiForwardInvalid;
-
-  /// Product key api_errors.fax_forward_limited
-  ///
-  /// In en, this message translates to:
-  /// **'You forwarded 20 faxes in the last hour. Try again later.'**
-  String get faxApiForwardLimited;
-
-  /// Product key api_errors.fax_forward_too_large
-  ///
-  /// In en, this message translates to:
-  /// **'This fax is larger than 10 MiB and cannot go by mail. Download the PDF and share it another way.'**
-  String get faxApiForwardTooLarge;
-
   /// Product key api_errors.fax_no_extension
   ///
   /// In en, this message translates to:
   /// **'You need an extension to send faxes.'**
   String get faxApiNoExtension;
-
-  /// Product key api_errors.fax_not_cancellable
-  ///
-  /// In en, this message translates to:
-  /// **'Only a fax that waits in the queue can be cancelled.'**
-  String get faxApiNotCancellable;
-
-  /// Product key api_errors.fax_not_retryable
-  ///
-  /// In en, this message translates to:
-  /// **'Only a sent fax that failed or was cancelled can go again, and only while its pages are kept.'**
-  String get faxApiNotRetryable;
 
   /// Product key api_errors.fax_number_not_allowed
   ///
@@ -3445,23 +3391,11 @@ abstract class AppLocalizations {
   /// **'No line reaches this number. Check the number, or ask an administrator.'**
   String get faxApiNumberUnreachable;
 
-  /// Product key api_errors.fax_own_box_missing
-  ///
-  /// In en, this message translates to:
-  /// **'You have no fax box of your own. An admin can add one under Fax.'**
-  String get faxApiOwnBoxMissing;
-
   /// Product key api_errors.fax_pages_busy
   ///
   /// In en, this message translates to:
   /// **'The server is drawing many fax pages right now. Try again in a few seconds.'**
   String get faxApiPagesBusy;
-
-  /// Product key api_errors.fax_pdf_unsupported
-  ///
-  /// In en, this message translates to:
-  /// **'This server cannot read PDF files. Send an image, or ask an admin to install poppler-utils.'**
-  String get faxApiPdfUnsupported;
 
   /// Product key api_errors.fax_recipient_emergency
   ///
@@ -3481,35 +3415,11 @@ abstract class AppLocalizations {
   /// **'This internal number is not a fax box. Enter a fax number.'**
   String get faxApiRecipientInternal;
 
-  /// Product key api_errors.fax_recipient_invalid
-  ///
-  /// In en, this message translates to:
-  /// **'Faxes go to outside numbers or to another fax box of this server, never to emergency numbers.'**
-  String get faxApiRecipientInvalid;
-
   /// Product key api_errors.fax_recipient_own_box
   ///
   /// In en, this message translates to:
   /// **'This is the box\'s own number. Enter the recipient\'s fax number.'**
   String get faxApiRecipientOwnBox;
-
-  /// Product key caller.fax.arrived_one
-  ///
-  /// In en, this message translates to:
-  /// **'Fax from {name}, {count} page'**
-  String faxArrivedOne(String count, String name);
-
-  /// Product key caller.fax.arrived_other
-  ///
-  /// In en, this message translates to:
-  /// **'Fax from {name}, {count} pages'**
-  String faxArrivedOther(String count, String name);
-
-  /// Product key caller.fax.arrived_title
-  ///
-  /// In en, this message translates to:
-  /// **'Fax arrived'**
-  String get faxArrivedTitle;
 
   /// Product key caller.fax.back
   ///
@@ -3517,23 +3427,11 @@ abstract class AppLocalizations {
   /// **'Back to faxes'**
   String get faxBack;
 
-  /// Product key caller.fax.boxes
-  ///
-  /// In en, this message translates to:
-  /// **'Fax boxes'**
-  String get faxBoxes;
-
   /// Product key caller.fax.call
   ///
   /// In en, this message translates to:
   /// **'Call'**
   String get faxCall;
-
-  /// Product key caller.fax.cancel
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get faxCancel;
 
   /// Product key caller.fax.cancel_message
   ///
@@ -3552,12 +3450,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The fax was stopped.'**
   String get faxCancelled;
-
-  /// Product key caller.fax.contacts
-  ///
-  /// In en, this message translates to:
-  /// **'Contacts with a fax number'**
-  String get faxContacts;
 
   /// Product key caller.fax.cover
   ///
@@ -3601,23 +3493,11 @@ abstract class AppLocalizations {
   /// **'Documents'**
   String get faxDocuments;
 
-  /// Product key caller.fax.download
-  ///
-  /// In en, this message translates to:
-  /// **'PDF'**
-  String get faxDownload;
-
   /// Product key caller.fax.download_pdf
   ///
   /// In en, this message translates to:
   /// **'Download as PDF'**
   String get faxDownloadPdf;
-
-  /// Product key caller.fax.drop
-  ///
-  /// In en, this message translates to:
-  /// **'Drop to add'**
-  String get faxDrop;
 
   /// Product key fax.error.barred
   ///
@@ -3799,12 +3679,6 @@ abstract class AppLocalizations {
   /// **'Forward by mail…'**
   String get faxForward;
 
-  /// Product key caller.fax.forward_domains
-  ///
-  /// In en, this message translates to:
-  /// **'Only addresses at {domains}.'**
-  String faxForwardDomains(String domains);
-
   /// Product key caller.fax.forward_placeholder
   ///
   /// In en, this message translates to:
@@ -3835,12 +3709,6 @@ abstract class AppLocalizations {
   /// **'The fax goes out by mail.'**
   String get faxForwardedOne;
 
-  /// Product key caller.fax.forwarded_other
-  ///
-  /// In en, this message translates to:
-  /// **'The fax goes out by mail to {count} addresses.'**
-  String faxForwardedOther(String count);
-
   /// Product key caller.fax.from
   ///
   /// In en, this message translates to:
@@ -3864,12 +3732,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More for the fax with {name}'**
   String faxMore(String name);
-
-  /// Product key caller.fax.more_short
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get faxMoreShort;
 
   /// Product key caller.fax.my_box
   ///
@@ -4038,12 +3900,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receiving page {page}, {speed} kbit/s'**
   String faxProgressReceiving(String page, String speed);
-
-  /// Product key caller.fax.progress.receiving_of
-  ///
-  /// In en, this message translates to:
-  /// **'Receiving page {page} of {pages}, {speed} kbit/s'**
-  String faxProgressReceivingOf(String page, String pages, String speed);
 
   /// Product key caller.fax.progress.retry
   ///

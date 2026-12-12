@@ -205,9 +205,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get callIsFax => '이 통화는 팩스입니다. 종료만 할 수 있습니다.';
-
-  @override
   String get callJoin => '합치기';
 
   @override
@@ -292,9 +289,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get callNoise => '소음 억제';
-
-  @override
-  String get callNotFaxable => '외부에서 온 통화만 팩스로 받을 수 있습니다.';
 
   @override
   String callNowOn(String device) {
@@ -1805,34 +1799,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxActionFailed => '실패했습니다. 다시 시도하세요.';
 
   @override
-  String get faxAddFiles => 'PDF 또는 이미지 추가';
-
-  @override
-  String get faxAddMore => '더 추가';
-
-  @override
   String get faxAllBoxes => '전체';
 
   @override
   String get faxAnswer => '팩스로 답장';
 
   @override
-  String get faxApiForwardInvalid => '일반 이메일 주소를 1~5개 입력하세요.';
-
-  @override
-  String get faxApiForwardLimited => '지난 1시간 동안 팩스 20건을 전달했습니다. 나중에 다시 시도하세요.';
-
-  @override
-  String get faxApiForwardTooLarge => '이 팩스는 10MiB가 넘어 메일로 보낼 수 없습니다. PDF를 내려받아 다른 방법으로 공유하세요.';
-
-  @override
   String get faxApiNoExtension => '팩스를 보내려면 내선이 필요합니다.';
-
-  @override
-  String get faxApiNotCancellable => '대기열에서 기다리는 팩스만 취소할 수 있습니다.';
-
-  @override
-  String get faxApiNotRetryable => '실패했거나 취소된 보낸 팩스만, 그리고 페이지가 보관되는 동안에만 다시 보낼 수 있습니다.';
 
   @override
   String get faxApiNumberNotAllowed => '내 내선은 이 번호로 전화할 수 없으므로 팩스도 보낼 수 없습니다. 관리자에게 문의하세요.';
@@ -1841,13 +1814,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxApiNumberUnreachable => '이 번호에 닿는 회선이 없습니다. 번호를 확인하거나 관리자에게 문의하세요.';
 
   @override
-  String get faxApiOwnBoxMissing => '내 팩스함이 없습니다. 관리자가 팩스에서 추가할 수 있습니다.';
-
-  @override
   String get faxApiPagesBusy => '서버가 지금 많은 팩스 페이지를 그리고 있습니다. 몇 초 후에 다시 시도하세요.';
-
-  @override
-  String get faxApiPdfUnsupported => '이 서버는 PDF 파일을 읽을 수 없습니다. 이미지를 보내거나 관리자에게 poppler-utils 설치를 요청하세요.';
 
   @override
   String get faxApiRecipientEmergency => '팩스는 긴급 번호로 보내지 않습니다. 대신 그 번호로 전화하세요.';
@@ -1859,35 +1826,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxApiRecipientInternal => '이 내선 번호는 팩스함이 아닙니다. 팩스 번호를 입력하세요.';
 
   @override
-  String get faxApiRecipientInvalid => '팩스는 외부 번호나 이 서버의 다른 팩스함으로 가며, 긴급 번호로는 가지 않습니다.';
-
-  @override
   String get faxApiRecipientOwnBox => '이 번호는 팩스함 자신의 번호입니다. 받는 사람의 팩스 번호를 입력하세요.';
-
-  @override
-  String faxArrivedOne(String count, String name) {
-    return '$name의 팩스, $count페이지';
-  }
-
-  @override
-  String faxArrivedOther(String count, String name) {
-    return '$name의 팩스, $count페이지';
-  }
-
-  @override
-  String get faxArrivedTitle => '팩스 도착';
 
   @override
   String get faxBack => '팩스로 돌아가기';
 
   @override
-  String get faxBoxes => '팩스함';
-
-  @override
   String get faxCall => '전화';
-
-  @override
-  String get faxCancel => '취소';
 
   @override
   String faxCancelMessage(String name) {
@@ -1899,9 +1844,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get faxCancelled => '팩스를 멈췄습니다.';
-
-  @override
-  String get faxContacts => '팩스 번호가 있는 연락처';
 
   @override
   String get faxCover => '표지';
@@ -1927,13 +1869,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxDocuments => '문서';
 
   @override
-  String get faxDownload => 'PDF';
-
-  @override
   String get faxDownloadPdf => 'PDF로 내려받기';
-
-  @override
-  String get faxDrop => '놓아서 추가';
 
   @override
   String get faxErrorBarred => '이 내선은 해당 번호로 전화할 수 없습니다.';
@@ -2034,11 +1970,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxForward => '메일로 전달…';
 
   @override
-  String faxForwardDomains(String domains) {
-    return '$domains의 주소만 가능합니다.';
-  }
-
-  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -2054,11 +1985,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxForwardedOne => '팩스를 메일로 보냅니다.';
 
   @override
-  String faxForwardedOther(String count) {
-    return '팩스를 메일로 $count개 주소에 보냅니다.';
-  }
-
-  @override
   String get faxFrom => '보내는 곳';
 
   @override
@@ -2071,9 +1997,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String faxMore(String name) {
     return '$name와(과)의 팩스 더 보기';
   }
-
-  @override
-  String get faxMoreShort => '더 보기';
 
   @override
   String get faxMyBox => '개인';
@@ -2175,11 +2098,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String faxProgressReceiving(String page, String speed) {
     return '$page페이지 받는 중, $speed kbit/s';
-  }
-
-  @override
-  String faxProgressReceivingOf(String page, String pages, String speed) {
-    return '$pages페이지 중 $page페이지 받는 중, $speed kbit/s';
   }
 
   @override
