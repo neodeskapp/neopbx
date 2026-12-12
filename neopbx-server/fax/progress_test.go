@@ -2,6 +2,7 @@ package fax
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -25,12 +26,15 @@ type cancelSender struct {
 	f         *fixture
 	pagesDone int
 	cancels   []string
+	// delay holds the result back, as a real call takes a moment to end.
+	delay time.Duration
 }
 
 func (s *cancelSender) CancelFax(ctx context.Context, callID string) error {
 	s.cancels = append(s.cancels, callID)
 	req := s.reqs[len(s.reqs)-1]
 	go func() {
+		time.Sleep(s.delay)
 		req.Done(engine.FaxResult{CallID: callID, Status: "FAILED", Error: "The call dropped prematurely", Pages: s.pagesDone,
 			Outcome: engine.OutcomeAnswered, Cancelled: true})
 		s.f.s.RunOnce(s.f.ctx)
@@ -203,6 +207,40 @@ func TestASentFaxShowsEveryStageWaitsForARetryAndGoesOut(t *testing.T) {
 			if !slices.Contains(hooks, want) {
 				t.Errorf("no webhook %s in %v", want, hooks)
 			}
+		}
+	})
+}
+
+// Deleting a fax mid-page stops its call the way cancel does and then
+// deletes it: no call runs on without its row, and no retry follows.
+func TestDeletingAFaxMidPageStopsItsCallAndDeletesIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snd := &cancelSender{f: f, pagesDone: 1, delay: 300 * time.Millisecond}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		cur, _ := GetFax(f.ctx, db, x.ID)
+		if cur.Status != StatusSending {
+			t.Fatalf("fax %+v", cur)
+		}
+		if err := f.s.Delete(f.ctx, []Fax{cur}, func(*store.Tx, Fax) error { return nil }); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(snd.cancels, []string{"c1"}) {
+			t.Fatalf("cancels %v", snd.cancels)
+		}
+		if _, err := GetFax(f.ctx, db, x.ID); !errors.Is(err, ErrFaxNotFound) {
+			t.Fatalf("the fax is still there: %v", err)
+		}
+		f.now = f.now.Add(time.Hour)
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 1 {
+			t.Fatalf("%d tries after deleting", len(snd.reqs))
 		}
 	})
 }

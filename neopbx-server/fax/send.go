@@ -629,28 +629,35 @@ func (s *Service) cancelRunning(ctx context.Context, f Fax, audit func(tx *store
 	if err := s.o.DB.InTx(ctx, audit); err != nil {
 		return Fax{}, err
 	}
+	s.stopCall(ctx, sb.s, f.ID)
+	got, err := GetFax(ctx, s.o.DB, f.ID)
+	if err != nil {
+		return Fax{}, err
+	}
+	return s.Overlay(got), nil
+}
+
+// stopCall hangs up the call of a fax being sent and waits up to
+// cancelWait for its result, which ends the fax cancelled without a retry
+// (sent).
+func (s *Service) stopCall(ctx context.Context, sender Sender, id int64) {
 	s.prog.mu.Lock()
-	wait, already := s.prog.cancelling[f.ID]
+	wait, already := s.prog.cancelling[id]
 	if !already {
 		wait = make(chan struct{})
-		s.prog.cancelling[f.ID] = wait
+		s.prog.cancelling[id] = wait
 	}
 	s.prog.mu.Unlock()
 	// The call id is written once the engine placed the call; before, the
 	// queue ends it as soon as it has one (start).
-	if cur, err := GetFax(ctx, s.o.DB, f.ID); err == nil && cur.CallID != "" && cur.Status == StatusSending {
-		s.cancelCall(ctx, sb.s, cur.CallID)
+	if cur, err := GetFax(ctx, s.o.DB, id); err == nil && cur.CallID != "" && cur.Status == StatusSending {
+		s.cancelCall(ctx, sender, cur.CallID)
 	}
 	select {
 	case <-wait:
 	case <-time.After(cancelWait):
 	case <-ctx.Done():
 	}
-	got, err := GetFax(ctx, s.o.DB, f.ID)
-	if err != nil {
-		return Fax{}, err
-	}
-	return s.Overlay(got), nil
 }
 
 // Retry queues a fax that failed or was cancelled again, with a fresh set
@@ -692,12 +699,15 @@ func (s *Service) Retry(ctx context.Context, f Fax, audit func(tx *store.Tx) err
 // Delete removes faxes and their files. audit writes the person's entry
 // for each in the same transaction.
 func (s *Service) Delete(ctx context.Context, faxes []Fax, audit func(tx *store.Tx, f Fax) error) error {
-	// A fax whose call runs is hung up first, so nothing keeps sending a
-	// fax that is gone.
+	// A fax whose call runs is stopped first, as Cancel does, so nothing
+	// keeps sending a fax that is gone; one whose call does not end in
+	// time stays, and DeleteFax refuses it.
 	if sb := s.sender.Load(); sb != nil {
-		for _, f := range faxes {
-			if f.Direction == DirectionOut && f.Status == StatusSending && f.CallID != "" {
-				s.cancelCall(ctx, sb.s, f.CallID)
+		if _, ok := sb.s.(Canceller); ok {
+			for _, f := range faxes {
+				if f.Direction == DirectionOut && f.Status == StatusSending {
+					s.stopCall(ctx, sb.s, f.ID)
+				}
 			}
 		}
 	}
