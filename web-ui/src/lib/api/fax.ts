@@ -116,7 +116,12 @@ export const FaxLimits = v.object({
 	max_pages: v.number(),
 	pdf: v.boolean(),
 	types: v.array(v.string()),
-	cover_placeholders: v.array(v.string())
+	cover_placeholders: v.array(v.string()),
+	/** Where faxes may be forwarded by mail (P109): any address, listed domains only, or not at all */
+	forward: v.picklist(['any', 'domains', 'off']),
+	forward_domains: v.array(v.string()),
+	/** How many addresses one forward goes to */
+	forward_addresses: v.number()
 });
 export type FaxLimits = v.InferOutput<typeof FaxLimits>;
 
@@ -179,7 +184,12 @@ export const FaxSettings = v.object({
 	max_faxes_per_10_minutes: v.number(),
 	cover_template: v.string(),
 	/** Which newly entered numbers listen for fax machines */
-	detect_new_numbers: v.picklist(['all', 'direct', 'off'])
+	detect_new_numbers: v.picklist(['all', 'direct', 'off']),
+	/** Where faxes may be forwarded by mail (P109), and the limits of forwarding */
+	forward: v.picklist(['any', 'domains', 'off']),
+	forward_domains: v.array(v.string()),
+	forward_addresses: v.number(),
+	forwards_per_hour: v.number()
 });
 export type FaxSettings = v.InferOutput<typeof FaxSettings>;
 

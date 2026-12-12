@@ -939,6 +939,11 @@ type limitsAnswer struct {
 	PDF               bool     `json:"pdf"`
 	Types             []string `json:"types"`
 	CoverPlaceholders []string `json:"cover_placeholders"`
+	// Forward is where a fax may be forwarded by mail (any, domains,
+	// off), so pages offer forwarding only where it works.
+	Forward          string   `json:"forward"`
+	ForwardDomains   []string `json:"forward_domains"`
+	ForwardAddresses int      `json:"forward_addresses"`
 }
 
 func (h *handlers) limits(w http.ResponseWriter, r *http.Request) {
@@ -949,7 +954,8 @@ func (h *handlers) limits(w http.ResponseWriter, r *http.Request) {
 	if pdf {
 		types = append([]string{string(document.KindPDF)}, types...)
 	}
-	kit.OK(w, r, limitsAnswer{MaxUploadBytes: set.MaxUploadBytes, MaxPages: set.MaxPages, PDF: pdf, Types: types, CoverPlaceholders: fax.CoverPlaceholders})
+	kit.OK(w, r, limitsAnswer{MaxUploadBytes: set.MaxUploadBytes, MaxPages: set.MaxPages, PDF: pdf, Types: types, CoverPlaceholders: fax.CoverPlaceholders,
+		Forward: set.Forward, ForwardDomains: set.ForwardDomainList, ForwardAddresses: set.ForwardAddresses})
 }
 
 func (h *handlers) listDetection(w http.ResponseWriter, r *http.Request) {
@@ -1224,6 +1230,12 @@ type settingsFields struct {
 	// DetectNewNumbers is what newly entered numbers do; numbers entered
 	// before keep what they have.
 	DetectNewNumbers *string `json:"detect_new_numbers"`
+	// Forward says where a fax may be forwarded by mail; ForwardDomains
+	// are the domains of "domains", as typed.
+	Forward          *string   `json:"forward"`
+	ForwardDomains   *[]string `json:"forward_domains"`
+	ForwardAddresses *int      `json:"forward_addresses"`
+	ForwardsPerHour  *int      `json:"forwards_per_hour"`
 }
 
 func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
@@ -1273,6 +1285,18 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 		set.DetectNewNumbers = *in.DetectNewNumbers
 		changed = append(changed, "detect_new_numbers")
 	}
+	if in.Forward != nil && *in.Forward != set.Forward {
+		set.Forward = *in.Forward
+		changed = append(changed, "forward")
+	}
+	if in.ForwardDomains != nil {
+		if list := fax.ForwardDomainsOf(*in.ForwardDomains); !slices.Equal(list, set.ForwardDomainList) {
+			set.ForwardDomainList = list
+			changed = append(changed, "forward_domains")
+		}
+	}
+	setInt(&set.ForwardAddresses, in.ForwardAddresses, "forward_addresses")
+	setInt(&set.ForwardsPerHour, in.ForwardsPerHour, "forwards_per_hour")
 	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		if err := fax.SaveSettings(r.Context(), tx, set, h.a.Now()); err != nil {
 			return err

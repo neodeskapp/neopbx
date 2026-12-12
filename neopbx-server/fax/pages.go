@@ -61,6 +61,11 @@ const (
 // as many as it may for too long.
 var ErrPagesBusy = problem(http.StatusServiceUnavailable, "fax_pages_busy")
 
+// ErrPagesYours answers a page or a preview that waited too long behind
+// the same person's (or token's) other one: each holds one turn at a time
+// (#1478), so one account cannot keep everyone else waiting.
+var ErrPagesYours = problem(http.StatusTooManyRequests, "fax_pages_yours")
+
 // pageRasterizer draws one page of a PDF; document.Poppler does.
 type pageRasterizer interface {
 	RasterizePage(ctx context.Context, pdf []byte, page, width int, maxInches float64) (*document.Gray, error)
@@ -136,6 +141,10 @@ type pageState struct {
 	pictures   *pictureCache
 	drawing    chan struct{}
 	previewing chan struct{}
+	// drawers and previewers hold one turn per holder: a drawing or a
+	// preview waits for the same holder's one before it takes a turn of
+	// the server's.
+	drawers, previewers holderTurns
 }
 
 func (p *pageState) ready() *pageState {
@@ -145,6 +154,69 @@ func (p *pageState) ready() *pageState {
 		p.previewing = make(chan struct{}, previewSlots)
 	})
 	return p
+}
+
+// holderTurns is one turn per holder (an account or an API token), made
+// while someone wants it.
+type holderTurns struct {
+	mu    sync.Mutex
+	turns map[string]*holderTurn
+}
+
+type holderTurn struct {
+	ch    chan struct{}
+	users int
+}
+
+// take waits up to wait for the holder's turn and then for one of the
+// server's turns in what is left of wait. A holder that waited too long
+// behind its own other request gets ErrPagesYours, one that found the
+// server busy ErrPagesBusy. An empty holder takes only the server's turn.
+func (h *holderTurns) take(ctx context.Context, holder string, server chan struct{}, wait time.Duration) (func(), error) {
+	if holder == "" {
+		return slot(ctx, server, wait)
+	}
+	h.mu.Lock()
+	if h.turns == nil {
+		h.turns = map[string]*holderTurn{}
+	}
+	t := h.turns[holder]
+	if t == nil {
+		t = &holderTurn{ch: make(chan struct{}, 1)}
+		h.turns[holder] = t
+	}
+	t.users++
+	h.mu.Unlock()
+	leave := func() {
+		h.mu.Lock()
+		if t.users--; t.users == 0 {
+			delete(h.turns, holder)
+		}
+		h.mu.Unlock()
+	}
+	start := time.Now()
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case t.ch <- struct{}{}:
+	case <-timer.C:
+		leave()
+		return nil, ErrPagesYours
+	case <-ctx.Done():
+		leave()
+		return nil, ctx.Err()
+	}
+	release, err := slot(ctx, server, max(time.Millisecond, wait-time.Since(start)))
+	if err != nil {
+		<-t.ch
+		leave()
+		return nil, err
+	}
+	return func() {
+		release()
+		<-t.ch
+		leave()
+	}, nil
 }
 
 // slot waits for one of a few turns; release gives it back.
@@ -167,8 +239,10 @@ func (s *Service) SetRasterizer(r document.Rasterizer) { s.o.Rasterizer = r }
 // PagePicture draws page n (1 is the first) of a fax's document as a PNG
 // about width pixels wide (the next of a few steps up). A page the fax
 // does not have answers ErrNoDocument; a server that cannot draw PDFs
-// ErrPDFUnsupported. Looking at a page does not mark the fax read.
-func (s *Service) PagePicture(ctx context.Context, f Fax, n, width int) ([]byte, error) {
+// ErrPDFUnsupported. Looking at a page does not mark the fax read. holder
+// is who asks (an account or an API token): each draws one page at a
+// time, so the server's few turns are shared fairly.
+func (s *Service) PagePicture(ctx context.Context, f Fax, n, width int, holder string) ([]byte, error) {
 	if n < 1 || n > f.Pages || n > maxPicturePage || !f.HasDocument || f.file == "" {
 		return nil, ErrNoDocument
 	}
@@ -182,7 +256,7 @@ func (s *Service) PagePicture(ctx context.Context, f Fax, n, width int) ([]byte,
 	if !ok || !s.PDFSupported() {
 		return nil, ErrPDFUnsupported
 	}
-	release, err := slot(ctx, ps.drawing, drawWait)
+	release, err := ps.drawers.take(ctx, holder, ps.drawing, drawWait)
 	if err != nil {
 		return nil, err
 	}
@@ -217,9 +291,11 @@ const maxPDFPageInches = 40
 
 // Preview makes the pages of a fax as Submit would, with the same checks
 // and refusals, and draws each as a PNG about width pixels wide. Nothing
-// is stored or queued; only a few previews are made at once.
-func (s *Service) Preview(ctx context.Context, in SendInput, width int) ([][]byte, error) {
-	release, err := slot(ctx, s.pages.ready().previewing, previewWait)
+// is stored or queued; only a few previews are made at once, one per
+// holder (as PagePicture).
+func (s *Service) Preview(ctx context.Context, in SendInput, width int, holder string) ([][]byte, error) {
+	ps := s.pages.ready()
+	release, err := ps.previewers.take(ctx, holder, ps.previewing, previewWait)
 	if err != nil {
 		return nil, err
 	}
