@@ -1589,6 +1589,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopPasskeyNone => 'Auf diesem Computer wurde kein Passkey für diese Telefonanlage gefunden.';
 
   @override
+  String get desktopPolicyNote =>
+      'Deine Administration hat einige dieser Einstellungen für diesen Computer festgelegt.';
+
+  @override
+  String get desktopPolicyReasonJson => 'die Datei ist kein gültiges JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'die Datei ist eine Verknüpfung';
+
+  @override
+  String get desktopPolicyReasonOther => 'sie konnte nicht geprüft werden';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sie gehört keiner Administration';
+
+  @override
+  String get desktopPolicyReasonSize => 'die Datei ist zu groß';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'die Datei konnte auf diesem Computer nicht geprüft werden';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andere Konten können die Datei oder ihren Ordner ändern';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Eine Richtliniendatei wurde gefunden, wird aber nicht verwendet: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Von deiner Administration festgelegt';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Über $line';
   }
@@ -2895,6 +2928,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Auf diesem Telefon wurde kein Passkey für diese Telefonanlage gefunden.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Deine Administration hat diesen Server festgelegt: $host';
+  }
 
   @override
   String signInProvider(String name) {

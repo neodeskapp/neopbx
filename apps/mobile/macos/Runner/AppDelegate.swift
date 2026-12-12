@@ -490,7 +490,9 @@ final class DesktopLinksPlugin: NSObject, FlutterPlugin {
       let links = Self.pending
       Self.pending = []
       Self.dartListens = true
-      result(["links": links, "hidden": CommandLine.arguments.contains("--hidden")])
+      // --server=https://... : the phone system to set up on the first start.
+      let server = CommandLine.arguments.first { $0.hasPrefix("--server=") }.map { String($0.dropFirst(9)) } ?? ""
+      result(["links": links, "hidden": CommandLine.arguments.contains("--hidden"), "server": server])
     case "setDefaultHandler":
       guard let map = call.arguments as? [String: Any], let schemes = map["schemes"] as? [String],
         let id = Bundle.main.bundleIdentifier
@@ -500,6 +502,16 @@ final class DesktopLinksPlugin: NSObject, FlutterPlugin {
       }
       for scheme in schemes {
         LSSetDefaultHandlerForURLScheme(scheme as CFString, id as CFString)
+      }
+      // Schemes this app gives back: when it is their handler, the first
+      // other program that takes them becomes it.
+      for scheme in map["release"] as? [String] ?? [] {
+        let current = LSCopyDefaultHandlerForURLScheme(scheme as CFString)?.takeRetainedValue() as String?
+        guard current?.lowercased() == id.lowercased() else { continue }
+        let all = LSCopyAllHandlersForURLScheme(scheme as CFString)?.takeRetainedValue() as? [String] ?? []
+        if let other = all.first(where: { $0.lowercased() != id.lowercased() }) {
+          LSSetDefaultHandlerForURLScheme(scheme as CFString, other as CFString)
+        }
       }
       result(nil)
     default:

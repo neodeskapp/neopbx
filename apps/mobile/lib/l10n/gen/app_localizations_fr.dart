@@ -1590,6 +1590,38 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune clé d\'accès pour ce système téléphonique n\'a été trouvée sur cet ordinateur.';
 
   @override
+  String get desktopPolicyNote => 'Votre administrateur a défini certains de ces réglages pour cet ordinateur.';
+
+  @override
+  String get desktopPolicyReasonJson => 'le fichier n’est pas un JSON valide';
+
+  @override
+  String get desktopPolicyReasonLink => 'le fichier est un lien';
+
+  @override
+  String get desktopPolicyReasonOther => 'il n’a pas pu être vérifié';
+
+  @override
+  String get desktopPolicyReasonOwner => 'son propriétaire n’est pas un administrateur';
+
+  @override
+  String get desktopPolicyReasonSize => 'le fichier est trop volumineux';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'le fichier n’a pas pu être vérifié sur cet ordinateur';
+
+  @override
+  String get desktopPolicyReasonWritable => 'd’autres comptes peuvent modifier le fichier ou son dossier';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Un fichier de stratégie a été trouvé, mais il n’est pas utilisé : $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Défini par votre administrateur';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Sur $line';
   }
@@ -2902,6 +2934,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Aucune clé d’accès pour ce standard n’a été trouvée sur ce téléphone.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Votre administrateur a défini ce serveur : $host';
+  }
 
   @override
   String signInProvider(String name) {

@@ -1581,6 +1581,38 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopPasskeyNone => 'Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne computer.';
 
   @override
+  String get desktopPolicyNote => 'Din administrator har fastsat nogle af disse indstillinger for denne computer.';
+
+  @override
+  String get desktopPolicyReasonJson => 'filen er ikke gyldig JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'filen er et link';
+
+  @override
+  String get desktopPolicyReasonOther => 'den kunne ikke kontrolleres';
+
+  @override
+  String get desktopPolicyReasonOwner => 'dens ejer er ikke administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'filen er for stor';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'filen kunne ikke kontrolleres på denne computer';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andre konti kan ændre filen eller dens mappe';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Der blev fundet en politikfil, men den bruges ikke: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Fastsat af din administrator';
+
+  @override
   String desktopPopupOn(String line) {
     return 'På $line';
   }
@@ -2879,6 +2911,11 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne telefon.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Din administrator har valgt denne server: $host';
+  }
 
   @override
   String signInProvider(String name) {

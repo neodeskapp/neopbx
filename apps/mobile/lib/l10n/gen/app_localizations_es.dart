@@ -1586,6 +1586,38 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopPasskeyNone => 'No se encontró ninguna llave de acceso para esta centralita en este ordenador.';
 
   @override
+  String get desktopPolicyNote => 'Tu administrador fijó algunos de estos ajustes para este ordenador.';
+
+  @override
+  String get desktopPolicyReasonJson => 'el archivo no es JSON válido';
+
+  @override
+  String get desktopPolicyReasonLink => 'el archivo es un enlace';
+
+  @override
+  String get desktopPolicyReasonOther => 'no se pudo comprobar';
+
+  @override
+  String get desktopPolicyReasonOwner => 'su propietario no es un administrador';
+
+  @override
+  String get desktopPolicyReasonSize => 'el archivo es demasiado grande';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'no se pudo comprobar el archivo en este ordenador';
+
+  @override
+  String get desktopPolicyReasonWritable => 'otras cuentas pueden cambiar el archivo o su carpeta';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Se encontró un archivo de política, pero no se usa: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Lo fija tu administrador';
+
+  @override
   String desktopPopupOn(String line) {
     return 'En $line';
   }
@@ -2892,6 +2924,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'No se encontró ninguna llave de acceso para esta centralita en este teléfono.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Tu administrador fijó este servidor: $host';
+  }
 
   @override
   String signInProvider(String name) {

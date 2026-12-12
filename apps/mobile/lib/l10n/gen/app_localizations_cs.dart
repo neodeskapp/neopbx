@@ -1580,6 +1580,38 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopPasskeyNone => 'Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.';
 
   @override
+  String get desktopPolicyNote => 'Správce nastavil některá z těchto nastavení pro tento počítač.';
+
+  @override
+  String get desktopPolicyReasonJson => 'soubor není platný JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'soubor je odkaz';
+
+  @override
+  String get desktopPolicyReasonOther => 'nepodařilo se ho ověřit';
+
+  @override
+  String get desktopPolicyReasonOwner => 'jeho vlastník není správce';
+
+  @override
+  String get desktopPolicyReasonSize => 'soubor je příliš velký';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'soubor se na tomto počítači nepodařilo ověřit';
+
+  @override
+  String get desktopPolicyReasonWritable => 'jiné účty mohou soubor nebo jeho složku změnit';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Byl nalezen soubor zásad, ale nepoužívá se: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Nastavil správce';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Na $line';
   }
@@ -2876,6 +2908,11 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Správce nastavil tento server: $host';
+  }
 
   @override
   String signInProvider(String name) {

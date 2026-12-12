@@ -1578,6 +1578,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الكمبيوتر.';
 
   @override
+  String get desktopPolicyNote => 'حدّد المسؤول بعض هذه الإعدادات لهذا الكمبيوتر.';
+
+  @override
+  String get desktopPolicyReasonJson => 'الملف ليس JSON صالحًا';
+
+  @override
+  String get desktopPolicyReasonLink => 'الملف رابط';
+
+  @override
+  String get desktopPolicyReasonOther => 'تعذّر فحصه';
+
+  @override
+  String get desktopPolicyReasonOwner => 'مالكه ليس مسؤولًا';
+
+  @override
+  String get desktopPolicyReasonSize => 'الملف كبير جدًا';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'تعذّر فحص الملف على هذا الكمبيوتر';
+
+  @override
+  String get desktopPolicyReasonWritable => 'يمكن لحسابات أخرى تغيير الملف أو مجلده';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'عُثر على ملف سياسة لكنه غير مستخدم: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'حدّده المسؤول';
+
+  @override
   String desktopPopupOn(String line) {
     return 'على $line';
   }
@@ -2866,6 +2898,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الهاتف.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'حدّد المسؤول هذا الخادم: $host';
+  }
 
   @override
   String signInProvider(String name) {

@@ -1577,6 +1577,38 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนคอมพิวเตอร์เครื่องนี้';
 
   @override
+  String get desktopPolicyNote => 'ผู้ดูแลระบบของคุณตั้งค่าบางรายการไว้สำหรับคอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopPolicyReasonJson => 'ไฟล์ไม่ใช่ JSON ที่ถูกต้อง';
+
+  @override
+  String get desktopPolicyReasonLink => 'ไฟล์เป็นลิงก์';
+
+  @override
+  String get desktopPolicyReasonOther => 'ตรวจสอบไม่ได้';
+
+  @override
+  String get desktopPolicyReasonOwner => 'เจ้าของไม่ใช่ผู้ดูแลระบบ';
+
+  @override
+  String get desktopPolicyReasonSize => 'ไฟล์ใหญ่เกินไป';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'ตรวจสอบไฟล์บนคอมพิวเตอร์เครื่องนี้ไม่ได้';
+
+  @override
+  String get desktopPolicyReasonWritable => 'บัญชีอื่นแก้ไขไฟล์หรือโฟลเดอร์ได้';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'พบไฟล์นโยบาย แต่ไม่ได้ใช้: $reason';
+  }
+
+  @override
+  String get desktopPolicySet => 'ผู้ดูแลระบบของคุณตั้งค่าไว้';
+
+  @override
   String desktopPopupOn(String line) {
     return 'ที่ $line';
   }
@@ -2860,6 +2892,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'ผู้ดูแลระบบของคุณกำหนดเซิร์ฟเวอร์นี้: $host';
+  }
 
   @override
   String signInProvider(String name) {

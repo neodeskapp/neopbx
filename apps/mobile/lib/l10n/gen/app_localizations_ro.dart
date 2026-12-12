@@ -1586,6 +1586,38 @@ class AppLocalizationsRo extends AppLocalizations {
       'Pe acest computer nu a fost găsită nicio cheie de acces pentru acest sistem telefonic.';
 
   @override
+  String get desktopPolicyNote => 'Administratorul a setat unele dintre aceste setări pentru acest computer.';
+
+  @override
+  String get desktopPolicyReasonJson => 'fișierul nu este JSON valid';
+
+  @override
+  String get desktopPolicyReasonLink => 'fișierul este o legătură';
+
+  @override
+  String get desktopPolicyReasonOther => 'nu a putut fi verificat';
+
+  @override
+  String get desktopPolicyReasonOwner => 'proprietarul nu este administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'fișierul este prea mare';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'fișierul nu a putut fi verificat pe acest computer';
+
+  @override
+  String get desktopPolicyReasonWritable => 'alte conturi pot modifica fișierul sau dosarul său';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'A fost găsit un fișier de politică, dar nu este folosit: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Setat de administrator';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Pe $line';
   }
@@ -2892,6 +2924,11 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Administratorul a setat acest server: $host';
+  }
 
   @override
   String signInProvider(String name) {

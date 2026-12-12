@@ -1581,6 +1581,38 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopPasskeyNone => 'Bu bilgisayarda bu telefon sistemi için geçiş anahtarı bulunamadı.';
 
   @override
+  String get desktopPolicyNote => 'Yöneticiniz bu bilgisayar için bu ayarların bazılarını belirledi.';
+
+  @override
+  String get desktopPolicyReasonJson => 'dosya geçerli bir JSON değil';
+
+  @override
+  String get desktopPolicyReasonLink => 'dosya bir bağlantı';
+
+  @override
+  String get desktopPolicyReasonOther => 'denetlenemedi';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sahibi bir yönetici değil';
+
+  @override
+  String get desktopPolicyReasonSize => 'dosya çok büyük';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'dosya bu bilgisayarda denetlenemedi';
+
+  @override
+  String get desktopPolicyReasonWritable => 'başka hesaplar dosyayı veya klasörünü değiştirebilir';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Bir ilke dosyası bulundu ancak kullanılmıyor: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Yöneticiniz belirledi';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line hattında';
   }
@@ -2881,6 +2913,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Bu sunucuyu yöneticiniz belirledi: $host';
+  }
 
   @override
   String signInProvider(String name) {

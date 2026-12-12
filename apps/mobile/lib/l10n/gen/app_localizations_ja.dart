@@ -1571,6 +1571,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopPasskeyNone => 'このコンピューターにこの電話システムのパスキーが見つかりませんでした。';
 
   @override
+  String get desktopPolicyNote => '管理者がこのコンピューター向けに一部の設定を決めています。';
+
+  @override
+  String get desktopPolicyReasonJson => 'ファイルが有効な JSON ではありません';
+
+  @override
+  String get desktopPolicyReasonLink => 'ファイルがリンクです';
+
+  @override
+  String get desktopPolicyReasonOther => '確認できませんでした';
+
+  @override
+  String get desktopPolicyReasonOwner => '所有者が管理者ではありません';
+
+  @override
+  String get desktopPolicyReasonSize => 'ファイルが大きすぎます';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'このコンピューターではファイルを確認できませんでした';
+
+  @override
+  String get desktopPolicyReasonWritable => '他のアカウントがファイルまたはそのフォルダーを変更できます';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'ポリシーファイルが見つかりましたが、使われていません: $reason。';
+  }
+
+  @override
+  String get desktopPolicySet => '管理者が設定';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line へ';
   }
@@ -2834,6 +2866,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'この電話システム用のパスキーがこの端末に見つかりませんでした。';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'このサーバーは管理者が設定しました: $host';
+  }
 
   @override
   String signInProvider(String name) {

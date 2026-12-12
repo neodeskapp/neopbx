@@ -1583,6 +1583,38 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di komputer ini.';
 
   @override
+  String get desktopPolicyNote => 'Administrator Anda mengatur sebagian pengaturan ini untuk komputer ini.';
+
+  @override
+  String get desktopPolicyReasonJson => 'file bukan JSON yang valid';
+
+  @override
+  String get desktopPolicyReasonLink => 'file tersebut adalah tautan';
+
+  @override
+  String get desktopPolicyReasonOther => 'file tidak dapat diperiksa';
+
+  @override
+  String get desktopPolicyReasonOwner => 'pemiliknya bukan administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'file terlalu besar';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'file tidak dapat diperiksa di komputer ini';
+
+  @override
+  String get desktopPolicyReasonWritable => 'akun lain dapat mengubah file atau foldernya';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'File kebijakan ditemukan, tetapi tidak dipakai: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Diatur oleh administrator Anda';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Di $line';
   }
@@ -2886,6 +2918,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Administrator Anda menetapkan server ini: $host';
+  }
 
   @override
   String signInProvider(String name) {

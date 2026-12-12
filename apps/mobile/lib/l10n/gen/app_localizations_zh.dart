@@ -1571,6 +1571,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopPasskeyNone => '在此电脑上未找到此电话系统的通行密钥。';
 
   @override
+  String get desktopPolicyNote => '管理员已为此电脑设置了其中部分设置。';
+
+  @override
+  String get desktopPolicyReasonJson => '文件不是有效的 JSON';
+
+  @override
+  String get desktopPolicyReasonLink => '文件是链接';
+
+  @override
+  String get desktopPolicyReasonOther => '无法检查';
+
+  @override
+  String get desktopPolicyReasonOwner => '所有者不是管理员';
+
+  @override
+  String get desktopPolicyReasonSize => '文件太大';
+
+  @override
+  String get desktopPolicyReasonUnchecked => '无法在此电脑上检查该文件';
+
+  @override
+  String get desktopPolicyReasonWritable => '其他账户可以更改该文件或其文件夹';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return '找到了策略文件，但未使用：$reason。';
+  }
+
+  @override
+  String get desktopPolicySet => '由管理员设置';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line';
   }
@@ -2834,6 +2866,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => '此手机上未找到此电话系统的通行密钥。';
+
+  @override
+  String signInPresetServer(String host) {
+    return '管理员已设置此服务器：$host';
+  }
 
   @override
   String signInProvider(String name) {
@@ -5140,6 +5177,38 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopPasskeyNone => '此電腦上找不到此電話系統的通行金鑰。';
 
   @override
+  String get desktopPolicyNote => '管理員已為這台電腦設定其中部分設定。';
+
+  @override
+  String get desktopPolicyReasonJson => '檔案不是有效的 JSON';
+
+  @override
+  String get desktopPolicyReasonLink => '檔案是連結';
+
+  @override
+  String get desktopPolicyReasonOther => '無法檢查';
+
+  @override
+  String get desktopPolicyReasonOwner => '擁有者不是管理員';
+
+  @override
+  String get desktopPolicyReasonSize => '檔案太大';
+
+  @override
+  String get desktopPolicyReasonUnchecked => '無法在這台電腦上檢查檔案';
+
+  @override
+  String get desktopPolicyReasonWritable => '其他帳戶可以變更檔案或其資料夾';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return '找到原則檔案，但未使用：$reason。';
+  }
+
+  @override
+  String get desktopPolicySet => '由管理員設定';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line';
   }
@@ -6403,6 +6472,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInPasskeyNone => '此手機上找不到此電話系統的通行金鑰。';
+
+  @override
+  String signInPresetServer(String host) {
+    return '管理員已設定此伺服器：$host';
+  }
 
   @override
   String signInProvider(String name) {

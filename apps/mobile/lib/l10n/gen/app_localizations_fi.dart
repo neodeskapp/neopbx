@@ -1582,6 +1582,38 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopPasskeyNone => 'Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.';
 
   @override
+  String get desktopPolicyNote => 'Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.';
+
+  @override
+  String get desktopPolicyReasonJson => 'tiedosto ei ole kelvollista JSONia';
+
+  @override
+  String get desktopPolicyReasonLink => 'tiedosto on linkki';
+
+  @override
+  String get desktopPolicyReasonOther => 'sitä ei voitu tarkistaa';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sen omistaja ei ole ylläpitäjä';
+
+  @override
+  String get desktopPolicyReasonSize => 'tiedosto on liian suuri';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'tiedostoa ei voitu tarkistaa tällä tietokoneella';
+
+  @override
+  String get desktopPolicyReasonWritable => 'muut tilit voivat muuttaa tiedostoa tai sen kansiota';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Käytäntötiedosto löytyi, mutta sitä ei käytetä: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Ylläpitäjäsi asettama';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Linjalla $line';
   }
@@ -2884,6 +2916,11 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Ylläpitäjäsi on asettanut tämän palvelimen: $host';
+  }
 
   @override
   String signInProvider(String name) {

@@ -1571,6 +1571,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopPasskeyNone => '이 컴퓨터에서 이 전화 시스템의 패스키를 찾지 못했습니다.';
 
   @override
+  String get desktopPolicyNote => '관리자가 이 컴퓨터의 일부 설정을 지정했습니다.';
+
+  @override
+  String get desktopPolicyReasonJson => '파일이 올바른 JSON이 아닙니다';
+
+  @override
+  String get desktopPolicyReasonLink => '파일이 링크입니다';
+
+  @override
+  String get desktopPolicyReasonOther => '확인할 수 없습니다';
+
+  @override
+  String get desktopPolicyReasonOwner => '소유자가 관리자가 아닙니다';
+
+  @override
+  String get desktopPolicyReasonSize => '파일이 너무 큽니다';
+
+  @override
+  String get desktopPolicyReasonUnchecked => '이 컴퓨터에서 파일을 확인할 수 없습니다';
+
+  @override
+  String get desktopPolicyReasonWritable => '다른 계정이 파일이나 폴더를 변경할 수 있습니다';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return '정책 파일을 찾았지만 사용하지 않습니다: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => '관리자가 설정함';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line(으)로';
   }
@@ -2835,6 +2867,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => '이 휴대폰에서 이 전화 시스템의 패스키를 찾을 수 없습니다.';
+
+  @override
+  String signInPresetServer(String host) {
+    return '관리자가 이 서버를 지정했습니다: $host';
+  }
 
   @override
   String signInProvider(String name) {

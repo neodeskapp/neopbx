@@ -9,6 +9,7 @@ import '../../../core/platform/desktop_platform.dart';
 import '../../calls/call_providers.dart';
 import '../../calls/call_state.dart';
 import '../../dialpad/number_format.dart';
+import '../policy.dart';
 import '../strip/strip_state.dart';
 import 'hotkey.dart';
 
@@ -117,20 +118,37 @@ class HotkeySettings extends AsyncNotifier<Map<ShortcutAction, Hotkey>> {
       final key = saved == null ? defaultHotkeys[a] : Hotkey.parse(saved);
       if (key != null) out[a] = key;
     }
+    // The administrator's shortcuts win; keys they take leave the others.
+    final fixed = (await ref.watch(desktopPolicyProvider.future)).shortcuts;
+    for (final e in fixed.entries) {
+      out.remove(e.key);
+      final key = e.value;
+      if (key == null) continue;
+      out.removeWhere((a, k) => k == key && !fixed.containsKey(a));
+      out[e.key] = key;
+    }
     return out;
   }
 
   /// Sets [action]'s keys, or none with null. Keys another action has move
   /// here: one shortcut, one action.
   Future<void> set(ShortcutAction action, Hotkey? key) async {
+    final fixed = (await ref.read(desktopPolicyProvider.future)).shortcuts;
+    if (fixed.containsKey(action)) return;
+    // Keys an administrator gave another action stay there.
+    if (key != null && fixed.values.contains(key)) return;
     final prefs = ref.read(preferencesProvider);
     final next = {...await future};
     if (key == null) {
       next.remove(action);
     } else {
-      for (final other in next.entries.where((e) => e.value == key && e.key != action).toList()) {
-        next.remove(other.key);
-        await prefs.setString(_prefKey(other.key), 'none');
+      // One shortcut, one action, also among the person's own keys that a
+      // policy covers now: they come back when it goes.
+      for (final other in ShortcutAction.values.where((a) => a != action)) {
+        final saved = await prefs.getString(_prefKey(other));
+        final personal = saved == null ? defaultHotkeys[other] : Hotkey.parse(saved);
+        if (personal == key) await prefs.setString(_prefKey(other), 'none');
+        if (next[other] == key && !fixed.containsKey(other)) next.remove(other);
       }
       next[action] = key;
     }

@@ -1582,6 +1582,38 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopPasskeyNone => 'На цьому комп\'ютері не знайдено ключа доступу для цієї телефонної системи.';
 
   @override
+  String get desktopPolicyNote => 'Адміністратор задав деякі з цих налаштувань для цього комп\'ютера.';
+
+  @override
+  String get desktopPolicyReasonJson => 'файл не є коректним JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'файл є посиланням';
+
+  @override
+  String get desktopPolicyReasonOther => 'його не вдалося перевірити';
+
+  @override
+  String get desktopPolicyReasonOwner => 'його власник не адміністратор';
+
+  @override
+  String get desktopPolicyReasonSize => 'файл завеликий';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'файл не вдалося перевірити на цьому комп’ютері';
+
+  @override
+  String get desktopPolicyReasonWritable => 'інші облікові записи можуть змінити файл або його папку';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Знайдено файл політики, але він не використовується: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Встановлено адміністратором';
+
+  @override
   String desktopPopupOn(String line) {
     return 'На $line';
   }
@@ -2882,6 +2914,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'На цьому телефоні не знайдено ключа доступу для цієї телефонної системи.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Адміністратор задав цей сервер: $host';
+  }
 
   @override
   String signInProvider(String name) {

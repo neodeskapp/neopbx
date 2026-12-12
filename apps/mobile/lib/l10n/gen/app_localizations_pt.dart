@@ -1586,6 +1586,38 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi encontrada nenhuma chave de acesso para este sistema telefónico neste computador.';
 
   @override
+  String get desktopPolicyNote => 'O administrador definiu algumas destas definições para este computador.';
+
+  @override
+  String get desktopPolicyReasonJson => 'o ficheiro não é JSON válido';
+
+  @override
+  String get desktopPolicyReasonLink => 'o ficheiro é uma ligação';
+
+  @override
+  String get desktopPolicyReasonOther => 'não foi possível verificá-lo';
+
+  @override
+  String get desktopPolicyReasonOwner => 'o proprietário não é um administrador';
+
+  @override
+  String get desktopPolicyReasonSize => 'o ficheiro é demasiado grande';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'não foi possível verificar o ficheiro neste computador';
+
+  @override
+  String get desktopPolicyReasonWritable => 'outras contas podem alterar o ficheiro ou a sua pasta';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Foi encontrado um ficheiro de política, mas não é usado: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Definido pelo administrador';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Em $line';
   }
@@ -2894,6 +2926,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Não foi encontrada nenhuma chave de acesso para esta central neste telefone.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'O administrador definiu este servidor: $host';
+  }
 
   @override
   String signInProvider(String name) {
