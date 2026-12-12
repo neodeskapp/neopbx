@@ -145,9 +145,9 @@ bilevel images with Flate, the fine and normal resolutions scaled to the right h
 
 ## Printing to fax from the desktop
 
-The desktop app brings a printer named NeoPBX Fax: a print from any program opens a window with
-the pages and sends them through `POST /api/faxes` as one TIFF of fax pages, from a box the person
-may send from (`GET /api/fax/boxes?sendable=true`). What each system needs, the window and the
+The desktop app brings a printer named NeoPBX Fax: a print from any program opens the web
+caller's fax sender with the pages as one TIFF of fax pages, and the sender sends them through
+`POST /api/faxes` like any document. What each system needs, how the pages reach the sender and the
 tests are in [desktop-fax.md](desktop-fax.md).
 
 ## Fax detection

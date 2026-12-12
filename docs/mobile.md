@@ -1152,6 +1152,16 @@ Who else can use the install key and the session on the same computer:
   a Desktop part: how the window sits, whether the tray took its icon, the shortcuts (set, held by
   another program, or not offered by the desktop), what the policy file sets and what in it the app
   did not understand, and whether the system's do not disturb is on.
+- **A headset's buttons** (`headsetProvider`, `lib/features/desktop/headset/`, #1482): while a
+  call rings or runs, the call button (play/pause) answers a ringing call and hangs up a running
+  one, stop declines or hangs up, and the microphone button mutes and unmutes a running call. The
+  rest of the time the buttons belong to the music player. Windows: `WM_APPCOMMAND` while the
+  window is in front and the shell hook's `HSHELL_APPCOMMAND` while another program is and leaves
+  them (`windows/runner/desktop_headset.cpp`); macOS: `MPRemoteCommandCenter`, the app "playing"
+  only during the call (`HeadsetPlugin`); Linux: a media player on the session bus,
+  `org.mpris.MediaPlayer2.neopbx`, which GNOME and KDE send the media keys to. The player shows
+  "NeoPBX" and never the caller, since it can show on the lock screen. Linux and macOS have no
+  microphone button of their own; headsets that send the HID telephony page only are not read.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
