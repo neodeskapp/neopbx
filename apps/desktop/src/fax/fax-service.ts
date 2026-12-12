@@ -18,7 +18,7 @@
 import { Notification } from 'electron';
 import path from 'node:path';
 import type { T } from '../strings.ts';
-import { FaxApiError, FaxClient, faxDone, type Fetch, type SentFax } from './fax-client.ts';
+import { FaxApiError, FaxClient, faxDone, faxLink, type Fetch, type SentFax } from './fax-client.ts';
 import { PrintoutHandoff, readPrintoutDone, type PrintoutsEvent } from './fax-handoff.ts';
 import { PrinterLink, type PrinterEvent, type PrinterStatus } from './fax-printer-link.ts';
 import type { FaxPrinterStatus, FaxSystemView } from './fax-view.ts';
@@ -325,7 +325,7 @@ export class FaxService {
 		}
 	}
 
-	/** The notification of a fax's state; a click opens the sent faxes of its box in the app. */
+	/** The notification of a fax's state; a click opens the fax in its box in the app (the Fax tab's ?box= and ?fax=). */
 	private noteFax(item: Tracked, f: SentFax): void {
 		const tr = this.d.tr();
 		const title = tr('desktop.fax_note_title', { number: item.number });
@@ -340,7 +340,7 @@ export class FaxService {
 			const fix = FIX[f.error] ? tr(FIX[f.error]!) : '';
 			body = [reason, fix].filter(Boolean).join(' ');
 		} else body = tr('desktop.fax_note_queued');
-		this.notify(title, body, () => this.d.showSystem(item.systemId, `/phone/fax?tab=sent&box=${encodeURIComponent(item.boxId)}`));
+		this.notify(title, body, () => this.d.showSystem(item.systemId, faxLink(item.boxId, item.faxId)));
 		this.d.info('fax.state', `status=${f.status}${f.error ? ` error=${f.error}` : ''}`);
 	}
 

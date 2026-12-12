@@ -83,8 +83,8 @@ system's admin prompt. On Windows an administrator can set the printer up for an
    to the sender with nothing lost.
 4. **Send 2 pages**. A notification says when the fax waits, went out, or failed and why, with what
    to do about it (busy and no answer: send it again later from the list of sent faxes; not a fax
-   machine; no right to call the number: ask the administrator). A click opens the sent faxes of
-   the box in the app.
+   machine; no right to call the number: ask the administrator). A click opens the fax in the
+   app's Fax tab (`/phone/fax?box=…&fax=…`).
 
 A second printout while the sender is open waits: two printouts are usually two faxes. The sender
 says "1 more printout waiting" and offers **Add its pages to this fax** for a document printed in

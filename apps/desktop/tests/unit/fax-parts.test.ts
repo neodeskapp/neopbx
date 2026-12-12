@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FaxClient } from '../../src/fax/fax-client.ts';
+import { FaxClient, faxLink } from '../../src/fax/fax-client.ts';
 import { programPath } from '../../src/fax/fax-printer-link.ts';
 import { policyPath, readPolicy } from '../../src/managed-policy.ts';
 
@@ -49,5 +49,12 @@ describe('the printer program', () => {
 			path.join('/src/apps/desktop', 'build', 'fax-printer', 'mac-arm64', 'neopbx-fax-printer')
 		);
 		expect(programPath({ ...base, env: { NEOPBX_FAX_PRINTER: '/tmp/p' }, platform: 'linux' })).toBe('/tmp/p');
+	});
+});
+
+describe("a sent fax's notification", () => {
+	it('opens that fax in its box on the Fax tab', () => {
+		expect(faxLink('7', '41')).toBe('/phone/fax?box=7&fax=41');
+		expect(faxLink('7&x=1', '41')).toBe('/phone/fax?box=7%26x%3D1&fax=41');
 	});
 });

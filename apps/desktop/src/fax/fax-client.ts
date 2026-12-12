@@ -129,3 +129,8 @@ export function readFax(d: unknown): SentFax {
 
 /** Whether a fax is done: sent, failed or cancelled; a fax waiting for its next try is not. */
 export const faxDone = (f: SentFax) => f.status === 'sent' || f.status === 'cancelled' || f.status === 'failed';
+
+/** The web caller's Fax tab with this fax open in its box */
+export function faxLink(boxId: string, faxId: string): string {
+	return `/phone/fax?box=${encodeURIComponent(boxId)}&fax=${encodeURIComponent(faxId)}`;
+}
