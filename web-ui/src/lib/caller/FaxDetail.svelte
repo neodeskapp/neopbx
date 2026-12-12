@@ -174,7 +174,8 @@
 					>{t('caller.fax.download_pdf')}</MenuItem
 				>
 			{/if}
-			{#if callerFax.allows(f, 'forward')}
+			<!-- Signed in as someone else the box's allowed says no forward; the item stays and its sheet says why -->
+			{#if callerFax.allows(f, 'forward') || (session.impersonation && f.has_document && callerFax.forward !== 'off')}
 				<MenuItem haspopup="dialog" onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem>
 			{/if}
 			{#if callerFax.allows(f, 'unread')}

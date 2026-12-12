@@ -175,8 +175,31 @@ test.describe('fax as the owner', () => {
 		await sheet.getByRole('button', { name: 'Close' }).first().click();
 	});
 
+	test("department and team boxes come first, people's own boxes behind one row and by search", async ({
+		page
+	}) => {
+		await open(page, '/supervisor/calls/faxes?tab=boxes', /^(Calls|Faxes|Fax)$/);
+		const ben = page.getByRole('row', { name: /^Ben Schulz/ });
+		const people = page.getByRole('button', { name: /^People's own boxes, \d+$/ });
+		await expect(page.getByRole('row', { name: /^Office fax/ })).toBeVisible();
+		await expect(ben).toHaveCount(0);
+		await expect(people).toHaveAttribute('aria-expanded', 'false');
+		await people.click();
+		await expect(people).toHaveAttribute('aria-expanded', 'true');
+		await expect(ben).toBeVisible();
+		await people.click();
+		await expect(ben).toHaveCount(0);
+		// A person's name finds their box; the row hides while searching
+		await page.getByRole('searchbox', { name: 'Search boxes' }).fill('ben sch');
+		await expect(ben).toBeVisible();
+		await expect(page.getByRole('row', { name: /^Office fax/ })).toHaveCount(0);
+		await expect(people).toHaveCount(0);
+		await expectNoAxeViolations(page);
+	});
+
 	test("a person's own box is marked and says why it cannot be deleted", async ({ page }) => {
 		await open(page, '/supervisor/calls/faxes?tab=boxes', /^(Calls|Faxes|Fax)$/);
+		await page.getByRole('searchbox', { name: 'Search boxes' }).fill('Ben Schulz');
 		const row = page.getByRole('row', { name: /^Ben Schulz/ });
 		await expect(row).toContainText('Their own');
 		await row.getByRole('button', { name: 'Ben Schulz', exact: true }).click();

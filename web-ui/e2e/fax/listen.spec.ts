@@ -106,7 +106,11 @@ test.describe('taking faxes as the owner', () => {
 		const { box, lines } = faxSwitch(page, name);
 		await expect(lines).toContainText('Calls for numbers not entered here');
 		await expect(page.locator('form').getByRole('checkbox', { name, exact: true })).toHaveCount(0);
-		await expect(box).not.toBeChecked();
+		// A run cut short may have left it on: start from off
+		if (await box.isChecked()) {
+			await box.click();
+			await expect(box).not.toBeChecked();
+		}
 		const on = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/lines\/\d+$/);
 		await box.click();
 		// A line of no department takes the default department's box
@@ -119,6 +123,8 @@ test.describe('taking faxes as the owner', () => {
 		const off = nextRequest(page, 'DELETE', /^\/api\/fax\/detection\/lines\/\d+$/);
 		await faxSwitch(page, name).box.click();
 		await off;
+		// The switch moves once the server took it; a reload before that would cut the request
+		await expect(faxSwitch(page, name).box).not.toBeChecked();
 		await page.reload();
 		await expect(faxSwitch(page, name).box).not.toBeChecked();
 	});
