@@ -179,7 +179,13 @@ var navigation = []navAreaDef{
 							{permission: "voicemail.view", panel: "voicemail"},
 						},
 					},
-					{id: "faxes", href: "/supervisor/calls/faxes", textKey: "server.nav.faxes", keywords: "fax pdf send receive", permission: "fax.view", panel: "fax"},
+					{
+						id: "faxes", href: "/supervisor/calls/faxes", textKey: "server.nav.faxes", keywords: "fax pdf send receive boxes",
+						anyOf: []navCheck{
+							{permission: "fax.view", panel: "fax"},
+							{permission: "fax.edit", panel: "fax"},
+						},
+					},
 				},
 			},
 			{id: "reports", href: "/supervisor/reports", textKey: "server.nav.reports", keywords: "statistics analytics schedule csv", permission: "report.view", panel: "reports"},
@@ -209,7 +215,6 @@ var navigation = []navAreaDef{
 					{id: "call-flows", href: "/admin/incoming-calls/call-flows", textKey: "server.nav.call_flows", keywords: "flow designer routing", permission: "callflow.view", panel: "call_flows"},
 					{id: "announcements", href: "/admin/incoming-calls/announcements", textKey: "server.nav.announcements", keywords: "prompts audio greetings music on hold moh", permission: "prompt.view", panel: "prompts"},
 					{id: "shared-voicemail", href: "/admin/incoming-calls/voicemail", textKey: "server.nav.shared_voicemail", keywords: "mailboxes voicemail boxes", permission: "voicemail.view", panel: "voicemail"},
-					{id: "fax-numbers", href: "/admin/incoming-calls/fax", textKey: "server.nav.fax_numbers", keywords: "fax boxes detection", permission: "fax.edit", panel: "fax"},
 				},
 			},
 			{
@@ -309,7 +314,6 @@ var panelPages = []PanelPage{
 	{Prefix: "/admin/incoming-calls/call-flows", Section: "call_flows"},
 	{Prefix: "/admin/incoming-calls/announcements", Section: "prompts"},
 	{Prefix: "/admin/incoming-calls/voicemail", Section: "voicemail"},
-	{Prefix: "/admin/incoming-calls/fax", Section: "fax"},
 	// Admin > Lines
 	{Path: "/admin/lines", Section: "trunks"},
 	{Prefix: "/admin/lines/providers", Section: "trunks"},

@@ -4,7 +4,7 @@
 	import FaxPage from './FaxPage.svelte';
 </script>
 
-{#if can('fax.view')}<FaxPage
+{#if can('fax.view') || can('fax.edit')}<FaxPage
 		area="supervisor"
 		entry="calls"
 		tabTitleKey="server.nav.faxes"
