@@ -1508,6 +1508,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configura prima Windows Hello o Touch ID su questo computer.';
 
   @override
+  String get desktopCallPageAnswered => 'Quando rispondo';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Un indirizzo web con $number al posto del numero di chi chiama, per esempio una ricerca nel tuo gestionale clienti. Lascialo vuoto per non aprire nulla.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Scrivi un indirizzo web che inizia con https:// e contiene $number una sola volta.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Quando squilla';
+
+  @override
+  String get desktopCallPageTitle => 'Pagina per le chiamate in arrivo';
+
+  @override
   String get desktopDock => 'Aggancia';
 
   @override
@@ -1584,6 +1603,38 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Su questo computer non è stata trovata nessuna passkey per questo centralino.';
+
+  @override
+  String get desktopPolicyNote => 'L\'amministratore ha impostato alcune di queste impostazioni per questo computer.';
+
+  @override
+  String get desktopPolicyReasonJson => 'il file non è un JSON valido';
+
+  @override
+  String get desktopPolicyReasonLink => 'il file è un collegamento';
+
+  @override
+  String get desktopPolicyReasonOther => 'non è stato possibile verificarlo';
+
+  @override
+  String get desktopPolicyReasonOwner => 'il proprietario non è un amministratore';
+
+  @override
+  String get desktopPolicyReasonSize => 'il file è troppo grande';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'non è stato possibile verificare il file su questo computer';
+
+  @override
+  String get desktopPolicyReasonWritable => 'altri account possono modificare il file o la sua cartella';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'È stato trovato un file di criteri, ma non viene usato: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Impostato dall\'amministratore';
 
   @override
   String desktopPopupOn(String line) {
@@ -2892,6 +2943,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Nessuna passkey per questo centralino trovata su questo telefono.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'L\'amministratore ha impostato questo server: $host';
+  }
 
   @override
   String signInProvider(String name) {

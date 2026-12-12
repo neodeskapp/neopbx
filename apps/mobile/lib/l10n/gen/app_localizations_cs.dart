@@ -1502,6 +1502,25 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.';
 
   @override
+  String get desktopCallPageAnswered => 'Když přijmu';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Webová adresa s $number na místě čísla volajícího, například hledání ve vašem zákaznickém systému. Nechte prázdné, aby se nic neotevíralo.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Zadejte webovou adresu, která začíná https:// a obsahuje $number právě jednou.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Když zvoní';
+
+  @override
+  String get desktopCallPageTitle => 'Stránka pro příchozí hovory';
+
+  @override
   String get desktopDock => 'Ukotvit';
 
   @override
@@ -1578,6 +1597,38 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.';
+
+  @override
+  String get desktopPolicyNote => 'Správce nastavil některá z těchto nastavení pro tento počítač.';
+
+  @override
+  String get desktopPolicyReasonJson => 'soubor není platný JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'soubor je odkaz';
+
+  @override
+  String get desktopPolicyReasonOther => 'nepodařilo se ho ověřit';
+
+  @override
+  String get desktopPolicyReasonOwner => 'jeho vlastník není správce';
+
+  @override
+  String get desktopPolicyReasonSize => 'soubor je příliš velký';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'soubor se na tomto počítači nepodařilo ověřit';
+
+  @override
+  String get desktopPolicyReasonWritable => 'jiné účty mohou soubor nebo jeho složku změnit';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Byl nalezen soubor zásad, ale nepoužívá se: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Nastavil správce';
 
   @override
   String desktopPopupOn(String line) {
@@ -2876,6 +2927,11 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Správce nastavil tento server: $host';
+  }
 
   @override
   String signInProvider(String name) {

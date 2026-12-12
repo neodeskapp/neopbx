@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/api/app_session.dart';
+import '../../core/api/server_address.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../desktop/policy.dart';
 import '../shell/home_shell.dart';
 import 'sign_in_controller.dart';
 
@@ -49,7 +51,37 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       }
       final id = widget.systemId;
       if (id != null) unawaited(ref.read(signInProvider.notifier).resume(id));
+      if (id == null && isDesktopPlatform) unawaited(_usePresetServer());
     });
+  }
+
+  /// The preset server (the policy file, or `--server=`): on the first
+  /// start the app checks it and goes on without asking.
+  Future<void> _usePresetServer() async {
+    final systems = await ref.read(phoneSystemsProvider.future);
+    if (systems.systems.isNotEmpty) return;
+    final preset = await ref.read(presetServerProvider.future);
+    if (preset == null || !mounted || _address.text.isNotEmpty) return;
+    if (ref.read(signInProvider).step != SignInStep.address) return;
+    _address.text = preset.server;
+    // Said only for the administrator's file: a flag of the start can come
+    // from anyone who started the app.
+    if (preset.source == PresetSource.policy) {
+      setState(
+        () => _preset = Uri.tryParse(preset.server.contains('://') ? preset.server : 'https://${preset.server}'),
+      );
+    }
+    await ref.read(signInProvider.notifier).checkAddress(preset.server);
+  }
+
+  /// The administrator's server, said before and while the password and
+  /// the second factor are asked for it.
+  Uri? _preset;
+
+  /// Whether [address] is the administrator's server.
+  bool _isPreset(ServerAddress? address) {
+    final preset = _preset;
+    return preset != null && address != null && address.uri.host == preset.host && address.uri.port == preset.port;
   }
 
   @override
@@ -131,6 +163,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ? null
         : phoneSystemSignedOutReason(l10n, s.signedOutReason);
 
+    final presetHost = serverHostText(_preset?.toString());
+    Widget presetLine() => Padding(
+      padding: const EdgeInsets.only(top: NeoSpace.s3),
+      child: Text(
+        l10n.signInPresetServer(presetHost!),
+        key: const ValueKey('preset-server'),
+        style: NeoText.body.copyWith(color: context.neo.ink2),
+      ),
+    );
+
     final List<Widget> body;
     switch (s.step) {
       case SignInStep.address || SignInStep.done:
@@ -147,6 +189,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         );
         body = [
           PageTitle(l10n.systemsAdd),
+          if (presetHost != null) presetLine(),
           const SizedBox(height: NeoSpace.s5),
           if (scan) ...[
             NeoButton(
@@ -394,6 +437,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         body = [
           // The title names the address; the server's version is in Settings, About.
           PageTitle(l10n.signInTitle(address.display)),
+          if (_isPreset(address)) presetLine(),
           if (signedOutNotice != null && problem == null) ...[
             const SizedBox(height: NeoSpace.s3),
             NoticeBox(text: signedOutNotice, icon: NeoIcons.problem),
@@ -475,6 +519,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         final recovery = s.useRecovery;
         body = [
           PageTitle(l10n.signInCodeTitle),
+          if (_isPreset(s.address)) presetLine(),
           const SizedBox(height: NeoSpace.s3),
           if (!recovery) Text(l10n.signInCodeText, style: NeoText.body.copyWith(color: context.neo.ink2)),
           const SizedBox(height: NeoSpace.s5),

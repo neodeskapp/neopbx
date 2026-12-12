@@ -1505,6 +1505,25 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
 
   @override
+  String get desktopCallPageAnswered => 'Kun vastaan';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Verkko-osoite, jossa $number on soittajan numeron paikalla, esimerkiksi haku asiakasjärjestelmässäsi. Jätä tyhjäksi, jos mitään ei avata.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Kirjoita verkko-osoite, joka alkaa https:// ja sisältää $number kerran.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Kun puhelin soi';
+
+  @override
+  String get desktopCallPageTitle => 'Sivu saapuville puheluille';
+
+  @override
   String get desktopDock => 'Telakoi';
 
   @override
@@ -1580,6 +1599,38 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.';
+
+  @override
+  String get desktopPolicyNote => 'Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.';
+
+  @override
+  String get desktopPolicyReasonJson => 'tiedosto ei ole kelvollista JSONia';
+
+  @override
+  String get desktopPolicyReasonLink => 'tiedosto on linkki';
+
+  @override
+  String get desktopPolicyReasonOther => 'sitä ei voitu tarkistaa';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sen omistaja ei ole ylläpitäjä';
+
+  @override
+  String get desktopPolicyReasonSize => 'tiedosto on liian suuri';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'tiedostoa ei voitu tarkistaa tällä tietokoneella';
+
+  @override
+  String get desktopPolicyReasonWritable => 'muut tilit voivat muuttaa tiedostoa tai sen kansiota';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Käytäntötiedosto löytyi, mutta sitä ei käytetä: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Ylläpitäjäsi asettama';
 
   @override
   String desktopPopupOn(String line) {
@@ -2884,6 +2935,11 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Ylläpitäjäsi on asettanut tämän palvelimen: $host';
+  }
 
   @override
   String signInProvider(String name) {

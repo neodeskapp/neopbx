@@ -1496,6 +1496,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
 
   @override
+  String get desktopCallPageAnswered => '応答したとき';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return '発信者の番号が入る位置に $number を含む Web アドレス。例: 顧客システムの検索。何も開かない場合は空欄にします。';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'https:// で始まり、$number を 1 回だけ含む Web アドレスを入力してください。';
+  }
+
+  @override
+  String get desktopCallPageRinging => '着信時';
+
+  @override
+  String get desktopCallPageTitle => '着信用のページ';
+
+  @override
   String get desktopDock => 'ドッキング';
 
   @override
@@ -1569,6 +1588,38 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'このコンピューターにこの電話システムのパスキーが見つかりませんでした。';
+
+  @override
+  String get desktopPolicyNote => '管理者がこのコンピューター向けに一部の設定を決めています。';
+
+  @override
+  String get desktopPolicyReasonJson => 'ファイルが有効な JSON ではありません';
+
+  @override
+  String get desktopPolicyReasonLink => 'ファイルがリンクです';
+
+  @override
+  String get desktopPolicyReasonOther => '確認できませんでした';
+
+  @override
+  String get desktopPolicyReasonOwner => '所有者が管理者ではありません';
+
+  @override
+  String get desktopPolicyReasonSize => 'ファイルが大きすぎます';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'このコンピューターではファイルを確認できませんでした';
+
+  @override
+  String get desktopPolicyReasonWritable => '他のアカウントがファイルまたはそのフォルダーを変更できます';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'ポリシーファイルが見つかりましたが、使われていません: $reason。';
+  }
+
+  @override
+  String get desktopPolicySet => '管理者が設定';
 
   @override
   String desktopPopupOn(String line) {
@@ -2834,6 +2885,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'この電話システム用のパスキーがこの端末に見つかりませんでした。';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'このサーバーは管理者が設定しました: $host';
+  }
 
   @override
   String signInProvider(String name) {

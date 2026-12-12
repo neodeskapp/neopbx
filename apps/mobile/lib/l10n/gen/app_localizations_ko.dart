@@ -1496,6 +1496,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopAppLockUnavailable => '먼저 이 컴퓨터에서 Windows Hello 또는 Touch ID를 설정하세요.';
 
   @override
+  String get desktopCallPageAnswered => '내가 받을 때';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return '발신자 번호 자리에 $number가 들어간 웹 주소, 예: 고객 시스템 검색. 아무것도 열지 않으려면 비워 두세요.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'https://로 시작하고 $number를 한 번 포함하는 웹 주소를 입력하세요.';
+  }
+
+  @override
+  String get desktopCallPageRinging => '벨이 울릴 때';
+
+  @override
+  String get desktopCallPageTitle => '수신 전화용 페이지';
+
+  @override
   String get desktopDock => '고정';
 
   @override
@@ -1569,6 +1588,38 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => '이 컴퓨터에서 이 전화 시스템의 패스키를 찾지 못했습니다.';
+
+  @override
+  String get desktopPolicyNote => '관리자가 이 컴퓨터의 일부 설정을 지정했습니다.';
+
+  @override
+  String get desktopPolicyReasonJson => '파일이 올바른 JSON이 아닙니다';
+
+  @override
+  String get desktopPolicyReasonLink => '파일이 링크입니다';
+
+  @override
+  String get desktopPolicyReasonOther => '확인할 수 없습니다';
+
+  @override
+  String get desktopPolicyReasonOwner => '소유자가 관리자가 아닙니다';
+
+  @override
+  String get desktopPolicyReasonSize => '파일이 너무 큽니다';
+
+  @override
+  String get desktopPolicyReasonUnchecked => '이 컴퓨터에서 파일을 확인할 수 없습니다';
+
+  @override
+  String get desktopPolicyReasonWritable => '다른 계정이 파일이나 폴더를 변경할 수 있습니다';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return '정책 파일을 찾았지만 사용하지 않습니다: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => '관리자가 설정함';
 
   @override
   String desktopPopupOn(String line) {
@@ -2835,6 +2886,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => '이 휴대폰에서 이 전화 시스템의 패스키를 찾을 수 없습니다.';
+
+  @override
+  String signInPresetServer(String host) {
+    return '관리자가 이 서버를 지정했습니다: $host';
+  }
 
   @override
   String signInProvider(String name) {
