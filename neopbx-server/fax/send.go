@@ -42,6 +42,15 @@ type SendInput struct {
 	// with several attachments). The size and page limits apply to all
 	// of them together.
 	Uploads [][]byte
+	// Holder is who waits for a turn to turn the uploads into pages (an
+	// account with all its sessions and tokens, the admin for someone
+	// they signed in as); each holder converts one upload at a time.
+	Holder string
+	// CountFor is the account whose allowance of faxes from the console
+	// or the API (max_faxes_per_10_minutes) the fax counts against once
+	// the server takes it; 0 counts against none (mail to fax has its own
+	// limit).
+	CountFor int64
 	// routeChecked says the number's routing was checked already (mail
 	// to fax, which answers each refusal in its own words).
 	routeChecked bool
@@ -94,7 +103,7 @@ func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext c
 	}
 	if len(uploads) > 0 {
 		// Converting is the costly part: only a few run at once (#490).
-		release, err := s.convertTurn(ctx)
+		release, err := s.convertTurn(ctx, in.Holder)
 		if err != nil {
 			return nil, err
 		}
@@ -300,6 +309,12 @@ func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store
 		FileBytes: int64(len(pdf)), file: token}
 	var delivered Fax
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		// Only a fax the server takes counts against the allowance.
+		if in.CountFor != 0 {
+			if err := countSend(ctx, tx, in.CountFor, set.MaxFaxesPer10Minutes, now); err != nil {
+				return err
+			}
+		}
 		if internal {
 			f.Status, f.Attempts, f.MaxAttempts, f.NextAttemptAt, f.StartedAt = StatusSent, 1, 1, httpx.Time{}, httpx.TimeOf(now)
 		}

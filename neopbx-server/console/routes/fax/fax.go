@@ -762,14 +762,29 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := authn.From(r)
-	if ok, wait := h.s.AllowSend(p.Account.ID); !ok {
+	// The allowance is asked before the costly part and counted only when
+	// the server takes the fax (#1486); someone signed in as a person
+	// uses their own.
+	counted := allowanceOf(r)
+	rateLimited := func() {
+		wait, err := h.s.SendWait(r.Context(), counted)
+		if err != nil {
+			routeutil.Internal(w, r, "send", err)
+			return
+		}
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.999))))
 		fail(w, r, "", fax.ErrRateLimited)
+	}
+	if wait, err := h.s.SendWait(r.Context(), counted); err != nil {
+		routeutil.Internal(w, r, "send", err)
+		return
+	} else if wait > 0 {
+		rateLimited()
 		return
 	}
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
-		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
+		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads, Holder: holderOf(r), CountFor: counted}
 	f, err := h.s.Submit(r.Context(), in, func(tx *store.Tx, f fax.Fax) error {
 		details := map[string]any{"box": b.Name, "to": f.RemoteNumber, "pages": f.Pages, "cover": f.Cover}
 		if form["box_id"] == "" {
@@ -780,6 +795,11 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 		}
 		return audit(r, tx, auditlog.Entry{Action: "fax.queued", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID, Details: details})
 	})
+	if errors.Is(err, fax.ErrRateLimited) {
+		// Another request of the same person took the last fax meanwhile.
+		rateLimited()
+		return
+	}
 	if err != nil {
 		if errors.Is(err, fax.ErrBusy) {
 			w.Header().Set("Retry-After", "10")

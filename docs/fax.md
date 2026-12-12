@@ -441,11 +441,17 @@ them together. The server:
 4. Writes `fax.tif` (MH, the coding every fax machine reads) and `fax.pdf` into the media folder and
    queues the row with status `queued` (`fax.queued`).
 
-Two uploads are turned into pages at a time; another waits up to 30 seconds for its turn and is then
-refused with `fax_busy` (503, `Retry-After`); the preview waits for the same turn. A person sends at
+Two uploads are turned into pages at a time, and one per account with all its sessions and API
+tokens (an admin signed in as someone uses the admin's turn), so one person's large files cannot
+hold every turn; another upload waits up to 30 seconds for its turn and is then refused with
+`fax_busy` (503, `Retry-After`); the preview and mail to fax wait for the same turn. A person sends at
 most `max_faxes_per_10_minutes` faxes (30 by default) in 10 minutes from the console or the API
-(`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit. Both are counted in the
-server's memory, so a restart starts them afresh.
+(`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit. Only a fax the server takes
+counts, in the same transaction that stores it, so a refused number or file uses up nothing. The
+count is per account with all its sessions and tokens (an admin signed in as someone uses their
+own), kept in the database (`fax_send_counts`, migration 0066) like the forwards per hour, so a
+restart or a second server process does not start it afresh. Ten minutes start with a person's
+first counted fax.
 
 The queue runs two faxes at a time. Before each try it checks that the sender may still send from
 the box: their account is active, and they read the box or, for a department or shared box, hold

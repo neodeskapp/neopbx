@@ -621,3 +621,44 @@ func TestARetryWithoutAnExtensionIsRefused(t *testing.T) {
 		}
 	})
 }
+
+// The allowance of faxes from the console or the API is one per account:
+// a token adds none, a refused fax uses none, and an admin signed in as
+// a person uses the admin's (#1486).
+func TestTheSendAllowanceIsOnePerAccount(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"max_faxes_per_10_minutes": 2}).want(t, 200, "two faxes in ten minutes")
+		owner.do("POST", "/api/roles", map[string]any{"key": "scripting_user", "name": "Scripting user", "base_role": "user",
+			"permissions": []string{"token.create", "fax.view", "fax.send"}}).want(t, 201, "a user who makes API tokens")
+		ben := s.addUser(owner, "ben", main, "scripting_user")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension")
+		b := s.login("ben", "ben-password", "192.0.2.71")
+		script := s.client("192.0.2.72")
+		script.bearer = b.do("POST", "/api/tokens", map[string]any{"name": "laptop", "permissions": []string{"fax.view", "fax.send"}}).
+			want(t, 201, "ben's token").data()["token"].(string)
+
+		for range 3 {
+			if a := b.sendFax(map[string]string{"number": "112"}, faxPNG()); a.status != 422 {
+				t.Fatalf("a fax to 112: %d %s", a.status, a.raw)
+			}
+		}
+		b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the first fax")
+		script.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the second fax, with the token")
+		for _, c := range []struct {
+			name string
+			who  *client
+		}{{"ben", b}, {"ben's token", script}} {
+			a := c.who.sendFax(map[string]string{"number": "030 23125950"}, faxPNG())
+			if a.status != 429 || a.code() != "fax_rate_limited" || a.header.Get("Retry-After") == "" {
+				t.Errorf("%s's third fax: %d %s %q", c.name, a.status, a.raw, a.header.Get("Retry-After"))
+			}
+		}
+		// The owner signed in as ben sends on the owner's allowance.
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": ben, "reason": "Ticket 42"}).want(t, 200, "sign in as ben")
+		owner.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the owner as ben")
+	})
+}

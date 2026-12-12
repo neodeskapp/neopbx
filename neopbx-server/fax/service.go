@@ -117,10 +117,10 @@ type Service struct {
 	runStart time.Time
 	// stale is set while such faxes may wait.
 	stale atomic.Bool
-	// converting holds a token per upload being turned into pages.
+	// converting holds a token per upload being turned into pages;
+	// converters gives each account one of them at a time (#1486).
 	converting chan struct{}
-	sendsMu    sync.Mutex
-	sends      map[int64][]time.Time
+	converters holderTurns
 
 	// pages draws page pictures and previews (pages.go).
 	pages pageState
@@ -183,7 +183,7 @@ func New(o Options) *Service {
 		o.ConvertWait = 30 * time.Second
 	}
 	s := &Service{o: o, wake: make(chan struct{}, 1), mailWake: make(chan struct{}, 1),
-		converting: make(chan struct{}, o.Conversions), sends: map[int64][]time.Time{}}
+		converting: make(chan struct{}, o.Conversions), converters: holderTurns{busy: ErrBusy, yours: ErrBusy}}
 	s.prog.init()
 	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}, lines: map[string]int64{}})
 	return s
@@ -252,47 +252,64 @@ func (s *Service) Ensure(ctx context.Context) error {
 	return s.Reload(ctx)
 }
 
-// AllowSend counts a fax a person sends from the console or the API. It
-// reports false, with the wait until the oldest one in the window falls
-// out, when they sent the setting max_faxes_per_10_minutes in the last
-// SendWindow.
-func (s *Service) AllowSend(accountID int64) (bool, time.Duration) {
+// SendWait says whether an account may send another fax from the console
+// or the API now: zero when it may, else how long until the window of
+// its faxes is over. Only faxes the server took count (countSend), in
+// the database, so a restart or a second server process does not forget
+// them (#1486).
+func (s *Service) SendWait(ctx context.Context, accountID int64) (time.Duration, error) {
 	now := s.now()
-	limit := s.Settings().MaxFaxesPer10Minutes
-	s.sendsMu.Lock()
-	defer s.sendsMu.Unlock()
-	kept := s.sends[accountID][:0]
-	for _, t := range s.sends[accountID] {
-		if now.Sub(t) < SendWindow {
-			kept = append(kept, t)
-		}
+	var start httpx.Time
+	var n int
+	err := s.o.DB.QueryRow(ctx, `SELECT window_start, sends FROM fax_send_counts WHERE account_id = ?`, accountID).Scan(&start, &n)
+	if isNoRows(err) {
+		return 0, nil
 	}
-	if len(kept) >= limit {
-		s.sends[accountID] = kept
-		return false, SendWindow - now.Sub(kept[0])
+	if err != nil {
+		return 0, err
 	}
-	s.sends[accountID] = append(kept, now)
-	for id, list := range s.sends {
-		if len(list) == 0 || now.Sub(list[len(list)-1]) >= SendWindow {
-			delete(s.sends, id)
-		}
+	end := start.Time.Add(SendWindow)
+	if !end.After(now) || n < s.Settings().MaxFaxesPer10Minutes {
+		return 0, nil
 	}
-	return true, 0
+	return max(time.Second, end.Sub(now)), nil
 }
 
-// convertTurn waits for a free converter; release gives it back. It fails
-// with ErrBusy when none is free within ConvertWait.
-func (s *Service) convertTurn(ctx context.Context) (release func(), err error) {
-	t := time.NewTimer(s.o.ConvertWait)
-	defer t.Stop()
-	select {
-	case s.converting <- struct{}{}:
-		return func() { <-s.converting }, nil
-	case <-t.C:
-		return nil, ErrBusy
-	case <-ctx.Done():
-		return nil, ctx.Err()
+// countSend counts a fax the server takes for an account in its window,
+// in the transaction that stores the fax: past the setting
+// max_faxes_per_10_minutes it refuses it with ErrRateLimited, and the
+// fax is not stored. One statement per account row, so two requests at
+// once, also of two server processes, both count.
+func countSend(ctx context.Context, tx *store.Tx, accountID int64, limit int, now time.Time) error {
+	cutoff := store.TimeValue(now.Add(-SendWindow))
+	var n int
+	err := tx.QueryRow(ctx, `INSERT INTO fax_send_counts (account_id, window_start, sends) VALUES (?, ?, 1)
+		ON CONFLICT (account_id) DO UPDATE SET
+			sends = CASE WHEN fax_send_counts.window_start <= ? THEN 1 ELSE fax_send_counts.sends + 1 END,
+			window_start = CASE WHEN fax_send_counts.window_start <= ? THEN excluded.window_start ELSE fax_send_counts.window_start END
+		RETURNING sends`, accountID, store.TimeValue(now), cutoff, cutoff).Scan(&n)
+	if err != nil {
+		return err
 	}
+	if n > limit {
+		return ErrRateLimited
+	}
+	return nil
+}
+
+// forgetSends deletes the counts of windows that are over.
+func forgetSends(ctx context.Context, q store.Querier, now time.Time) error {
+	_, err := q.Exec(ctx, `DELETE FROM fax_send_counts WHERE window_start <= ?`, store.TimeValue(now.Add(-SendWindow)))
+	return err
+}
+
+// convertTurn waits for a converter: one per holder (an account with all
+// its sessions and tokens) and one of the server's few, so one person's
+// uploads cannot take every converter (#1486). It fails with ErrBusy when
+// none is free within ConvertWait. An empty holder takes only the
+// server's turn.
+func (s *Service) convertTurn(ctx context.Context, holder string) (release func(), err error) {
+	return s.converters.take(ctx, holder, s.converting, s.o.ConvertWait)
 }
 
 // Settings returns the cached settings.
@@ -806,6 +823,9 @@ func (s *Service) sweep(ctx context.Context) {
 		for _, token := range stale {
 			s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "INTERRUPTED"}})
 		}
+	}
+	if err := forgetSends(ctx, s.o.DB, now); err != nil {
+		logging.Logf("fax", "WARN: send counts: %v", err)
 	}
 	if err := forgetForwards(ctx, s.o.DB, now); err != nil {
 		logging.Logf("fax", "WARN: forget forward counts: %v", err)

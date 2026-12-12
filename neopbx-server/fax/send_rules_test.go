@@ -254,46 +254,116 @@ func TestOnlyAFewUploadsAreConvertedAtOnce(t *testing.T) {
 	})
 }
 
-// A person sends at most the setting max_faxes_per_10_minutes (30 by
-// default) in SendWindow from the console or the API; the next one says
-// when they may send again.
+// A person sends at most the setting max_faxes_per_10_minutes in
+// SendWindow from the console or the API, counted in the database: only
+// faxes the server took count, the count survives a restart (another
+// Service on the same database), and the setting is followed at once
+// (#1486).
 func TestAPersonSendsALimitedNumberOfFaxesInARow(t *testing.T) {
-	f := &fixture{now: time.Date(2026, 12, 6, 9, 0, 0, 0, time.UTC)}
-	s := New(Options{Now: func() time.Time { return f.now }})
-	limit := DefaultSettings().MaxFaxesPer10Minutes
-	if limit != 30 {
-		t.Fatalf("the default limit is %d", limit)
-	}
-	for i := range limit {
-		if ok, _ := s.AllowSend(7); !ok {
-			t.Fatalf("fax %d refused", i+1)
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		if limit := DefaultSettings().MaxFaxesPer10Minutes; limit != 30 {
+			t.Fatalf("the default limit is %d", limit)
 		}
-		f.now = f.now.Add(time.Second)
-	}
-	ok, wait := s.AllowSend(7)
-	if ok || wait != SendWindow-time.Duration(limit)*time.Second {
-		t.Fatalf("fax %d: %v, wait %s", limit+1, ok, wait)
-	}
-	if ok, _ := s.AllowSend(8); !ok {
-		t.Error("another person was held back")
-	}
-	f.now = f.now.Add(wait)
-	if ok, _ := s.AllowSend(7); !ok {
-		t.Error("still held back after the wait")
-	}
+		set := DefaultSettings()
+		set.MaxFaxesPer10Minutes = 3
+		if err := SaveSettings(f.ctx, db, set, f.now); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.s.Reload(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		jana, b := f.sender()
+		send := func(number string) error {
+			_, err := f.s.Submit(f.ctx, SendInput{Box: b, AccountID: jana, Language: "en", Number: number, Upload: pngUpload(t), CountFor: jana},
+				func(tx *store.Tx, x Fax) error { return nil })
+			return err
+		}
+		// Refused faxes use up nothing.
+		for range 4 {
+			if err := send("112"); err == nil || errors.Is(err, ErrRateLimited) {
+				t.Fatalf("a fax to 112: %v", err)
+			}
+		}
+		for i := range 3 {
+			if err := send("03023125950"); err != nil {
+				t.Fatalf("fax %d: %v", i+1, err)
+			}
+			f.now = f.now.Add(time.Second)
+		}
+		if err := send("03023125950"); !errors.Is(err, ErrRateLimited) {
+			t.Fatalf("the 4th fax: %v", err)
+		}
+		if n := f.count(`SELECT COUNT(*) FROM faxes`); n != 3 {
+			t.Errorf("%d faxes stored", n)
+		}
+		wait, err := f.s.SendWait(f.ctx, jana)
+		if err != nil || wait != SendWindow-3*time.Second {
+			t.Errorf("wait %s %v", wait, err)
+		}
+		// After a restart the count is still there.
+		again := New(Options{DB: db, Now: func() time.Time { return f.now }})
+		if err := again.Reload(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		if wait, _ := again.SendWait(f.ctx, jana); wait <= 0 {
+			t.Error("a restart forgot the count")
+		}
+		if wait, _ := again.SendWait(f.ctx, jana+1000); wait != 0 {
+			t.Error("another person was held back")
+		}
+		f.now = f.now.Add(SendWindow)
+		if wait, _ := f.s.SendWait(f.ctx, jana); wait != 0 {
+			t.Errorf("still held back after the window: %s", wait)
+		}
+		if err := send("03023125950"); err != nil {
+			t.Errorf("after the window: %v", err)
+		}
+	})
+}
 
-	// The setting is followed at once.
-	c := *s.cache.Load()
-	c.settings.MaxFaxesPer10Minutes = 3
-	s.cache.Store(&c)
-	for i := range 3 {
-		if ok, _ := s.AllowSend(9); !ok {
-			t.Fatalf("with a limit of 3, fax %d refused", i+1)
+// One account converts one upload at a time, so it cannot take every
+// converter of the server: a second upload of the same account waits for
+// the first while another account's goes ahead (#1486).
+func TestOneAccountConvertsOneUploadAtATime(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		pdf := &blockingPDF{started: make(chan struct{}, 8), release: make(chan struct{})}
+		f.s.o.Rasterizer = pdf
+		f.s.o.ConvertWait = 20 * time.Second
+		errs := make(chan error, 3)
+		submit := func(holder string) {
+			_, err := f.s.Submit(f.ctx, SendInput{Box: b, AccountID: jana, Language: "en", Number: "03023125950", Upload: fakePDFData(1), Holder: holder},
+				func(tx *store.Tx, x Fax) error { return nil })
+			errs <- err
 		}
-	}
-	if ok, _ := s.AllowSend(9); ok {
-		t.Error("with a limit of 3, the 4th fax went")
-	}
+		go submit("account:1")
+		go submit("account:1")
+		<-pdf.started
+		select {
+		case <-pdf.started:
+			close(pdf.release)
+			t.Fatal("one account converts two uploads at once")
+		case <-time.After(300 * time.Millisecond):
+		}
+		go submit("account:2")
+		select {
+		case <-pdf.started:
+		case <-time.After(10 * time.Second):
+			close(pdf.release)
+			t.Fatal("another account's upload waited for the first account")
+		}
+		close(pdf.release)
+		for range 3 {
+			if err := <-errs; err != nil {
+				t.Errorf("an upload: %v", err)
+			}
+		}
+		if pdf.most != 2 {
+			t.Errorf("%d converted at once", pdf.most)
+		}
+	})
 }
 
 // The queue sends a fax from a person's own box only for that person: a
