@@ -143,10 +143,18 @@ export type FaxSettings = v.InferOutput<typeof FaxSettings>;
 const DeleteCount = v.object({ deleted: v.number() });
 
 export function listBoxes(
-	query: { limit: number; offset: number },
+	query: { limit: number; offset: number; mine?: boolean; sendable?: boolean },
 	signal?: AbortSignal
 ): Promise<FaxBoxPage> {
-	return api(wrapped(FaxBoxPage), '/api/fax/boxes', { query: { ...query }, signal });
+	return api(wrapped(FaxBoxPage), '/api/fax/boxes', {
+		query: {
+			limit: query.limit,
+			offset: query.offset,
+			mine: query.mine ? 'true' : undefined,
+			sendable: query.sendable ? 'true' : undefined
+		},
+		signal
+	});
 }
 
 /** Every box one sees, for pickers: up to 500 */
@@ -254,10 +262,11 @@ export function listDetection(signal?: AbortSignal): Promise<FaxDetection[]> {
 	}).then((p) => p.items);
 }
 
-export function setDetection(didId: string, boxId: string): Promise<FaxDetection> {
+/** Lets a number take faxes; without a box the server picks it (the person's own or the department's) */
+export function setDetection(didId: string, boxId?: string): Promise<FaxDetection> {
 	return api(wrapped(FaxDetection), `/api/fax/detection/${encodeURIComponent(didId)}`, {
 		method: 'PUT',
-		body: { box_id: boxId }
+		body: boxId ? { box_id: boxId } : {}
 	});
 }
 
@@ -281,6 +290,37 @@ export function setLineDetection(trunkId: string, boxId: string): Promise<FaxLin
 
 export function removeLineDetection(trunkId: string): Promise<unknown> {
 	return api(Ok, `/api/fax/detection/lines/${encodeURIComponent(trunkId)}`, { method: 'DELETE' });
+}
+
+/** The box a number's fax machines go to */
+export const DIDFax = v.object({ box_id: v.string(), box_name: v.string() });
+export type DIDFax = v.InferOutput<typeof DIDFax>;
+
+/** A person's own numbers (GET/PUT/DELETE /api/users/{id}/fax) and whether each takes faxes */
+export const PersonFax = v.object({
+	user_id: v.string(),
+	extension_id: v.string(),
+	box_id: v.string(),
+	box_name: v.string(),
+	numbers: v.array(
+		v.object({
+			did_id: v.string(),
+			number: v.string(),
+			department_id: v.string(),
+			fax_detection: v.nullable(DIDFax)
+		})
+	)
+});
+export type PersonFax = v.InferOutput<typeof PersonFax>;
+
+/** Every number that leads straight to the person takes faxes into their own box */
+export function setPersonFax(userId: string): Promise<PersonFax> {
+	return api(wrapped(PersonFax), `/api/users/${encodeURIComponent(userId)}/fax`, { method: 'PUT' });
+}
+
+/** The person's numbers stop taking faxes; the box and its faxes stay */
+export function removePersonFax(userId: string): Promise<PersonFax> {
+	return api(wrapped(PersonFax), `/api/users/${encodeURIComponent(userId)}/fax`, { method: 'DELETE' });
 }
 
 export function getFaxSettings(signal?: AbortSignal): Promise<FaxSettings> {
