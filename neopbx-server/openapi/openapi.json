@@ -47543,6 +47543,15 @@
             "description": "Only this department's boxes."
           },
           {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "true: only the boxes one reads oneself, without what fax.view reaches (the web caller's Fax tab)."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -48052,6 +48061,15 @@
             "description": "true: only received faxes nobody opened."
           },
           {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "true: only the faxes of the boxes one reads oneself, without what fax.view reaches (the web caller's Fax tab)."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -48114,7 +48132,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content), the box in `box_id` (left out: the sender's own box), the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages before anything is stored, so a refused file leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and is tried again as the settings say. Its caller ID, station ID and page header are the box's, else worked out when it goes out: the number whose faxes arrive in the box, else the sender's number, and the company's name. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 404 `fax_box_not_found`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid`; 429 `fax_rate_limited` after 30 faxes in 10 minutes, with Retry-After; 503 `fax_busy` while the server turned other files into fax pages for too long, with Retry-After.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content; repeat the part for several documents, at most 20, which become one fax in the order of the form), the box in `box_id` (left out: the sender's own box), the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages and the number is checked against your extension's outbound rules before anything is stored, so a refused file or number leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and is tried again as the settings say. Its caller ID, station ID and page header are the box's, else worked out when it goes out: the number whose faxes arrive in the box, else the sender's number, and the company's name. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the department of a department's or team's box; a person's own box only its person sends from. 400 `fax_form_invalid`; 404 `fax_box_not_found`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist); 429 `fax_rate_limited` after 30 faxes in 10 minutes, with Retry-After; 503 `fax_busy` while the server turned other files into fax pages for too long, with Retry-After. The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48155,7 +48173,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "The document, up to the settings' max_upload_bytes and max_pages."
+                    "description": "A document, up to the settings' max_upload_bytes and max_pages for all of them together; repeat the part for several."
                   }
                 }
               }
@@ -48180,6 +48198,145 @@
                     },
                     "data": {
                       "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/faxes/preview": {
+      "post": {
+        "operationId": "previewFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Preview a fax",
+        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 640 when left out, drawn at the next of the steps 160, 320, 640 and 1200), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. Without `box_id` the pages are those of the sender's own box, as sending makes them. It asks what sending asks of the box and refuses what sending would, before anything is dialled; nothing is stored or queued. Only two previews are made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with Retry-After; a file that waits too long for its turn to become fax pages answers 503 `fax_busy`, as sending does. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "properties": {
+                  "box_id": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "recipient_name": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "cover": {
+                    "type": "string",
+                    "description": "true or false."
+                  },
+                  "width": {
+                    "type": "string",
+                    "description": "The pictures' width in pixels, 120 to 1728; 640 when left out."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A document; repeat the part for several."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "pages",
+                        "width",
+                        "images"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "pages": {
+                          "type": "integer",
+                          "description": "How many pages the fax has."
+                        },
+                        "width": {
+                          "type": "integer",
+                          "description": "The pictures' width in pixels."
+                        },
+                        "images": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "One PNG per page as a data URL, first page first."
+                        }
+                      }
                     }
                   }
                 }
@@ -48504,6 +48661,87 @@
         }
       }
     },
+    "/api/faxes/{id}/pages/{page}": {
+      "get": {
+        "operationId": "getFaxPage",
+        "tags": [
+          "fax"
+        ],
+        "summary": "A page of a fax as a picture",
+        "description": "One page of the fax's document as a PNG, drawn by poppler-utils in the server's limited child process and kept in a small cache. The width is drawn at the next of the steps 160, 320, 640, 1200 and 1728. Looking at a page does not mark the fax read (GET /api/faxes/{id}/document and POST /api/faxes/{id}/read do). Who may read the fax may see its pages. 400 `filter_invalid` for a width outside 120 to 1728; 404 `fax_no_document` for a page the fax does not have; 422 `fax_pdf_unsupported` on a server without poppler-utils; 503 `fax_pages_busy` with Retry-After when the server draws as many pages as it may for 20 seconds.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The page, 1 for the first."
+          },
+          {
+            "name": "width",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The picture's width in pixels, 120 to 1728; 640 when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/faxes/{id}/read": {
       "post": {
         "operationId": "markFaxRead",
@@ -48566,6 +48804,187 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/unread": {
+      "post": {
+        "operationId": "markFaxUnread",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Mark a fax unread",
+        "description": "Makes a received fax unread again for everyone who reads its box; a sent fax stays as it is. Who may read the fax may mark it.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Fax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/faxes/{id}/forward": {
+      "post": {
+        "operationId": "forwardFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Forward a fax by mail",
+        "description": "Mails the fax as PDF to the addresses in `to`: 1 to 5 plain addresses, any address. Who may read the fax may forward it; an API token needs fax.send as well, since the document leaves the system. A session signed in as someone else gets 403 `not_while_impersonating`, since the mail names the person. A person forwards at most 20 faxes an hour. The mail names the person and carries the PDF; a fax larger than 10 MiB does not go by mail. Each forward is in the audit log with its addresses. 404 `fax_no_document` for a fax without pages; 409 `mail_not_configured` without mail settings; 413 `fax_forward_too_large`; 422 `fax_forward_invalid`; 429 `fax_forward_limited` with Retry-After.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "to": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The addresses, 1 to 5.",
+                    "minItems": 1,
+                    "maxItems": 5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queued for the mail server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "to"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "to": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }

@@ -234,13 +234,17 @@ func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 			return "", err
 		}
 	}
+	more, err := seedFaxMore(ctx, s, tx, benBox, benID, accounts["e2e_user"])
+	if err != nil {
+		return "", fmt.Errorf("more faxes: %w", err)
+	}
 	var boxes int
 	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM fax_boxes`).Scan(&boxes); err != nil {
 		return "", err
 	}
 	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.fax_seeded", TargetType: "fax_box",
-		Details: map[string]any{"boxes": boxes, "faxes": len(faxes)}}); err != nil {
+		Details: map[string]any{"boxes": boxes, "faxes": len(faxes) + more}}); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%d fax boxes with %d faxes, the office fax number and fax detection on the main number", boxes, len(faxes)), nil
+	return fmt.Sprintf("%d fax boxes with %d faxes, the office fax number and fax detection on the main number", boxes, len(faxes)+more), nil
 }

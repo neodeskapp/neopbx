@@ -527,9 +527,9 @@ func TestUploadsThatAreNoDocumentLeaveNothingBehind(t *testing.T) {
 				t.Errorf("upload %q: %v, want %v", truncate(c.upload), err, c.want)
 			}
 		}
-		for _, n := range []string{"112", "abc", ""} {
-			if _, err := f.submit(jana, b, n, pngUpload(t), false); !errors.Is(err, ErrRecipientInvalid) {
-				t.Errorf("number %q: %v", n, err)
+		for n, want := range map[string]error{"112": ErrRecipientEmergency, "abc": ErrRecipientInvalid, "": ErrRecipientInvalid} {
+			if _, err := f.submit(jana, b, n, pngUpload(t), false); !errors.Is(err, want) {
+				t.Errorf("number %q: %v, want %v", n, err, want)
 			}
 		}
 		var n int

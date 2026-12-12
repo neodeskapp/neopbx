@@ -449,13 +449,19 @@ func TestAPersonsBoxIsTheirsAlone(t *testing.T) {
 				{"DELETE", "/api/faxes/" + benFax},
 				{"POST", "/api/faxes/" + benOut + "/retry"},
 				{"POST", "/api/faxes/" + benOut + "/cancel"},
+				{"GET", "/api/faxes/" + benFax + "/pages/1"},
+				{"POST", "/api/faxes/" + benFax + "/unread"},
+				{"POST", "/api/faxes/" + benFax + "/forward"},
 			} {
-				if a := c.who.do(r.method, r.path, nil); a.status != 404 {
+				if a := c.who.do(r.method, r.path, map[string]any{"to": []string{"desk@example.com"}}); a.status != 404 {
 					t.Errorf("%s: %s %s: %d %s", c.name, r.method, r.path, a.status, a.raw)
 				}
 			}
 			if a := c.who.sendFax(map[string]string{"box_id": bens, "number": "030 23125950"}, faxPNG()); a.status != 404 {
 				t.Errorf("%s sends from ben's box: %d %s", c.name, a.status, a.raw)
+			}
+			if a := c.who.faxForm("/api/faxes/preview", map[string]string{"box_id": bens, "number": "030 23125950"}, faxPNG()); a.status != 404 {
+				t.Errorf("%s previews a fax from ben's box: %d %s", c.name, a.status, a.raw)
 			}
 			if a := c.who.do("GET", "/api/faxes/"+officeFax, nil); a.status != 200 {
 				t.Errorf("%s reads the department's fax: %d", c.name, a.status)
@@ -492,6 +498,15 @@ func TestAPersonsBoxIsTheirsAlone(t *testing.T) {
 		}
 		b := s.login("ben", "ben-password", "192.0.2.244")
 		b.do("GET", "/api/faxes/"+benFax, nil).want(t, 200, "ben reads his fax")
+		// The preview without a box shows what sending without one does:
+		// ben's own box, with its cover page.
+		if got := b.faxForm("/api/faxes/preview", map[string]string{"number": "030 23125950", "cover": "true"}, faxPNG()).
+			want(t, 200, "ben previews from his own box").data(); got["pages"] != float64(2) {
+			t.Errorf("ben's preview %v", got["pages"])
+		}
+		if a := owner.faxForm("/api/faxes/preview", map[string]string{"box_id": bens, "number": "030 23125950"}, faxPNG()); a.status != 403 {
+			t.Errorf("the owner previews a fax from ben's box: %d %s", a.status, a.raw)
+		}
 	})
 }
 
