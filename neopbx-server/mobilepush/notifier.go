@@ -108,6 +108,15 @@ func (s *Service) Voicemail(boxID, messageID int64, at time.Time) {
 	s.enqueue(notification{kind: protocol.Voicemail, box: boxID, id: strconv.FormatInt(messageID, 10), at: at})
 }
 
+// Fax wakes the accounts' phones for a fax: one that arrived in a box they
+// read, or one they sent that went out or failed. The wake carries no
+// sender; the app reads the fax from its own server.
+func (s *Service) Fax(accounts []int64, faxID int64, at time.Time) {
+	if len(accounts) > 0 {
+		s.enqueue(notification{kind: protocol.Fax, id: strconv.FormatInt(faxID, 10), accounts: append([]int64(nil), accounts...), at: at})
+	}
+}
+
 // Run processes events in order. Sustained provider latency cannot hold the
 // event worker or the engine. A device's provider requests stay in order.
 func (s *Service) Run(ctx context.Context) {

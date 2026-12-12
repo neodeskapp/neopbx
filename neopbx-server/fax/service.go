@@ -124,6 +124,9 @@ type Service struct {
 
 	// pages draws page pictures and previews (pages.go).
 	pages pageState
+
+	// push wakes phones at the end of a fax (push.go).
+	push atomic.Pointer[PushFunc]
 }
 
 type senderBox struct{ s Sender }

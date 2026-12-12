@@ -160,9 +160,9 @@ bilevel images with Flate, the fine and normal resolutions scaled to the right h
 
 ## Printing to fax from the desktop
 
-The desktop app brings a printer named NeoPBX Fax: a print from any program opens a window with
-the pages and sends them through `POST /api/faxes` as one TIFF of fax pages, from a box the person
-may send from (`GET /api/fax/boxes?sendable=true`). What each system needs, the window and the
+The desktop app brings a printer named NeoPBX Fax: a print from any program opens the web
+caller's fax sender with the pages as one TIFF of fax pages, and the sender sends them through
+`POST /api/faxes` like any document. What each system needs, how the pages reach the sender and the
 tests are in [desktop-fax.md](desktop-fax.md).
 
 ## Fax detection
@@ -606,6 +606,12 @@ their texts too.
   its box (`liveReaders`: the person of a person's box, the members of a shared box, the members of
   a department's box's department) and `fax.view` or `fax.edit` in the box's department. The fax
   call itself goes out as `call.fax`, below.
+- **The phone app's notifications** ([push-relay.md](push-relay.md)): a fax received wakes the
+  phones of the people who read its box (`Readers`, the boxes the app's Fax view lists), a fax sent
+  that went out or failed wakes the phone of the person who sent it (`Service.SetPush`,
+  `fax/push.go`). The wake carries no sender; the app reads the fax under its session and says
+  "New fax", or that the fax to a recipient went out or why it was not sent. A fax someone stopped
+  and a fax received without a page wake nobody.
 - **Webhooks** ([webhooks.md](webhooks.md)): `fax.received`, `fax.sent`, `fax.failed` and
   `fax.cancelled` at its end, `fax.progress` at each change of stage (dialling, connected, sending
   or receiving, waiting for a retry, queued again), and `fax.page` at the start of each page for
@@ -1055,6 +1061,7 @@ carry `person: true`, from the switch without a box `picked: true`; `fax.queued`
 | `fax/ccitt`, `fax/document` | The codings against the Go x/image test files, round trips, TIFF and PDF output, hostile files (truncated, looping offsets, huge sizes), uploads and the limits of the rasterizer |
 | `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver; the automatic boxes, their names and moves, what goes with a person or department, new numbers under each setting, what a fax goes out as, the sender checked again at each try, the limits on conversions and sends, the forward count in the database (two at once, a restart, the hour) and where a fax may be forwarded |
 | `fax/progress_test.go` | Every stage of a fax sent with a retry in between, the retry's reason, time and try, cancel mid-page with its pages and no retry, the readers of a box, a running fax on the socket at most once a second, a restart that finishes faxes whose call ended and waits for the others, every res_fax error has a reason |
+| `fax/push_test.go` | A fax sent wakes its sender when it went out and when it failed, not when the sender stopped it; a fax received wakes the readers of its box and nobody else |
 | `engine/faxprogress_test.go` | Against the fake Asterisk playing a fax page by page (`fake.FaxScript`): a sent and a received fax report each stage and page in order, a sent fax is a fax call from its first moment, cancel while it rings, negotiates and mid-page, a far end that hangs up, a fax that ran on while the engine restarted comes back as its result and makes no call |
 | `reports/fax_test.go` | A fax call counts as a fax and in no voice figure, the lines count it, the call log says which calls were faxes |
 | `webhooks/fax_test.go` | The fax events reach the webhooks of the fax's department that subscribed to them |

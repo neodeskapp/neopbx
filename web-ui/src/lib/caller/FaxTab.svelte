@@ -17,7 +17,7 @@
 	import FaxReader from '#lib/fax/FaxReader.svelte';
 	import FaxRow from '#lib/fax/FaxRow.svelte';
 	import FaxSendSheet from './FaxSendSheet.svelte';
-	import { callerFax, isLive } from './fax.svelte.ts';
+	import { callerFax, callerPrintouts, isLive, waitingText } from './fax.svelte.ts';
 	import { faxPictures } from '#lib/fax/pictures.svelte.ts';
 	import ListState from './ListState.svelte';
 	import StateScreen from './StateScreen.svelte';
@@ -48,6 +48,18 @@
 		picking = false;
 		picked = [];
 	}
+	/** Discard on the waiting printouts: asked first, they cannot come back */
+	async function discardPrintouts() {
+		const n = callerPrintouts.waiting;
+		const yes = await confirm({
+			title: tn('caller.fax.printouts_discard_title_one', 'caller.fax.printouts_discard_title_other', n),
+			message: t('caller.fax.printouts_discard_message'),
+			confirmLabel: t('caller.fax.printouts_discard'),
+			danger: true
+		});
+		if (yes) await callerPrintouts.discard();
+	}
+
 	async function deletePicked() {
 		const n = picked.length;
 		const yes = await confirm({
@@ -105,6 +117,17 @@
 		{#if roomy || !opened}
 			<section class="list" aria-label={t('caller.tabs.fax')}>
 				<FaxListHead />
+				{#if callerPrintouts.waiting && !callerPrintouts.held.length && !callerFax.draft}
+					<p class="printouts">
+						<span>{waitingText(callerPrintouts.waiting, callerPrintouts.since)}</span>
+						<span class="printout-actions">
+							<Btn variant="text" onclick={() => void discardPrintouts()}
+								>{t('caller.fax.printouts_discard')}</Btn
+							>
+							<Btn onclick={() => void callerPrintouts.openWaiting()}>{t('caller.fax.printouts_open')}</Btn>
+						</span>
+					</p>
+				{/if}
 				{#if picking}
 					<div class="pick-line">
 						<span role="status">{tn('caller.fax.picked_one', 'caller.fax.picked_other', picked.length)}</span>
@@ -185,6 +208,20 @@
 	}
 	.rows {
 		border-top: 1px solid var(--np-line);
+	}
+	.printouts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--np-space-2);
+		margin: 0;
+		padding: var(--np-space-3) 0;
+		border-top: 1px solid var(--np-line);
+	}
+	.printout-actions {
+		display: flex;
+		gap: var(--np-space-2);
 	}
 	.quiet {
 		margin: 0;

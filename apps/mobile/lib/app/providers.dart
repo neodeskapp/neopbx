@@ -29,6 +29,7 @@ import '../core/platform/secret_install_key.dart';
 import '../core/storage/stores.dart';
 import '../features/chat/chat_providers.dart';
 import '../features/desktop/desktop_providers.dart';
+import '../features/fax/fax_files.dart';
 import '../features/settings/app_lock_guard.dart';
 import '../features/voicemail/voicemail_providers.dart';
 
@@ -217,6 +218,13 @@ final systemDataCleanersProvider = Provider<List<SystemDataCleaner>>(
     (id) async {
       try {
         await ref.read(chatLocalNotifierProvider).cancelSystem(id);
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+    },
+    (id) async {
+      try {
+        await ref.read(faxFilePlatformProvider).clear();
       } on Object {
         // Best-effort when no platform binding exists in bare unit tests.
       }

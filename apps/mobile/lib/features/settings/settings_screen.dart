@@ -19,6 +19,8 @@ import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../desktop/desktop_diagnostics.dart';
 import '../desktop/desktop_settings_section.dart';
+import '../fax/fax_providers.dart';
+import '../fax/fax_widgets.dart';
 import '../push/push_providers.dart';
 import '../shell/home_shell.dart';
 import '../status/status_repository.dart';
@@ -586,6 +588,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ref.read(notificationSettingsProvider.notifier).updateSettings((s) => s.copyWith(voicemail: !s.voicemail)),
         ),
       ),
+      if (ref.watch(faxAvailableProvider))
+        LineRow(
+          key: const ValueKey('settings-notify-fax'),
+          icon: FaxIcons.fax,
+          label: l10n.settingsNotifyFax,
+          switchValue: notifySettings.fax,
+          onPressed: () =>
+              unawaited(ref.read(notificationSettingsProvider.notifier).updateSettings((s) => s.copyWith(fax: !s.fax))),
+        ),
       LineRow(
         icon: NeoIcons.missed,
         label: l10n.settingsNotifyMissed,

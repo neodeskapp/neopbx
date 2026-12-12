@@ -433,6 +433,30 @@ abstract class AppLocalizations {
   /// **'You were signed out. Sign in again to take calls.'**
   String get callErrorSignedOut;
 
+  /// Product key caller.call.fax_in
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming fax, {box}'**
+  String callFaxIn(String box);
+
+  /// Product key caller.call.fax_out
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing fax, {box}'**
+  String callFaxOut(String box);
+
+  /// Product key caller.call.fax_page
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String callFaxPage(String page);
+
+  /// Product key caller.call.fax_taken
+  ///
+  /// In en, this message translates to:
+  /// **'The fax goes to your fax box.'**
+  String get callFaxTaken;
+
   /// Product key mobile.call.find_colleague
   ///
   /// In en, this message translates to:
@@ -840,6 +864,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On hold, muted'**
   String get callSystemOnHoldMuted;
+
+  /// Product key caller.call.take_fax
+  ///
+  /// In en, this message translates to:
+  /// **'Take as fax'**
+  String get callTakeFax;
 
   /// Product key mobile.call.tones_sent
   ///
@@ -1410,6 +1440,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the conversations'**
   String get chatBackToList;
+
+  /// Product key mobile.chat.camera_off
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is off for NeoPBX. Turn on Camera for NeoPBX in the phone\'s settings, then try again.'**
+  String get chatCameraOff;
 
   /// Product key mobile.chat.camera_unavailable
   ///
@@ -3415,6 +3451,828 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get errorTryAgain;
 
+  /// Product key fax.action_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get faxActionFailed;
+
+  /// Product key caller.fax.all_boxes
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get faxAllBoxes;
+
+  /// Product key caller.fax.answer
+  ///
+  /// In en, this message translates to:
+  /// **'Answer by fax'**
+  String get faxAnswer;
+
+  /// Product key api_errors.fax_no_extension
+  ///
+  /// In en, this message translates to:
+  /// **'You need an extension to send faxes.'**
+  String get faxApiNoExtension;
+
+  /// Product key api_errors.fax_number_not_allowed
+  ///
+  /// In en, this message translates to:
+  /// **'Your extension may not call this number, so it cannot get a fax from you. Ask an administrator.'**
+  String get faxApiNumberNotAllowed;
+
+  /// Product key api_errors.fax_number_unreachable
+  ///
+  /// In en, this message translates to:
+  /// **'No line reaches this number. Check the number, or ask an administrator.'**
+  String get faxApiNumberUnreachable;
+
+  /// Product key api_errors.fax_pages_busy
+  ///
+  /// In en, this message translates to:
+  /// **'The server is drawing many fax pages right now. Try again in a few seconds.'**
+  String get faxApiPagesBusy;
+
+  /// Product key api_errors.fax_recipient_emergency
+  ///
+  /// In en, this message translates to:
+  /// **'Faxes never go to emergency numbers. Call the number instead.'**
+  String get faxApiRecipientEmergency;
+
+  /// Product key api_errors.fax_recipient_help_line
+  ///
+  /// In en, this message translates to:
+  /// **'Faxes never go to help lines. Call the number instead.'**
+  String get faxApiRecipientHelpLine;
+
+  /// Product key api_errors.fax_recipient_internal
+  ///
+  /// In en, this message translates to:
+  /// **'This internal number is not a fax box. Enter a fax number.'**
+  String get faxApiRecipientInternal;
+
+  /// Product key api_errors.fax_recipient_own_box
+  ///
+  /// In en, this message translates to:
+  /// **'This is the box\'s own number. Enter the recipient\'s fax number.'**
+  String get faxApiRecipientOwnBox;
+
+  /// Product key caller.fax.back
+  ///
+  /// In en, this message translates to:
+  /// **'Back to faxes'**
+  String get faxBack;
+
+  /// Product key caller.fax.call
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get faxCall;
+
+  /// Product key caller.fax.cancel_message
+  ///
+  /// In en, this message translates to:
+  /// **'The fax to {name} is not sent. Pages that went out stay with the recipient.'**
+  String faxCancelMessage(String name);
+
+  /// Product key caller.fax.cancel_title
+  ///
+  /// In en, this message translates to:
+  /// **'Stop this fax?'**
+  String get faxCancelTitle;
+
+  /// Product key caller.fax.cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'The fax was stopped.'**
+  String get faxCancelled;
+
+  /// Product key caller.fax.cover
+  ///
+  /// In en, this message translates to:
+  /// **'Cover page'**
+  String get faxCover;
+
+  /// Product key caller.fax.delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get faxDelete;
+
+  /// Product key caller.fax.delete_ask
+  ///
+  /// In en, this message translates to:
+  /// **'Delete…'**
+  String get faxDeleteAsk;
+
+  /// Product key caller.fax.delete_message
+  ///
+  /// In en, this message translates to:
+  /// **'The fax is removed for everyone who reads this box.'**
+  String get faxDeleteMessage;
+
+  /// Product key caller.fax.delete_title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the fax with {name}?'**
+  String faxDeleteTitle(String name);
+
+  /// Product key caller.fax.deleted
+  ///
+  /// In en, this message translates to:
+  /// **'The fax was deleted.'**
+  String get faxDeleted;
+
+  /// Product key caller.fax.documents
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get faxDocuments;
+
+  /// Product key caller.fax.download_pdf
+  ///
+  /// In en, this message translates to:
+  /// **'Download as PDF'**
+  String get faxDownloadPdf;
+
+  /// Product key fax.error.barred
+  ///
+  /// In en, this message translates to:
+  /// **'This extension may not call the number.'**
+  String get faxErrorBarred;
+
+  /// Product key fax.error.blocked
+  ///
+  /// In en, this message translates to:
+  /// **'The number is blocked.'**
+  String get faxErrorBlocked;
+
+  /// Product key fax.error.busy
+  ///
+  /// In en, this message translates to:
+  /// **'The line was busy.'**
+  String get faxErrorBusy;
+
+  /// Product key fax.error.cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'The fax was cancelled.'**
+  String get faxErrorCancelled;
+
+  /// Product key fax.error.document_error
+  ///
+  /// In en, this message translates to:
+  /// **'The fax document could not be read.'**
+  String get faxErrorDocumentError;
+
+  /// Product key fax.error.failed
+  ///
+  /// In en, this message translates to:
+  /// **'The fax failed.'**
+  String get faxErrorFailed;
+
+  /// Product key fax.error.fax_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The fax machines could not finish the fax.'**
+  String get faxErrorFaxFailed;
+
+  /// Product key fax.error.hung_up
+  ///
+  /// In en, this message translates to:
+  /// **'The other side hung up during the fax.'**
+  String get faxErrorHungUp;
+
+  /// Product key fax.error.incomplete
+  ///
+  /// In en, this message translates to:
+  /// **'Not every page arrived.'**
+  String get faxErrorIncomplete;
+
+  /// Product key fax.error.interrupted
+  ///
+  /// In en, this message translates to:
+  /// **'The server restarted while the fax ran.'**
+  String get faxErrorInterrupted;
+
+  /// Product key fax.error.line_dropped
+  ///
+  /// In en, this message translates to:
+  /// **'The line dropped at page {page}.'**
+  String faxErrorLineDropped(String page);
+
+  /// Product key fax.error.negotiation_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The fax machines could not agree on how to send.'**
+  String get faxErrorNegotiationFailed;
+
+  /// Product key fax.error.no_answer
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answered.'**
+  String get faxErrorNoAnswer;
+
+  /// Product key fax.error.no_extension
+  ///
+  /// In en, this message translates to:
+  /// **'The sender has no extension.'**
+  String get faxErrorNoExtension;
+
+  /// Product key fax.error.no_pages
+  ///
+  /// In en, this message translates to:
+  /// **'No page arrived.'**
+  String get faxErrorNoPages;
+
+  /// Product key fax.error.no_route
+  ///
+  /// In en, this message translates to:
+  /// **'No outbound rule covers this number.'**
+  String get faxErrorNoRoute;
+
+  /// Product key fax.error.not_a_fax
+  ///
+  /// In en, this message translates to:
+  /// **'The number did not answer as a fax machine.'**
+  String get faxErrorNotAFax;
+
+  /// Product key fax.error.recipient_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Faxes cannot go to this number.'**
+  String get faxErrorRecipientInvalid;
+
+  /// Product key fax.error.refused
+  ///
+  /// In en, this message translates to:
+  /// **'Calls to this number are refused.'**
+  String get faxErrorRefused;
+
+  /// Product key fax.error.sender_left
+  ///
+  /// In en, this message translates to:
+  /// **'The sender may no longer send from this box.'**
+  String get faxErrorSenderLeft;
+
+  /// Product key fax.error.timeout
+  ///
+  /// In en, this message translates to:
+  /// **'The fax took too long.'**
+  String get faxErrorTimeout;
+
+  /// Product key fax.error.too_large
+  ///
+  /// In en, this message translates to:
+  /// **'The fax was too large to keep.'**
+  String get faxErrorTooLarge;
+
+  /// Product key fax.error.transmission_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The pages did not get through cleanly.'**
+  String get faxErrorTransmissionFailed;
+
+  /// Product key fax.error.trunks_failed
+  ///
+  /// In en, this message translates to:
+  /// **'No trunk could take the call.'**
+  String get faxErrorTrunksFailed;
+
+  /// Product key fax.error.unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'The number could not be reached.'**
+  String get faxErrorUnavailable;
+
+  /// Product key fax.error.unknown_number
+  ///
+  /// In en, this message translates to:
+  /// **'The number does not exist.'**
+  String get faxErrorUnknownNumber;
+
+  /// Product key mobile.fax.file_down
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} down'**
+  String faxFileDown(String name);
+
+  /// Product key caller.fax.file_remove
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String faxFileRemove(String name);
+
+  /// Product key caller.fax.file_up
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} up'**
+  String faxFileUp(String name);
+
+  /// Product key mobile.fax.files
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get faxFiles;
+
+  /// Product key caller.fax.forward
+  ///
+  /// In en, this message translates to:
+  /// **'Forward by mail…'**
+  String get faxForward;
+
+  /// Product key caller.fax.forward_domains
+  ///
+  /// In en, this message translates to:
+  /// **'Only addresses at {domains}.'**
+  String faxForwardDomains(String domains);
+
+  /// Product key caller.fax.forward_placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com'**
+  String get faxForwardPlaceholder;
+
+  /// Product key caller.fax.forward_send
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get faxForwardSend;
+
+  /// Product key caller.fax.forward_title
+  ///
+  /// In en, this message translates to:
+  /// **'Forward by mail'**
+  String get faxForwardTitle;
+
+  /// Product key caller.fax.forward_to
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get faxForwardTo;
+
+  /// Product key caller.fax.forwarded_one
+  ///
+  /// In en, this message translates to:
+  /// **'The fax goes out by mail.'**
+  String get faxForwardedOne;
+
+  /// Product key caller.fax.from
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get faxFrom;
+
+  /// Product key caller.fax.load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The faxes could not be loaded.'**
+  String get faxLoadFailed;
+
+  /// Product key caller.fax.mark_unread
+  ///
+  /// In en, this message translates to:
+  /// **'Mark unread'**
+  String get faxMarkUnread;
+
+  /// Product key caller.fax.more
+  ///
+  /// In en, this message translates to:
+  /// **'More for the fax with {name}'**
+  String faxMore(String name);
+
+  /// Product key caller.fax.my_box
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get faxMyBox;
+
+  /// Product key caller.fax.new
+  ///
+  /// In en, this message translates to:
+  /// **'New fax'**
+  String get faxNew;
+
+  /// Product key caller.fax.new_to
+  ///
+  /// In en, this message translates to:
+  /// **'New fax to this number'**
+  String get faxNewTo;
+
+  /// Product key caller.fax.no_box_text
+  ///
+  /// In en, this message translates to:
+  /// **'Ask an administrator for a fax box.'**
+  String get faxNoBoxText;
+
+  /// Product key caller.fax.no_box_title
+  ///
+  /// In en, this message translates to:
+  /// **'No fax box'**
+  String get faxNoBoxTitle;
+
+  /// Product key mobile.fax.no_camera
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no camera to scan with.'**
+  String get faxNoCamera;
+
+  /// Product key caller.fax.no_pictures
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot show the pages. Download the PDF to read the fax.'**
+  String get faxNoPictures;
+
+  /// Product key caller.fax.none
+  ///
+  /// In en, this message translates to:
+  /// **'No faxes yet.'**
+  String get faxNone;
+
+  /// Product key caller.fax.none_found
+  ///
+  /// In en, this message translates to:
+  /// **'No fax matches.'**
+  String get faxNoneFound;
+
+  /// Product key caller.fax.note
+  ///
+  /// In en, this message translates to:
+  /// **'Note on the cover page'**
+  String get faxNote;
+
+  /// Product key caller.fax.note_placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'A note for the recipient'**
+  String get faxNotePlaceholder;
+
+  /// Product key mobile.fax.notify_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The fax to {name} was not sent. {reason}'**
+  String faxNotifyFailed(String name, String reason);
+
+  /// Product key mobile.fax.notify_sent
+  ///
+  /// In en, this message translates to:
+  /// **'The fax to {name} went out.'**
+  String faxNotifySent(String name);
+
+  /// Product key caller.fax.page
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String faxPage(String page);
+
+  /// Product key caller.fax.page_of
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String faxPageOf(String page, String pages);
+
+  /// Product key caller.fax.pages_one
+  ///
+  /// In en, this message translates to:
+  /// **'{count} page'**
+  String faxPagesOne(String count);
+
+  /// Product key caller.fax.pages_other
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pages'**
+  String faxPagesOther(String count);
+
+  /// Product key caller.fax.pages_strip
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get faxPagesStrip;
+
+  /// Product key mobile.fax.photos
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get faxPhotos;
+
+  /// Product key caller.fax.preview
+  ///
+  /// In en, this message translates to:
+  /// **'Pages as the recipient gets them'**
+  String get faxPreview;
+
+  /// Product key caller.fax.preview_empty
+  ///
+  /// In en, this message translates to:
+  /// **'Add a document or the cover page to see the pages.'**
+  String get faxPreviewEmpty;
+
+  /// Product key caller.fax.preview_loading
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the pages'**
+  String get faxPreviewLoading;
+
+  /// Product key caller.fax.preview_to
+  ///
+  /// In en, this message translates to:
+  /// **'Type a fax number or a name to start.'**
+  String get faxPreviewTo;
+
+  /// Product key caller.fax.progress.connected
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get faxProgressConnected;
+
+  /// Product key caller.fax.progress.dialling
+  ///
+  /// In en, this message translates to:
+  /// **'Dialling'**
+  String get faxProgressDialling;
+
+  /// Product key caller.fax.progress.failed
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. {reason}'**
+  String faxProgressFailed(String reason);
+
+  /// Product key caller.fax.progress.not_received
+  ///
+  /// In en, this message translates to:
+  /// **'Not received. {reason}'**
+  String faxProgressNotReceived(String reason);
+
+  /// Product key caller.fax.progress.receiving
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving page {page}, {speed} kbit/s'**
+  String faxProgressReceiving(String page, String speed);
+
+  /// Product key caller.fax.progress.retry
+  ///
+  /// In en, this message translates to:
+  /// **'{reason}, trying again at {time} ({attempt} of {attempts})'**
+  String faxProgressRetry(String attempt, String attempts, String reason, String time);
+
+  /// Product key caller.fax.progress.sending_of
+  ///
+  /// In en, this message translates to:
+  /// **'Sending page {page} of {pages}, {speed} kbit/s'**
+  String faxProgressSendingOf(String page, String pages, String speed);
+
+  /// Product key caller.fax.progress.waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be sent'**
+  String get faxProgressWaiting;
+
+  /// Product key caller.fax.reason.busy
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get faxReasonBusy;
+
+  /// Product key caller.fax.reason.failed
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get faxReasonFailed;
+
+  /// Product key caller.fax.reason.fax_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The fax machines did not agree'**
+  String get faxReasonFaxFailed;
+
+  /// Product key caller.fax.reason.hung_up
+  ///
+  /// In en, this message translates to:
+  /// **'The other side hung up'**
+  String get faxReasonHungUp;
+
+  /// Product key caller.fax.reason.no_answer
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get faxReasonNoAnswer;
+
+  /// Product key caller.fax.reason.timeout
+  ///
+  /// In en, this message translates to:
+  /// **'Took too long'**
+  String get faxReasonTimeout;
+
+  /// Product key caller.fax.reason.trunks_failed
+  ///
+  /// In en, this message translates to:
+  /// **'No line free'**
+  String get faxReasonTrunksFailed;
+
+  /// Product key caller.fax.reason.unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Not reachable'**
+  String get faxReasonUnavailable;
+
+  /// Product key caller.fax.received
+  ///
+  /// In en, this message translates to:
+  /// **'received'**
+  String get faxReceived;
+
+  /// Product key caller.fax.refuse.corrupt
+  ///
+  /// In en, this message translates to:
+  /// **'A file cannot be read. Open it, save it again as PDF and add it again.'**
+  String get faxRefuseCorrupt;
+
+  /// Product key caller.fax.refuse.failed
+  ///
+  /// In en, this message translates to:
+  /// **'The fax cannot be prepared. Try again in a moment.'**
+  String get faxRefuseFailed;
+
+  /// Product key caller.fax.refuse.no_extension
+  ///
+  /// In en, this message translates to:
+  /// **'You need an extension to send faxes. Ask an administrator for one.'**
+  String get faxRefuseNoExtension;
+
+  /// Product key caller.fax.refuse.number
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a fax number. Check it and type it again.'**
+  String get faxRefuseNumber;
+
+  /// Product key caller.fax.refuse.pdf
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot read PDF files. Add the pages as pictures, or ask an administrator to install poppler-utils.'**
+  String get faxRefusePdf;
+
+  /// Product key caller.fax.refuse.too_large
+  ///
+  /// In en, this message translates to:
+  /// **'The files are larger than {size}. Leave some out or scan them at a lower resolution.'**
+  String faxRefuseTooLarge(String size);
+
+  /// Product key caller.fax.refuse.too_many_pages
+  ///
+  /// In en, this message translates to:
+  /// **'A fax takes at most {pages} pages. Leave some pages out or send two faxes.'**
+  String faxRefuseTooManyPages(String pages);
+
+  /// Product key caller.fax.refuse.unsupported
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a PDF or a picture. Save it as PDF and add it again.'**
+  String get faxRefuseUnsupported;
+
+  /// Product key caller.fax.retried
+  ///
+  /// In en, this message translates to:
+  /// **'The fax is sent again.'**
+  String get faxRetried;
+
+  /// Product key mobile.fax.scan
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get faxScan;
+
+  /// Product key mobile.fax.scan_again
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get faxScanAgain;
+
+  /// Product key mobile.fax.scan_crop
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the corners to the edges of the page.'**
+  String get faxScanCrop;
+
+  /// Product key mobile.fax.scan_name
+  ///
+  /// In en, this message translates to:
+  /// **'Scan {page}'**
+  String faxScanName(String page);
+
+  /// Product key mobile.fax.scan_use
+  ///
+  /// In en, this message translates to:
+  /// **'Use page'**
+  String get faxScanUse;
+
+  /// Product key caller.fax.search
+  ///
+  /// In en, this message translates to:
+  /// **'Search faxes'**
+  String get faxSearch;
+
+  /// Product key caller.fax.search_placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Name, number or subject'**
+  String get faxSearchPlaceholder;
+
+  /// Product key caller.fax.send
+  ///
+  /// In en, this message translates to:
+  /// **'Send fax'**
+  String get faxSend;
+
+  /// Product key caller.fax.send_again
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get faxSendAgain;
+
+  /// Product key caller.fax.send_now
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get faxSendNow;
+
+  /// Product key caller.fax.send_pages_one
+  ///
+  /// In en, this message translates to:
+  /// **'Send {count} page'**
+  String faxSendPagesOne(String count);
+
+  /// Product key caller.fax.send_pages_other
+  ///
+  /// In en, this message translates to:
+  /// **'Send {count} pages'**
+  String faxSendPagesOther(String count);
+
+  /// Product key caller.fax.sent
+  ///
+  /// In en, this message translates to:
+  /// **'sent'**
+  String get faxSent;
+
+  /// Product key mobile.fax.share
+  ///
+  /// In en, this message translates to:
+  /// **'Share PDF'**
+  String get faxShare;
+
+  /// Product key fax.status_cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get faxStatusCancelled;
+
+  /// Product key caller.fax.stop
+  ///
+  /// In en, this message translates to:
+  /// **'Stop fax'**
+  String get faxStop;
+
+  /// Product key mobile.fax.switch
+  ///
+  /// In en, this message translates to:
+  /// **'Voicemail or fax'**
+  String get faxSwitch;
+
+  /// Product key mobile.fax.tab_new
+  ///
+  /// In en, this message translates to:
+  /// **'Voicemail and fax, {count} new'**
+  String faxTabNew(String count);
+
+  /// Product key caller.fax.to
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get faxTo;
+
+  /// Product key caller.fax.to_change
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another recipient'**
+  String get faxToChange;
+
+  /// Product key caller.fax.to_placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Fax number or name'**
+  String get faxToPlaceholder;
+
+  /// Product key fax.unknown_number
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown number'**
+  String get faxUnknownNumber;
+
+  /// Product key caller.fax.unread
+  ///
+  /// In en, this message translates to:
+  /// **'unread'**
+  String get faxUnread;
+
   /// Product key forwarding.all_callers
   ///
   /// In en, this message translates to:
@@ -4093,6 +4951,12 @@ abstract class AppLocalizations {
   /// **'The call ended while this phone was offline.'**
   String get pushEndedOffline;
 
+  /// Product key mobile.push.new_fax
+  ///
+  /// In en, this message translates to:
+  /// **'New fax'**
+  String get pushNewFax;
+
   /// Product key mobile.push.new_voicemail
   ///
   /// In en, this message translates to:
@@ -4416,6 +5280,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missed'**
   String get recentMissed;
+
+  /// Product key mobile.recent.missed_as_fax
+  ///
+  /// In en, this message translates to:
+  /// **'Missed call, sounded like a fax machine'**
+  String get recentMissedAsFax;
 
   /// Product key mobile.recent.no_extension
   ///
@@ -4908,6 +5778,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incoming calls'**
   String get settingsNotifyCalls;
+
+  /// Product key mobile.settings.notify_fax
+  ///
+  /// In en, this message translates to:
+  /// **'Faxes'**
+  String get settingsNotifyFax;
 
   /// Product key mobile.settings.notify_hide_preview
   ///
@@ -5898,6 +6774,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contacts'**
   String get tabsContacts;
+
+  /// Product key caller.tabs.fax
+  ///
+  /// In en, this message translates to:
+  /// **'Fax'**
+  String get tabsFax;
 
   /// Product key mobile.tabs.recent
   ///

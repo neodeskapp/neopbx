@@ -166,6 +166,24 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callErrorSignedOut => 'คุณออกจากระบบแล้ว โปรดเข้าสู่ระบบอีกครั้งเพื่อรับสาย';
 
   @override
+  String callFaxIn(String box) {
+    return 'แฟกซ์ขาเข้า, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'แฟกซ์ขาออก, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'หน้า $page';
+  }
+
+  @override
+  String get callFaxTaken => 'แฟกซ์จะเข้ากล่องแฟกซ์ของคุณ';
+
+  @override
   String get callFindColleague => 'ค้นหาเพื่อนร่วมงาน';
 
   @override
@@ -397,6 +415,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'พักสาย ปิดเสียง';
+
+  @override
+  String get callTakeFax => 'รับเป็นแฟกซ์';
 
   @override
   String get callTonesSent => 'เสียงที่ส่งแล้ว';
@@ -700,6 +721,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get chatBackToList => 'กลับไปที่การสนทนา';
+
+  @override
+  String get chatCameraOff => 'กล้องถูกปิดสำหรับ NeoPBX เปิดกล้องสำหรับ NeoPBX ในการตั้งค่าของโทรศัพท์ แล้วลองอีกครั้ง';
 
   @override
   String get chatCameraUnavailable => 'ไม่มีกล้องบนอุปกรณ์นี้';
@@ -1836,6 +1860,469 @@ class AppLocalizationsTh extends AppLocalizations {
   String get errorTryAgain => 'ลองอีกครั้ง';
 
   @override
+  String get faxActionFailed => 'ไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String get faxAllBoxes => 'ทั้งหมด';
+
+  @override
+  String get faxAnswer => 'ตอบกลับทางแฟกซ์';
+
+  @override
+  String get faxApiNoExtension => 'คุณต้องมีหมายเลขต่อเพื่อส่งแฟกซ์';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'เบอร์ภายในของคุณโทรหาหมายเลขนี้ไม่ได้ จึงส่งแฟกซ์ถึงหมายเลขนี้ไม่ได้ด้วย ถามผู้ดูแลระบบ';
+
+  @override
+  String get faxApiNumberUnreachable => 'ไม่มีสายใดถึงหมายเลขนี้ ตรวจสอบหมายเลขหรือถามผู้ดูแลระบบ';
+
+  @override
+  String get faxApiPagesBusy => 'เซิร์ฟเวอร์กำลังวาดหน้าแฟกซ์จำนวนมาก ลองอีกครั้งในอีกไม่กี่วินาที';
+
+  @override
+  String get faxApiRecipientEmergency => 'แฟกซ์จะไม่ส่งไปยังหมายเลขฉุกเฉิน ให้โทรหาหมายเลขนั้นแทน';
+
+  @override
+  String get faxApiRecipientHelpLine => 'แฟกซ์จะไม่ส่งไปยังสายด่วนช่วยเหลือ ให้โทรหาหมายเลขนั้นแทน';
+
+  @override
+  String get faxApiRecipientInternal => 'หมายเลขภายในนี้ไม่ใช่กล่องแฟกซ์ ใส่หมายเลขแฟกซ์';
+
+  @override
+  String get faxApiRecipientOwnBox => 'นี่คือหมายเลขของกล่องเอง ใส่หมายเลขแฟกซ์ของผู้รับ';
+
+  @override
+  String get faxBack => 'กลับไปที่แฟกซ์';
+
+  @override
+  String get faxCall => 'โทร';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'จะไม่ส่งแฟกซ์ถึง $name หน้าที่ส่งไปแล้วยังอยู่กับผู้รับ';
+  }
+
+  @override
+  String get faxCancelTitle => 'หยุดแฟกซ์นี้ไหม';
+
+  @override
+  String get faxCancelled => 'หยุดแฟกซ์แล้ว';
+
+  @override
+  String get faxCover => 'หน้าปก';
+
+  @override
+  String get faxDelete => 'ลบ';
+
+  @override
+  String get faxDeleteAsk => 'ลบ…';
+
+  @override
+  String get faxDeleteMessage => 'แฟกซ์จะถูกลบสำหรับทุกคนที่อ่านกล่องนี้';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'ลบแฟกซ์กับ $name ไหม';
+  }
+
+  @override
+  String get faxDeleted => 'ลบแฟกซ์แล้ว';
+
+  @override
+  String get faxDocuments => 'เอกสาร';
+
+  @override
+  String get faxDownloadPdf => 'ดาวน์โหลดเป็น PDF';
+
+  @override
+  String get faxErrorBarred => 'หมายเลขต่อนี้ไม่ได้รับอนุญาตให้โทรหาหมายเลขนั้น';
+
+  @override
+  String get faxErrorBlocked => 'หมายเลขถูกบล็อก';
+
+  @override
+  String get faxErrorBusy => 'สายไม่ว่าง';
+
+  @override
+  String get faxErrorCancelled => 'ยกเลิกแฟกซ์แล้ว';
+
+  @override
+  String get faxErrorDocumentError => 'อ่านเอกสารแฟกซ์ไม่ได้';
+
+  @override
+  String get faxErrorFailed => 'แฟกซ์ล้มเหลว';
+
+  @override
+  String get faxErrorFaxFailed => 'เครื่องแฟกซ์ส่งแฟกซ์ไม่สำเร็จ';
+
+  @override
+  String get faxErrorHungUp => 'อีกฝ่ายวางสายระหว่างแฟกซ์';
+
+  @override
+  String get faxErrorIncomplete => 'หน้าไม่ได้มาถึงครบทุกหน้า';
+
+  @override
+  String get faxErrorInterrupted => 'เซิร์ฟเวอร์เริ่มใหม่ระหว่างส่งแฟกซ์';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'สายหลุดที่หน้า $page';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'เครื่องแฟกซ์ตกลงวิธีส่งกันไม่ได้';
+
+  @override
+  String get faxErrorNoAnswer => 'ไม่มีผู้รับสาย';
+
+  @override
+  String get faxErrorNoExtension => 'ผู้ส่งไม่มีหมายเลขต่อ';
+
+  @override
+  String get faxErrorNoPages => 'ไม่มีหน้าใดมาถึง';
+
+  @override
+  String get faxErrorNoRoute => 'ไม่มีกฎสายออกที่ครอบคลุมหมายเลขนี้';
+
+  @override
+  String get faxErrorNotAFax => 'หมายเลขนี้ไม่ได้รับสายเป็นเครื่องแฟกซ์';
+
+  @override
+  String get faxErrorRecipientInvalid => 'ส่งแฟกซ์ไปยังหมายเลขนี้ไม่ได้';
+
+  @override
+  String get faxErrorRefused => 'สายที่โทรหาหมายเลขนี้ถูกปฏิเสธ';
+
+  @override
+  String get faxErrorSenderLeft => 'ผู้ส่งไม่มีสิทธิ์ส่งจากกล่องนี้อีกแล้ว';
+
+  @override
+  String get faxErrorTimeout => 'แฟกซ์ใช้เวลานานเกินไป';
+
+  @override
+  String get faxErrorTooLarge => 'แฟกซ์ใหญ่เกินกว่าจะเก็บไว้';
+
+  @override
+  String get faxErrorTransmissionFailed => 'หน้าส่งผ่านไม่สมบูรณ์';
+
+  @override
+  String get faxErrorTrunksFailed => 'ไม่มีทรังก์ใดรับสายได้';
+
+  @override
+  String get faxErrorUnavailable => 'ติดต่อหมายเลขไม่ได้';
+
+  @override
+  String get faxErrorUnknownNumber => 'ไม่มีหมายเลขนี้';
+
+  @override
+  String faxFileDown(String name) {
+    return 'ย้าย $name ลง';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'นำ $name ออก';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'เลื่อน $name ขึ้น';
+  }
+
+  @override
+  String get faxFiles => 'ไฟล์';
+
+  @override
+  String get faxForward => 'ส่งต่อทางอีเมล…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'เฉพาะที่อยู่ที่ $domains เท่านั้น';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'name@example.com';
+
+  @override
+  String get faxForwardSend => 'ส่งต่อ';
+
+  @override
+  String get faxForwardTitle => 'ส่งต่อทางอีเมล';
+
+  @override
+  String get faxForwardTo => 'ถึง';
+
+  @override
+  String get faxForwardedOne => 'กำลังส่งแฟกซ์ทางอีเมล';
+
+  @override
+  String get faxFrom => 'จาก';
+
+  @override
+  String get faxLoadFailed => 'โหลดแฟกซ์ไม่ได้';
+
+  @override
+  String get faxMarkUnread => 'ทำเครื่องหมายว่ายังไม่อ่าน';
+
+  @override
+  String faxMore(String name) {
+    return 'เพิ่มเติมสำหรับแฟกซ์กับ $name';
+  }
+
+  @override
+  String get faxMyBox => 'ส่วนตัว';
+
+  @override
+  String get faxNew => 'แฟกซ์ใหม่';
+
+  @override
+  String get faxNewTo => 'แฟกซ์ใหม่ถึงหมายเลขนี้';
+
+  @override
+  String get faxNoBoxText => 'ขอกล่องแฟกซ์จากผู้ดูแลระบบ';
+
+  @override
+  String get faxNoBoxTitle => 'ไม่มีกล่องแฟกซ์';
+
+  @override
+  String get faxNoCamera => 'อุปกรณ์นี้ไม่มีกล้องสำหรับสแกน';
+
+  @override
+  String get faxNoPictures => 'เซิร์ฟเวอร์นี้แสดงหน้าไม่ได้ ดาวน์โหลด PDF เพื่ออ่านแฟกซ์';
+
+  @override
+  String get faxNone => 'ยังไม่มีแฟกซ์';
+
+  @override
+  String get faxNoneFound => 'ไม่มีแฟกซ์ที่ตรงกัน';
+
+  @override
+  String get faxNote => 'บันทึกบนหน้าปก';
+
+  @override
+  String get faxNotePlaceholder => 'บันทึกถึงผู้รับ';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'ไม่ได้ส่งแฟกซ์ถึง $name $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'ส่งแฟกซ์ถึง $name แล้ว';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'หน้า $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'หน้า $page จาก $pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count หน้า';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count หน้า';
+  }
+
+  @override
+  String get faxPagesStrip => 'หน้า';
+
+  @override
+  String get faxPhotos => 'รูปภาพ';
+
+  @override
+  String get faxPreview => 'หน้าตามที่ผู้รับจะได้รับ';
+
+  @override
+  String get faxPreviewEmpty => 'เพิ่มเอกสารหรือหน้าปกเพื่อดูหน้า';
+
+  @override
+  String get faxPreviewLoading => 'กำลังเตรียมหน้า';
+
+  @override
+  String get faxPreviewTo => 'พิมพ์หมายเลขแฟกซ์หรือชื่อเพื่อเริ่ม';
+
+  @override
+  String get faxProgressConnected => 'เชื่อมต่อแล้ว';
+
+  @override
+  String get faxProgressDialling => 'กำลังโทรออก';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'ส่งไม่สำเร็จ $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'รับไม่สำเร็จ $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'กำลังรับหน้า $page, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason จะลองใหม่เวลา $time ($attempt จาก $attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'กำลังส่งหน้า $page จาก $pages, $speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => 'รอส่ง';
+
+  @override
+  String get faxReasonBusy => 'สายไม่ว่าง';
+
+  @override
+  String get faxReasonFailed => 'ล้มเหลว';
+
+  @override
+  String get faxReasonFaxFailed => 'เครื่องแฟกซ์สื่อสารกันไม่ได้';
+
+  @override
+  String get faxReasonHungUp => 'อีกฝ่ายวางสาย';
+
+  @override
+  String get faxReasonNoAnswer => 'ไม่มีผู้รับสาย';
+
+  @override
+  String get faxReasonTimeout => 'ใช้เวลานานเกินไป';
+
+  @override
+  String get faxReasonTrunksFailed => 'ไม่มีสายว่าง';
+
+  @override
+  String get faxReasonUnavailable => 'ติดต่อไม่ได้';
+
+  @override
+  String get faxReceived => 'ได้รับ';
+
+  @override
+  String get faxRefuseCorrupt => 'อ่านไฟล์ไม่ได้ เปิดไฟล์ บันทึกเป็น PDF ใหม่ แล้วเพิ่มอีกครั้ง';
+
+  @override
+  String get faxRefuseFailed => 'เตรียมแฟกซ์ไม่ได้ ลองอีกครั้งในอีกสักครู่';
+
+  @override
+  String get faxRefuseNoExtension => 'คุณต้องมีเบอร์ภายในเพื่อส่งแฟกซ์ ขอจากผู้ดูแลระบบ';
+
+  @override
+  String get faxRefuseNumber => 'นี่ไม่ใช่หมายเลขแฟกซ์ ตรวจสอบแล้วพิมพ์ใหม่';
+
+  @override
+  String get faxRefusePdf =>
+      'เซิร์ฟเวอร์นี้อ่าน PDF ไม่ได้ เพิ่มหน้าเป็นรูปภาพ หรือขอให้ผู้ดูแลระบบติดตั้ง poppler-utils';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'ไฟล์ใหญ่กว่า $size ตัดบางไฟล์ออกหรือสแกนด้วยความละเอียดต่ำลง';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'แฟกซ์มีได้สูงสุด $pages หน้า ตัดหน้าออกหรือส่งเป็นสองฉบับ';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'ไฟล์นี้ไม่ใช่ PDF หรือรูปภาพ บันทึกเป็น PDF แล้วเพิ่มใหม่';
+
+  @override
+  String get faxRetried => 'กำลังส่งแฟกซ์อีกครั้ง';
+
+  @override
+  String get faxScan => 'สแกน';
+
+  @override
+  String get faxScanAgain => 'ถ่ายใหม่';
+
+  @override
+  String get faxScanCrop => 'ลากมุมไปที่ขอบของหน้า';
+
+  @override
+  String faxScanName(String page) {
+    return 'สแกน $page';
+  }
+
+  @override
+  String get faxScanUse => 'ใช้หน้านี้';
+
+  @override
+  String get faxSearch => 'ค้นหาแฟกซ์';
+
+  @override
+  String get faxSearchPlaceholder => 'ชื่อ หมายเลข หรือหัวเรื่อง';
+
+  @override
+  String get faxSend => 'ส่งแฟกซ์';
+
+  @override
+  String get faxSendAgain => 'ส่งอีกครั้ง';
+
+  @override
+  String get faxSendNow => 'ส่ง';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'ส่ง $count หน้า';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'ส่ง $count หน้า';
+  }
+
+  @override
+  String get faxSent => 'ส่งแล้ว';
+
+  @override
+  String get faxShare => 'แชร์ PDF';
+
+  @override
+  String get faxStatusCancelled => 'ยกเลิกแล้ว';
+
+  @override
+  String get faxStop => 'หยุดแฟกซ์';
+
+  @override
+  String get faxSwitch => 'ข้อความเสียงหรือแฟกซ์';
+
+  @override
+  String faxTabNew(String count) {
+    return 'ข้อความเสียงและแฟกซ์ ใหม่ $count รายการ';
+  }
+
+  @override
+  String get faxTo => 'ถึง';
+
+  @override
+  String get faxToChange => 'เลือกผู้รับคนอื่น';
+
+  @override
+  String get faxToPlaceholder => 'หมายเลขแฟกซ์หรือชื่อ';
+
+  @override
+  String get faxUnknownNumber => 'หมายเลขที่ไม่รู้จัก';
+
+  @override
+  String get faxUnread => 'ยังไม่อ่าน';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: ผู้โทรทั้งหมด';
   }
@@ -2202,6 +2689,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pushEndedOffline => 'สายสิ้นสุดลงขณะที่โทรศัพท์นี้ออฟไลน์';
 
   @override
+  String get pushNewFax => 'แฟกซ์ใหม่';
+
+  @override
   String get pushNewVoicemail => 'ข้อความเสียงใหม่';
 
   @override
@@ -2364,6 +2854,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get recentMissed => 'ไม่ได้รับ';
+
+  @override
+  String get recentMissedAsFax => 'สายที่ไม่ได้รับ ฟังดูเหมือนเครื่องแฟกซ์';
 
   @override
   String get recentNoExtension => 'บัญชีของคุณยังไม่มีหมายเลขภายใน';
@@ -2624,6 +3117,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'สายเรียกเข้า';
+
+  @override
+  String get settingsNotifyFax => 'แฟกซ์';
 
   @override
   String get settingsNotifyHidePreview => 'ซ่อนชื่อผู้ส่งและข้อความ';
@@ -3171,6 +3667,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get tabsContacts => 'รายชื่อ';
+
+  @override
+  String get tabsFax => 'แฟกซ์';
 
   @override
   String get tabsRecent => 'ล่าสุด';

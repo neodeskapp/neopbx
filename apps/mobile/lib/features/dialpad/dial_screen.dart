@@ -312,7 +312,9 @@ class _DialTop extends ConsumerWidget {
     // window), the extension goes under the status.
     if (isDesktopPlatform) {
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: NeoSize.touch),
+        // The whole width: a Wrap takes only its children's, and would sit
+        // centred with the status and the extension together.
+        constraints: const BoxConstraints(minHeight: NeoSize.touch, minWidth: double.infinity),
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,

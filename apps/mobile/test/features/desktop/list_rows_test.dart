@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/app/router.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
@@ -16,6 +17,7 @@ import 'package:neopbx/features/dialpad/dial_screen.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
 import 'package:neopbx/features/shell/home_shell.dart';
+import 'package:neopbx/features/status/status_view.dart';
 import 'package:neopbx/features/team/team_providers.dart';
 import 'package:neopbx/features/team/team_repository.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
@@ -151,6 +153,27 @@ void main() {
       expect(dial, isEmpty, reason: 'dial pad: ${dial.join('; ')}');
       expect(seen['dial'], isNotEmpty, reason: 'the typed number is on screen');
       expect(tester.takeException(), isNull, reason: 'the dial pad runs over');
+      // The status at the left and the extension at the right, as on a
+      // phone, where both fit on one line.
+      final extension = container.read(activeSystemProvider)?.extension ?? '';
+      expect(extension, isNotEmpty);
+      final extText = find.text(lookupAppLocalizations(locale).dialExtension(extension));
+      final row = find.ancestor(of: extText, matching: find.byType(Wrap)).first;
+      final status = tester.getRect(find.byType(StatusPickerButton));
+      final ext = tester.getRect(extText);
+      final dialWidth = tester.getRect(find.byType(DialScreen)).width;
+      expect(tester.getRect(row).width, greaterThan(dialWidth * 0.8), reason: 'the row is as wide as the pad');
+      if ((ext.center.dy - status.center.dy).abs() < 4) {
+        // At the end of the line: the right, or the left in a language
+        // written from right to left.
+        final rtl = Directionality.of(tester.element(extText)) == TextDirection.rtl;
+        final rowRect = tester.getRect(row);
+        expect(
+          rtl ? ext.left : ext.right,
+          closeTo(rtl ? rowRect.left : rowRect.right, 1),
+          reason: 'the extension at the end',
+        );
+      }
 
       // The check saw numbers; a list that drops every number passes it
       // only at a large text size.

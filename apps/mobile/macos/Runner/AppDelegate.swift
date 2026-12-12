@@ -3,6 +3,7 @@ import Carbon
 import Cocoa
 import IOKit.pwr_mgt
 import FlutterMacOS
+import MediaPlayer
 import Security
 import UserNotifications
 
@@ -36,6 +37,7 @@ enum DesktopPlugins {
     CallNotificationsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxCallNotifications"))
     TrayPlugin.register(with: registry.registrar(forPlugin: "NeoPbxTray"))
     ShortcutsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxShortcuts"))
+    HeadsetPlugin.register(with: registry.registrar(forPlugin: "NeoPbxHeadset"))
   }
 }
 
@@ -134,6 +136,64 @@ final class ShortcutsPlugin: NSObject, FlutterPlugin {
       }
     }
     return taken
+  }
+}
+
+/// `org.neopbx.app/headset` (lib/features/desktop/headset/headset_buttons.dart):
+/// a headset's buttons while a call rings or runs. The system sends them to
+/// the app that plays last ("now playing"), so the app says it plays while
+/// it has them and stops saying so after, which gives them back to the music
+/// player. Play/pause answers and hangs up, stop hangs up.
+final class HeadsetPlugin: NSObject, FlutterPlugin {
+  private var channel: FlutterMethodChannel?
+  private var targets: [(MPRemoteCommand, Any)] = []
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let plugin = HeadsetPlugin()
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/headset", binaryMessenger: registrar.messenger)
+    plugin.channel = channel
+    registrar.addMethodCallDelegate(plugin, channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "setActive":
+      setActive((call.arguments as? Bool) == true)
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func setActive(_ active: Bool) {
+    if active == !targets.isEmpty { return }
+    let center = MPRemoteCommandCenter.shared()
+    let info = MPNowPlayingInfoCenter.default()
+    if !active {
+      for (command, target) in targets { command.removeTarget(target) }
+      targets = []
+      info.nowPlayingInfo = nil
+      info.playbackState = .stopped
+      return
+    }
+    let presses: [(MPRemoteCommand, String)] = [
+      (center.togglePlayPauseCommand, "call"),
+      (center.playCommand, "call"),
+      (center.pauseCommand, "call"),
+      (center.stopCommand, "hangUp"),
+    ]
+    for (command, button) in presses {
+      command.isEnabled = true
+      let target = command.addTarget { [weak self] _ in
+        self?.channel?.invokeMethod("onPressed", arguments: button)
+        return .success
+      }
+      targets.append((command, target))
+    }
+    // A call, not a song: the app's name and no caller (it shows on the
+    // lock screen).
+    info.nowPlayingInfo = [MPMediaItemPropertyTitle: "NeoPBX"]
+    info.playbackState = .playing
   }
 }
 

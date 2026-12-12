@@ -461,6 +461,79 @@ the voicemail tab branch in `router.dart`.
   mailboxes and messages on `voicemail.*` events, `call.ended` with `outcome` `"voicemail"` and
   `resync`.
 
+## Fax
+
+`lib/features/fax/` is fax in the app (docs/fax.md has the server's side). On a phone the Voicemail
+tab holds both: a switch "Voicemail / Fax" at its top (`MessagesSwitch`, shown on the two lists)
+and one count on the tab that adds new voicemails and unread faxes; the bar keeps its six tabs
+(P67). On a tablet and in the desktop window Fax is an entry of its own next to Voicemail (the
+tablet's list tabs, the strip's `StripSection.fax`). Fax is a branch of the router of its own,
+`/fax`, with `/fax/new?to=&name=` (the sender) and `/fax/:id` (a fax); on a phone both lie over the
+tabs (the root navigator), on a computer they stay in the column. An account without NeoPBX's API
+(a plain SIP account, P81) has no fax: `faxRepositoryProvider` is null and every entry, switch,
+action and setting is left out.
+
+- **The list** (`FaxScreen`, `FaxController`): received and sent faxes of the boxes the person
+  reads (`GET /api/faxes?mine=true`), newest first, unread marked, a search over the name, the
+  subject, the box and three or more digits of the number in either form, and a box filter only
+  for someone who reads more than one box. Wider than 720 px the opened fax sits beside the list.
+- **Live**: `faxLiveChangesProvider` takes `fax.changed` from the live socket. A known fax takes
+  the members the message carries (its stage, page, speed, tries); a new fax of one of the
+  person's own boxes, and one read or unread elsewhere, is read whole (the socket also brings faxes
+  that `fax.view` and `fax.edit` reach, which the list leaves out); `resync` loads the list again
+  and reads each fax the person follows in the sending line. The unread count reloads after
+  every message that is no page.
+- **Progress** (`fax_progress.dart`): one line drawn from the stage model alone, in the web
+  caller's words: "Waiting to be sent", "Dialling", "Connected", "Sending page 3 of 7, 14,4
+  kbit/s" (a received fax knows only its page), "Busy, trying again at 14:05 (2 of 3)", "Not
+  sent." with the reason of `fax.error.<code>` (the refusals of a number in the API's words), and
+  a thin meter under a fax whose pages move. A server without the stage model gets one from the
+  status. `FaxSendingStrip` keeps a fax the person sent in sight above every other page of the
+  phone until it ends.
+- **The reader** (`FaxReader`): one page at a time from `GET /api/faxes/{id}/pages/{n}?width=`
+  at the server's next width step, swipe and pinch on a phone; where there is room a strip of
+  pages beside it and the arrow keys. Opening a received fax marks it read. Answer by fax, Call,
+  Share PDF, and under More: Download as PDF, Forward by mail, Mark unread, Delete. Forward by mail
+  follows the server's setting from `GET /api/fax/limits` (`forward`): left out when it is `off`;
+  with `domains` the sheet names `forward_domains` under the address; a refused address shows the
+  server's words. Limits the app names in its own words (pages, size) come from that answer only;
+  until it is there, a refusal shows the server's words. Stop on a fax
+  that runs, Send again on one that failed or was stopped. Share PDF opens the phone's share sheet
+  (the chat channel's `shareFile`: `ACTION_SEND` on Android, the activity sheet on iOS), not a
+  viewer. Share PDF and Download write the PDF to
+  the app's cache (`fax/` in the chat's cache folder, which no backup takes); only the latest stays,
+  and signing out of any phone system removes it. Pages and scans stay in memory.
+- **The sender** (`FaxSenderScreen`): a number, or a phonebook contact with a fax number found by
+  name; the box when the person may send from more than one; PDFs and pictures from the files
+  (`FaxFilePlatform`: the chat's pickers on a phone, the system's file dialog on a computer),
+  photos, and scans, in an order the person changes; an optional cover page with a note. Every
+  change asks `POST /api/faxes/preview`, which shows the pages as the recipient gets them and every
+  refusal before anything is dialled, in words that say what to do. An emergency number is refused
+  in the app and never handed to the phone's dialer. A person who may send from no box (no
+  extension) is told so once. A printout (`faxSenderSeedProvider`) opens the sender with its pages.
+- **The scan** (`fax_scan.dart`, `fax_image.dart`): behind `FaxScanner`. On iOS VisionKit's
+  document camera (`org.neopbx.app/fax_scanner` in `AppDelegate.swift`) takes several pages and
+  straightens them; elsewhere, and where VisionKit is not supported (the simulator), the phone's
+  default camera app takes a photo (the chat's `takePhoto`, Android's `ACTION_IMAGE_CAPTURE`), the
+  page's edges are found (the largest bright region on a darker ground), the person can move its
+  corners, and the page is straightened (a homography). On Android the app asks for the camera
+  permission first (`CameraGate.kt`), since the app declares it for the QR scan and Android then
+  refuses the camera app without it; refused once or for good, the sender and the chat say that
+  the camera is off for NeoPBX and offer **Open phone settings**. Every
+  page then becomes black and white against its neighbourhood (an adaptive threshold), so shadows
+  turn white and strokes stay black, and goes up as PNG. Android's own document scanner is part
+  of Google Play services under Google's terms, which the app's licence rules leave out.
+- **Calls**: a call that became a fax (`kind: fax` of `GET /api/me/calls`) carries `CallFax`: the
+  call screen shows the fax mark, "Incoming fax, <box>" and the page, and no key but Hang up; the
+  car screens show "Fax" and Hang up only. An answered call of two with someone from outside has
+  "Take as fax", a round key like the others (`POST /api/calls/{id}/fax`). Recent marks fax calls
+  with the fax icon and a missed call the server marks `missed_as_fax` with "Missed call, sounded
+  like a fax machine".
+- **Notifications**: a fax wake (below) shows "New fax", or that a fax the person sent went out or
+  why it was not sent; a tap opens Fax. Settings, Notifications, Faxes turns them off. Where no push
+  reaches the app (a computer) the end of a fax sent from it is a notification while the app is in
+  the background.
+
 ## Contacts, recent calls, team, queues and dial pad
 
 - **Contacts** (`lib/features/contacts/`): `ServerContactsRepository` loads the active phone
@@ -1079,6 +1152,16 @@ Who else can use the install key and the session on the same computer:
   a Desktop part: how the window sits, whether the tray took its icon, the shortcuts (set, held by
   another program, or not offered by the desktop), what the policy file sets and what in it the app
   did not understand, and whether the system's do not disturb is on.
+- **A headset's buttons** (`headsetProvider`, `lib/features/desktop/headset/`, #1482): while a
+  call rings or runs, the call button (play/pause) answers a ringing call and hangs up a running
+  one, stop declines or hangs up, and the microphone button mutes and unmutes a running call. The
+  rest of the time the buttons belong to the music player. Windows: `WM_APPCOMMAND` while the
+  window is in front and the shell hook's `HSHELL_APPCOMMAND` while another program is and leaves
+  them (`windows/runner/desktop_headset.cpp`); macOS: `MPRemoteCommandCenter`, the app "playing"
+  only during the call (`HeadsetPlugin`); Linux: a media player on the session bus,
+  `org.mpris.MediaPlayer2.neopbx`, which GNOME and KDE send the media keys to. The player shows
+  "NeoPBX" and never the caller, since it can show on the lock screen. Linux and macOS have no
+  microphone button of their own; headsets that send the HID telephony page only are not read.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
@@ -1261,13 +1344,16 @@ the question takes, while ringing both costs nothing: the app shows a SIP call a
 the same caller as one, and Answer on the push call waits for the SIP call when the server says it
 rings this device already (`answer_in_progress`).
 
-### Message and voicemail wakes
+### Message, voicemail and fax wakes
 
-Both read their item the same way. A chat message goes to `ChatNotificationHandler.handleIncomingWake`,
+All three read their item the same way. A chat message goes to `ChatNotificationHandler.handleIncomingWake`,
 which updates the cache and shows a notification with reply, or with "New message" only when
 previews are hidden. Settings, Notifications, Messages off shows nothing. A voicemail shows "New
 voicemail" without the caller and without reply; tapping it opens the Voicemail tab. Voicemail
 off in the settings shows nothing.
+A fax wake (kind `fax`) reads the fax under the session: "New fax" without the sender for one
+that arrived, "The fax to <name> went out." or why it was not sent for one the person sent;
+tapping it opens Fax, and Faxes off in the settings shows nothing.
 
 ### Locked phones, Doze and Do Not Disturb
 
