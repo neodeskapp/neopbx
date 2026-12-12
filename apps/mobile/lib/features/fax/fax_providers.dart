@@ -373,14 +373,39 @@ class FaxSending extends Notifier<FaxItem?> {
     ref.watch(faxRepositoryProvider);
     _followed.clear();
     ref.listen(faxLiveChangesProvider, (_, next) {
+      if (!next.hasValue) return;
       final m = next.value;
-      if (m == null) return;
+      if (m == null) {
+        // The socket was away (the app in the background): what ended
+        // meanwhile sent no message, so each followed fax is read again.
+        unawaited(_reread());
+        return;
+      }
       final id = '${m['id'] ?? ''}';
       final known = _followed[id];
       if (known == null) return;
       _update(known.merge(m));
     });
     return null;
+  }
+
+  Future<void> _reread() async {
+    final repo = ref.read(faxRepositoryProvider);
+    if (repo == null) return;
+    for (final id in [..._followed.keys]) {
+      try {
+        final fresh = await repo.get(id);
+        if (!ref.mounted) return;
+        if (_followed.containsKey(id)) _update(fresh);
+      } on ApiException catch (e) {
+        // Deleted or out of reach: nothing left to follow.
+        if (ref.mounted && (e.status == 404 || e.status == 403) && _followed.remove(id) != null) {
+          state = _followed.values.isEmpty ? null : _followed.values.last;
+        }
+      } on Object {
+        // The next message or resync tries again.
+      }
+    }
   }
 
   void follow(FaxItem fax) {

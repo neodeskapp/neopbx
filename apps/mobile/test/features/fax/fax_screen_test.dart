@@ -181,6 +181,21 @@ void main() {
       expect(find.text('Sending page 4 of 7, 14.4 kbit/s'), findsOneWidget);
     });
 
+    testWidgets('a fax that ended while the socket was away leaves the sending line', (tester) async {
+      final repo = await sampleRepository(tester);
+      final (container, live) = await pump(tester, repo: repo);
+      await openFax(tester);
+      final running = repo.faxes.firstWhere((f) => f.id == '41');
+      container.read(faxSendingProvider.notifier).follow(running);
+      await tester.pumpAndSettle();
+      expect(container.read(faxSendingProvider)?.id, '41');
+      // It went out while the app was in the background: no message came.
+      repo.faxes[repo.faxes.indexOf(running)] = running.merge({'status': 'sent', 'stage': 'done', 'page': 0});
+      live.add(LiveMessage(LiveMessage.resync, faxNow, const {'type': LiveMessage.resync}));
+      await tester.pumpAndSettle();
+      expect(container.read(faxSendingProvider), isNull);
+    });
+
     testWidgets('a fax of a box the person does not read themselves stays out of the list', (tester) async {
       final repo = await sampleRepository(tester);
       final (_, live) = await pump(tester, repo: repo);
