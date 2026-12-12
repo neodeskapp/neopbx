@@ -84,6 +84,15 @@ system's admin prompt. On Windows an administrator can set the printer up for an
    machine; no right to call the number: ask the administrator). A click opens the sent faxes of
    the box in the app.
 
+**In the Fax tab.** Where the web caller listens for printouts (`onFaxPrintout`, [apps.md](apps.md)),
+a printout opens the Fax tab's sender of the phone system on screen with the printed pages as its
+first document, as the other side gets them; the window comes up from the tray, and a call in it
+goes on. The sender's own number, contacts, boxes, cover page and preview do the rest. A second
+printout waits; the sender offers it with "Add its pages to this fax" (`takeFaxPrintout`). When the
+fax is sent, or the sender is closed, the page says so (`faxPrintoutDone`): the printouts go, the
+app follows a sent fax for its notification, and the next waiting printout comes. The window below
+takes a printout only where the page does not listen (`fax/fax-handoff.ts`).
+
 A second printout while the window is open waits behind the first: two printouts are usually two
 faxes. The window says that one is waiting and offers **Add its pages to this fax** for a document
 printed in parts. Closing the window cancels the printout on screen; a waiting one comes up next.

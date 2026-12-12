@@ -995,7 +995,16 @@ function startFaxService(): void {
 		warn: (ev, detail) => diagnostics.warn(ev, detail),
 		settingOn: () => settings.faxPrinter,
 		policyAllows: () => policy.faxPrinter !== false,
-		quiet: () => dndActive
+		quiet: () => dndActive,
+		activeSystem: () => settings.activeSystemId ?? '',
+		bringUp: (id) => {
+			// From the tray too, and without loading the page again: a call may run in it
+			switchToSystem(id, { show: true, focus: true });
+		},
+		toPage: (id, p) => {
+			const host = hosts.get(id);
+			if (host && !host.window.isDestroyed()) host.window.webContents.send(CHANNEL.faxPrintout, p);
+		}
 	});
 	void faxService.start().catch((e: Error) => diagnostics.warn('fax.start_failed', e.message.slice(0, 200)));
 }
@@ -2236,6 +2245,25 @@ function handleIpc(): void {
 		for (const url of urls) void shell.openExternal(url);
 		broadcastSystems();
 		updateAllUi();
+	});
+
+	// The fax printer's printouts for the web caller's sender (fax/fax-handoff.ts)
+	ipcMain.handle(CHANNEL.faxPrintoutListen, async (e) => {
+		const host = validatedBridgeHost(e);
+		if (!host || !faxService) return null;
+		const id = host.system.id;
+		// A page that navigates listens again when it is back
+		e.sender.once('did-navigate', () => faxService?.handoff.unlisten(id));
+		return faxService.handoff.listen(id).catch(() => null);
+	});
+	ipcMain.handle(CHANNEL.faxPrintoutTake, async (e) => {
+		const host = validatedBridgeHost(e);
+		if (!host || !faxService) return null;
+		return faxService.handoff.take(host.system.id).catch(() => null);
+	});
+	ipcMain.on(CHANNEL.faxPrintoutDone, (e, ids: unknown, result: unknown) => {
+		const host = validatedBridgeHost(e);
+		if (host && faxService) void faxService.pageDone(host.system.id, ids, result);
 	});
 
 	ipcMain.handle(CHANNEL.systemsGet, (e) => {

@@ -14,6 +14,7 @@ import {
 	CHANNEL,
 	deviceNameHint,
 	readCallAction,
+	readFaxPrintout,
 	readDial,
 	readState,
 	readSystemEvent,
@@ -22,6 +23,7 @@ import {
 	readUserStatus,
 	type CallAction,
 	type DialRequest,
+	type FaxPrintout,
 	type SystemLifecycleEvent,
 	type UserStatus
 } from './bridge.ts';
@@ -41,6 +43,7 @@ if (isTopFrame && server && location.origin === server) {
 	const systemsListeners = new Set<(s: SystemsSnapshot) => void>();
 	const statusListeners = new Set<(s: UserStatus) => void>();
 	const eventListeners = new Set<(e: SystemLifecycleEvent) => void>();
+	const printoutListeners = new Set<(p: FaxPrintout) => void>();
 	// A phone link can arrive before the web caller listens: keep the last few
 	const waiting: DialRequest[] = [];
 
@@ -61,6 +64,10 @@ if (isTopFrame && server && location.origin === server) {
 	ipcRenderer.on(CHANNEL.statusChange, (_e, v: unknown) => {
 		const st = readUserStatus(v);
 		if (st) for (const l of statusListeners) l(st);
+	});
+	ipcRenderer.on(CHANNEL.faxPrintout, (_e, v: unknown) => {
+		const p = readFaxPrintout(v);
+		if (p) for (const l of printoutListeners) l(p);
 	});
 	ipcRenderer.on(CHANNEL.systemEvent, (_e, v: unknown) => {
 		const ev = readSystemEvent(v);
@@ -119,6 +126,24 @@ if (isTopFrame && server && location.origin === server) {
 		},
 		async getSystemQuiet(): Promise<boolean> {
 			return (await ipcRenderer.invoke(CHANNEL.systemQuietGet)) === true;
+		},
+		// A printout of the fax printer opens the web caller's fax sender
+		// with its pages; a new listener gets the one the page held.
+		onFaxPrintout(listener: unknown): () => void {
+			if (typeof listener !== 'function') return () => undefined;
+			const l = listener as (p: FaxPrintout) => void;
+			printoutListeners.add(l);
+			void ipcRenderer.invoke(CHANNEL.faxPrintoutListen).then((v: unknown) => {
+				const p = readFaxPrintout(v);
+				if (p && printoutListeners.has(l)) l(p);
+			});
+			return () => printoutListeners.delete(l);
+		},
+		async takeFaxPrintout(): Promise<FaxPrintout | null> {
+			return readFaxPrintout(await ipcRenderer.invoke(CHANNEL.faxPrintoutTake));
+		},
+		faxPrintoutDone(ids: unknown, result: unknown): void {
+			ipcRenderer.send(CHANNEL.faxPrintoutDone, ids, result);
 		}
 	});
 } else if (

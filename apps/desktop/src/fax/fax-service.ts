@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { T } from '../strings.ts';
 import { FaxApiError, FaxClient, faxDone, type Fetch, type SentFax } from './fax-client.ts';
+import { PrintoutHandoff, readPrintoutDone, type PrintoutForPage } from './fax-handoff.ts';
 import { checkFaxNumber, NUMBER_ERROR_KEY } from './fax-numbers.ts';
 import { PrinterLink, type PrinterEvent, type PrinterStatus, type PrintoutView } from './fax-printer-link.ts';
 import { readSendRequest, type FaxPrinterStatus, type FaxSendResult, type FaxSystemView, type FaxWindowView } from './fax-view.ts';
@@ -65,6 +66,12 @@ export interface FaxDeps {
 	settingOn: () => boolean;
 	policyAllows: () => boolean;
 	quiet: () => boolean;
+	/** The phone system whose window is on screen, '' for none */
+	activeSystem: () => string;
+	/** Shows a system's window, also from the tray, without loading it again */
+	bringUp: (systemId: string) => void;
+	/** Hands a printout to the web caller of a system (the bridge's onFaxPrintout) */
+	toPage: (systemId: string, p: PrintoutForPage) => void;
 }
 
 interface Tracked {
@@ -113,9 +120,20 @@ export class FaxService {
 	private outChecked = false;
 	private last = { systemId: '', boxId: '' };
 	private readonly notes = new Set<Notification>();
+	/** Printouts go to the web caller's sender where the page listens (fax-handoff.ts) */
+	readonly handoff: PrintoutHandoff;
 
 	constructor(d: FaxDeps) {
 		this.d = d;
+		this.handoff = new PrintoutHandoff({
+			printouts: () => this.link.printouts(),
+			tiff: async (id) => (await this.link.tiff(id)) ?? Buffer.alloc(0),
+			drop: (id) => this.link.drop(id),
+			activeSystem: d.activeSystem,
+			bringUp: d.bringUp,
+			toPage: d.toPage,
+			sent: (systemId, faxId, pages) => this.followSent(systemId, faxId, pages)
+		});
 		this.link = new PrinterLink(d.program, path.join(d.dataDir, 'fax-printer'), d.programArgs, (e) => this.onEvent(e), d.info);
 		try {
 			const v = JSON.parse(fs.readFileSync(path.join(d.dataDir, 'fax-window.json'), 'utf8')) as { systemId?: unknown; boxId?: unknown };
@@ -277,10 +295,14 @@ export class FaxService {
 		}
 		void this.link
 			.printouts()
-			.then((list) => {
+			.then(async (list) => {
 				this.list = list;
-				if (list.length && (!this.win || this.win.isDestroyed())) this.showWindow();
-				else if (this.win) void this.pushView();
+				// The window of an earlier printout finishes it there first
+				if (this.win && !this.win.isDestroyed()) {
+					void this.pushView();
+					return;
+				}
+				if ((await this.handoff.changed(list)) === 'window') this.showWindow();
 			})
 			.catch((err: Error) => this.d.warn('fax.printouts_failed', err.message.slice(0, 200)));
 	}
@@ -472,6 +494,27 @@ export class FaxService {
 		await this.link.drop(cur.id).catch(() => undefined);
 		this.follow({ systemId: sys.id, faxId: sent.id, number: sent.remote_number || number.number, boxId: sent.box_id || req.boxId, pages: cur.pages, since: Date.now() }, sent);
 		return { ok: true };
+	}
+
+	/** The page's faxPrintoutDone, checked; true when it named what it held */
+	pageDone(systemId: string, ids: unknown, result: unknown): Promise<boolean> {
+		const r = readPrintoutDone(ids, result);
+		if (!r) return Promise.resolve(false);
+		this.d.info('fax.page_done', `printouts=${r.ids.length} sent=${r.sent}`);
+		return this.handoff.done(systemId, r.ids, r.sent, r.faxId);
+	}
+
+	/** A fax the web caller sent from printouts: followed like one from the window */
+	private followSent(systemId: string, faxId: string, pages: number): void {
+		const sys = this.d.systems().find((s) => s.id === systemId);
+		const fetch = sys ? this.d.fetchFor(systemId) : null;
+		if (!sys || !fetch) return;
+		void new FaxClient(sys.origin, fetch)
+			.fax(faxId)
+			.then((f) =>
+				this.follow({ systemId, faxId, number: f.remote_number, boxId: f.box_id, pages: f.pages || pages, since: Date.now() }, f)
+			)
+			.catch(() => undefined);
 	}
 
 	// ---- following a fax

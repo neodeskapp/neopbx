@@ -14,6 +14,9 @@
  *   app -> page   onSystemsChange(fn)     updated list and active system
  *   app -> page   onStatusChange(fn)      user picked a new status from the tray menu
  *   app -> page   onSystemEvent(fn)       suspend, resume, lock, unlock, network, dnd
+ *   app -> page   onFaxPrintout(fn)       a printout of the fax printer for the fax sender
+ *   page -> app   takeFaxPrintout()       the next waiting printout, for the same fax
+ *   page -> app   faxPrintoutDone(ids, r) the sender sent them or was closed
  */
 
 import { isPicturePath } from './pictures.ts';
@@ -41,8 +44,34 @@ export const CHANNEL = {
 	screenPick: 'neopbx:screen-pick',
 	offlineInfo: 'neopbx:offline-info',
 	offlineRetry: 'neopbx:offline-retry',
-	offlineSettings: 'neopbx:offline-settings'
+	offlineSettings: 'neopbx:offline-settings',
+	faxPrintout: 'neopbx:fax-printout',
+	faxPrintoutListen: 'neopbx:fax-printout-listen',
+	faxPrintoutTake: 'neopbx:fax-printout-take',
+	faxPrintoutDone: 'neopbx:fax-printout-done'
 } as const;
+
+/** A printout for the web caller's fax sender (fax/fax-handoff.ts) */
+export interface FaxPrintout {
+	id: string;
+	name: string;
+	pages: number;
+	/** The pages as the receiver gets them: one TIFF of fax pages (image/tiff) */
+	file: Uint8Array;
+	waiting: number;
+}
+
+/** A printout from the main process, checked before the page sees it */
+export function readFaxPrintout(v: unknown): FaxPrintout | null {
+	if (!v || typeof v !== 'object') return null;
+	const o = v as Record<string, unknown>;
+	if (typeof o.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(o.id)) return null;
+	if (typeof o.name !== 'string' || o.name.length > 200) return null;
+	if (!Number.isInteger(o.pages) || (o.pages as number) < 1 || (o.pages as number) > 1000) return null;
+	if (!Number.isInteger(o.waiting) || (o.waiting as number) < 0 || (o.waiting as number) > 1000) return null;
+	if (!(o.file instanceof Uint8Array) || o.file.length === 0 || o.file.length > 200 * 1024 * 1024) return null;
+	return { id: o.id, name: o.name, pages: o.pages as number, file: o.file, waiting: o.waiting as number };
+}
 
 export const USER_STATUSES = ['available', 'away', 'dnd', 'custom_1', 'custom_2'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
