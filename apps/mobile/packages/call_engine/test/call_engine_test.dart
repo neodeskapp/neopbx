@@ -1824,6 +1824,183 @@ void main() {
       });
     });
 
+    test('unmuted after a long mute, a first flat sample is no lost microphone', () {
+      fakeAsync((async) {
+        final (:h, :id, :pc) = call(async, watch: FakeMicrophoneWatch());
+        final mic = h.media.openedTracks.last;
+        pc.nextStats = <RtcStatEntry>[capture(mic, 1.0)];
+        async.elapse(const Duration(seconds: 2));
+        unawaited(h.engine.setMuted(muted: true));
+        async.flushMicrotasks();
+        // Muted for a minute: the capture stands still, as it should.
+        async.elapse(const Duration(minutes: 1));
+        unawaited(h.engine.setMuted(muted: false));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.callById(id)!.microphoneMissing, isFalse);
+        expect(pc.attachedTrack, same(mic));
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('resumed after the person\'s hold, a first flat sample is no lost microphone', () {
+      fakeAsync((async) {
+        final (:h, :id, :pc) = call(async, watch: FakeMicrophoneWatch());
+        final mic = h.media.openedTracks.last;
+        pc.nextStats = <RtcStatEntry>[capture(mic, 1.0)];
+        async.elapse(const Duration(seconds: 2));
+        // Two flat samples before the hold (a moment the device lagged).
+        async.elapse(const Duration(seconds: 4));
+        unawaited(h.engine.hold(id));
+        async.flushMicrotasks();
+        async.elapse(const Duration(minutes: 1));
+        unawaited(h.engine.resume(id));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.callById(id)!.microphoneMissing, isFalse);
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('resumed after the other side\'s hold, a first flat sample is no lost microphone', () {
+      fakeAsync((async) {
+        final (:h, :id, :pc) = call(async, watch: FakeMicrophoneWatch());
+        final mic = h.media.openedTracks.last;
+        pc.nextStats = <RtcStatEntry>[capture(mic, 1.0)];
+        async.elapse(const Duration(seconds: 2));
+        // Two flat samples before the hold (a moment the device lagged).
+        async.elapse(const Duration(seconds: 4));
+        unawaited(h.server.sendRemoteReInvite(id, direction: SdpDirection.sendonly));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(id)!.remoteHold, isTrue);
+        // Receive-only for a minute: the sender's count stands still.
+        async.elapse(const Duration(minutes: 1));
+        unawaited(h.server.sendRemoteReInvite(id, direction: SdpDirection.sendrecv));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.callById(id)!.microphoneMissing, isFalse);
+        expect(pc.attachedTrack, same(mic));
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('the system\'s microphone taken when the one in use goes: the call says its name', () {
+      fakeAsync((async) {
+        final watch = FakeMicrophoneWatch(<String>['headset', 'webcam'])
+          ..names = <String, String>{'headset': 'Jabra Evolve2 65', 'webcam': 'Logitech C920'};
+        final (:h, :id, :pc) = call(async, watch: watch);
+        expect(h.engine.state.callById(id)!.microphoneChangedTo, isNull);
+        watch.set(<String>['webcam']);
+        async.flushMicrotasks();
+        expect(pc.attachedTrack!.deviceId, 'webcam');
+        expect(h.engine.state.callById(id)!.microphoneChangedTo, 'Logitech C920');
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a lost microphone stays said until its successor is heard: one poll without a capture report changes nothing', () {
+      fakeAsync((async) {
+        final watch = FakeMicrophoneWatch(<String>['headset']);
+        final (:h, :id, :pc) = call(async, watch: watch);
+        watch.set(<String>[]);
+        async.flushMicrotasks();
+        watch.set(<String>['headset']);
+        async.flushMicrotasks();
+        final back = h.media.openedTracks.last;
+        expect(pc.attachedTrack, same(back));
+        pc.nextStats = <RtcStatEntry>[];
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.callById(id)!.microphoneMissing, isTrue, reason: 'nothing says it captures');
+        pc.nextStats = <RtcStatEntry>[capture(back, 0.4)];
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.callById(id)!.microphoneMissing, isFalse);
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('a new microphone the call does not take: it keeps the one it had', () {
+      fakeAsync((async) {
+        final watch = FakeMicrophoneWatch(<String>['headset', 'webcam']);
+        final (:h, :id, :pc) = call(async, watch: watch);
+        final first = h.media.openedTracks.last;
+        pc.refuseTrack = true;
+        watch.set(<String>['webcam']);
+        async.flushMicrotasks();
+        final refused = h.media.openedTracks.last;
+        expect(refused, isNot(same(first)));
+        expect(refused.disposed, isTrue);
+        expect(first.disposed, isFalse);
+        expect(pc.attachedTrack, same(first));
+        expect(h.engine.state.callById(id)!.microphoneChangedTo, isNull);
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('an emergency call that loses its microphone stays connected, not held, and takes it back', () {
+      fakeAsync((async) {
+        final watch = FakeMicrophoneWatch(<String>['headset']);
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 12, 10, 0)).now(),
+          microphoneWatch: watch,
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        h.server.outgoingInviteStatus = 200;
+        h.server.outgoingInviteReason = 'OK';
+        late String id;
+        unawaited(h.engine.dial('112', microphoneOptional: true).then((v) => id = v));
+        async.flushMicrotasks();
+        final pc = h.media.createdPeers.last;
+        expect(h.engine.state.callById(id)!.state, CallState.answered);
+        watch.set(<String>[]);
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 30));
+        watch.set(<String>['headset']);
+        async.flushMicrotasks();
+        final snap = h.engine.state.callById(id)!;
+        expect(snap.state, CallState.answered);
+        expect(snap.localHold, isFalse);
+        expect(h.server.byeCount, 0, reason: 'never ended by any of this');
+        expect(pc.attachedTrack, same(h.media.openedTracks.last));
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    for (final hadTrack in [true, false]) {
+      test('a microphone still opening when the last call ends is closed, not kept'
+          '${hadTrack ? '' : ' (the retry began with none)'}', () {
+        fakeAsync((async) {
+          final watch = FakeMicrophoneWatch(<String>['headset', 'webcam']);
+          final (:h, :id, :pc) = call(async, watch: watch);
+          if (!hadTrack) {
+            watch.set(<String>[]);
+            async.flushMicrotasks();
+            expect(h.engine.state.callById(id)!.microphoneMissing, isTrue);
+          }
+          // The system's open waits (a prompt, a slow device) past the hang-up.
+          h.media.microphoneGate = Completer<void>();
+          watch.set(<String>['webcam']);
+          async.flushMicrotasks();
+          unawaited(h.engine.hangup(id));
+          async.elapse(const Duration(seconds: 5));
+          h.media.microphoneGate!.complete();
+          h.media.microphoneGate = null;
+          async.flushMicrotasks();
+          async.elapse(const Duration(seconds: 5));
+          expect(h.media.openedTracks.every((t) => t.disposed), isTrue, reason: 'no capture open between calls');
+          unawaited(h.dispose());
+          async.flushMicrotasks();
+        });
+      });
+    }
+
     test('the headset unplugged with the laptop\'s microphone left: the call goes on with that one', () {
       fakeAsync((async) {
         final watch = FakeMicrophoneWatch(<String>['headset', 'laptop']);

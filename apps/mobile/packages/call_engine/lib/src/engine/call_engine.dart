@@ -191,6 +191,14 @@ class CallEngine {
   int _micRetryTicksLeft = 0;
   bool _recoveringMic = false;
 
+  /// Counts the times the microphone was let go with the last call: a
+  /// retry or a switch started before then opens nothing for the next one.
+  int _micGeneration = 0;
+
+  /// The device of the microphone a loss took away, to tell a different
+  /// one taken back.
+  String? _lostDevice;
+
   Timer? _credentialRefreshTimer;
   Timer? _credentialRetryTimer;
   Timer? _statisticsTimer;
@@ -1759,6 +1767,10 @@ class CallEngine {
     }
     final mic = _micTrack;
     _micTrack = null;
+    // A retry still opening a microphone does not keep it for no call.
+    _micGeneration++;
+    _capturedSeconds = null;
+    _captureStalls = 0;
     if (mic != null) {
       await mic.dispose();
     }
@@ -1801,7 +1813,9 @@ class CallEngine {
         if (call.isEnded) {
           continue;
         }
-        if (!call.localHold) {
+        // A call on hold, or one the other side holds (receive-only),
+        // sends no sound: its capture says nothing about the microphone.
+        if (!call.localHold && !call.remoteHold) {
           sending ??= raw;
         }
         call.statistics = parseCallStatistics(raw, sampledAt: now);
@@ -1844,13 +1858,14 @@ class CallEngine {
     if (mic == null || !_liveCalls().any((c) => c.answeredAt != null)) {
       return;
     }
+    final generation = _micGeneration;
     final List<String> inputs;
     try {
       inputs = await watch.microphones();
     } on Object {
       return;
     }
-    if (_disposed || !_started || !identical(_micTrack, mic)) {
+    if (_disposed || !_started || generation != _micGeneration || !identical(_micTrack, mic)) {
       return;
     }
     if (inputs.isEmpty) {
@@ -1861,39 +1876,96 @@ class CallEngine {
     if (device == null || inputs.contains(device)) {
       return;
     }
-    // The one in use is gone: the call goes on with the system's own.
+    // The one in use is gone: the call goes on with the system's own, and
+    // says which.
     final LocalAudioTrack next;
     try {
       next = await _openRawMicrophone();
     } on Object {
-      await _loseMicrophone();
+      if (generation == _micGeneration) await _loseMicrophone();
       return;
     }
-    await _useMicrophone(next, previous: mic);
+    if (await _useMicrophone(next, previous: mic, generation: generation)) {
+      await _sayMicrophoneChanged(next, watch);
+    }
   }
 
-  /// Puts [next] in place of [previous] on every call that sends sound.
+  /// Every live call says which microphone it has now: [next]'s name.
+  Future<void> _sayMicrophoneChanged(LocalAudioTrack next, MicrophoneWatch watch) async {
+    final device = next.deviceId;
+    String? name;
+    try {
+      name = device == null ? null : await watch.nameOf(device);
+    } on Object {
+      name = null;
+    }
+    if (_disposed || !identical(_micTrack, next)) {
+      return;
+    }
+    for (final call in _liveCalls()) {
+      call.microphoneChangedTo = (name == null || name.isEmpty) ? '' : name;
+    }
+    _emit();
+  }
+
+  /// Puts [next] in place of [previous] on every call that sends sound, if
+  /// the calls [generation] was taken for still run. When a call does not
+  /// take it, the calls keep [previous] (and say what they said): false,
+  /// and [next] is closed.
   Future<bool> _useMicrophone(
     LocalAudioTrack next, {
     required LocalAudioTrack? previous,
+    required int generation,
   }) async {
-    if (_disposed || !_started || !identical(_micTrack, previous)) {
+    bool still() =>
+        !_disposed &&
+        _started &&
+        generation == _micGeneration &&
+        identical(_micTrack, previous) &&
+        _liveCalls().isNotEmpty;
+    if (!still()) {
       await next.dispose();
       return false;
+    }
+    final taken = <CallPeerConnection>[];
+    for (final call in _liveCalls()) {
+      final pc = call.peerConnection;
+      if (pc == null || call.localHold || call.answeredAt == null) {
+        continue;
+      }
+      try {
+        await pc.attachLocalTrack(next);
+        taken.add(pc);
+      } on Object {
+        if (call.isEnded) {
+          continue;
+        }
+        // It did not take the new one: all keep the one before.
+        for (final back in taken) {
+          try {
+            await back.attachLocalTrack(previous);
+          } on Object {
+            // A closing peer connection.
+          }
+        }
+        await next.dispose();
+        return false;
+      }
+      if (!still()) {
+        for (final back in taken) {
+          try {
+            await back.attachLocalTrack(previous);
+          } on Object {
+            // A closing peer connection.
+          }
+        }
+        await next.dispose();
+        return false;
+      }
     }
     _micTrack = next;
     _captureTrack = null;
     _captureStalls = 0;
-    for (final call in _liveCalls()) {
-      final pc = call.peerConnection;
-      if (pc != null && !call.localHold && call.answeredAt != null) {
-        try {
-          await pc.attachLocalTrack(next);
-        } on Object {
-          // A closing peer connection.
-        }
-      }
-    }
     await previous?.dispose();
     return true;
   }
@@ -1918,6 +1990,7 @@ class CallEngine {
       }
     }
     final mic = _micTrack;
+    _lostDevice = mic?.deviceId ?? _lostDevice;
     _micTrack = null;
     _captureTrack = null;
     await mic?.dispose();
@@ -1951,12 +2024,13 @@ class CallEngine {
     if (current != null && !afterChange && _captureStalls == 0) {
       return;
     }
+    final generation = _micGeneration;
     _recoveringMic = true;
     try {
       final watch = _config.mediaEngine.microphoneWatch;
       if (watch != null) {
         final inputs = await watch.microphones();
-        if (inputs.isEmpty) {
+        if (inputs.isEmpty || generation != _micGeneration) {
           return;
         }
         if (afterChange &&
@@ -1967,7 +2041,15 @@ class CallEngine {
         }
       }
       final next = await _openRawMicrophone();
-      await _useMicrophone(next, previous: current);
+      final lost = _lostDevice;
+      if (await _useMicrophone(next, previous: current, generation: generation) &&
+          watch != null &&
+          lost != null &&
+          next.deviceId != null &&
+          next.deviceId != lost) {
+        // Another microphone than the one lost: the calls say which.
+        await _sayMicrophoneChanged(next, watch);
+      }
     } on Object {
       // Tried again on the next tick or device change.
     } finally {
@@ -1991,13 +2073,18 @@ class CallEngine {
     }
   }
 
-  /// Reads the microphone's capture from a sending call's statistics.
+  /// Reads the microphone's capture from a sending call's statistics. While
+  /// the person has muted it, or no call sends sound (on hold, held by the
+  /// other side), there is nothing to read: the count starts from zero when
+  /// a call sends sound again.
   void _checkCapture(List<RtcStatEntry>? report) {
     if (_config.mediaEngine.microphoneWatch == null) {
       return;
     }
     final mic = _micTrack;
-    if (report == null || mic == null) {
+    if (report == null || mic == null || _muted) {
+      _capturedSeconds = null;
+      _captureStalls = 0;
       return;
     }
     final lost = _liveCalls().any((c) => c.microphoneLost);
@@ -2009,14 +2096,8 @@ class CallEngine {
     }
     final seconds = capturedAudioSeconds(report, mic.id);
     if (seconds == null) {
-      // Statistics without any capture report cannot say: a microphone
-      // opened again counts as back. One about the track before waits.
-      final silentOnCapture = report.any(
-        (s) => s.type == 'media-source' && s.values['kind'] == 'audio',
-      );
-      if (lost && !silentOnCapture) {
-        _microphoneBack();
-      }
+      // Statistics without a capture report cannot say: a lost microphone
+      // stays lost until its successor is heard capturing.
       return;
     }
     final before = _capturedSeconds;
@@ -2034,7 +2115,7 @@ class CallEngine {
       return;
     }
     _captureStalls++;
-    if (lost || !_captureSeen || _muted) {
+    if (lost || !_captureSeen) {
       return;
     }
     if (_captureStalls >= _config.microphoneStallPolls) {
@@ -2177,6 +2258,10 @@ class _ManagedCall {
   /// The microphone went away during the call; it is back when it
   /// captures again (#1259).
   bool microphoneLost = false;
+
+  /// The name of the microphone the call took when its own went away; ''
+  /// when the system gives no name; null while it has its first.
+  String? microphoneChangedTo;
   bool transferring = false;
   bool transferredOk = false;
   bool merged = false;
@@ -2250,6 +2335,7 @@ class _ManagedCall {
       takeCallId: session.takeCallId,
       statistics: statistics,
       microphoneMissing: microphoneMissing,
+      microphoneChangedTo: microphoneChangedTo,
     );
   }
 }

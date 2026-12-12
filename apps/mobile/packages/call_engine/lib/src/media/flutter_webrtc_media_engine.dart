@@ -648,4 +648,15 @@ class FlutterWebRtcMicrophoneWatch implements MicrophoneWatch {
         if (d.kind == 'audioinput' && d.deviceId.isNotEmpty) d.deviceId,
     ];
   }
+
+  @override
+  Future<String?> nameOf(String deviceId) async {
+    final devices = await rtc.navigator.mediaDevices.enumerateDevices();
+    for (final d in devices) {
+      if (d.kind == 'audioinput' && d.deviceId == deviceId) {
+        return d.label.isEmpty ? null : d.label;
+      }
+    }
+    return null;
+  }
 }

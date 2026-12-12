@@ -1200,6 +1200,9 @@ class FakePeerConnection implements CallPeerConnection {
     }
   }
 
+  /// The sender refuses a new microphone track.
+  bool refuseTrack = false;
+
   @override
   Future<void> addAudioTransceiver() async {
     transceiverAdded = true;
@@ -1208,6 +1211,9 @@ class FakePeerConnection implements CallPeerConnection {
   @override
   Future<void> attachLocalTrack(LocalAudioTrack? track) async {
     _throwIfClosed('attachLocalTrack');
+    if (track != null && refuseTrack) {
+      throw StateError('the sender does not take the track');
+    }
     attachedTrack = track;
     attachedHistory.add(track);
   }
@@ -1394,6 +1400,12 @@ class FakeMicrophoneWatch implements MicrophoneWatch {
 
   @override
   Future<List<String>> microphones() async => List<String>.of(inputs);
+
+  /// The names the system gives the microphones, by device ID.
+  Map<String, String> names = <String, String>{};
+
+  @override
+  Future<String?> nameOf(String deviceId) async => names[deviceId];
 
   /// Whether the engine listens to the device changes now.
   bool get listened => _changes.hasListener;

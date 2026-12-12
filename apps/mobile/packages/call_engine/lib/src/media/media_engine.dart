@@ -64,6 +64,10 @@ abstract interface class MicrophoneWatch {
 
   /// The microphones the system lists now, by device ID.
   Future<List<String>> microphones();
+
+  /// The name the system gives the microphone [deviceId], null when it has
+  /// none.
+  Future<String?> nameOf(String deviceId);
 }
 
 /// Abstraction of a WebRTC peer connection for one call.
