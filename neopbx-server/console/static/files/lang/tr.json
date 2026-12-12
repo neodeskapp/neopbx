@@ -1774,6 +1774,7 @@
       "call": "Ara",
       "cancel": "İptal",
       "cancel_message": "{name} alıcısına faks gönderilmez. Gönderilmiş sayfalar alıcıda kalır.",
+      "cancel_started": "Faks az önce başladı. Durdurmak için yeniden iptal edin.",
       "cancel_title": "Bu faks durdurulsun mu?",
       "cancelled": "Faks durduruldu.",
       "contacts": "Faks numarası olan kişiler",
@@ -1781,6 +1782,7 @@
       "delete": "Sil",
       "delete_ask": "Sil…",
       "delete_message": "Faks bu kutuyu okuyan herkes için kaldırılır.",
+      "delete_running": "Faks önce durdurulur. Giden sayfalar alıcıda kalır.",
       "delete_title": "{name} ile faks silinsin mi?",
       "deleted": "Faks silindi.",
       "documents": "Belgeler",
@@ -1828,22 +1830,11 @@
         "not_received": "Alınamadı. {reason}",
         "receiving": "Sayfa {page} alınıyor, {speed} kbit/s",
         "receiving_of": "Sayfa {page}/{pages} alınıyor, {speed} kbit/s",
-        "retry": "{reason}, {time} itibarıyla yeniden denenecek ({attempt}/{attempts})",
         "sending_of": "Sayfa {page}/{pages} gönderiliyor, {speed} kbit/s",
         "waiting": "Gönderilmeyi bekliyor"
       },
       "queued_one": "{count} sayfalık faks yolda.",
       "queued_other": "{count} sayfalık faks yolda.",
-      "reason": {
-        "busy": "Meşgul",
-        "failed": "Başarısız",
-        "fax_failed": "Faks cihazları anlaşamadı",
-        "hung_up": "Karşı taraf kapattı",
-        "no_answer": "Yanıt yok",
-        "timeout": "Çok uzun sürdü",
-        "trunks_failed": "Boş hat yok",
-        "unavailable": "Ulaşılamıyor"
-      },
       "received": "alındı",
       "refuse": {
         "corrupt": "Bir dosya okunamıyor. Aç, PDF olarak yeniden kaydet ve yeniden ekle.",

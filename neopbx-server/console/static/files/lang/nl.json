@@ -1774,6 +1774,7 @@
       "call": "Bellen",
       "cancel": "Annuleren",
       "cancel_message": "De fax aan {name} wordt niet verzonden. Pagina's die al weg zijn blijven bij de ontvanger.",
+      "cancel_started": "De fax is net gestart. Annuleer hem nog een keer om hem te stoppen.",
       "cancel_title": "Deze fax stoppen?",
       "cancelled": "De fax is gestopt.",
       "contacts": "Contacten met een faxnummer",
@@ -1781,6 +1782,7 @@
       "delete": "Verwijderen",
       "delete_ask": "Verwijderen…",
       "delete_message": "De fax verdwijnt voor iedereen die deze faxbox leest.",
+      "delete_running": "De fax wordt eerst gestopt. Pagina's die al weg zijn, blijven bij de ontvanger.",
       "delete_title": "De fax met {name} verwijderen?",
       "deleted": "De fax is verwijderd.",
       "documents": "Documenten",
@@ -1828,22 +1830,11 @@
         "not_received": "Niet ontvangen. {reason}",
         "receiving": "Ontvangt pagina {page}, {speed} kbit/s",
         "receiving_of": "Ontvangt pagina {page} van {pages}, {speed} kbit/s",
-        "retry": "{reason}, nieuwe poging om {time} ({attempt} van {attempts})",
         "sending_of": "Verzendt pagina {page} van {pages}, {speed} kbit/s",
         "waiting": "Wacht op verzenden"
       },
       "queued_one": "De fax met {count} pagina is onderweg.",
       "queued_other": "De fax met {count} pagina's is onderweg.",
-      "reason": {
-        "busy": "In gesprek",
-        "failed": "Mislukt",
-        "fax_failed": "De faxapparaten begrepen elkaar niet",
-        "hung_up": "De andere kant heeft opgehangen",
-        "no_answer": "Geen antwoord",
-        "timeout": "Duurde te lang",
-        "trunks_failed": "Geen lijn vrij",
-        "unavailable": "Niet bereikbaar"
-      },
       "received": "ontvangen",
       "refuse": {
         "corrupt": "Een bestand is niet te lezen. Open het, sla het opnieuw op als pdf en voeg het opnieuw toe.",

@@ -1774,6 +1774,7 @@
       "call": "呼叫",
       "cancel": "取消",
       "cancel_message": "发给 {name} 的传真将不会发送。已发出的页面会留在收件人处。",
+      "cancel_started": "传真刚刚开始。再取消一次即可停止。",
       "cancel_title": "停止这份传真？",
       "cancelled": "传真已停止。",
       "contacts": "有传真号码的联系人",
@@ -1781,6 +1782,7 @@
       "delete": "删除",
       "delete_ask": "删除…",
       "delete_message": "所有阅读此传真箱的人都将看不到这份传真。",
+      "delete_running": "传真会先停止。已发出的页面留在收件方。",
       "delete_title": "删除与 {name} 的传真？",
       "deleted": "传真已删除。",
       "documents": "文档",
@@ -1828,22 +1830,11 @@
         "not_received": "未收到。{reason}",
         "receiving": "正在接收第 {page} 页，{speed} kbit/s",
         "receiving_of": "正在接收第 {page} 页，共 {pages} 页，{speed} kbit/s",
-        "retry": "{reason}，将于 {time} 重试（第 {attempt} 次，共 {attempts} 次）",
         "sending_of": "正在发送第 {page} 页，共 {pages} 页，{speed} kbit/s",
         "waiting": "等待发送"
       },
       "queued_one": "{count} 页的传真正在发送。",
       "queued_other": "{count} 页的传真正在发送。",
-      "reason": {
-        "busy": "占线",
-        "failed": "失败",
-        "fax_failed": "传真机之间无法通信",
-        "hung_up": "对方已挂断",
-        "no_answer": "无人接听",
-        "timeout": "耗时太长",
-        "trunks_failed": "没有空闲线路",
-        "unavailable": "无法接通"
-      },
       "received": "已收到",
       "refuse": {
         "corrupt": "有文件无法读取。请打开它，另存为 PDF 后重新添加。",

@@ -1774,6 +1774,7 @@
       "call": "Ring",
       "cancel": "Avbryt",
       "cancel_message": "Faksen til {name} blir ikke sendt. Sider som allerede er sendt, blir hos mottakeren.",
+      "cancel_started": "Faksen har akkurat startet. Avbryt den igjen for å stoppe den.",
       "cancel_title": "Stoppe denne faksen?",
       "cancelled": "Faksen ble stoppet.",
       "contacts": "Kontakter med faksnummer",
@@ -1781,6 +1782,7 @@
       "delete": "Slett",
       "delete_ask": "Slett…",
       "delete_message": "Faksen fjernes for alle som leser denne faksboksen.",
+      "delete_running": "Faksen stoppes først. Sider som er sendt, blir hos mottakeren.",
       "delete_title": "Slette faksen med {name}?",
       "deleted": "Faksen ble slettet.",
       "documents": "Dokumenter",
@@ -1828,22 +1830,11 @@
         "not_received": "Ikke mottatt. {reason}",
         "receiving": "Mottar side {page}, {speed} kbit/s",
         "receiving_of": "Mottar side {page} av {pages}, {speed} kbit/s",
-        "retry": "{reason}, prøver igjen kl. {time} ({attempt} av {attempts})",
         "sending_of": "Sender side {page} av {pages}, {speed} kbit/s",
         "waiting": "Venter på å bli sendt"
       },
       "queued_one": "Faksen med {count} side er på vei.",
       "queued_other": "Faksen med {count} sider er på vei.",
-      "reason": {
-        "busy": "Opptatt",
-        "failed": "Mislyktes",
-        "fax_failed": "Faksmaskinene forsto ikke hverandre",
-        "hung_up": "Den andre siden la på",
-        "no_answer": "Ikke svar",
-        "timeout": "Tok for lang tid",
-        "trunks_failed": "Ingen ledig linje",
-        "unavailable": "Ikke tilgjengelig"
-      },
       "received": "mottatt",
       "refuse": {
         "corrupt": "En fil kan ikke leses. Åpne den, lagre den som PDF og legg den til igjen.",

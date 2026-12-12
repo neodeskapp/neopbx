@@ -1774,6 +1774,7 @@
       "call": "Chiama",
       "cancel": "Annulla",
       "cancel_message": "Il fax a {name} non viene inviato. Le pagine già partite restano al destinatario.",
+      "cancel_started": "Il fax è appena partito. Annullalo di nuovo per fermarlo.",
       "cancel_title": "Fermare questo fax?",
       "cancelled": "Il fax è stato fermato.",
       "contacts": "Contatti con numero di fax",
@@ -1781,6 +1782,7 @@
       "delete": "Elimina",
       "delete_ask": "Elimina…",
       "delete_message": "Il fax viene rimosso per tutti quelli che leggono questa casella.",
+      "delete_running": "Il fax viene prima fermato. Le pagine già inviate restano al destinatario.",
       "delete_title": "Eliminare il fax con {name}?",
       "deleted": "Il fax è stato eliminato.",
       "documents": "Documenti",
@@ -1828,22 +1830,11 @@
         "not_received": "Non ricevuto. {reason}",
         "receiving": "Ricezione pagina {page}, {speed} kbit/s",
         "receiving_of": "Ricezione pagina {page} di {pages}, {speed} kbit/s",
-        "retry": "{reason}, nuovo tentativo alle {time} ({attempt} di {attempts})",
         "sending_of": "Invio pagina {page} di {pages}, {speed} kbit/s",
         "waiting": "In attesa di invio"
       },
       "queued_one": "Il fax di {count} pagina è in viaggio.",
       "queued_other": "Il fax di {count} pagine è in viaggio.",
-      "reason": {
-        "busy": "Occupato",
-        "failed": "Non riuscito",
-        "fax_failed": "I fax non si sono capiti",
-        "hung_up": "L'altra parte ha riagganciato",
-        "no_answer": "Nessuna risposta",
-        "timeout": "Troppo lungo",
-        "trunks_failed": "Nessuna linea libera",
-        "unavailable": "Non raggiungibile"
-      },
       "received": "ricevuto",
       "refuse": {
         "corrupt": "Un file non si può leggere. Aprilo, salvalo come PDF e aggiungilo di nuovo.",

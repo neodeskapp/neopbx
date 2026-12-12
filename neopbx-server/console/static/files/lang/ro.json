@@ -1774,6 +1774,7 @@
       "call": "Sună",
       "cancel": "Anulează",
       "cancel_message": "Faxul către {name} nu se trimite. Paginile deja plecate rămân la destinatar.",
+      "cancel_started": "Faxul tocmai a pornit. Anulați-l din nou pentru a-l opri.",
       "cancel_title": "Oprești acest fax?",
       "cancelled": "Faxul a fost oprit.",
       "contacts": "Contacte cu număr de fax",
@@ -1781,6 +1782,7 @@
       "delete": "Șterge",
       "delete_ask": "Șterge…",
       "delete_message": "Faxul dispare pentru toți cei care citesc această cutie.",
+      "delete_running": "Faxul este oprit mai întâi. Paginile trimise rămân la destinatar.",
       "delete_title": "Ștergi faxul cu {name}?",
       "deleted": "Faxul a fost șters.",
       "documents": "Documente",
@@ -1828,22 +1830,11 @@
         "not_received": "Neprimit. {reason}",
         "receiving": "Primește pagina {page}, {speed} kbit/s",
         "receiving_of": "Primește pagina {page} din {pages}, {speed} kbit/s",
-        "retry": "{reason}, nouă încercare la {time} ({attempt} din {attempts})",
         "sending_of": "Trimite pagina {page} din {pages}, {speed} kbit/s",
         "waiting": "Așteaptă trimiterea"
       },
       "queued_one": "Faxul de {count} pagină e pe drum.",
       "queued_other": "Faxul de {count} pagini e pe drum.",
-      "reason": {
-        "busy": "Ocupat",
-        "failed": "Eșuat",
-        "fax_failed": "Faxurile nu s-au înțeles",
-        "hung_up": "Cealaltă parte a închis",
-        "no_answer": "Niciun răspuns",
-        "timeout": "A durat prea mult",
-        "trunks_failed": "Nicio linie liberă",
-        "unavailable": "De neatins"
-      },
       "received": "primit",
       "refuse": {
         "corrupt": "Un fișier nu poate fi citit. Deschide-l, salvează-l ca PDF și adaugă-l din nou.",

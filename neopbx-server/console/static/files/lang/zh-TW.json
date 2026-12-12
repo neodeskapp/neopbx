@@ -1774,6 +1774,7 @@
       "call": "撥打",
       "cancel": "取消",
       "cancel_message": "給 {name} 的傳真將不會傳送。已送出的頁面會留在收件人處。",
+      "cancel_started": "傳真剛剛開始。再取消一次即可停止。",
       "cancel_title": "停止這份傳真？",
       "cancelled": "傳真已停止。",
       "contacts": "有傳真號碼的聯絡人",
@@ -1781,6 +1782,7 @@
       "delete": "刪除",
       "delete_ask": "刪除…",
       "delete_message": "所有閱讀此傳真箱的人都將看不到這份傳真。",
+      "delete_running": "傳真會先停止。已送出的頁面留在收件方。",
       "delete_title": "刪除與 {name} 的傳真？",
       "deleted": "傳真已刪除。",
       "documents": "文件",
@@ -1828,22 +1830,11 @@
         "not_received": "未收到。{reason}",
         "receiving": "正在接收第 {page} 頁，{speed} kbit/s",
         "receiving_of": "正在接收第 {page} 頁，共 {pages} 頁，{speed} kbit/s",
-        "retry": "{reason}，將於 {time} 重試（第 {attempt} 次，共 {attempts} 次）",
         "sending_of": "正在傳送第 {page} 頁，共 {pages} 頁，{speed} kbit/s",
         "waiting": "等待傳送"
       },
       "queued_one": "{count} 頁的傳真正在傳送。",
       "queued_other": "{count} 頁的傳真正在傳送。",
-      "reason": {
-        "busy": "忙線",
-        "failed": "失敗",
-        "fax_failed": "傳真機之間無法溝通",
-        "hung_up": "對方已掛斷",
-        "no_answer": "無人接聽",
-        "timeout": "耗時太長",
-        "trunks_failed": "沒有空閒線路",
-        "unavailable": "無法接通"
-      },
       "received": "已收到",
       "refuse": {
         "corrupt": "有檔案無法讀取。請開啟它，另存為 PDF 後重新加入。",

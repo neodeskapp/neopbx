@@ -1774,6 +1774,7 @@
       "call": "電話",
       "cancel": "キャンセル",
       "cancel_message": "{name} へのファクスは送信されません。送信済みのページは受信者に残ります。",
+      "cancel_started": "ファクスの送信が始まったところです。止めるにはもう一度キャンセルしてください。",
       "cancel_title": "このファクスを止めますか?",
       "cancelled": "ファクスを止めました。",
       "contacts": "ファクス番号のある連絡先",
@@ -1781,6 +1782,7 @@
       "delete": "削除",
       "delete_ask": "削除…",
       "delete_message": "このボックスを読むすべての人からファクスが削除されます。",
+      "delete_running": "先にファクスを止めます。送信済みのページは受信者の手元に残ります。",
       "delete_title": "{name} とのファクスを削除しますか?",
       "deleted": "ファクスを削除しました。",
       "documents": "文書",
@@ -1828,22 +1830,11 @@
         "not_received": "受信できませんでした。{reason}",
         "receiving": "{page} ページ目を受信中、{speed} kbit/s",
         "receiving_of": "{page}/{pages} ページ目を受信中、{speed} kbit/s",
-        "retry": "{reason}。{time} に再試行 ({attempt}/{attempts})",
         "sending_of": "{page}/{pages} ページ目を送信中、{speed} kbit/s",
         "waiting": "送信待ち"
       },
       "queued_one": "{count} ページのファクスを送信中です。",
       "queued_other": "{count} ページのファクスを送信中です。",
-      "reason": {
-        "busy": "話し中",
-        "failed": "失敗",
-        "fax_failed": "ファクス機同士が通信できませんでした",
-        "hung_up": "相手が切りました",
-        "no_answer": "応答なし",
-        "timeout": "時間がかかりすぎました",
-        "trunks_failed": "空き回線なし",
-        "unavailable": "つながりません"
-      },
       "received": "受信",
       "refuse": {
         "corrupt": "ファイルを読み取れません。開いて PDF で保存し直し、もう一度追加してください。",

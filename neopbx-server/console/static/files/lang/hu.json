@@ -1774,6 +1774,7 @@
       "call": "Hívás",
       "cancel": "Mégse",
       "cancel_message": "A fax nem megy el ide: {name}. A már elküldött oldalak a címzettnél maradnak.",
+      "cancel_started": "A fax épp most indult el. Szakítsa meg újra a leállításához.",
       "cancel_title": "Leállítod ezt a faxot?",
       "cancelled": "A fax leállt.",
       "contacts": "Faxszámmal rendelkező névjegyek",
@@ -1781,6 +1782,7 @@
       "delete": "Törlés",
       "delete_ask": "Törlés…",
       "delete_message": "A fax mindenkinél eltűnik, aki ezt a fiókot olvassa.",
+      "delete_running": "A fax előbb leáll. Az elküldött oldalak a címzettnél maradnak.",
       "delete_title": "Törlöd a faxot ({name})?",
       "deleted": "A fax törölve.",
       "documents": "Dokumentumok",
@@ -1828,22 +1830,11 @@
         "not_received": "Nem érkezett meg. {reason}",
         "receiving": "{page}. oldal fogadása, {speed} kbit/s",
         "receiving_of": "{page}. oldal fogadása / {pages}, {speed} kbit/s",
-        "retry": "{reason}, új próba: {time} ({attempt}/{attempts})",
         "sending_of": "{page}. oldal küldése / {pages}, {speed} kbit/s",
         "waiting": "Küldésre vár"
       },
       "queued_one": "A {count} oldalas fax úton van.",
       "queued_other": "A {count} oldalas fax úton van.",
-      "reason": {
-        "busy": "Foglalt",
-        "failed": "Sikertelen",
-        "fax_failed": "A faxgépek nem értették egymást",
-        "hung_up": "A másik fél letette",
-        "no_answer": "Nincs válasz",
-        "timeout": "Túl sokáig tartott",
-        "trunks_failed": "Nincs szabad vonal",
-        "unavailable": "Nem elérhető"
-      },
       "received": "fogadott",
       "refuse": {
         "corrupt": "Egy fájl nem olvasható. Nyisd meg, mentsd újra PDF-ként, és add hozzá újra.",

@@ -1774,6 +1774,7 @@
       "call": "Gọi",
       "cancel": "Hủy",
       "cancel_message": "Fax tới {name} sẽ không được gửi. Các trang đã đi vẫn ở bên nhận.",
+      "cancel_started": "Fax vừa bắt đầu. Hủy lại một lần nữa để dừng.",
       "cancel_title": "Dừng fax này?",
       "cancelled": "Đã dừng fax.",
       "contacts": "Danh bạ có số fax",
@@ -1781,6 +1782,7 @@
       "delete": "Xóa",
       "delete_ask": "Xóa…",
       "delete_message": "Fax bị xóa với mọi người đọc hộp này.",
+      "delete_running": "Fax sẽ được dừng trước. Các trang đã gửi vẫn ở bên nhận.",
       "delete_title": "Xóa fax với {name}?",
       "deleted": "Đã xóa fax.",
       "documents": "Tài liệu",
@@ -1828,22 +1830,11 @@
         "not_received": "Chưa nhận được. {reason}",
         "receiving": "Đang nhận trang {page}, {speed} kbit/s",
         "receiving_of": "Đang nhận trang {page}/{pages}, {speed} kbit/s",
-        "retry": "{reason}, thử lại lúc {time} ({attempt}/{attempts})",
         "sending_of": "Đang gửi trang {page}/{pages}, {speed} kbit/s",
         "waiting": "Đang chờ gửi"
       },
       "queued_one": "Fax {count} trang đang được gửi.",
       "queued_other": "Fax {count} trang đang được gửi.",
-      "reason": {
-        "busy": "Bận",
-        "failed": "Thất bại",
-        "fax_failed": "Các máy fax không hiểu nhau",
-        "hung_up": "Bên kia đã gác máy",
-        "no_answer": "Không trả lời",
-        "timeout": "Quá lâu",
-        "trunks_failed": "Không còn đường dây trống",
-        "unavailable": "Không liên lạc được"
-      },
       "received": "đã nhận",
       "refuse": {
         "corrupt": "Không đọc được một tệp. Mở tệp, lưu lại thành PDF rồi thêm lại.",

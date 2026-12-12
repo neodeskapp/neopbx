@@ -1774,6 +1774,7 @@
       "call": "Ring op",
       "cancel": "Annuller",
       "cancel_message": "Faxen til {name} bliver ikke sendt. Sider, der allerede er sendt, bliver hos modtageren.",
+      "cancel_started": "Faxen er lige startet. Annullér den igen for at stoppe den.",
       "cancel_title": "Stop denne fax?",
       "cancelled": "Faxen blev stoppet.",
       "contacts": "Kontakter med faxnummer",
@@ -1781,6 +1782,7 @@
       "delete": "Slet",
       "delete_ask": "Slet…",
       "delete_message": "Faxen fjernes for alle, der læser denne faxboks.",
+      "delete_running": "Faxen stoppes først. Sider, der er sendt, bliver hos modtageren.",
       "delete_title": "Slet faxen med {name}?",
       "deleted": "Faxen blev slettet.",
       "documents": "Dokumenter",
@@ -1828,22 +1830,11 @@
         "not_received": "Ikke modtaget. {reason}",
         "receiving": "Modtager side {page}, {speed} kbit/s",
         "receiving_of": "Modtager side {page} af {pages}, {speed} kbit/s",
-        "retry": "{reason}, prøver igen kl. {time} ({attempt} af {attempts})",
         "sending_of": "Sender side {page} af {pages}, {speed} kbit/s",
         "waiting": "Venter på at blive sendt"
       },
       "queued_one": "Faxen med {count} side er på vej.",
       "queued_other": "Faxen med {count} sider er på vej.",
-      "reason": {
-        "busy": "Optaget",
-        "failed": "Mislykkedes",
-        "fax_failed": "Faxmaskinerne forstod ikke hinanden",
-        "hung_up": "Den anden part lagde på",
-        "no_answer": "Intet svar",
-        "timeout": "Tog for lang tid",
-        "trunks_failed": "Ingen ledig linje",
-        "unavailable": "Kan ikke nås"
-      },
       "received": "modtaget",
       "refuse": {
         "corrupt": "En fil kan ikke læses. Åbn den, gem den igen som PDF, og tilføj den igen.",

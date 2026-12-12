@@ -1774,6 +1774,7 @@
       "call": "Anrufen",
       "cancel": "Abbrechen",
       "cancel_message": "Das Fax an {name} wird nicht gesendet. Seiten, die schon raus sind, bleiben beim Empfänger.",
+      "cancel_started": "Das Fax hat gerade angefangen. Brich es noch einmal ab, um es zu stoppen.",
       "cancel_title": "Dieses Fax stoppen?",
       "cancelled": "Das Fax wurde gestoppt.",
       "contacts": "Kontakte mit Faxnummer",
@@ -1781,6 +1782,7 @@
       "delete": "Löschen",
       "delete_ask": "Löschen…",
       "delete_message": "Das Fax wird für alle entfernt, die diese Faxbox lesen.",
+      "delete_running": "Das Fax wird zuerst gestoppt. Seiten, die schon raus sind, bleiben beim Empfänger.",
       "delete_title": "Fax mit {name} löschen?",
       "deleted": "Das Fax wurde gelöscht.",
       "documents": "Dokumente",
@@ -1828,22 +1830,11 @@
         "not_received": "Nicht empfangen. {reason}",
         "receiving": "Empfängt Seite {page}, {speed} kbit/s",
         "receiving_of": "Empfängt Seite {page} von {pages}, {speed} kbit/s",
-        "retry": "{reason}, neuer Versuch um {time} ({attempt} von {attempts})",
         "sending_of": "Sendet Seite {page} von {pages}, {speed} kbit/s",
         "waiting": "Wartet auf das Senden"
       },
       "queued_one": "Das Fax mit {count} Seite ist unterwegs.",
       "queued_other": "Das Fax mit {count} Seiten ist unterwegs.",
-      "reason": {
-        "busy": "Besetzt",
-        "failed": "Fehlgeschlagen",
-        "fax_failed": "Die Faxgeräte haben sich nicht verstanden",
-        "hung_up": "Die Gegenseite hat aufgelegt",
-        "no_answer": "Keine Antwort",
-        "timeout": "Hat zu lange gedauert",
-        "trunks_failed": "Keine Leitung frei",
-        "unavailable": "Nicht erreichbar"
-      },
       "received": "empfangen",
       "refuse": {
         "corrupt": "Eine Datei lässt sich nicht lesen. Öffne sie, speichere sie neu als PDF und füg sie noch mal hinzu.",

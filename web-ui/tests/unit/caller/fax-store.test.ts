@@ -95,7 +95,7 @@ describe('what the fax store offers', () => {
 describe('the progress fax.changed carries', () => {
 	test('a page going out is drawn from the message alone, without loading the list', async () => {
 		const store = new FaxStore({ mine: true });
-		const f = fax({ id: '41', direction: 'out', status: 'sending', pages: 7 });
+		store.items = [fax({ id: '41', direction: 'out', status: 'sending', pages: 7, stage: 'dialling' })];
 		await store.changed({
 			id: '41',
 			box_id: '2',
@@ -107,8 +107,9 @@ describe('the progress fax.changed carries', () => {
 			rate_bps: 14400
 		});
 		expect(store.state).toBe('loading');
-		expect(stateText(f, store.progress['41'])).toBe('Sending page 3 of 7, 14.4 kbit/s');
-		expect(share(f, store.progress['41'])).toBeCloseTo(2.5 / 7);
+		const f = store.items[0]!;
+		expect(stateText(f, store.progressFor(f))).toBe('Sending page 3 of 7, 14.4 kbit/s');
+		expect(share(f, store.progressFor(f))).toBeCloseTo(2.5 / 7);
 	});
 
 	test('a retry names the try and the time; a received page has no count', () => {
@@ -121,10 +122,51 @@ describe('the progress fax.changed carries', () => {
 			max_attempts: 3,
 			next_attempt_at: '2026-12-11T13:05:00.000Z'
 		});
-		expect(stateText(out, wait!)).toMatch(/^Busy, trying again at \d{1,2}:05( [AP]M)? \(2 of 3\)$/);
+		expect(stateText(out, wait!)).toMatch(
+			/^The line was busy\. Trying again at \d{1,2}:05( [AP]M)? \(2 of 3\)$/
+		);
 		const inbound = fax({ id: '31', direction: 'in', status: 'receiving' });
 		const page = progressOf({ direction: 'in', stage: 'receiving', page: 2, pages: 1, rate_bps: 9600 });
 		expect(stateText(inbound, page!)).toBe('Receiving page 2, 9.6 kbit/s');
+	});
+
+	test('a failure names its reason, and Send again only where a new try can get through', () => {
+		const store = new FaxStore({ mine: true });
+		const busy = fax({ direction: 'out', status: 'failed', error: 'busy', stage: 'failed' });
+		const left = fax({ direction: 'out', status: 'failed', error: 'sender_left', stage: 'failed' });
+		const refused = fax({ direction: 'out', status: 'failed', error: 'number_not_allowed', stage: 'failed' });
+		const dropped = fax({
+			direction: 'out',
+			status: 'failed',
+			error: 'line_dropped',
+			pages_done: 2,
+			stage: 'failed'
+		});
+		expect(stateText(busy)).toBe('Not sent. The line was busy.');
+		expect(stateText(left)).toBe('Not sent. The sender may no longer send from this box.');
+		expect(stateText(refused)).toMatch(/^Not sent\. Your extension may not call this number/);
+		expect(stateText(dropped)).toBe('Not sent. The line dropped at page 3.');
+		expect(store.allows(busy, 'retry')).toBe(true);
+		expect(store.allows(dropped, 'retry')).toBe(true);
+		expect(store.allows(left, 'retry')).toBe(false);
+		expect(store.allows(refused, 'retry')).toBe(false);
+	});
+
+	test('a fax on its way may be deleted by who may send from its box, which stops it first', () => {
+		const store = new FaxStore({ mine: true });
+		const going = fax({
+			direction: 'out',
+			status: 'sending',
+			stage: 'sending',
+			page: 1,
+			pages: 2,
+			box_id: '2'
+		});
+		expect(store.allows(going, 'delete')).toBe(false);
+		store.sendable = [{ id: '2' }] as unknown as typeof store.sendable;
+		expect(store.allows(going, 'delete')).toBe(true);
+		const coming = fax({ direction: 'in', status: 'receiving', stage: 'receiving', page: 1, box_id: '2' });
+		expect(store.allows(coming, 'delete')).toBe(false);
 	});
 
 	test("at rest the live line goes and the fax's status says where it stands", () => {

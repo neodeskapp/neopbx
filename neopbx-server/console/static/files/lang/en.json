@@ -1774,6 +1774,7 @@
       "call": "Call",
       "cancel": "Cancel",
       "cancel_message": "The fax to {name} is not sent. Pages that went out stay with the recipient.",
+      "cancel_started": "The fax has just started. Cancel it again to stop it.",
       "cancel_title": "Stop this fax?",
       "cancelled": "The fax was stopped.",
       "contacts": "Contacts with a fax number",
@@ -1781,6 +1782,7 @@
       "delete": "Delete",
       "delete_ask": "Delete…",
       "delete_message": "The fax is removed for everyone who reads this box.",
+      "delete_running": "The fax is stopped first. Pages that went out stay with the recipient.",
       "delete_title": "Delete the fax with {name}?",
       "deleted": "The fax was deleted.",
       "documents": "Documents",
@@ -1828,22 +1830,11 @@
         "not_received": "Not received. {reason}",
         "receiving": "Receiving page {page}, {speed} kbit/s",
         "receiving_of": "Receiving page {page} of {pages}, {speed} kbit/s",
-        "retry": "{reason}, trying again at {time} ({attempt} of {attempts})",
         "sending_of": "Sending page {page} of {pages}, {speed} kbit/s",
         "waiting": "Waiting to be sent"
       },
       "queued_one": "The fax with {count} page is on its way.",
       "queued_other": "The fax with {count} pages is on its way.",
-      "reason": {
-        "busy": "Busy",
-        "failed": "Failed",
-        "fax_failed": "The fax machines did not agree",
-        "hung_up": "The other side hung up",
-        "no_answer": "No answer",
-        "timeout": "Took too long",
-        "trunks_failed": "No line free",
-        "unavailable": "Not reachable"
-      },
       "received": "received",
       "refuse": {
         "corrupt": "A file cannot be read. Open it, save it again as PDF and add it again.",

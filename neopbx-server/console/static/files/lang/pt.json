@@ -1774,6 +1774,7 @@
       "call": "Ligar",
       "cancel": "Cancelar",
       "cancel_message": "O fax para {name} não é enviado. As páginas que já saíram ficam com o destinatário.",
+      "cancel_started": "O fax acabou de começar. Cancele-o de novo para o parar.",
       "cancel_title": "Parar este fax?",
       "cancelled": "O fax foi parado.",
       "contacts": "Contatos com número de fax",
@@ -1781,6 +1782,7 @@
       "delete": "Excluir",
       "delete_ask": "Excluir…",
       "delete_message": "O fax é removido para todos que leem esta caixa.",
+      "delete_running": "O fax é parado primeiro. As páginas já enviadas ficam com o destinatário.",
       "delete_title": "Excluir o fax com {name}?",
       "deleted": "O fax foi excluído.",
       "documents": "Documentos",
@@ -1828,22 +1830,11 @@
         "not_received": "Não recebido. {reason}",
         "receiving": "Recebendo página {page}, {speed} kbit/s",
         "receiving_of": "Recebendo página {page} de {pages}, {speed} kbit/s",
-        "retry": "{reason}, nova tentativa às {time} ({attempt} de {attempts})",
         "sending_of": "Enviando página {page} de {pages}, {speed} kbit/s",
         "waiting": "Aguardando envio"
       },
       "queued_one": "O fax de {count} página está a caminho.",
       "queued_other": "O fax de {count} páginas está a caminho.",
-      "reason": {
-        "busy": "Ocupado",
-        "failed": "Falhou",
-        "fax_failed": "Os aparelhos de fax não se entenderam",
-        "hung_up": "O outro lado desligou",
-        "no_answer": "Sem resposta",
-        "timeout": "Demorou demais",
-        "trunks_failed": "Nenhuma linha livre",
-        "unavailable": "Inalcançável"
-      },
       "received": "recebido",
       "refuse": {
         "corrupt": "Um arquivo não pode ser lido. Abra, salve de novo como PDF e adicione de novo.",

@@ -1774,6 +1774,7 @@
       "call": "Telepon",
       "cancel": "Batal",
       "cancel_message": "Faks ke {name} tidak dikirim. Halaman yang sudah terkirim tetap pada penerima.",
+      "cancel_started": "Faks baru saja dimulai. Batalkan lagi untuk menghentikannya.",
       "cancel_title": "Hentikan faks ini?",
       "cancelled": "Faks dihentikan.",
       "contacts": "Kontak dengan nomor faks",
@@ -1781,6 +1782,7 @@
       "delete": "Hapus",
       "delete_ask": "Hapus…",
       "delete_message": "Faks dihapus bagi semua yang membaca kotak ini.",
+      "delete_running": "Faks dihentikan dulu. Halaman yang sudah terkirim tetap di penerima.",
       "delete_title": "Hapus faks dengan {name}?",
       "deleted": "Faks dihapus.",
       "documents": "Dokumen",
@@ -1828,22 +1830,11 @@
         "not_received": "Tidak diterima. {reason}",
         "receiving": "Menerima halaman {page}, {speed} kbit/s",
         "receiving_of": "Menerima halaman {page} dari {pages}, {speed} kbit/s",
-        "retry": "{reason}, coba lagi pukul {time} ({attempt} dari {attempts})",
         "sending_of": "Mengirim halaman {page} dari {pages}, {speed} kbit/s",
         "waiting": "Menunggu dikirim"
       },
       "queued_one": "Faks {count} halaman sedang dikirim.",
       "queued_other": "Faks {count} halaman sedang dikirim.",
-      "reason": {
-        "busy": "Sibuk",
-        "failed": "Gagal",
-        "fax_failed": "Mesin faks tidak saling memahami",
-        "hung_up": "Pihak lain menutup telepon",
-        "no_answer": "Tidak dijawab",
-        "timeout": "Terlalu lama",
-        "trunks_failed": "Tidak ada saluran kosong",
-        "unavailable": "Tidak terjangkau"
-      },
       "received": "diterima",
       "refuse": {
         "corrupt": "Sebuah berkas tidak bisa dibaca. Buka, simpan ulang sebagai PDF, lalu tambahkan lagi.",
