@@ -260,9 +260,16 @@ after all:
   fax's own answer does not end that push, its end decides (`FaxDiverted`, `MissedAsFax` on the
   live call).
 
+The same holds for a call the detection takes from a voicemail box while the caller hears its
+greeting or leaves a message (`engine.ForAPerson`): the message is discarded
+([below](#fax-calls-are-not-recorded)), and when no page began the call is a missed call. It counts
+for the extension the call was for, so the box's person sees it when the call came to the box from
+their extension (busy, not answered, forwarded). A number whose destination is the box, or a shared
+box, names no extension, and such a call shows only in the call log (#1522).
+
 A fax whose first page began is no missed call, also when that page broke off or later pages
 failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
-A call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
+A call the detection took before any phone rang or a box took it (a menu's greeting, a queue with no agent offered, a
 line without a default destination) is nobody's missed call. A queue counts such a caller in none of
 its figures, and the agents' offers it stopped as no missed offer, whatever the fax brings: a fax
 machine took the place, and the queue hands the caller on before the fax's result is known. Ring
@@ -376,11 +383,22 @@ that moment (decision P106):
   ends with `fax`. Nothing of the fax itself is in it: the recording stopped before the fax
   started, and its file ends at that moment (with a second to spare for the clocks) also when
   Asterisk stopped the tracks late. A conversation that a person takes as a fax keeps the conversation up to the take.
-- A call the detection takes before anyone answered has no recording: call recording starts only
-  once two parties talk in the call's bridge, whatever the rule. Voicemail and a call flow's record
-  step record the caller's own message, not the call: when the tone takes the call during one, the
-  message ends there and follows its own rule (voicemail keeps it like a message whose caller hung
-  up; a call flow keeps a message only when the caller hung up).
+- A call the detection takes before anyone answered has no call recording: call recording starts
+  only once two parties talk in the call's bridge, whatever the rule.
+- What records the caller while the call listens keeps nothing when the tone takes the call: a
+  voicemail message being recorded or reviewed (no message in the box, no mail, no push, no
+  transcript, no unread count), a call flow's record step (the flow takes no "recorded" and mails
+  nothing), a voice mailbox greeting recorded in the dial-in menu, and the name a caller records for
+  a conference room. Each recording is cancelled and its file removed from Asterisk's recording
+  folder (`Call.DiscardRecording`): Asterisk ends and stores a recording itself when the channel
+  jumps to the fax extension, so the stored file is removed, and once more two seconds later in
+  case Asterisk stored it after the first removal (a race not seen in the tests). Voice menus, queues and
+  the meeting dial-in record no caller. "Take as fax" needs an answered call of two, so no message
+  of the call is being recorded when a person presses it.
+- The message is discarded also when no page arrives. A fax machine that fails before its first
+  page and a person whose voice or music the detection took for a calling tone look the same to
+  the engine, so a message kept aside until the fax's end would sometimes keep a fax's tones. The
+  call is a missed call instead ([above](#a-detected-fax-that-brings-no-page-is-a-missed-call)).
 - No recording starts again, by rule or on demand, and nobody listens in, whispers or barges: the
   sessions that listened in end.
 - Hold, resume, transfer, join, merge, recording control and listening in are refused with
