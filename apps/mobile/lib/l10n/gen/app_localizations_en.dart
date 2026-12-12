@@ -1643,6 +1643,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Remove from this computer';
 
   @override
+  String get desktopRingDevice => 'Ring on';
+
+  @override
   String get desktopRingToneSystem => 'Default';
 
   @override

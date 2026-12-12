@@ -1649,6 +1649,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Quitar de este ordenador';
 
   @override
+  String get desktopRingDevice => 'Sonar en';
+
+  @override
   String get desktopRingToneSystem => 'Predeterminado';
 
   @override

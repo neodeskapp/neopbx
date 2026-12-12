@@ -1644,6 +1644,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Bu bilgisayardan kaldır';
 
   @override
+  String get desktopRingDevice => 'Çalma çıkışı';
+
+  @override
   String get desktopRingToneSystem => 'Varsayılan';
 
   @override

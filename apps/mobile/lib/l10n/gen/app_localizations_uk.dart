@@ -1645,6 +1645,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopRemoveFromComputer => 'Вилучити з цього комп\'ютера';
 
   @override
+  String get desktopRingDevice => 'Дзвонити на';
+
+  @override
   String get desktopRingToneSystem => 'Типовий';
 
   @override

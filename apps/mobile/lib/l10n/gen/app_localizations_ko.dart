@@ -1633,6 +1633,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopRemoveFromComputer => '이 컴퓨터에서 제거';
 
   @override
+  String get desktopRingDevice => '벨소리 출력';
+
+  @override
   String get desktopRingToneSystem => '기본값';
 
   @override
