@@ -188,9 +188,11 @@ export class FaxStore {
 				return live && f.direction === 'out';
 			case 'retry':
 				// Only where a new try can get through: not for a refused number, a sender who left or a bad document
+				// and for who may send: a person without an extension reads their box but sends nothing
 				return (
 					f.direction === 'out' &&
 					!live &&
+					this.canSend &&
 					(f.status === 'cancelled' || (isFailed(f, p) && retryable(f.error)))
 				);
 			case 'answer':

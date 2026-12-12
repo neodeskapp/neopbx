@@ -71,6 +71,8 @@ describe('what the fax store offers', () => {
 		store.canSend = false;
 		expect(store.allows(received, 'answer')).toBe(false);
 		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'new_to')).toBe(false);
+		// nor sends a failed fax again: the server would queue it and fail it for want of an extension
+		expect(store.allows(fax({ direction: 'out', status: 'failed', error: 'busy' }), 'retry')).toBe(false);
 	});
 
 	test("takes the scope's answer over the state", () => {
