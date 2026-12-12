@@ -78,9 +78,15 @@ async function receivedWith(api: APIRequestContext, subject: string): Promise<st
 	return f!.id;
 }
 
-// The caller's first run (the audio check) is done
+// The caller's first run (the audio check) is done; about:blank, where a test ends, has no storage
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+	await page.addInitScript(() => {
+		try {
+			localStorage.setItem('neopbx_caller_first_run', 'done');
+		} catch {
+			// about:blank
+		}
+	});
 });
 
 const tabLink = (page: Page) =>
@@ -124,6 +130,30 @@ const tabName = (n: number) => (n ? new RegExp(`^Fax\\s*${n} unread$`) : /^Fax$/
 test.describe('the fax tab of someone who reads two boxes', () => {
 	test.use({ role: 'owner', viewport: { width: 1440, height: 900 } });
 	let own = { a: '', b: '' };
+	// Each page is a new browser of the owner's, and the owner may have only so many web callers:
+	// the ones these tests made go again, so the specs after them still get theirs
+	let devicesBefore = new Set<string>();
+	const devicesMade = new Set<string>();
+	test.beforeEach(async ({ page }) => {
+		const res = await page.request.get('/api/me/devices?limit=500');
+		const items = ((await res.json()) as { data?: { items?: { id: string }[] } }).data?.items ?? [];
+		devicesBefore = new Set(items.map((d) => d.id));
+		page.on('response', async (r) => {
+			if (r.request().method() !== 'POST' || !r.url().endsWith('/api/webcaller/credentials') || !r.ok())
+				return;
+			const body = (await r.json().catch(() => null)) as { data?: { device_id?: string } } | null;
+			if (body?.data?.device_id) devicesMade.add(body.data.device_id);
+		});
+	});
+	test.afterEach(async ({ page }) => {
+		await page.goto('about:blank').catch(() => undefined);
+		const headers = { 'X-CSRF-Token': await csrfOf(page.request) };
+		for (const id of devicesMade) {
+			if (!devicesBefore.has(id))
+				await page.request.delete(`/api/me/devices/${id}`, { headers }).catch(() => undefined);
+		}
+		devicesMade.clear();
+	});
 	test.beforeAll(async ({ browser }) => {
 		const ctx = await browser.newContext({ storageState: 'e2e/.auth/owner.json' });
 		own = await makeBoxes(ctx.request);
