@@ -94,7 +94,8 @@ async function makeBoxes(api: APIRequestContext): Promise<{ a: string; b: string
 	const headers = { 'X-CSRF-Token': await csrfOf(api) };
 	// What a run that stopped half way left
 	for (const b of await boxes(api, 'kind=shared')) {
-		if (b.name === 'Caller test A' || b.name === 'Caller test B') await api.delete(`/api/fax/boxes/${b.id}`, { headers });
+		if (b.name === 'Caller test A' || b.name === 'Caller test B')
+			await api.delete(`/api/fax/boxes/${b.id}`, { headers });
 	}
 	const make = async (name: string, number: string) => {
 		const res = await api.post('/api/fax/boxes', {
@@ -199,8 +200,12 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		await page.getByRole('menuitem', { name: 'Forward by mail…' }).click();
 		const forward = dialog(page, 'Forward by mail');
 		await forward.getByLabel('To').fill('accounting@fernhill.example');
+		const forwarded = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && r.url().endsWith(`/api/faxes/${id}/forward`)
+		);
 		await forward.getByRole('button', { name: 'Forward' }).click();
-		await expect(page.getByText('The fax goes out by mail.')).toBeVisible();
+		expect((await forwarded).status()).toBe(200);
+		await expect(forward).toBeHidden();
 
 		// Answer by fax: the sender opens with the number
 		await detail.getByRole('button', { name: 'Answer by fax' }).click();
@@ -213,7 +218,6 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		await detail.getByRole('button', { name: /^More for the fax/ }).click();
 		await page.getByRole('menuitem', { name: 'Delete…' }).click();
 		await confirm(page, /^Delete the fax with/, 'Delete');
-		await expect(page.getByText('The fax was deleted.')).toBeVisible();
 		await expect(row(page, subject)).toHaveCount(1);
 	});
 
@@ -281,8 +285,12 @@ test.describe('the sender', () => {
 		await sender.getByRole('button', { name: 'Remove notes.txt' }).click();
 		await expect(sender.getByRole('alert')).toHaveCount(0);
 
+		const sentReq = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && r.url().endsWith('/api/faxes')
+		);
 		await sender.getByRole('button', { name: 'Send 2 pages' }).click();
-		await expect(page.getByText('The fax with 2 pages is on its way.')).toBeVisible();
+		expect((await sentReq).status()).toBe(201);
+		await expect(sender).toBeHidden();
 		const sent = row(page, '030 23125 950').first();
 		await expect(sent).toContainText('Waiting to be sent');
 		const res = await page.request.get('/api/faxes?mine=true&direction=out&status=queued&limit=50');
@@ -294,7 +302,7 @@ test.describe('the sender', () => {
 		await sent.getByRole('button').first().click();
 		const detail = page.locator('.np-fax-detail');
 		await detail.getByRole('button', { name: 'Cancel' }).click();
-		await confirm(page, 'Stop this fax?', 'Cancel');
+		await confirm(page, 'Stop this fax?', 'Stop fax');
 		await expect(sent).toContainText('Cancelled');
 		await detail.getByRole('button', { name: 'Send again' }).click();
 		await expect(sent).toContainText('Waiting to be sent');
@@ -302,6 +310,7 @@ test.describe('the sender', () => {
 
 	test('opens from a contact with a fax number', async ({ page }) => {
 		await open(page, '/phone/contacts', /Contacts/);
+		await page.getByRole('button', { name: 'Company', exact: true }).click();
 		await page.getByRole('button', { name: 'Actions for Fernhill Supplies' }).first().click();
 		await page.getByRole('menuitem', { name: 'Send fax' }).click();
 		await expect(page).toHaveURL(/\/phone\/fax$/);

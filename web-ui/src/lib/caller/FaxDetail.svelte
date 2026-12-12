@@ -79,7 +79,7 @@
 		const yes = await confirm({
 			title: t('caller.fax.cancel_title'),
 			message: t('caller.fax.cancel_message', { name }),
-			confirmLabel: t('caller.fax.cancel'),
+			confirmLabel: t('caller.fax.stop'),
 			danger: true
 		});
 		if (yes) await act(() => callerFax.cancel(f), t('caller.fax.cancelled'));
