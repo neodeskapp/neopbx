@@ -1768,6 +1768,30 @@ void main() {
       });
     });
 
+    test('the microphones are watched only while a call is live', () {
+      fakeAsync((async) {
+        final watch = FakeMicrophoneWatch(<String>['headset']);
+        final h = _TestHarness(clock: () => async.getClock(DateTime.utc(2026, 12, 12, 10, 0)).now(), microphoneWatch: watch);
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(watch.listened, isFalse, reason: 'no call yet');
+
+        h.server.outgoingInviteStatus = 200;
+        h.server.outgoingInviteReason = 'OK';
+        late String id;
+        unawaited(h.engine.dial('201').then((v) => id = v));
+        async.flushMicrotasks();
+        expect(watch.listened, isTrue);
+
+        unawaited(h.engine.hangup(id));
+        async.elapse(const Duration(seconds: 5));
+        expect(watch.listened, isFalse, reason: 'the call is over');
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
     test('the only microphone unplugged: the call says so; plugged in again, the call takes it', () {
       fakeAsync((async) {
         final watch = FakeMicrophoneWatch(<String>['headset']);

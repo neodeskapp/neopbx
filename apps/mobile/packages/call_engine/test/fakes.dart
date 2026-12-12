@@ -1395,6 +1395,9 @@ class FakeMicrophoneWatch implements MicrophoneWatch {
   @override
   Future<List<String>> microphones() async => List<String>.of(inputs);
 
+  /// Whether the engine listens to the device changes now.
+  bool get listened => _changes.hasListener;
+
   /// The system lists [next] now and says so.
   void set(List<String> next) {
     inputs = List<String>.of(next);

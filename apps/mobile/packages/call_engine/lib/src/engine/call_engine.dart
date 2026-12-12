@@ -231,8 +231,6 @@ class CallEngine {
         _emit();
       }
     });
-    _micWatchSub = _config.mediaEngine.microphoneWatch?.changes
-        .listen((_) => unawaited(_onMicrophonesChanged()));
     await _connect();
   }
 
@@ -2057,6 +2055,20 @@ class CallEngine {
     return call;
   }
 
+  /// Watches the system's microphones only while a call is live: the
+  /// device list has nothing to say between calls, and its event channel
+  /// stays shut then.
+  void _syncMicWatch() {
+    final live = _started && _liveCalls().isNotEmpty;
+    if (live && _micWatchSub == null) {
+      _micWatchSub = _config.mediaEngine.microphoneWatch?.changes
+          .listen((_) => unawaited(_onMicrophonesChanged()));
+    } else if (!live && _micWatchSub != null) {
+      unawaited(_micWatchSub!.cancel());
+      _micWatchSub = null;
+    }
+  }
+
   void _cancelExternalSubscriptions() {
     if (_connectivitySub != null) {
       unawaited(_connectivitySub!.cancel());
@@ -2117,6 +2129,7 @@ class CallEngine {
     if (_disposed) {
       return;
     }
+    _syncMicWatch();
     _state = _buildState();
     if (!_stateController.isClosed) {
       _stateController.add(_state);
