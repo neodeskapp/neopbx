@@ -46,6 +46,9 @@ class _PickedPages implements FaxFilePlatform {
 
   @override
   Future<bool> sharePdf(String name, Uint8List bytes) async => true;
+
+  @override
+  Future<void> clear() async {}
 }
 
 Future<Uint8List> _page(int n) async {
