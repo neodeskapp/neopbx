@@ -628,17 +628,6 @@
 				</SettingRow>
 			</SettingsGroup>
 
-			<SettingsGroup id="fax-limits-group" title={t('settings.fax.limits_title')}>
-				<SettingRow
-					id="fax-max-faxes-per-10-minutes"
-					label={t('settings.fax.max_faxes_per_10_minutes')}
-					help={t('settings.fax.max_faxes_per_10_minutes_help')}
-					changed={draft.isChanged('max_faxes_per_10_minutes')}
-					error={range('max_faxes_per_10_minutes', 1, 1000)}
-				>
-					{#snippet control(f)}{@render number('max_faxes_per_10_minutes', 1, 1000, f)}{/snippet}
-				</SettingRow>
-			</SettingsGroup>
 		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
