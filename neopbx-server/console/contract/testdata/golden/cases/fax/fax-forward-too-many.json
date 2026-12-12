@@ -43,7 +43,7 @@
     "kind": "json",
     "json": {
      "code": "fax_forward_invalid",
-     "error": "Enter 1 to 5 plain email addresses.",
+     "error": "Enter plain email addresses, at most 5.",
      "success": false
     }
    }
