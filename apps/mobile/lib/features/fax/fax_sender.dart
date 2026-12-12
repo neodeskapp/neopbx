@@ -400,7 +400,9 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
         for (final b in boxes)
           OptionRow(
             key: ValueKey('fax-from-${b.id}'),
-            title: b.personal ? l10n.faxMyBox : b.name,
+            // The box's own name: a person's box carries their name, and
+            // someone may send from a colleague's too.
+            title: b.name,
             subtitle: b.faxNumber.isEmpty ? null : formatNumber(b.faxNumber),
             selected: (_boxId ?? boxes.first.id) == b.id,
             onPressed: () {
