@@ -466,6 +466,18 @@ describe('the service worker', () => {
 		expect(asFax.title).toBe('Missed call, sounded like a fax machine');
 		expect(readPush({ type: 'missed', call_id: 'c2', as_fax: 'yes' })!.as_fax).toBeUndefined();
 		expect(missed.options.tag).toBe('push-call-c1');
+		// A fax that arrived: no sender, and the Fax tab with that fax
+		const fax = notificationFor(
+			readPush({ type: 'fax', fax_id: '41', at: '2026-12-05T09:00:00.000Z' })!,
+			ENGLISH_TEXTS,
+			'/',
+			'/i.png'
+		);
+		expect(fax.title).toBe('New fax');
+		expect(fax.options.body).toBe('Open NeoPBX to read it.');
+		// The tag of the page's own notice of it (caller/fax.svelte.ts): one replaces the other
+		expect(fax.options.tag).toBe('neopbx-fax-41');
+		expect((fax.options.data as { url: string }).url).toBe('/phone/fax?fax=41');
 		expect(readPush({ type: 'other' })).toBeNull();
 		expect(readPush('nonsense')).toBeNull();
 	});
