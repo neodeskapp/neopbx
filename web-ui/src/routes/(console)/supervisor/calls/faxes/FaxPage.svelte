@@ -440,7 +440,7 @@
 <style>
 	.fax-split.wide {
 		display: grid;
-		grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+		grid-template-columns: minmax(320px, 460px) minmax(0, 1fr);
 		gap: var(--space-6);
 		align-items: start;
 	}
@@ -461,7 +461,14 @@
 		margin-inline-end: auto;
 	}
 	.rows {
+		margin-top: var(--space-3);
 		border-top: 1px solid var(--np-line);
+	}
+	/* Search, box filter and Select in one row of the list column */
+	@media (min-width: 641px) {
+		.fax-list :global(.toolbar-search) {
+			flex-basis: 160px;
+		}
 	}
 	.quiet {
 		margin: 0;
