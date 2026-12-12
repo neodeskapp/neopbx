@@ -105,6 +105,16 @@ func destParts(d *Destination) (string, string) {
 
 // CreateDID adds a DID.
 func (s *Store) CreateDID(ctx context.Context, tx *store.Tx, d DID) (int64, error) {
+	id, err := s.insertDID(ctx, tx, d)
+	if err != nil {
+		return 0, err
+	}
+	d.ID = id
+	return id, s.didsCreated(ctx, tx, []DID{d})
+}
+
+// insertDID checks and writes a DID, without the OnDIDsCreated hooks.
+func (s *Store) insertDID(ctx context.Context, tx *store.Tx, d DID) (int64, error) {
 	if err := checkDID(ctx, tx, d); err != nil {
 		return 0, err
 	}
@@ -116,12 +126,6 @@ func (s *Store) CreateDID(ctx context.Context, tx *store.Tx, d DID) (int64, erro
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, append(args, now, now)...)
 	if err != nil {
 		return 0, err
-	}
-	d.ID = id
-	for _, fn := range s.onDIDCreated {
-		if err := fn(ctx, tx, d, s.now()); err != nil {
-			return 0, err
-		}
 	}
 	return id, nil
 }

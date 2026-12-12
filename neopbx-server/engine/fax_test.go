@@ -375,3 +375,29 @@ func TestCheckingAFaxNumberUsesTheRulesAndDialsNothing(t *testing.T) {
 	}
 	h.assertClean()
 }
+
+// A fax goes out under the call id its sender chose, so the sender can
+// store it before the call is placed (#1497); an id a call has is
+// refused.
+func TestAFaxTakesTheCallIDItsSenderChose(t *testing.T) {
+	h := newFaxHarness(t)
+	req := FaxSendRequest{CallID: "fax-1", ExtensionID: "alice", Number: "03023125950", File: "/var/lib/neopbx/media/fax/out-1.tif",
+		Done: func(r FaxResult) { h.results = append(h.results, r) }}
+	if id, err := h.eng.SendFax(context.Background(), req); err != nil || id != "fax-1" {
+		t.Fatalf("send: %q %v", id, err)
+	}
+	if _, err := h.eng.SendFax(context.Background(), req); err == nil {
+		t.Fatal("a second fax took the id of a running call")
+	}
+	if d := h.carrierA.Dials(); len(d) != 1 {
+		t.Fatalf("dials %+v", d)
+	}
+	if err := h.eng.CancelFax(context.Background(), "fax-1"); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(time.Second)
+	if rec := h.call("fax-1"); rec.ID != "fax-1" {
+		t.Fatalf("record %+v", rec)
+	}
+	h.assertClean()
+}

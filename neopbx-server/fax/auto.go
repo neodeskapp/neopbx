@@ -3,6 +3,7 @@ package fax
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -213,45 +214,128 @@ func DetectionBox(ctx context.Context, q store.Querier, d calling.DID) (Box, err
 	return departmentBox(ctx, q, d.DepartmentID)
 }
 
-// NewNumber is calling.Store's hook for a number just entered
-// (Store.OnDIDCreated): with the setting detect_new_numbers it listens
-// for fax machines from the start, into the box DetectionBox picks, and
-// follows the number from then on (FollowNumbers). The audit log names
-// the server as who switched it on.
-func NewNumber(ctx context.Context, tx *store.Tx, d calling.DID, now time.Time) error {
+// NewNumbers is calling.Store's hook for numbers just entered
+// (Store.OnDIDsCreated, one number or a range): with the setting
+// detect_new_numbers each listens for fax machines from the start, into
+// the box DetectionBox picks, and follows the number from then on
+// (FollowNumbers). A range is done in a few statements (#1495): the boxes
+// are looked up once per extension and department, the detection is
+// written many numbers at a time, and the audit log names the server once
+// per box.
+func NewNumbers(ctx context.Context, tx *store.Tx, dids []calling.DID, now time.Time) error {
 	set, err := LoadSettings(ctx, tx)
 	if err != nil {
 		return err
 	}
-	switch set.DetectNewNumbers {
-	case DetectAll:
-	case DetectDirect:
-		if _, direct, err := DirectExtension(ctx, tx, d); err != nil || !direct {
-			return err
-		}
-	default:
+	if set.DetectNewNumbers != DetectAll && set.DetectNewNumbers != DetectDirect {
 		return nil
 	}
 	if _, err := EnsureBoxes(ctx, tx, now); err != nil {
 		return err
 	}
-	b, err := DetectionBox(ctx, tx, d)
-	if errors.Is(err, ErrBoxNotFound) {
-		return nil
-	}
+	multi, err := access.MultiCompany(ctx, tx)
 	if err != nil {
 		return err
 	}
-	if err := PickDetection(ctx, tx, d, b, now); err != nil {
-		// A box another company's: the number does not listen rather
-		// than fail.
-		if errors.Is(err, calling.ErrDestinationInvalid) {
-			return nil
-		}
-		return err
+	type direct struct {
+		ext   int64
+		found bool
 	}
-	return auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax_detection.set", TargetType: "did", TargetID: idText(d.ID),
-		DepartmentID: d.DepartmentID, Details: map[string]any{"did": d.Number, "box": b.Name, "new_number": true}})
+	directs := map[string]direct{}
+	personBoxes := map[int64]*Box{}
+	deptBoxes := map[int64]*Box{}
+	var picked []calling.DID
+	var boxes []Box
+	for _, d := range dids {
+		key := ""
+		if d.Destination != nil {
+			key = d.Destination.Kind + "/" + d.Destination.ID
+		}
+		dr, ok := directs[key]
+		if !ok {
+			ext, found, err := DirectExtension(ctx, tx, d)
+			if err != nil {
+				return err
+			}
+			dr = direct{ext, found}
+			directs[key] = dr
+		}
+		if set.DetectNewNumbers == DetectDirect && !dr.found {
+			continue
+		}
+		var b *Box
+		if dr.found {
+			pb, ok := personBoxes[dr.ext]
+			if !ok {
+				got, found, err := extensionBox(ctx, tx, dr.ext)
+				if err != nil {
+					return err
+				}
+				if found {
+					pb = &got
+				}
+				personBoxes[dr.ext] = pb
+			}
+			b = pb
+		}
+		if b == nil {
+			db, ok := deptBoxes[d.DepartmentID]
+			if !ok {
+				got, err := departmentBox(ctx, tx, d.DepartmentID)
+				if err != nil && !errors.Is(err, ErrBoxNotFound) {
+					return err
+				}
+				if err == nil {
+					db = &got
+				}
+				deptBoxes[d.DepartmentID] = db
+			}
+			b = db
+		}
+		// No box, or another company's: the number does not listen
+		// rather than fail.
+		if b == nil || (multi && b.DepartmentID != d.DepartmentID) {
+			continue
+		}
+		picked = append(picked, d)
+		boxes = append(boxes, *b)
+	}
+	const chunk = 200
+	for start := 0; start < len(picked); start += chunk {
+		end := min(start+chunk, len(picked))
+		var args []any
+		for i := start; i < end; i++ {
+			args = append(args, picked[i].ID, boxes[i].ID, 1, store.TimeValue(now))
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO fax_detection (did_id, box_id, follows, updated_at) VALUES `+
+			strings.TrimSuffix(strings.Repeat("(?, ?, ?, ?),", end-start), ",")+`
+			ON CONFLICT (did_id) DO UPDATE SET box_id = excluded.box_id, follows = excluded.follows, updated_at = excluded.updated_at`, args...); err != nil {
+			return err
+		}
+	}
+	// One audit entry per box: the number for one, the first, the last and
+	// how many for a range.
+	byBox := map[int64][]int{}
+	var order []int64
+	for i, b := range boxes {
+		if _, ok := byBox[b.ID]; !ok {
+			order = append(order, b.ID)
+		}
+		byBox[b.ID] = append(byBox[b.ID], i)
+	}
+	for _, id := range order {
+		idx := byBox[id]
+		first, last, b := picked[idx[0]], picked[idx[len(idx)-1]], boxes[idx[0]]
+		details := map[string]any{"did": first.Number, "box": b.Name, "new_number": true}
+		if len(idx) > 1 {
+			details = map[string]any{"first": first.Number, "last": last.Number, "dids": len(idx), "box": b.Name, "new_number": true}
+		}
+		if err := auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax_detection.set", TargetType: "did", TargetID: idText(first.ID),
+			DepartmentID: first.DepartmentID, Details: details}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // FollowNumbers points every number whose box the server picked at the
@@ -371,11 +455,11 @@ func DeletePersonBoxes(ctx context.Context, tx *store.Tx, accountID int64) error
 }
 
 // WatchNumbers lets numbers entered through cs listen for fax machines
-// as the setting detect_new_numbers says (NewNumber), and keeps the
+// as the setting detect_new_numbers says (NewNumbers), and keeps the
 // numbers whose box the server picked following who they lead to after
 // every change of an extension or a number (FollowNumbers).
 func WatchNumbers(cs *calling.Store) {
-	cs.OnDIDCreated(NewNumber)
+	cs.OnDIDsCreated(NewNumbers)
 	cs.OnDirectoryWritten(func(ctx context.Context, tx *store.Tx, now time.Time) error {
 		_, err := FollowNumbers(ctx, tx, now)
 		return err
