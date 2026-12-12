@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../logging/app_log.dart';
+
 /// How a system lets the desktop app sit at a screen edge.
 enum DockMode {
   /// Windows: an app bar (`SHAppBarMessage`) that keeps its edge free of
@@ -211,7 +213,11 @@ class PlatformDesktopWindow implements DesktopWindow {
   Future<void> setCloseToTray(bool on) => _call('closeToTray', on);
 
   @override
-  Future<void> quit() => _call('quit');
+  Future<void> quit() async {
+    // What the log still holds goes to its file first, briefly.
+    await appLog?.close();
+    await _call('quit');
+  }
 
   @override
   Future<void> popup({required int width, required int height}) => _call('popup', {'width': width, 'height': height});

@@ -29,7 +29,7 @@ Future<void> main() async {
     appLog?.log('start', {
       'version': appVersion,
       'os': Platform.operatingSystem,
-      'os_version': Platform.operatingSystemVersion,
+      ...osVersionFields(Platform.operatingSystemVersion),
       'screens': [
         for (final s in screens)
           '${s.bounds.left.round()},${s.bounds.top.round()},${s.bounds.width.round()}x${s.bounds.height.round()}'

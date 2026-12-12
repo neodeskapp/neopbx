@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/logging/app_log.dart';
 import 'package:neopbx/core/platform/desktop_platform.dart';
+import 'package:neopbx/core/platform/desktop_window.dart';
+import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_diagnostics.dart';
+import 'package:neopbx/features/desktop/window/window_place.dart';
 
 /// Everything here goes through the file the log writes.
 
@@ -15,21 +18,8 @@ final _token = base64Url.encode(utf8.encode('this-is-a-long-refresh-token-value'
 const _jwt = 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJlLXN0dWZm';
 
 /// What must never be in the log: a caller's name and number, an
-/// extension, a password, a short SIP secret, a host, a mail, tokens.
-final _secrets = [
-  'Greta Hansen',
-  'Hansen',
-  '+49 30 23125 417',
-  '23125',
-  'ext 2042',
-  '2042',
-  'hunter2',
-  'sip:202@pbx.fernhill-it.de',
-  'fernhill',
-  'greta@fernhill-it.de',
-  _token,
-  _jwt,
-];
+/// extension, a password, a SIP address, a mail, tokens.
+final _secrets = ['Greta', 'Hansen', '23125', '2042', 'hunter2', 'fernhill', 'greta@', _token, _jwt];
 
 final _secretText =
     'Greta Hansen (+49 30 23125 417, ext 2042) password=hunter2 sip:202@pbx.fernhill-it.de '
@@ -39,15 +29,41 @@ List<Map<String, Object?>> _records(String path) => [
   for (final line in File(path).readAsLinesSync()) jsonDecode(line) as Map<String, Object?>,
 ];
 
+/// Each record without its time.
+List<Map<String, Object?>> _plain(String path) => [
+  for (final r in _records(path)) {...r}..remove('t'),
+];
+
+/// An error that names itself and its type as it likes.
+class _Sneaky implements Exception {
+  @override
+  Type get runtimeType => _GretaHansen;
+
+  @override
+  String toString() => _secretText;
+}
+
+class _GretaHansen {}
+
+/// An error whose fields throw when read.
+class _Throwing extends FileSystemException {
+  const _Throwing() : super('x');
+
+  @override
+  OSError? get osError => throw StateError(_secretText);
+}
+
 void main() {
   late Directory dir;
 
   setUp(() => dir = Directory.systemTemp.createTempSync('neopbx-log'));
-  tearDown(() {
+  tearDown(() async {
+    await Process.run('chmod', ['-R', 'u+rwx', dir.path]);
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  test('the two uncaught-error hooks write the error\'s type, never its text', () async {
+  test('the two uncaught-error hooks write a fixed type and code: never the text, the type\'s own name, '
+      'a library\'s label or the stack', () async {
     final flutterBefore = FlutterError.onError;
     final platformBefore = PlatformDispatcher.instance.onError;
     final seen = <String>[];
@@ -65,98 +81,159 @@ void main() {
     startAppLog(dir.path);
     final log = appLog!;
     FlutterError.onError!(FlutterErrorDetails(exception: Exception(_secretText), library: 'widgets library'));
-    expect(PlatformDispatcher.instance.onError!(StateError(_secretText), StackTrace.current), isTrue);
-    PlatformDispatcher.instance.onError!(FormatException(_secretText, '{"name":"Greta Hansen"}'), StackTrace.current);
+    FlutterError.onError!(
+      FlutterErrorDetails(exception: _Sneaky(), library: '/home/greta.hansen/project', stack: StackTrace.current),
+    );
+    final platform = PlatformDispatcher.instance.onError!;
+    expect(platform(StateError(_secretText), StackTrace.current), isTrue);
+    platform(FormatException(_secretText, '{"name":"Greta Hansen"}'), StackTrace.current);
+    platform(RangeError(_secretText), StackTrace.current);
+    platform(const FileSystemException('x', '/home/greta', OSError('denied', 13)), StackTrace.current);
+    // Logging itself fails: the handler from before still runs.
+    platform(const _Throwing(), StackTrace.current);
+    platform(_secretText, StackTrace.current);
     await log.flush();
 
-    expect(seen, ['flutter', 'platform', 'platform'], reason: 'what handled them before still does');
+    expect(seen, ['flutter', 'flutter', 'platform', 'platform', 'platform', 'platform', 'platform', 'platform']);
     final text = File(log.path).readAsStringSync();
-    for (final s in _secrets) {
+    for (final s in [..._secrets, 'app_log_test', 'project', 'Sneaky']) {
       expect(text, isNot(contains(s)), reason: 'the log holds "$s"');
     }
-    final records = _records(log.path);
-    expect([for (final r in records) r['event']], ['error', 'error', 'error']);
-    expect(records[0]['type'], '_Exception');
-    expect(records[0]['where'], 'widgets_library');
-    expect(records[1], containsPair('type', 'StateError'));
-    expect(records[1], containsPair('code', 'state'));
-    expect(records[2], containsPair('code', 'format'));
+    expect(_plain(log.path), [
+      {'event': 'error', 'type': 'Exception', 'where': 'widgets'},
+      {'event': 'error', 'type': 'Exception'},
+      {'event': 'error', 'type': 'StateError', 'code': 'state'},
+      {'event': 'error', 'type': 'FormatException', 'code': 'format'},
+      {'event': 'error', 'type': 'RangeError', 'code': 'range'},
+      {'event': 'error', 'type': 'FileSystemException', 'code': 'os_13'},
+      {'event': 'error', 'type': 'unknown'},
+    ]);
     await log.close();
   });
 
   test('only known events and fields, each value of its kind', () async {
     final log = AppLog(dir.path);
     log.log('signed in', {'refresh_token': _token});
-    log.log('dock', {
-      'on': true,
-      'edge': 'Greta Hansen',
-      'screen': '0,0,1920,1080',
-      'password': 'hunter2',
-      'what': _secretText,
-    });
+    log.log('dock', {'on': true, 'edge': 'Greta Hansen', 'screen': '0,0,1920,1080', 'password': 'hunter2'});
     log.log('call_state', {'call': 'c1', 'state': 'answered', 'sip': '+49 30 23125 417', 'reason': 'ext 2042'});
-    log.log('start', {'version': '0.1.0-preview.4624e14', 'os': 'linux', 'os_version': _secretText});
     await log.flush();
-    final records = _records(log.path);
-    expect([for (final r in records) r['event']], ['dock', 'call_state', 'start'], reason: 'no unknown event');
-    expect(records[0], {'t': records[0]['t'], 'event': 'dock', 'on': true, 'edge': '?', 'screen': '0,0,1920,1080'});
-    expect(records[1], containsPair('sip', '?'));
-    expect(records[1], containsPair('reason', '?'));
-    expect(records[2], containsPair('version', '0.1.0-preview.4624e14'));
-    // The system's name is free text from the system: kept short and plain.
-    expect(utf8.encode(records[2]['os_version']! as String).length, lessThanOrEqualTo(maxLogFieldBytes));
+    expect(_plain(log.path), [
+      {'event': 'dock', 'on': true, 'edge': '?', 'screen': '0,0,1920,1080'},
+      {'event': 'call_state', 'call': 'c1', 'state': 'answered', 'sip': '?', 'reason': '?'},
+    ]);
+    await log.close();
+  });
+
+  test('the system: its version\'s numbers only, never the rest of what it says about itself', () async {
+    expect(osVersionFields('Linux 6.8.0-137-greta-hansen-site #142-Ubuntu SMP'), {
+      'os_major': 6,
+      'os_minor': 8,
+      'os_build': 0,
+    });
+    expect(osVersionFields('"Windows 10 Pro" 10.0 (Build 19045)'), {'os_major': 10, 'os_minor': 0, 'os_build': 19045});
+    expect(osVersionFields('Version 14.2 (Build 23C64)'), {'os_major': 14, 'os_minor': 2});
+    expect(osVersionFields('Fernhill special'), isEmpty);
+
+    final log = AppLog(dir.path);
+    log.log('start', {
+      'version': '0.1.0-preview.4624e14',
+      'os': 'linux',
+      ...osVersionFields('Linux 6.8.0-137-greta-hansen-site #142-Ubuntu SMP'),
+      'os_version': 'Linux 6.8.0-137-greta-hansen-site',
+    });
+    await log.flush();
+    expect(_plain(log.path), [
+      {
+        'event': 'start',
+        'version': '0.1.0-preview.4624e14',
+        'os': 'linux',
+        'os_major': 6,
+        'os_minor': 8,
+        'os_build': 0,
+      },
+    ]);
+    await log.close();
+  });
+
+  test('the codec: one of a few, any other is "other"', () async {
+    final log = appLog = AppLog(dir.path);
+    addTearDown(() => appLog = null);
+    final diagnostics = CallDiagnosticsLog();
+    var at = DateTime.utc(2026, 12, 12, 9);
+    for (final codec in ['opus', 'PCMA', 'pbx.fernhill-it.de', 'g722 sip=1 call=c9']) {
+      at = at.add(const Duration(seconds: 20));
+      diagnostics.statistics('k', ce.CallStatistics(sampledAt: at, codec: codec, rttMs: 40));
+    }
+    await log.flush();
+    expect([for (final r in _records(log.path)) r['codec']], ['opus', 'pcma', 'other', 'other']);
+    expect(_plain(log.path).last, {'event': 'rtp_stats', 'call': 'c1', 'codec': 'other', 'rtt_ms': 40});
+    expect(File(log.path).readAsStringSync(), isNot(contains('fernhill')));
     await log.close();
   });
 
   test('a value with line breaks stays on its line', () async {
     final log = AppLog(dir.path);
-    log.log('start', {'os_version': 'Linux 6.8\n{"event":"error","type":"Forged"}\r\nmore', 'screens': '0,0\n1x1'});
+    log.log('start', {'screens': '0,0\n1x1'});
     log.log('lifecycle', {'state': 'resumed\n{"event":"x"}'});
     await log.flush();
-    final lines = File(log.path).readAsLinesSync();
-    expect(lines, hasLength(2));
-    final records = _records(log.path);
-    expect(records[0]['os_version'], isNot(contains('\n')));
-    expect(records[0]['screens'], '?');
-    expect(records[1]['state'], '?');
+    expect(File(log.path).readAsLinesSync(), hasLength(2));
+    expect(_plain(log.path), [
+      {'event': 'start', 'screens': '?'},
+      {'event': 'lifecycle', 'state': '?'},
+    ]);
     await log.close();
   });
 
-  test('no file passes its size in bytes, also with a long Unicode text', () async {
-    // A letter of four bytes in UTF-8, two units in Dart's strings.
-    final long = '\u{2000B}' * 200;
-    // Several limits, so that one falls between a line's units and its bytes.
-    for (var max = 400; max <= 640; max += 16) {
+  test('no file passes its size in bytes; a line longer than a file may be is not written at all', () async {
+    for (var max = 300; max <= 520; max += 20) {
       final at = Directory('${dir.path}/$max')..createSync();
       final log = AppLog(at.path, maxBytes: max, keep: 2);
       for (var i = 0; i < 30; i++) {
-        log.log('start', {'os_version': long, 'version': '1.0.$i'});
+        log.log('start', {'screens': '0,0,1920x1080@1.0* 1920,0,2560x1440@1.25', 'version': '1.0.$i'});
       }
       await log.flush();
       for (final p in [log.path, '${log.path}.1', '${log.path}.2']) {
         expect(File(p).existsSync(), isTrue, reason: p);
         expect(File(p).lengthSync(), lessThanOrEqualTo(max), reason: '$p in bytes');
-        for (final r in _records(p)) {
-          expect(utf8.encode(r['os_version']! as String).length, lessThanOrEqualTo(maxLogFieldBytes));
-        }
       }
       expect(File('${log.path}.3').existsSync(), isFalse, reason: 'two older files kept');
       expect(_records(log.path).last['version'], '1.0.29');
       await log.close();
     }
+
+    final tiny = AppLog('${dir.path}/tiny', maxBytes: 120);
+    tiny.log('start', {'screens': List.filled(20, '0,0,1920x1080@1.0').join(' ')});
+    await tiny.flush();
+    expect(Directory('${dir.path}/tiny').existsSync(), isFalse, reason: 'dropped before the file is opened');
+  });
+
+  test('a line the last run did not finish goes; the lines before it stay', () async {
+    final logs = Directory('${dir.path}/logs')..createSync();
+    File('${logs.path}/neopbx.log').writeAsStringSync('{"t":"x","event":"lifecycle","state":"paused"}\n{"t":"x","ev');
+    final log = AppLog(logs.path);
+    log.log('lifecycle', {'state': 'resumed'});
+    await log.flush();
+    expect(_plain(log.path), [
+      {'event': 'lifecycle', 'state': 'paused'},
+      {'event': 'lifecycle', 'state': 'resumed'},
+    ]);
+    await log.close();
   });
 
   test('the folder and the files are the account\'s alone, also when they were there before', () async {
     final logs = Directory('${dir.path}/logs')..createSync();
     final old = File('${logs.path}/neopbx.log')..writeAsStringSync('');
+    final older = File('${logs.path}/neopbx.log.2')..writeAsStringSync('');
     await Process.run('chmod', ['755', logs.path]);
     await Process.run('chmod', ['644', old.path]);
+    await Process.run('chmod', ['666', older.path]);
     final log = AppLog(logs.path);
     log.log('lifecycle', {'state': 'resumed'});
     await log.flush();
     expect(log.on, isTrue);
     expect(FileStat.statSync(logs.path).mode & 0x1ff, 0x1c0, reason: 'rwx------');
     expect(FileStat.statSync(log.path).mode & 0x1ff, 0x180, reason: 'rw-------');
+    expect(FileStat.statSync(older.path).mode & 0x1ff, 0x180);
     expect(_records(log.path), hasLength(1));
     await log.close();
 
@@ -171,63 +248,89 @@ void main() {
     await small.close();
   }, skip: Platform.isWindows);
 
-  test('a folder that is a link elsewhere is not written to', () async {
+  test('a folder or a file that is a link is not written to', () async {
     final elsewhere = Directory('${dir.path}/elsewhere')..createSync();
     Link('${dir.path}/logs').createSync(elsewhere.path);
     final log = AppLog('${dir.path}/logs');
     log.log('lifecycle', {'state': 'resumed'});
     await log.flush();
     expect(log.on, isFalse);
+    expect(log.problem, 'folder_link');
     expect(elsewhere.listSync(), isEmpty);
+
+    final logs = Directory('${dir.path}/logs2')..createSync();
+    final target = File('${dir.path}/target')..writeAsStringSync('');
+    Link('${logs.path}/neopbx.log').createSync(target.path);
+    final linked = AppLog(logs.path);
+    linked.log('lifecycle', {'state': 'resumed'});
+    await linked.flush();
+    expect(linked.problem, 'file_not_plain');
+    expect(target.readAsStringSync(), isEmpty);
   }, skip: Platform.isWindows);
 
-  test('a folder that cannot be written switches the log off quietly, for good', () async {
-    // A file where the folder should be.
-    final blocked = File('${dir.path}/logs')..writeAsStringSync('');
-    final log = AppLog(blocked.path);
+  test('a folder it may not make switches the log off for good', () async {
+    // No right to make anything in the state folder: a real permission error.
+    await Process.run('chmod', ['500', dir.path]);
+    final log = AppLog('${dir.path}/logs');
     log.log('lifecycle', {'state': 'resumed'});
     await log.flush();
     expect(log.on, isFalse);
+    expect(log.problem, 'folder_error');
 
-    // The way is free again: the log stays off and writes nothing.
-    blocked.deleteSync();
+    // The right is back: the log stays off and writes nothing.
+    await Process.run('chmod', ['700', dir.path]);
     log.log('lifecycle', {'state': 'paused'});
     await log.flush();
-    expect(Directory(blocked.path).existsSync(), isFalse);
-  });
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(Directory('${dir.path}/logs').existsSync(), isFalse);
+  }, skip: Platform.isWindows);
 
-  test('a write that fails switches the log off', () async {
+  test('a write that fails switches the log off for good', () async {
     final log = AppLog('${dir.path}/logs');
     log.log('lifecycle', {'state': 'resumed'});
     await log.flush();
     expect(log.on, isTrue);
-    // The file turns into a folder: the next append fails.
-    File(log.path).deleteSync();
-    Directory(log.path).createSync();
+    // The file may no longer be written: a real write error.
+    await Process.run('chmod', ['400', log.path]);
     log.log('lifecycle', {'state': 'paused'});
     await log.flush();
     expect(log.on, isFalse);
-    log.log('lifecycle', {'state': 'resumed'});
-    await log.flush();
-    expect(Directory(log.path).listSync(), isEmpty);
-  });
+    expect(log.problem, 'write');
 
-  test('at most so many lines wait for the writer; the rest are dropped', () async {
+    await Process.run('chmod', ['600', log.path]);
+    log.log('lifecycle', {'state': 'inactive'});
+    await log.flush();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(_plain(log.path), [
+      {'event': 'lifecycle', 'state': 'resumed'},
+    ]);
+  }, skip: Platform.isWindows);
+
+  test('at most so many lines wait for the writer; the first ones are kept', () async {
     final log = AppLog(dir.path, maxQueued: 5);
     for (var i = 0; i < 200; i++) {
       log.log('sip_awake', {'system': i});
     }
     await log.flush();
-    expect(_records(log.path).length, lessThanOrEqualTo(5));
+    expect([for (final r in _records(log.path)) r['system']], [0, 1, 2, 3, 4]);
     await log.close();
   });
 
-  test('the SIP registration and the calls\' states reach the file on a computer', () async {
+  test('flush and close have a limit', () async {
+    final log = AppLog(dir.path);
+    log.log('lifecycle', {'state': 'resumed'});
+    final watch = Stopwatch()..start();
+    await log.close(limit: const Duration(milliseconds: 200));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(log.on, isFalse);
+  });
+
+  test('the SIP registration, a call\'s state and the audio route reach the file, without the caller', () async {
     final log = appLog = AppLog(dir.path);
     addTearDown(() => appLog = null);
     CallDiagnosticsLog()
       ..registration(1, ce.RegistrationState.registered, null)
-      ..record('sip_asleep', 'system=1')
+      ..record('sip_asleep', 'system=1', {'system': 1})
       ..callState(
         'k',
         ce.CallSnapshot(
@@ -239,20 +342,37 @@ void main() {
           endReason: ce.CallEndReason.remoteHangup,
           sipStatusCode: 486,
         ),
-      );
+      )
+      ..route(null, 2);
     await log.flush();
-    final records = _records(log.path);
-    expect(records[0], containsPair('event', 'sip_registration'));
-    expect(records[0], containsPair('system', 1));
-    expect(records[0], containsPair('state', 'registered'));
-    expect(records[1], containsPair('event', 'sip_asleep'));
-    expect(records[2], containsPair('event', 'call_state'));
-    expect(records[2], containsPair('call', 'c1'));
-    expect(records[2], containsPair('reason', 'remoteHangup'));
-    expect(records[2], containsPair('sip', 486));
-    final text = File(log.path).readAsStringSync();
-    expect(text, isNot(contains('Hansen')));
-    expect(text, isNot(contains('23125')));
+    expect(_plain(log.path), [
+      {'event': 'sip_registration', 'system': 1, 'state': 'registered'},
+      {'event': 'sip_asleep', 'system': 1},
+      {
+        'event': 'call_state',
+        'call': 'c1',
+        'direction': 'outgoing',
+        'state': 'ended',
+        'reason': 'remoteHangup',
+        'sip': 486,
+      },
+      {'event': 'audio_route', 'current': 'none', 'available': 2},
+    ]);
+    await log.close();
+  });
+
+  test('a saved dock: the start says the strip docked', () async {
+    final log = appLog = AppLog(dir.path);
+    addTearDown(() => appLog = null);
+    final prefs = MemoryPreferencesStore();
+    await prefs.setString('desktop.dock', 'true');
+    await placeWindowAtStart(FixedDesktopWindow(const DockCapabilities(DockMode.appBar)), prefs);
+    await placeWindowAtStart(FixedDesktopWindow(const DockCapabilities(DockMode.window)), MemoryPreferencesStore());
+    await log.flush();
+    expect(_plain(log.path), [
+      {'event': 'window', 'placed': false, 'docked': true},
+      {'event': 'window', 'placed': false},
+    ]);
     await log.close();
   });
 

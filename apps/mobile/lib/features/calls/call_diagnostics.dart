@@ -26,19 +26,23 @@ class CallDiagnosticsLog {
   /// A short id for a call: "c1", "c2", ... in the order the log met them.
   String callRef(String key) => 'c${_callNumbers.putIfAbsent(key, () => _callNumbers.length + 1)}';
 
-  void record(String event, [String detail = '']) {
+  /// Records [event] with [detail] for the diagnostics; on a computer the
+  /// log file gets [fields], typed (`logEvents`), never the text.
+  void record(String event, [String detail = '', Map<String, Object?> fields = const {}]) {
     final stamp = _stamp(_clock());
     _lines.addLast(detail.isEmpty ? '$stamp $event' : '$stamp $event $detail');
-    // On a computer the same event goes into the app's log file too, its
-    // fields typed (`logEvents`).
-    appLog?.log(event, logFieldsOf(detail));
+    appLog?.log(event, fields);
     while (_lines.length > capacity) {
       _lines.removeFirst();
     }
   }
 
   void registration(int system, ce.RegistrationState state, ce.CallEngineErrorCode? error) {
-    record('sip_registration', 'system=$system state=${state.name}${error == null ? '' : ' error=${error.name}'}');
+    record('sip_registration', 'system=$system state=${state.name}${error == null ? '' : ' error=${error.name}'}', {
+      'system': system,
+      'state': state.name,
+      'error': ?error?.name,
+    });
   }
 
   void callState(String key, ce.CallSnapshot snap) {
@@ -49,7 +53,13 @@ class CallDiagnosticsLog {
       if (snap.endReason != null) 'reason=${snap.endReason!.name}',
       if (snap.sipStatusCode != null) 'sip=${snap.sipStatusCode}',
     ];
-    record('call_state', parts.join(' '));
+    record('call_state', parts.join(' '), {
+      'call': callRef(key),
+      'direction': snap.direction.name,
+      'state': snap.state.name,
+      'reason': ?snap.endReason?.name,
+      'sip': ?snap.sipStatusCode,
+    });
   }
 
   /// The call's media statistics, at most every 10 seconds.
@@ -67,11 +77,23 @@ class CallDiagnosticsLog {
       if (stats.bytesReceived != null) 'bytes_received=${stats.bytesReceived}',
       if (stats.relayed != null) 'relayed=${stats.relayed}',
     ];
-    record('rtp_stats', parts.join(' '));
+    record('rtp_stats', parts.join(' '), {
+      'call': callRef(key),
+      'codec': ?stats.codec,
+      'rtt_ms': ?stats.rttMs,
+      'jitter_ms': ?stats.jitterMs,
+      'loss_percent': ?stats.packetsLostPercent,
+      'packets_received': ?stats.packetsReceived,
+      'bytes_received': ?stats.bytesReceived,
+      'relayed': ?stats.relayed,
+    });
   }
 
   void route(tc.AudioRoute? current, int available) {
-    record('audio_route', 'current=${current?.type.name ?? 'none'} available=$available');
+    record('audio_route', 'current=${current?.type.name ?? 'none'} available=$available', {
+      'current': current?.type.name ?? 'none',
+      'available': available,
+    });
   }
 
   List<String> get lines => List<String>.unmodifiable(_lines);
@@ -89,16 +111,3 @@ class CallDiagnosticsLog {
     return '${u.year}-${two(u.month)}-${two(u.day)}T${two(u.hour)}:${two(u.minute)}:${two(u.second)}.${ms}Z';
   }
 }
-
-/// The `key=value` pairs of a diagnostics line as the log's fields: whole
-/// numbers, decimals and on/off as such, the rest as text the log checks.
-Map<String, Object?> logFieldsOf(String detail) => {
-  for (final part in detail.split(' '))
-    if (part.indexOf('=') case final i when i > 0) part.substring(0, i): _typed(part.substring(i + 1)),
-};
-
-Object _typed(String v) => switch (v) {
-  'true' => true,
-  'false' => false,
-  _ => int.tryParse(v) ?? (v.contains('.') ? double.tryParse(v) : null) ?? v,
-};
