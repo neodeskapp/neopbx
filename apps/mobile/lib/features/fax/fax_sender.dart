@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/router.dart';
 import '../../core/api/api_caller.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../contacts/contacts_providers.dart';
+import '../desktop/strip/strip_state.dart';
 import '../dialpad/number_format.dart';
 import 'fax_files.dart';
 import 'fax_models.dart';
@@ -695,6 +699,21 @@ class _PreviewPages extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The entry point for a printout of the desktop's fax printer (docs/desktop-fax.md)
+/// and for files handed to the app: the sender opens with [documents] as the fax's
+/// first pages, on a computer in the column beside the strip. [onDone] hears
+/// whether they were sent (true) or the sender was closed (false), so the
+/// printer can let the printout go and offer the next one.
+void openFaxSenderWithDocuments(
+  T Function<T>(ProviderListenable<T> provider) read,
+  List<FaxDocument> documents, {
+  void Function(bool sent)? onDone,
+}) {
+  read(faxSenderSeedProvider.notifier).set(FaxSenderSeedValue(documents: documents, onDone: onDone));
+  if (isDesktopPlatform) read(stripProvider.notifier).show(StripSection.fax);
+  unawaited(read(routerProvider).push('/fax/new'));
 }
 
 /// Opens the sender (from a contact, the reader, a printout).

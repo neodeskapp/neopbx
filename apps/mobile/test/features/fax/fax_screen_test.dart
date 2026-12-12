@@ -15,6 +15,7 @@ import 'package:neopbx/features/fax/fax_models.dart';
 import 'package:neopbx/features/fax/fax_providers.dart';
 import 'package:neopbx/features/fax/fax_repository.dart';
 import 'package:neopbx/features/fax/fax_scan.dart';
+import 'package:neopbx/features/fax/fax_sender.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
 
 import '../../support/harness.dart';
@@ -336,6 +337,35 @@ void main() {
       expect(find.text('Faxes never go to emergency numbers. Call the number instead.'), findsOneWidget);
       expect(repo.previews.length, before, reason: 'the number never left the phone');
       expect(repo.previews.map((d) => d.number), isNot(contains(_emergency)));
+    });
+
+    testWidgets('a printout opens the sender with its pages, and sending lets it go', (tester) async {
+      final repo = await sampleRepository(tester);
+      final (container, _) = await pump(tester, repo: repo);
+      final done = <bool>[];
+      openFaxSenderWithDocuments(container.read, [doc('Rechnung 1043.tif', repo)], onDone: done.add);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Rechnung 1043.tif'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('fax-to')), '030 23125950');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-send')));
+      await tester.pumpAndSettle();
+      expect(repo.sent.single.documents.map((d) => d.name), ['Rechnung 1043.tif']);
+      expect(done, [true]);
+    });
+
+    testWidgets('a printout whose sender is closed is let go unsent', (tester) async {
+      final repo = await sampleRepository(tester);
+      final (container, _) = await pump(tester, repo: repo);
+      final done = <bool>[];
+      openFaxSenderWithDocuments(container.read, [doc('Rechnung 1043.tif', repo)], onDone: done.add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-sender-close')));
+      await tester.pumpAndSettle();
+      expect(done, [false]);
+      expect(repo.sent, isEmpty);
     });
 
     testWidgets('no camera: the scan says so', (tester) async {
