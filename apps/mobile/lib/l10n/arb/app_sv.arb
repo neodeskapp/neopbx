@@ -472,6 +472,7 @@
   "desktopNameOnComputer": "Namn på den här datorn",
   "desktopNotifyPermissionOff": "Notiser är avstängda i datorns inställningar.",
   "desktopOpenLinks": "Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX",
+  "desktopOpenLogFolder": "Öppna loggmappen",
   "desktopOpenSystemSettings": "Öppna systeminställningar",
   "desktopPasskeyNone": "Ingen nyckel för det här telefonsystemet hittades på den här datorn.",
   "desktopPopupOn": "På {line}",

@@ -1594,6 +1594,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'فتح مجلد السجل';
+
+  @override
   String get desktopOpenSystemSettings => 'فتح إعدادات النظام';
 
   @override

@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/logging/app_log.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
@@ -106,6 +107,43 @@ void main() {
     }
 
     final before = await pumpWhileWaiting(tester, windowState());
+
+    // The log on this system: its folder is the account's alone (on
+    // Windows an access list with one entry), and lines reach the file.
+    final logDir = Directory.systemTemp.createTempSync('neopbx-smoke-log');
+    addTearDown(() => logDir.deleteSync(recursive: true));
+    final log = AppLog('${logDir.path}${Platform.pathSeparator}logs');
+    log.log('lifecycle', {'state': 'resumed'});
+    await pumpWhileWaiting(tester, log.flush());
+    expect(log.on, isTrue, reason: 'the log made its folder the account\'s alone: ${log.problem}');
+    expect(File(log.path).readAsStringSync(), contains('"event":"lifecycle"'));
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      // Protected, owned by the account, the account's full control its only
+      // entry; the file takes the folder's.
+      final acl = await pumpWhileWaiting(
+        tester,
+        Process.run(
+          'powershell',
+          [
+            '-NoProfile',
+            '-Command',
+            r'$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value; '
+                r'$sid = [System.Security.Principal.SecurityIdentifier]; '
+                r'foreach ($p in @($env:LOG_DIR, $env:LOG_FILE)) { $a = Get-Acl -LiteralPath $p; '
+                r'"$($a.AreAccessRulesProtected) $($a.GetOwner($sid).Value -eq $me) '
+                r'$(@($a.GetAccessRules($true, $true, $sid) | Where-Object { $_.IdentityReference.Value -ne $me }).Count) '
+                r'$(@($a.GetAccessRules($true, $true, $sid)).Count)" }',
+          ],
+          environment: {'LOG_DIR': log.directory, 'LOG_FILE': log.path},
+        ),
+      );
+      debugPrint('desktop smoke: the log\'s access lists: ${acl.stdout}');
+      expect('${acl.stdout}'.trim().split(RegExp(r'\s*\n\s*')), ['True True 0 1', 'False True 0 1']);
+    } else {
+      expect(FileStat.statSync(log.directory).mode & 0x1ff, 0x1c0);
+      expect(FileStat.statSync(log.path).mode & 0x1ff, 0x180);
+    }
+    await pumpWhileWaiting(tester, log.close());
 
     // 1. Sign in through the screens.
     await waitForFinder(tester, find.byKey(const ValueKey('address')));

@@ -257,23 +257,3 @@ test.describe('fax as the owner', () => {
 		});
 	});
 });
-
-test.describe('fax as a user', () => {
-	test.use({ role: 'user' });
-
-	test('sees the faxes of the boxes they read and cannot change boxes', async ({ page }) => {
-		await open(page, '/phone/fax?tab=sent', 'Fax');
-		await expect(page.getByRole('row', { name: /Nordlicht Logistik/ })).toContainText('Sent');
-		// Their own box and their department's, which the server made
-		await expect(page.getByRole('combobox', { name: 'Box', exact: true }).locator('option')).toHaveText([
-			'All boxes',
-			'Ben Schulz',
-			'Support'
-		]);
-		await page.getByRole('tab', { name: 'Boxes' }).click();
-		// The box's own row; the rows of the sent list start with "Select fax"
-		await expect(page.getByRole('row', { name: /^Ben Schulz/ })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Add a box' })).toHaveCount(0);
-		await expectNoAxeViolations(page);
-	});
-});

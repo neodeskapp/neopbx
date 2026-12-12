@@ -18,7 +18,8 @@ The code:
 | `neopbx-server/engine/fax.go`, `engine/faxlisten.go` | Receiving and sending in the call engine; fax detection next to the call and taking a call as a fax |
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
-| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/phone/fax`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/lib/caller/Fax*.svelte`, `web-ui/src/lib/caller/fax.svelte.ts`, `web-ui/src/lib/fax` | The web caller's Fax tab at `/phone/fax`; the list, reader, sender and store it shares with the console |
 | `neopbx-server/carriersim` | The carrier simulator's fax peer for the call tests |
 
 ## Fax boxes
@@ -252,17 +253,25 @@ whose phones rang would never learn that someone called. So such a call is a mis
 after all:
 
 - the listening segment's `detail` is `missed`, and the call log answers `missed_as_fax: true`
-  (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`); the lists can say "Missed
-  call, sounded like a fax machine";
+  (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`); the web caller's Recent
+  list and the call's detail say "Missed call, sounded like a fax machine";
 - it counts in `GET /api/me/missed-calls` and `GET /api/calls?missed=true` where an unanswered call
   would count: for the extension the call was for (`to_extension_id`);
-- the browsers and phone apps that got the ringing call's push get the push of a missed call; the
+- the browsers and phone apps that got the ringing call's push get the push of a missed call (in
+  the browser with `as_fax`, so the notification says it sounded like a fax machine); the
   fax's own answer does not end that push, its end decides (`FaxDiverted`, `MissedAsFax` on the
   live call).
 
+The same holds for a call the detection takes from a voicemail box while the caller hears its
+greeting or leaves a message (`engine.ForAPerson`): the message is discarded
+([below](#fax-calls-are-not-recorded)), and when no page began the call is a missed call. It counts
+for the extension the call was for, so the box's person sees it when the call came to the box from
+their extension (busy, not answered, forwarded). A number whose destination is the box, or a shared
+box, names no extension, and such a call shows only in the call log (#1522).
+
 A fax whose first page began is no missed call, also when that page broke off or later pages
 failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
-A call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
+A call the detection took before any phone rang or a box took it (a menu's greeting, a queue with no agent offered, a
 line without a default destination) is nobody's missed call. A queue counts such a caller in none of
 its figures, and the agents' offers it stopped as no missed offer, whatever the fax brings: a fax
 machine took the place, and the queue hands the caller on before the fax's result is known. Ring
@@ -376,11 +385,22 @@ that moment (decision P106):
   ends with `fax`. Nothing of the fax itself is in it: the recording stopped before the fax
   started, and its file ends at that moment (with a second to spare for the clocks) also when
   Asterisk stopped the tracks late. A conversation that a person takes as a fax keeps the conversation up to the take.
-- A call the detection takes before anyone answered has no recording: call recording starts only
-  once two parties talk in the call's bridge, whatever the rule. Voicemail and a call flow's record
-  step record the caller's own message, not the call: when the tone takes the call during one, the
-  message ends there and follows its own rule (voicemail keeps it like a message whose caller hung
-  up; a call flow keeps a message only when the caller hung up).
+- A call the detection takes before anyone answered has no call recording: call recording starts
+  only once two parties talk in the call's bridge, whatever the rule.
+- What records the caller while the call listens keeps nothing when the tone takes the call: a
+  voicemail message being recorded or reviewed (no message in the box, no mail, no push, no
+  transcript, no unread count), a call flow's record step (the flow takes no "recorded" and mails
+  nothing), a voice mailbox greeting recorded in the dial-in menu, and the name a caller records for
+  a conference room. Each recording is cancelled and its file removed from Asterisk's recording
+  folder (`Call.DiscardRecording`): Asterisk ends and stores a recording itself when the channel
+  jumps to the fax extension, so the stored file is removed, and once more two seconds later in
+  case Asterisk stored it after the first removal (a race not seen in the tests). Voice menus, queues and
+  the meeting dial-in record no caller. "Take as fax" needs an answered call of two, so no message
+  of the call is being recorded when a person presses it.
+- The message is discarded also when no page arrives. A fax machine that fails before its first
+  page and a person whose voice or music the detection took for a calling tone look the same to
+  the engine, so a message kept aside until the fax's end would sometimes keep a fax's tones. The
+  call is a missed call instead ([above](#a-detected-fax-that-brings-no-page-is-a-missed-call)).
 - No recording starts again, by rule or on demand, and nobody listens in, whispers or barges: the
   sessions that listened in end.
 - Hold, resume, transfer, join, merge, recording control and listening in are refused with
@@ -464,8 +484,10 @@ stage, the page, the tries and the next try ([Progress](#progress)).
 recipient gets them, cover page included, as PNG pictures in data URLs (`pages`, `width`,
 `images`). It asks what sending asks of the box (a token needs `fax.send`), runs the same checks and
 refusals (`prepare` in `fax/send.go` is shared) and stores and queues nothing. Only two previews are
-made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with
-`Retry-After`. The web caller asks for one after every change in its sender, so a refusal shows
+made at once on the server and one per account, with all its sessions and API tokens together (an
+admin signed in as someone counts as the admin); one that waits longer than 20 seconds
+answers 503 `fax_pages_busy`, or 429 `fax_pages_yours` when the same account's other preview kept it
+waiting, both with `Retry-After`. The web caller asks for one after every change in its sender, so a refusal shows
 before the person presses Send.
 
 ### Drawing PDFs
@@ -726,20 +748,29 @@ The web caller's Fax tab reads faxes through the routes of the console and three
   (`document.Poppler.RasterizePage`: `pdfinfo` for the page count and that page's size, then
   `pdftoppm` for the one page), bounded to the fax's page count and page 200, pages of at most 40
   inches on a side, and widths of 120 to 1728 pixels drawn at the next of the steps 160, 320, 640,
-  1200 and 1728. At most two pages are drawn at once on the server, a page waits up to 20 seconds
-  for its turn (then 503 `fax_pages_busy` with `Retry-After`), and drawn pages stay in a cache of
-  48 MiB in memory, which forgets a fax's pages when the fax is deleted. So a reader that opens a
-  fax of 50 pages starts two drawings at a time and none for a page it saw before.
+  1200 and 1728. At most two pages are drawn at once on the server and one per account, with all
+  its sessions and API tokens together (#1478), so one person who opens many pages at once leaves the other turn to everyone else.
+  A page waits up to 20 seconds for its turns (then 503 `fax_pages_busy`, or 429 `fax_pages_yours`
+  when it waited behind the same account's other page, both with `Retry-After`), and drawn pages
+  stay in a cache of 48 MiB in memory, which forgets a fax's pages when the fax is deleted. So a
+  reader that opens a fax of 50 pages draws one page at a time and none it saw before.
 - Looking at a page does not mark a fax read, since the list shows first pages; opening the PDF
   (`/document`) does, and the web caller marks a fax read with `POST /api/faxes/{id}/read` when the
   person opens it. `POST /api/faxes/{id}/unread` makes a received fax unread again for everyone who
   reads its box.
-- `POST /api/faxes/{id}/forward` with `{"to": [...]}` mails the fax as PDF. Any address may get it,
-  since an office forwards faxes to customers and colleagues outside, but few at a time and few in
-  an hour so the fax server cannot spread mail: 1 to 5 plain addresses (each once,
-  `fax_forward_invalid`), at most 20 forwards per person an hour (`fax_forward_limited`, 429 with
-  `Retry-After`), and only a fax up to the 10 MiB a fax mail attaches (`fax_forward_too_large`,
-  413). The mail names the person who forwarded it, in their language, and the audit log has
+- `POST /api/faxes/{id}/forward` with `{"to": [...]}` mails the fax as PDF. Where it may go is
+  the setting `forward` (decision P109): any address (the default, since an office forwards faxes
+  to customers and colleagues outside), only addresses whose domain is one of `forward_domains`
+  exactly (else 422 `fax_forward_domain`, whose sentence names the domains), or nowhere (403
+  `fax_forward_off`). `GET /api/fax/limits` answers `forward`, `forward_domains` and
+  `forward_addresses`, so a page offers forwarding only where it works. Few at a time and few in
+  an hour, so the fax server cannot spread mail: 1 to `forward_addresses` (5) plain addresses (each
+  once, `fax_forward_invalid`), at most `forwards_per_hour` (20) forwards per person in their hour
+  (`fax_forward_limited`, 429 with `Retry-After`), and only a fax up to the 10 MiB a fax mail
+  attaches (`fax_forward_too_large`, 413). The count is one row per person in the database
+  (`fax_forward_counts`, migration 0065), changed in one statement, so a restart or a second server
+  process does not start it afresh and forwards at the same moment all count; the hour starts with
+  a person's first forward, and the fax job deletes the rows of hours that are over. The mail names the person who forwarded it, in their language, and the audit log has
   `fax.forwarded` with the addresses. A session forwards what it may read; an API token needs
   `fax.send` as well, since the document leaves the system. An admin signed in as the person
   forwards nothing in their name (403 `not_while_impersonating`). Without mail settings the answer is
@@ -916,6 +947,9 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `max_faxes_per_10_minutes` | 30 | How many faxes a person sends from the console or the API in 10 minutes |
 | `detect_new_numbers` | `all`; `off` after the update of an install from before | Which newly entered numbers listen: `all`, `direct` (those that lead straight to a person) or `off` |
 | `retention_days` | 365 | How long faxes are kept |
+| `forward` | `any` | Where a fax may be forwarded by mail: `any` address, only `domains` of `forward_domains`, or `off` |
+| `forward_domains` | empty | The domains of `forward: domains`, at most 50, in lower case; needed for `domains` |
+| `forward_addresses`, `forwards_per_hour` | 5, 20 | Addresses per forward (1 to 20) and forwards per person and hour (1 to 1000) |
 
 ## The API
 
@@ -939,7 +973,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `GET/PATCH /api/fax/mail-to-fax`, `POST /api/fax/mail-to-fax/check` | Mail to fax: the mailbox and a check of it |
 | `GET /api/fax/mail-to-fax/me`, `POST /api/fax/mail-to-fax/me/secret` | The signed-in person's address for faxes by mail, and a new secret |
 
-The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`; `fax send` and `fax detection-set` without `--box`, the setting as `fax settings-set --detect-new-numbers`) and a person's numbers as `neopbx users fax`, `fax-on` and `fax-off`; the MCP server (`neopbx mcp`) offers these commands as tools, except `fax send`, since no tool reads local files ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
+The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`; `fax send` and `fax detection-set` without `--box`, the settings as `fax settings-set --detect-new-numbers` and `--forward`, `--forward-domains`, `--forward-addresses`, `--forwards-per-hour`) and a person's numbers as `neopbx users fax`, `fax-on` and `fax-off`; the MCP server (`neopbx mcp`) offers these commands as tools, except `fax send`, since no tool reads local files ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
 `fax.retried`, `fax.cancelled`, `fax.deleted`, `fax.forwarded`, `fax_detection.set`, `fax_detection.removed` (with
 the target type `did` or `trunk`) and
@@ -957,7 +991,7 @@ carry `person: true`, from the switch without a box `picked: true`; `fax.queued`
 | Where | What |
 |---|---|
 | `fax/ccitt`, `fax/document` | The codings against the Go x/image test files, round trips, TIFF and PDF output, hostile files (truncated, looping offsets, huge sizes), uploads and the limits of the rasterizer |
-| `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver; the automatic boxes, their names and moves, what goes with a person or department, new numbers under each setting, what a fax goes out as, the sender checked again at each try, the limits on conversions and sends |
+| `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver; the automatic boxes, their names and moves, what goes with a person or department, new numbers under each setting, what a fax goes out as, the sender checked again at each try, the limits on conversions and sends, the forward count in the database (two at once, a restart, the hour) and where a fax may be forwarded |
 | `fax/progress_test.go` | Every stage of a fax sent with a retry in between, the retry's reason, time and try, cancel mid-page with its pages and no retry, the readers of a box, a running fax on the socket at most once a second, a restart that finishes faxes whose call ended and waits for the others, every res_fax error has a reason |
 | `fax/push_test.go` | A fax sent wakes its sender when it went out and when it failed, not when the sender stopped it; a fax received wakes the readers of its box and nobody else |
 | `engine/faxprogress_test.go` | Against the fake Asterisk playing a fax page by page (`fake.FaxScript`): a sent and a received fax report each stage and page in order, a sent fax is a fax call from its first moment, cancel while it rings, negotiates and mid-page, a far end that hangs up, a fax that ran on while the engine restarted comes back as its result and makes no call |
@@ -972,7 +1006,7 @@ carry `person: true`, from the switch without a box `picked: true`; `fax.queued`
 | `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
 | `recording` | A recorded call taken as a fax keeps the conversation up to the take and nothing of the fax after it, a sent fax is never recorded, and recording cannot start on either |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
-| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; a new person faxing without setup, the switch without a box, a person's numbers in two departments, deleting with a token, the CLI commands without a box; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
+| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; a new person faxing without setup, the switch without a box, a person's numbers in two departments, deleting with a token, the CLI commands without a box; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`); the forwarding setting, its refusals and who may change it, and each account drawing one page at a time (`fax_forward_routes_test.go`) |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
 | `calls/faxcalls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
 | `calls/faxcalls/progress_test.go`, `service_test.go` | Real Asterisk, its manager interface with the server's own user, and the fax peer: three pages out and in over T.38 and as audio report dialling, connected, pages 1, 2 and 3 in order at a speed a modem runs and the end; cancel mid-page ends the call, the far end keeps the first page and the result says cancelled with it; through the fax service, a busy fax machine gives the retry state with its reason, time and try, then the fax goes out, and a fax cancelled mid-page keeps its page and is not tried again |

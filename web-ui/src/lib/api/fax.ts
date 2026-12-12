@@ -102,9 +102,26 @@ export const FaxLimits = v.object({
 	max_pages: v.number(),
 	pdf: v.boolean(),
 	types: v.array(v.string()),
-	cover_placeholders: v.array(v.string())
+	cover_placeholders: v.array(v.string()),
+	/** Where faxes may be forwarded by mail (P109): any address, listed domains only, or not at all */
+	forward: v.picklist(['any', 'domains', 'off']),
+	forward_domains: v.array(v.string()),
+	/** How many addresses one forward goes to */
+	forward_addresses: v.number()
 });
 export type FaxLimits = v.InferOutput<typeof FaxLimits>;
+
+/**
+ * The limits with the forwarding setting (P109): any address, listed
+ * domains only, or not at all; absent means any. The server adds these
+ * fields; once openapi.json describes them they move into FaxLimits.
+ */
+const FaxLimitsForwarding = v.object({
+	...FaxLimits.entries,
+	forward: v.optional(v.picklist(['any', 'domains', 'off'])),
+	forward_domains: v.optional(v.array(v.string()))
+});
+export type FaxLimitsForwarding = v.InferOutput<typeof FaxLimitsForwarding>;
 
 export const FaxDetection = v.object({
 	did_id: v.string(),
@@ -153,17 +170,30 @@ export const FaxSettings = v.object({
 	max_faxes_per_10_minutes: v.number(),
 	cover_template: v.string(),
 	/** Which newly entered numbers listen for fax machines */
-	detect_new_numbers: v.picklist(['all', 'direct', 'off'])
+	detect_new_numbers: v.picklist(['all', 'direct', 'off']),
+	/** Where faxes may be forwarded by mail (P109), and the limits of forwarding */
+	forward: v.picklist(['any', 'domains', 'off']),
+	forward_domains: v.array(v.string()),
+	forward_addresses: v.number(),
+	forwards_per_hour: v.number()
 });
 export type FaxSettings = v.InferOutput<typeof FaxSettings>;
 
 const DeleteCount = v.object({ deleted: v.number() });
 
 export function listBoxes(
-	query: { limit: number; offset: number },
+	query: { limit: number; offset: number; mine?: boolean; sendable?: boolean },
 	signal?: AbortSignal
 ): Promise<FaxBoxPage> {
-	return api(wrapped(FaxBoxPage), '/api/fax/boxes', { query: { ...query }, signal });
+	return api(wrapped(FaxBoxPage), '/api/fax/boxes', {
+		query: {
+			limit: query.limit,
+			offset: query.offset,
+			mine: query.mine ? 'true' : undefined,
+			sendable: query.sendable ? 'true' : undefined
+		},
+		signal
+	});
 }
 
 /** Every box one sees, for pickers: up to 500 */
@@ -199,16 +229,18 @@ export function deleteBox(id: string): Promise<unknown> {
 
 export interface FaxQuery {
 	box_id?: string;
-	direction: 'in' | 'out';
+	direction?: 'in' | 'out';
 	status?: string;
 	unread?: boolean;
+	/** Only the boxes one reads oneself, without what fax.view reaches */
+	mine?: boolean;
 	limit: number;
 	offset: number;
 }
 
 export function listFaxes(query: FaxQuery, signal?: AbortSignal): Promise<FaxPage> {
 	return api(wrapped(FaxPage), '/api/faxes', {
-		query: { ...query, unread: query.unread ? 'true' : undefined },
+		query: { ...query, unread: query.unread ? 'true' : undefined, mine: query.mine ? 'true' : undefined },
 		signal
 	});
 }
@@ -221,9 +253,11 @@ export interface NewFax {
 	note: string;
 	cover: boolean;
 	file: File | null;
+	/** Several documents in order, in place of file: their pages become one fax */
+	files?: File[];
 }
 
-export function sendFax(fax: NewFax): Promise<Fax> {
+function faxForm(fax: NewFax): FormData {
 	const form = new FormData();
 	form.set('box_id', fax.box_id);
 	form.set('number', fax.number);
@@ -231,8 +265,39 @@ export function sendFax(fax: NewFax): Promise<Fax> {
 	form.set('subject', fax.subject);
 	form.set('note', fax.note);
 	form.set('cover', fax.cover ? 'true' : 'false');
-	if (fax.file) form.set('file', fax.file);
-	return api(wrapped(Fax), '/api/faxes', { method: 'POST', body: form });
+	for (const f of fax.files ?? (fax.file ? [fax.file] : [])) form.append('file', f);
+	return form;
+}
+
+export function sendFax(fax: NewFax): Promise<Fax> {
+	return api(wrapped(Fax), '/api/faxes', { method: 'POST', body: faxForm(fax) });
+}
+
+export const FaxPreview = v.object({
+	pages: v.number(),
+	width: v.number(),
+	images: v.array(v.string())
+});
+export type FaxPreview = v.InferOutput<typeof FaxPreview>;
+
+/** The pages of a fax as the recipient gets them, before it is sent; refuses what sending would */
+export function previewFax(fax: NewFax, width: number, signal?: AbortSignal): Promise<FaxPreview> {
+	const form = faxForm(fax);
+	form.set('width', String(width));
+	return api(wrapped(FaxPreview), '/api/faxes/preview', { method: 'POST', body: form, signal });
+}
+
+/** A page of a fax as a picture, width pixels wide (120 to 1728) */
+export function pageURL(id: string, page: number, width: number): string {
+	return `/api/faxes/${encodeURIComponent(id)}/pages/${page}?width=${width}`;
+}
+
+export function markUnread(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}/unread`, { method: 'POST' });
+}
+
+export function getFax(id: string): Promise<Fax> {
+	return api(wrapped(Fax), `/api/faxes/${encodeURIComponent(id)}`);
 }
 
 /** The PDF of a fax: the address a link opens in the browser's viewer */
@@ -260,8 +325,8 @@ export function deleteFaxes(ids: string[]): Promise<{ deleted: number }> {
 	return api(wrapped(DeleteCount), '/api/faxes/delete', { method: 'POST', body: { ids } });
 }
 
-export function getLimits(signal?: AbortSignal): Promise<FaxLimits> {
-	return api(wrapped(FaxLimits), '/api/fax/limits', { signal });
+export function getLimits(signal?: AbortSignal): Promise<FaxLimitsForwarding> {
+	return api(wrapped(FaxLimitsForwarding), '/api/fax/limits', { signal });
 }
 
 export function listDetection(signal?: AbortSignal): Promise<FaxDetection[]> {
@@ -366,4 +431,12 @@ export function getMyFaxMail(signal?: AbortSignal): Promise<FaxMailMe> {
 
 export function renewMyFaxMailSecret(): Promise<FaxMailMe> {
 	return api(wrapped(FaxMailMe), '/api/fax/mail-to-fax/me/secret', { method: 'POST' });
+}
+
+/** Mails the fax as PDF to up to ten addresses */
+export function forwardFax(id: string, to: string[]): Promise<{ to: string[] }> {
+	return api(wrapped(v.object({ to: v.array(v.string()) })), `/api/faxes/${encodeURIComponent(id)}/forward`, {
+		method: 'POST',
+		body: { to }
+	});
 }

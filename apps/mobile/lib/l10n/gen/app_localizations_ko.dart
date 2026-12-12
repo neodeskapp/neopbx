@@ -1586,6 +1586,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopOpenLinks => 'NeoPBX로 전화 링크(tel:, callto:, sip:) 열기';
 
   @override
+  String get desktopOpenLogFolder => '로그 폴더 열기';
+
+  @override
   String get desktopOpenSystemSettings => '시스템 설정 열기';
 
   @override

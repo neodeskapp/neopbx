@@ -472,6 +472,7 @@
   "desktopNameOnComputer": "Navn på denne computer",
   "desktopNotifyPermissionOff": "Notifikationer er slået fra i computerens indstillinger.",
   "desktopOpenLinks": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
+  "desktopOpenLogFolder": "Åbn logmappe",
   "desktopOpenSystemSettings": "Åbn systemindstillinger",
   "desktopPasskeyNone": "Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne computer.",
   "desktopPopupOn": "På {line}",

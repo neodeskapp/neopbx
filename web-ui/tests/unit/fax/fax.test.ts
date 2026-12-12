@@ -63,7 +63,10 @@ const limits: FaxLimits = {
 	max_pages: 50,
 	pdf: false,
 	types: ['png', 'jpeg', 'tiff'],
-	cover_placeholders: []
+	cover_placeholders: [],
+	forward: 'any',
+	forward_domains: [],
+	forward_addresses: 5
 };
 
 describe('the view in the address', () => {

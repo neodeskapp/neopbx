@@ -2971,6 +2971,12 @@ abstract class AppLocalizations {
   /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
   String get desktopOpenLinks;
 
+  /// Product key mobile.desktop.open_log_folder
+  ///
+  /// In en, this message translates to:
+  /// **'Open log folder'**
+  String get desktopOpenLogFolder;
+
   /// Product key mobile.desktop.open_system_settings
   ///
   /// In en, this message translates to:

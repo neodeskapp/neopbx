@@ -472,6 +472,7 @@
   "desktopNameOnComputer": "Назва на цьому комп'ютері",
   "desktopNotifyPermissionOff": "Сповіщення вимкнено в налаштуваннях комп'ютера.",
   "desktopOpenLinks": "Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX",
+  "desktopOpenLogFolder": "Відкрити теку журналу",
   "desktopOpenSystemSettings": "Відкрити налаштування системи",
   "desktopPasskeyNone": "На цьому комп'ютері не знайдено ключа доступу для цієї телефонної системи.",
   "desktopPopupOn": "На {line}",

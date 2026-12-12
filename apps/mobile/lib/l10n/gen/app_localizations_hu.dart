@@ -1602,6 +1602,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
 
   @override
+  String get desktopOpenLogFolder => 'Naplómappa megnyitása';
+
+  @override
   String get desktopOpenSystemSettings => 'Rendszerbeállítások megnyitása';
 
   @override

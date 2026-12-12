@@ -471,6 +471,7 @@
   "desktopNameOnComputer": "mobile.desktop.name_on_computer",
   "desktopNotifyPermissionOff": "mobile.desktop.notify_permission_off",
   "desktopOpenLinks": "mobile.desktop.open_links",
+  "desktopOpenLogFolder": "mobile.desktop.open_log_folder",
   "desktopOpenSystemSettings": "mobile.desktop.open_system_settings",
   "desktopPasskeyNone": "mobile.desktop.passkey_none",
   "desktopPopupOn": "mobile.desktop.popup_on",

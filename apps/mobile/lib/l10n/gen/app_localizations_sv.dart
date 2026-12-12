@@ -1600,6 +1600,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopOpenLinks => 'Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'Öppna loggmappen';
+
+  @override
   String get desktopOpenSystemSettings => 'Öppna systeminställningar';
 
   @override

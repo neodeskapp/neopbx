@@ -1596,6 +1596,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopOpenLinks => 'Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'Otevřít složku s protokoly';
+
+  @override
   String get desktopOpenSystemSettings => 'Otevřít nastavení systému';
 
   @override
