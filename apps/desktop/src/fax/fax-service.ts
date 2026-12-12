@@ -56,6 +56,8 @@ export interface FaxDeps {
 	bringUp: (systemId: string) => void;
 	/** Tells the web caller of a system about printouts (the bridge's onFaxPrintouts) */
 	toPage: (systemId: string, e: PrintoutsEvent) => void;
+	/** How many printouts the printer holds changed (the tray's line) */
+	printoutsChanged?: (count: number) => void;
 }
 
 interface Tracked {
@@ -90,6 +92,8 @@ export class FaxService {
 	private readonly d: FaxDeps;
 	private readonly link: PrinterLink;
 	private eligible = new Map<string, 'yes' | 'no' | 'unknown'>();
+	/** Each system's state at the last look: why a printout cannot be opened there */
+	private states = new Map<string, FaxSystemView['state']>();
 	private status: FaxPrinterStatus = { state: 'off' };
 	private tracked: Tracked[] = [];
 	private trackTimer: NodeJS.Timeout | null = null;
@@ -112,7 +116,14 @@ export class FaxService {
 			activeSystem: d.activeSystem,
 			bringUp: d.bringUp,
 			toPage: d.toPage,
-			sent: (systemId, faxId, pages) => this.followSent(systemId, faxId, pages)
+			sent: (systemId, faxId, pages) => this.followSent(systemId, faxId, pages),
+			waiting: (count, systemId) => this.noteWaiting(count, systemId),
+			unreadable: () => this.notify(PRINTER_NAME, this.d.tr()('desktop.fax_unreadable')),
+			total: (count) => {
+				this.d.printoutsChanged?.(count);
+				// Signed out of every system, the program stayed for its printouts: they are gone now
+				if (count === 0 && this.status.state !== 'ready' && this.link.running) void this.refresh();
+			}
 		});
 		this.link = new PrinterLink(d.program, path.join(d.dataDir, 'fax-printer'), d.programArgs, (e) => this.onEvent(e), d.info);
 	}
@@ -139,13 +150,16 @@ export class FaxService {
 		this.busy = true;
 		try {
 			const next = new Map<string, 'yes' | 'no' | 'unknown'>();
+			const states = new Map<string, FaxSystemView['state']>();
 			await Promise.all(
 				this.d.systems().map(async (s) => {
 					const v = await this.loadSystem(s);
+					states.set(s.id, v.state);
 					next.set(s.id, v.state === 'ready' ? 'yes' : v.state === 'offline' || v.state === 'loading' ? 'unknown' : 'no');
 				})
 			);
 			this.eligible = next;
+			this.states = states;
 			await this.apply(false);
 		} catch (e) {
 			this.d.warn('fax.refresh_failed', String((e as Error).message).slice(0, 200));
@@ -202,7 +216,10 @@ export class FaxService {
 				}
 			}
 			this.toldStuck = false;
-			this.link.stop();
+			// The printer is out of the system; printouts it holds stay until they are sent or discarded
+			// (offered again at the next sign-in), and only then does the program stop
+			if (this.handoff.total === 0) this.link.stop();
+			else this.d.info('fax.printouts_kept', `count=${this.handoff.total}`);
 			this.status = { state: !this.d.policyAllows() ? 'policy-off' : !this.d.settingOn() ? 'off' : 'signed-out' };
 			return;
 		}
@@ -342,6 +359,26 @@ export class FaxService {
 		} else body = tr('desktop.fax_note_queued');
 		this.notify(title, body, () => this.d.showSystem(item.systemId, faxLink(item.boxId, item.faxId)));
 		this.d.info('fax.state', `status=${f.status}${f.error ? ` error=${f.error}` : ''}`);
+	}
+
+	/**
+	 * Printouts wait that were not opened: said outside the page, once per
+	 * burst, with why where the app knows it. A click shows the Fax tab of
+	 * the system on screen, where Open is.
+	 */
+	private noteWaiting(count: number, systemId: string): void {
+		const tr = this.d.tr();
+		const systems = this.d.systems();
+		const sys = systems.find((s) => s.id === systemId) ?? systems[0];
+		const title = count === 1 ? tr('desktop.fax_printouts_waiting_one') : tr('desktop.fax_printouts_waiting_other', { count });
+		let body = tr('desktop.fax_printouts_open');
+		if (sys) {
+			const st = this.d.offline(sys.id) ? 'offline' : this.states.get(sys.id);
+			if (st === 'offline') body = tr('desktop.fax_offline', { system: sys.name });
+			else if (st === 'signed-out') body = tr('desktop.fax_signed_out', { system: sys.name });
+		}
+		this.d.info('fax.printouts_waiting', `count=${count}`);
+		this.notify(title, body, sys ? () => this.d.showSystem(sys.id, '/phone/fax') : undefined);
 	}
 
 	private notify(title: string, body: string, onClick?: () => void): void {

@@ -46,6 +46,8 @@ if (isTopFrame && server && location.origin === server) {
 	const statusListeners = new Set<(s: UserStatus) => void>();
 	const eventListeners = new Set<(e: SystemLifecycleEvent) => void>();
 	const printoutListeners = new Set<(e: FaxPrintoutsEvent) => void>();
+	/** The page has the person's transient user activation: a click or a key just now */
+	const clicked = (): boolean => navigator.userActivation?.isActive === true;
 	// A phone link can arrive before the web caller listens: keep the last few
 	const waiting: DialRequest[] = [];
 
@@ -140,10 +142,23 @@ if (isTopFrame && server && location.origin === server) {
 				const ev = readFaxPrintoutsEvent(v);
 				if (ev && printoutListeners.has(l)) l(ev);
 			});
-			return () => printoutListeners.delete(l);
+			return () => {
+				// The last listener went (the web caller unmounted): the app stops counting on this page
+				if (printoutListeners.delete(l) && printoutListeners.size === 0)
+					ipcRenderer.send(CHANNEL.faxPrintoutUnlisten);
+			};
 		},
+		// Open and "Add its pages to this fax": only from a click, so a
+		// script on the page cannot take waiting printouts by itself
 		async takeFaxPrintout(): Promise<FaxPrintout | null> {
+			if (!clicked()) return null;
 			return readFaxPrintout(await ipcRenderer.invoke(CHANNEL.faxPrintoutTake));
+		},
+		// Discard on the waiting printouts: only from a click; how many went
+		async discardFaxPrintouts(): Promise<number> {
+			if (!clicked()) return 0;
+			const n: unknown = await ipcRenderer.invoke(CHANNEL.faxPrintoutDiscard);
+			return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : 0;
 		},
 		faxPrintoutDone(ids: unknown, result: unknown): void {
 			ipcRenderer.send(CHANNEL.faxPrintoutDone, ids, result);

@@ -134,6 +134,7 @@ import {
 import { NoUpdater, type Updater } from './updater.ts';
 import { registerFaxBridge } from './fax/fax-bridge.ts';
 import { FaxService } from './fax/fax-service.ts';
+import { quitWithPrintouts } from './fax/fax-quit.ts';
 import { programPath } from './fax/fax-printer-link.ts';
 import { policyPath, readPolicy, type ManagedPolicy } from './managed-policy.ts';
 
@@ -236,6 +237,10 @@ let baseTrayIcon: { bgra: Buffer; width: number; height: number } | null = null;
 let lastChecked = '';
 let appReady = false;
 let quitting = false;
+/** Printouts the fax printer holds: named in the tray, asked about on quit */
+let printoutsHeld = 0;
+/** The person chose to quit although printouts wait */
+let quitDiscardsPrintouts = false;
 let hotkeyConflicts: Partial<Record<HotkeyAction, HotkeyError>> = {};
 let dndActive = false;
 let networkOnline = true;
@@ -989,6 +994,10 @@ function startFaxService(): void {
 		toPage: (id, ev) => {
 			const host = hosts.get(id);
 			if (host && !host.window.isDestroyed()) host.window.webContents.send(CHANNEL.faxPrintout, ev);
+		},
+		printoutsChanged: (count) => {
+			printoutsHeld = count;
+			updateTray();
 		}
 	});
 	void faxService.start().catch((e: Error) => diagnostics.warn('fax.start_failed', e.message.slice(0, 200)));
@@ -1566,6 +1575,18 @@ function updateTray(): void {
 
 	const template: MenuItemConstructorOptions[] = [
 		{ label: statusLine, enabled: false },
+		// Printouts that wait: one click to the Fax tab, where Open and Discard are
+		...(printoutsHeld > 0 && settings.activeSystemId
+			? [
+					{
+						label:
+							printoutsHeld === 1
+								? tr('desktop.fax_printouts_waiting_one')
+								: tr('desktop.fax_printouts_waiting_other', { count: printoutsHeld }),
+						click: () => showSystemAt(settings.activeSystemId, '/phone/fax')
+					}
+				]
+			: []),
 		{ type: 'separator' },
 		{ label: tr('desktop.tray_show'), click: showMain, enabled: settings.systems.length > 0 },
 		...(settings.systems.length > 0
@@ -2236,7 +2257,11 @@ function handleIpc(): void {
 	registerFaxBridge(
 		ipcMain,
 		(e) => validatedBridgeHost(e)?.system.id ?? null,
-		() => faxService
+		() => faxService,
+		(e) => {
+			const w = validatedBridgeHost(e)?.window;
+			return !!w && !w.isDestroyed() && w.isVisible() && !w.isMinimized();
+		}
 	);
 
 	ipcMain.handle(CHANNEL.systemsGet, (e) => {
@@ -2429,7 +2454,22 @@ function start(): void {
 	});
 
 	app.on('web-contents-created', (_e, contents) => hardenContents(contents));
-	app.on('before-quit', () => {
+	app.on('before-quit', (e) => {
+		// Printouts live only in the printer program: ask once before they are lost
+		const held = faxService?.handoff.total ?? 0;
+		if (held > 0 && !quitDiscardsPrintouts) {
+			e.preventDefault();
+			void quitWithPrintouts(
+				held,
+				tr,
+				async (o) => (await dialog.showMessageBox({ type: 'question', ...o })).response
+			).then((quit) => {
+				if (!quit) return;
+				quitDiscardsPrintouts = true;
+				app.quit();
+			});
+			return;
+		}
 		quitting = true;
 		if (boundsTimer) clearTimeout(boundsTimer);
 		if (networkTimer) clearInterval(networkTimer);

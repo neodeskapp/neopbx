@@ -48,7 +48,9 @@ export const CHANNEL = {
 	faxPrintout: 'neopbx:fax-printout',
 	faxPrintoutListen: 'neopbx:fax-printout-listen',
 	faxPrintoutTake: 'neopbx:fax-printout-take',
-	faxPrintoutDone: 'neopbx:fax-printout-done'
+	faxPrintoutDone: 'neopbx:fax-printout-done',
+	faxPrintoutUnlisten: 'neopbx:fax-printout-unlisten',
+	faxPrintoutDiscard: 'neopbx:fax-printout-discard'
 } as const;
 
 /** A printout for the web caller's fax sender (fax/fax-handoff.ts) */

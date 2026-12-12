@@ -17,12 +17,16 @@ function setup(active = 'sys-a') {
 	let list: PrintoutView[] = [];
 	const clock = { now: 1_000_000 };
 	const dropped: string[] = [];
+	const told: { count: number; systemId: string }[] = [];
+	const totals: number[] = [];
+	const unreadable = new Set<string>();
+	let reported = 0;
 	const shown: string[] = [];
 	const events: { systemId: string; e: PrintoutsEvent }[] = [];
 	const sent: { systemId: string; faxId: string; pages: number }[] = [];
 	const h = new PrintoutHandoff({
 		printouts: async () => list,
-		tiff: async (id) => Buffer.from(`II*\0${id}`),
+		tiff: async (id) => (unreadable.has(id) ? Buffer.alloc(0) : Buffer.from(`II*\0${id}`)),
 		drop: async (id) => {
 			dropped.push(id);
 			list = list.filter((p) => p.id !== id);
@@ -31,6 +35,9 @@ function setup(active = 'sys-a') {
 		bringUp: (id) => shown.push(id),
 		toPage: (systemId, e) => events.push({ systemId, e }),
 		sent: (systemId, faxId, n) => sent.push({ systemId, faxId, pages: n }),
+		waiting: (count, systemId) => told.push({ count, systemId }),
+		unreadable: () => reported++,
+		total: (n) => totals.push(n),
 		now: () => clock.now
 	});
 	const print = async (p: PrintoutView) => {
@@ -41,6 +48,10 @@ function setup(active = 'sys-a') {
 		h,
 		print,
 		clock,
+		told,
+		totals,
+		unreadable,
+		reported: () => reported,
 		list: () => list,
 		dropped,
 		shown,
@@ -120,17 +131,38 @@ describe("a printout for the web caller's fax sender", () => {
 		expect(t.opened()).toEqual(['p1', 'p3']);
 	});
 
-	it('closed: the printouts go unsent, and waiting ones from before stay offered', async () => {
+	it('closed without Send: the printouts are not lost, they wait again and are offered with the ones from before (#1549)', async () => {
 		const t = setup();
 		await t.print(printout('old', 1, '2026-12-14T07:00:00.000Z'));
 		await t.h.listen('sys-a');
 		await t.print(printout('p1'));
+		await t.h.take('sys-a');
 		expect(t.opened()).toEqual(['p1']);
-		expect(await t.h.done('sys-a', ['p1'], false, '')).toBe(true);
-		expect(t.dropped).toEqual(['p1']);
+		const told = t.told.length;
+		expect(await t.h.done('sys-a', ['p1', 'old'], false, '')).toBe(true);
+		expect(t.dropped).toEqual([]);
 		expect(t.sent).toEqual([]);
 		expect(t.opened()).toEqual(['p1']);
-		expect(t.events.at(-1)!.e).toEqual({ open: null, waiting: 1, since: '2026-12-14T07:00:00.000Z' });
+		expect(t.events.at(-1)!.e).toEqual({ open: null, waiting: 2, since: '2026-12-14T07:00:00.000Z' });
+		// The person closed it themselves: no notice outside the page for that
+		expect(t.told.length).toBe(told);
+		// Open again: the oldest first
+		expect((await t.h.take('sys-a'))?.id).toBe('old');
+	});
+
+	it("Discard on the waiting row lets the waiting printouts go, not the sender's, and only for the page on screen", async () => {
+		const t = setup();
+		await t.h.listen('sys-a');
+		await t.h.listen('sys-b');
+		await t.print(printout('p1'));
+		await t.print(printout('p2'));
+		await t.print(printout('p3'));
+		expect(await t.h.discard('sys-b')).toBe(0);
+		expect(t.dropped).toEqual([]);
+		expect(await t.h.discard('sys-a')).toBe(2);
+		expect(t.dropped).toEqual(['p2', 'p3']);
+		expect(t.list().map((p) => p.id)).toEqual(['p1']);
+		expect(t.events.at(-1)!.e).toEqual({ open: null, waiting: 0, since: '' });
 	});
 
 	it('another system, or printouts it does not hold, change nothing', async () => {
@@ -163,7 +195,8 @@ describe("a printout for the web caller's fax sender", () => {
 		expect(t.events.filter((x) => x.systemId === 'sys-b')).toEqual([]);
 		// The system on screen still can
 		await t.h.listen('sys-a');
-		expect((await t.h.take('sys-a'))?.id).toBe('p1');
+		// Closing let 'old' wait again; the oldest comes first
+		expect((await t.h.take('sys-a'))?.id).toBe('old');
 	});
 
 	it('a page that loads again gets the first printout it held; one joined to it is not let go unseen', async () => {
@@ -187,6 +220,70 @@ describe("a printout for the web caller's fax sender", () => {
 		await t.print(printout('p1'));
 		expect(await t.h.take('sys-a')).toBeNull();
 		expect(t.events).toEqual([]);
+	});
+});
+
+describe('a printout that is not opened is never silent', () => {
+	it('with no page listening: one notice per burst, with the system on screen, and again after all went', async () => {
+		const t = setup();
+		await t.print(printout('p1'));
+		await t.print(printout('p2'));
+		expect(t.told).toEqual([{ count: 1, systemId: 'sys-a' }]);
+		expect(t.totals.at(-1)).toBe(2);
+		// All gone: the next one is a new burst
+		await t.h.listen('sys-a');
+		expect(await t.h.discard('sys-a')).toBe(2);
+		await t.print(printout('p3'));
+		expect(t.events.at(-1)!.e.open?.id).toBe('p3');
+		t.h.unlisten('sys-a');
+		await t.print(printout('p4'));
+		expect(t.told).toEqual([
+			{ count: 1, systemId: 'sys-a' },
+			{ count: 1, systemId: 'sys-a' }
+		]);
+	});
+
+	it('printed while the app was closed: offered, and said outside the page', async () => {
+		const t = setup();
+		t.h.programStarted();
+		await t.h.listen('sys-a');
+		await t.print(printout('p1'));
+		expect(t.opened()).toEqual([]);
+		expect(t.told).toEqual([{ count: 1, systemId: 'sys-a' }]);
+	});
+
+	it('a printout opened at once is no news: nothing is said outside the page', async () => {
+		const t = setup();
+		await t.h.listen('sys-a');
+		await t.print(printout('p1'));
+		expect(t.opened()).toEqual(['p1']);
+		expect(t.told).toEqual([]);
+	});
+});
+
+describe('a printout whose pages cannot be read', () => {
+	it('is reported and let go, and the next one opens instead of waiting behind it', async () => {
+		const t = setup();
+		await t.h.listen('sys-a');
+		t.unreadable.add('bad');
+		await t.print(printout('bad'));
+		expect(t.reported()).toBe(1);
+		expect(t.dropped).toEqual(['bad']);
+		expect(t.opened()).toEqual([]);
+		await t.print(printout('p2'));
+		expect(t.opened()).toEqual(['p2']);
+	});
+
+	it('asked for with Open: reported, let go, and nothing is handed', async () => {
+		const t = setup();
+		await t.print(printout('bad'));
+		await t.h.listen('sys-a');
+		t.unreadable.add('bad');
+		expect(await t.h.take('sys-a')).toBeNull();
+		expect(t.reported()).toBe(1);
+		expect(t.list()).toEqual([]);
+		await t.print(printout('p2'));
+		expect(t.opened()).toEqual(['p2']);
 	});
 });
 

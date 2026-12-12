@@ -16,6 +16,13 @@
  *   Windows' spooler jobs at once), so printouts that come in the first 45
  *   seconds after the program started, and in the 20 seconds after each of
  *   them, count as waiting too.
+ * - A printout that is not opened is never silent: when the waiting count
+ *   goes up from none, the app says so outside the page (waiting), once
+ *   per burst.
+ * - Closing the sender lets its printouts wait again; only Send, or Discard
+ *   on the waiting ones, lets a printout go.
+ * - A printout whose pages cannot be read is reported and let go, so the
+ *   ones after it are not stuck behind it.
  * - The sender adds the next waiting printout when the person asks ("Add
  *   its pages to this fax", takeFaxPrintout), and says when it sent them or
  *   was closed (faxPrintoutDone): they go, and a printout made while the
@@ -53,6 +60,15 @@ export interface HandoffDeps {
 	toPage: (systemId: string, e: PrintoutsEvent) => void;
 	/** The sender sent them: follow the fax and say how it went */
 	sent: (systemId: string, faxId: string, pages: number) => void;
+	/**
+	 * Printouts wait that were not opened: the count went up from none. The
+	 * system is the one on screen ('' for none).
+	 */
+	waiting?: (count: number, systemId: string) => void;
+	/** A printout's pages could not be read: it was let go */
+	unreadable?: () => void;
+	/** How many printouts the printer holds changed (the tray, quitting) */
+	total?: (count: number) => void;
 	/** The clock, in milliseconds */
 	now?: () => number;
 }
@@ -93,6 +109,10 @@ export class PrintoutHandoff {
 	private readonly next: string[] = [];
 	/** Until then a printout that comes is one that waited while the program was away */
 	private backlogUntil = 0;
+	/** Printouts that wait unopened, as last told: a rise from none is said outside the page */
+	private waitingNow = 0;
+	/** Every printout the printer holds, as last seen */
+	private totalNow = 0;
 
 	constructor(d: HandoffDeps) {
 		this.d = d;
@@ -111,26 +131,37 @@ export class PrintoutHandoff {
 		return this.listening.has(systemId);
 	}
 
+	/** Every printout the printer holds: they are lost when the program stops */
+	get total(): number {
+		return this.totalNow;
+	}
+
 	/**
 	 * The page of a system listens (it loaded, or loaded again): it gets the
 	 * printout its sender held, and hears what waits. Nothing opens by itself.
 	 */
 	async listen(systemId: string): Promise<PrintoutsEvent> {
 		this.listening.add(systemId);
-		const list = await this.d.printouts();
+		let list = await this.list();
 		for (const p of list) this.known.add(p.id);
 		if (this.handed) {
 			const held = this.handed;
 			held.ids = held.ids.filter((id) => list.some((p) => p.id === id));
 			const first = list.find((p) => p.id === held.ids[0]);
 			if (!first) this.handed = null;
-			else if (held.systemId === systemId) return { ...this.counts(list), open: await this.payload(first) };
-			else return { open: null, waiting: 0, since: '' };
+			else if (held.systemId !== systemId) return { open: null, waiting: 0, since: '' };
+			else {
+				const open = await this.payload(first);
+				if (open) return { ...this.counts(list), open };
+				this.handed = null;
+				list = await this.list();
+			}
 		}
+		this.seen(list, false);
 		return { ...this.counts(list), open: null };
 	}
 
-	/** The page went away (it navigates or closed): it listens again when it is back */
+	/** The page went away (it navigates, closed, or its web caller unmounted): it listens again when it is back */
 	unlisten(systemId: string): void {
 		this.listening.delete(systemId);
 	}
@@ -138,9 +169,9 @@ export class PrintoutHandoff {
 	/**
 	 * The printer's list changed. A new printout opens the sender of the page
 	 * on screen when it listens and holds none; otherwise the page hears what
-	 * waits. Without a listening page the printouts wait in the printer.
+	 * waits, and a rise from none is said outside the page too.
 	 */
-	async changed(list: PrintoutView[]): Promise<void> {
+	async changed(list: PrintoutView[], tell = true): Promise<void> {
 		let fresh = list.filter((p) => !this.known.has(p.id));
 		for (const p of fresh) this.known.add(p.id);
 		if (fresh.length && this.now() < this.backlogUntil) {
@@ -159,21 +190,32 @@ export class PrintoutHandoff {
 				this.next.push(...fresh.map((p) => p.id));
 				if (this.listening.has(held.systemId))
 					this.d.toPage(held.systemId, { ...this.counts(list), open: null });
+				this.seen(list, tell);
 				return;
 			}
 		}
 		const systemId = this.d.activeSystem();
-		if (!systemId || !this.listening.has(systemId)) return;
-		const first = fresh[0] ?? list.find((p) => p.id === this.next[0]);
-		if (!first) {
+		if (systemId && this.listening.has(systemId)) {
+			for (let first = fresh[0] ?? list.find((p) => p.id === this.next[0]); first;) {
+				const queued = this.next.indexOf(first.id);
+				if (queued >= 0) this.next.splice(queued, 1);
+				this.handed = { systemId, ids: [first.id], pages: first.pages };
+				const open = await this.payload(first);
+				if (open) {
+					this.d.bringUp(systemId);
+					this.d.toPage(systemId, { ...this.counts(list), open });
+					this.seen(list, tell);
+					return;
+				}
+				// Unreadable and let go: the next fresh one, if any, takes its place
+				this.handed = null;
+				list = await this.list();
+				fresh = fresh.filter((p) => p.id !== first!.id && list.some((x) => x.id === p.id));
+				first = fresh[0];
+			}
 			this.d.toPage(systemId, { ...this.counts(list), open: null });
-			return;
 		}
-		const queued = this.next.indexOf(first.id);
-		if (queued >= 0) this.next.splice(queued, 1);
-		this.handed = { systemId, ids: [first.id], pages: first.pages };
-		this.d.bringUp(systemId);
-		this.d.toPage(systemId, { ...this.counts(list), open: await this.payload(first) });
+		this.seen(list, tell);
 	}
 
 	/**
@@ -185,10 +227,15 @@ export class PrintoutHandoff {
 		// Only the page on screen, where the person asks: a system in the background takes nothing
 		if (!this.listening.has(systemId) || systemId !== this.d.activeSystem()) return null;
 		if (this.handed && this.handed.systemId !== systemId) return null;
-		const list = await this.d.printouts();
+		const list = await this.list();
 		const held = this.handed?.ids ?? [];
 		const p = list.find((x) => !held.includes(x.id));
 		if (!p) return null;
+		const open = await this.payload(p);
+		if (!open) {
+			this.seen(await this.list(), false);
+			return null;
+		}
 		this.known.add(p.id);
 		const i = this.next.indexOf(p.id);
 		if (i >= 0) this.next.splice(i, 1);
@@ -196,24 +243,54 @@ export class PrintoutHandoff {
 			this.handed.ids.push(p.id);
 			this.handed.pages += p.pages;
 		} else this.handed = { systemId, ids: [p.id], pages: p.pages };
-		return this.payload(p);
+		this.seen(list, false);
+		return open;
 	}
 
 	/**
-	 * The sender sent the printouts or was closed: the ones it names go, and
-	 * one printed meanwhile comes next. One it held but does not name (its
-	 * page loaded again and got only the first) waits again, offered.
+	 * The sender sent the printouts: the ones it names go, and one printed
+	 * meanwhile comes next. The sender was closed: they wait again, offered,
+	 * for the person to open or discard. One it held but does not name (its
+	 * page loaded again and got only the first) waits again too.
 	 */
 	async done(systemId: string, ids: string[], sent: boolean, faxId: string): Promise<boolean> {
 		const held = this.handed;
 		if (!held || held.systemId !== systemId || !ids.every((id) => held.ids.includes(id))) return false;
 		this.handed = null;
-		const named = (await this.d.printouts()).filter((p) => ids.includes(p.id));
-		const pages = held.ids.length === ids.length ? held.pages : named.reduce((n, p) => n + p.pages, 0);
-		for (const id of ids) await this.d.drop(id).catch(() => undefined);
-		if (sent && faxId) this.d.sent(systemId, faxId, pages);
-		await this.changed(await this.d.printouts());
+		if (sent) {
+			const named = (await this.list()).filter((p) => ids.includes(p.id));
+			const pages = held.ids.length === ids.length ? held.pages : named.reduce((n, p) => n + p.pages, 0);
+			for (const id of ids) await this.d.drop(id).catch(() => undefined);
+			if (faxId) this.d.sent(systemId, faxId, pages);
+		}
+		// Closed: the person saw them, so waiting again is not news outside the page
+		await this.changed(await this.list(), sent);
 		return true;
+	}
+
+	/** Discard on the waiting row: the waiting printouts go, the sender's stay. Only the page on screen. */
+	async discard(systemId: string): Promise<number> {
+		if (!this.listening.has(systemId) || systemId !== this.d.activeSystem()) return 0;
+		const held = this.handed?.ids ?? [];
+		const gone = (await this.list()).filter((p) => !held.includes(p.id));
+		for (const p of gone) await this.d.drop(p.id).catch(() => undefined);
+		await this.changed(await this.list(), false);
+		return gone.length;
+	}
+
+	private async list(): Promise<PrintoutView[]> {
+		return this.d.printouts();
+	}
+
+	/** Keeps the counts the app shows outside the page; a rise of unopened ones from none is said once */
+	private seen(list: PrintoutView[], tell: boolean): void {
+		const waiting = this.counts(list).waiting;
+		if (tell && waiting > 0 && this.waitingNow === 0) this.d.waiting?.(waiting, this.d.activeSystem());
+		this.waitingNow = waiting;
+		if (list.length !== this.totalNow) {
+			this.totalNow = list.length;
+			this.d.total?.(list.length);
+		}
 	}
 
 	/** The waiting printouts besides the sender's: how many, and the oldest's time */
@@ -224,7 +301,12 @@ export class PrintoutHandoff {
 		return { waiting: rest.length, since };
 	}
 
-	private async payload(p: PrintoutView): Promise<PrintoutForPage> {
-		return { id: p.id, name: p.name, pages: p.pages, file: new Uint8Array(await this.d.tiff(p.id)) };
+	/** The printout for the page; one whose pages cannot be read is let go and reported, null */
+	private async payload(p: PrintoutView): Promise<PrintoutForPage | null> {
+		const file = await this.d.tiff(p.id).catch(() => Buffer.alloc(0));
+		if (file.length) return { id: p.id, name: p.name, pages: p.pages, file: new Uint8Array(file) };
+		await this.d.drop(p.id).catch(() => undefined);
+		this.d.unreadable?.();
+		return null;
 	}
 }
