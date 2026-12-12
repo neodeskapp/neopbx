@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 )
@@ -139,4 +140,44 @@ func TestForwardDomainsMatchInEitherForm(t *testing.T) {
 			t.Errorf("%q was taken", c)
 		}
 	}
+}
+
+// The list of boxes has one order on both databases, whatever their
+// collation (#1515): department boxes, then shared boxes, then people's
+// own, each by name without case, then by id.
+func TestTheBoxListHasOneOrder(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		for _, b := range []Box{
+			{DepartmentID: f.sales, Name: "zeta shared", Kind: KindShared},
+			{DepartmentID: f.sales, Name: "Alpha shared", Kind: KindShared},
+			{DepartmentID: f.sales, Name: "Ärzte", Kind: KindShared},
+			{DepartmentID: f.sales, Name: "beta", Kind: KindDepartment},
+		} {
+			f.box(b)
+		}
+		for _, name := range []string{"ole", "Anna", "berta"} {
+			acc := f.account(name, name+"@fernhill.example", f.main)
+			f.extension(map[string]string{"ole": "201", "Anna": "202", "berta": "203"}[name], f.main, acc)
+		}
+		f.ensure()
+		list, total, err := ListBoxes(f.ctx, db, BoxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 100, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, b := range list {
+			names = append(names, b.Name)
+		}
+		// Sales has a department box already, so the server made none.
+		want := []string{"beta", "Main", "Alpha shared", "zeta shared", "Ärzte", "Anna", "berta", "ole"}
+		if !slices.Equal(names, want) || total != len(want) {
+			t.Fatalf("order %q (%d), want %q", names, total, want)
+		}
+		// Pages follow the same order.
+		page, _, _ := ListBoxes(f.ctx, db, BoxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 3, 3)
+		if len(page) != 3 || page[0].Name != "zeta shared" || page[2].Name != "Anna" {
+			t.Fatalf("page %+v", page)
+		}
+	})
 }

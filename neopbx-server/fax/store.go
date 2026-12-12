@@ -1,6 +1,7 @@
 package fax
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -257,26 +258,57 @@ func ListBoxes(ctx context.Context, q store.Querier, f BoxFilter, limit, offset 
 	if f.Sending {
 		cond += ` AND (b.kind <> 'user' OR EXISTS (SELECT 1 FROM extensions e WHERE e.account_id = b.account_id))`
 	}
-	var total int
-	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM fax_boxes b WHERE `+cond, args...).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("count fax boxes: %w", err)
-	}
-	rows, err := q.Query(ctx, `SELECT `+boxColumns+` FROM fax_boxes b WHERE `+cond+` ORDER BY `+boxName+`, b.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	// The order is the same on both databases, whatever the collation
+	// of PostgreSQL (#1515): sorted here (boxOrder), then the page read.
+	keys, err := q.Query(ctx, `SELECT b.id, b.kind, `+boxName+` FROM fax_boxes b WHERE `+cond, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list fax boxes: %w", err)
 	}
+	var order []boxKey
+	for keys.Next() {
+		var k boxKey
+		if err := keys.Scan(&k.id, &k.kind, &k.name); err != nil {
+			keys.Close()
+			return nil, 0, err
+		}
+		order = append(order, k)
+	}
+	keys.Close()
+	if err := keys.Err(); err != nil {
+		return nil, 0, err
+	}
+	slices.SortFunc(order, boxOrder)
+	total := len(order)
+	page := order[min(offset, total):min(offset+limit, total)]
 	out := []Box{}
+	if len(page) == 0 {
+		return out, total, nil
+	}
+	ids := make([]any, len(page))
+	for i, k := range page {
+		ids[i] = k.id
+	}
+	rows, err := q.Query(ctx, `SELECT `+boxColumns+` FROM fax_boxes b WHERE b.id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+`)`, ids...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list fax boxes: %w", err)
+	}
+	byID := map[int64]Box{}
 	for rows.Next() {
 		b, err := scanBox(rows)
 		if err != nil {
 			rows.Close()
 			return nil, 0, err
 		}
-		out = append(out, b)
+		byID[b.ID] = b
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	for _, k := range page {
+		if b, ok := byID[k.id]; ok {
+			out = append(out, b)
+		}
 	}
 	for i := range out {
 		if err := loadMembers(ctx, q, &out[i]); err != nil {
@@ -284,6 +316,33 @@ func ListBoxes(ctx context.Context, q store.Querier, f BoxFilter, limit, offset 
 		}
 	}
 	return out, total, nil
+}
+
+// boxKey is what the list of boxes is sorted by.
+type boxKey struct {
+	id         int64
+	kind, name string
+}
+
+// kindRank puts department boxes first, then shared boxes, then people's
+// own.
+var kindRank = map[string]int{KindDepartment: 0, KindShared: 1, KindUser: 2}
+
+// boxOrder is the order of the list of boxes: by kind, then by name
+// without case (Unicode lower case, compared byte for byte), then by id.
+// It is computed here and not by the database, whose order of names
+// depends on its collation.
+func boxOrder(a, b boxKey) int {
+	if c := cmp.Compare(kindRank[a.kind], kindRank[b.kind]); c != 0 {
+		return c
+	}
+	if c := strings.Compare(strings.ToLower(a.name), strings.ToLower(b.name)); c != 0 {
+		return c
+	}
+	if c := strings.Compare(a.name, b.name); c != 0 {
+		return c
+	}
+	return cmp.Compare(a.id, b.id)
 }
 
 // GetBox reads a box.
@@ -865,7 +924,7 @@ func scanLineDetection(row interface{ Scan(...any) error }) (LineDetection, erro
 // that match no DID, of those whose departments scope all reaches
 // (LineCovered).
 func ListLineDetection(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]LineDetection, int, error) {
-	rows, err := q.Query(ctx, `SELECT `+lineDetectionColumns+lineDetectionFrom+` ORDER BY lower(t.name), t.id`)
+	rows, err := q.Query(ctx, `SELECT `+lineDetectionColumns+lineDetectionFrom)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -882,6 +941,13 @@ func ListLineDetection(ctx context.Context, q store.Querier, scope access.Scope,
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	// By the line's name without case, the same on both databases (#1515).
+	slices.SortFunc(all, func(a, b LineDetection) int {
+		if c := strings.Compare(strings.ToLower(a.TrunkName), strings.ToLower(b.TrunkName)); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.TrunkID, b.TrunkID)
+	})
 	out := []LineDetection{}
 	total := 0
 	for _, x := range all {
