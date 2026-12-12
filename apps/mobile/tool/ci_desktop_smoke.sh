@@ -25,30 +25,9 @@ if [ "$(uname -s)" = Linux ]; then
   rm -f "$close_test"
 fi
 
-# Windows: the policy check takes PowerShell from the folder Windows names,
-# also when SystemRoot and windir point somewhere else (a person can set
-# them). The check runs in a program of its own with them pointing at a
-# folder whose PowerShell answers with another file; it must read the file
-# an administrator wrote.
-if [ "$device" = windows ]; then
-  probe="$(mktemp -d)"
-  dart compile exe tool/policy_check_probe.dart -o "$probe/probe.exe" >/dev/null
-  dart compile exe tool/fake_powershell.dart -o "$probe/fake.exe" >/dev/null
-  mkdir -p "$probe/fake/System32/WindowsPowerShell/v1.0"
-  cp "$probe/fake.exe" "$probe/fake/System32/WindowsPowerShell/v1.0/powershell.exe"
-  policy_dir="$(cygpath -u "$PROGRAMDATA")/NeoPBX"
-  mkdir -p "$policy_dir"
-  printf '{"open_phone_links": false}' >"$policy_dir/policy.json"
-  fake_root="$(cygpath -w "$probe/fake")"
-  read_back="$(SystemRoot="$fake_root" windir="$fake_root" "$probe/probe.exe" "$(cygpath -w "$policy_dir/policy.json")")"
-  rm -rf "$policy_dir" "$probe"
-  read_back="${read_back//$'\r'/}"
-  if [ "$read_back" != '{"open_phone_links": false}' ]; then
-    echo "ci_desktop_smoke.sh: with SystemRoot elsewhere the policy check read: $read_back" >&2
-    exit 1
-  fi
-  echo "policy check: PowerShell from Windows' own folder, SystemRoot elsewhere"
-fi
+# Windows: the policy check takes PowerShell from the folder Windows names
+# (tool/policy_probe_check.sh).
+if [ "$device" = windows ]; then bash tool/policy_probe_check.sh; fi
 
 # A new person's folders on Linux: the app starts signed out, whatever ran
 # before in this session.
