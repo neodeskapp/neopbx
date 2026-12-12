@@ -76,6 +76,10 @@ func (a amiFaxSessions) FaxRunning(ctx context.Context, file string) (bool, erro
 	return a.s.Running(ctx, file)
 }
 
+// ForgetFaxSession drops the session number kept for a channel whose fax
+// ended.
+func (a amiFaxSessions) ForgetFaxSession(channel string) { a.s.Forget(channel) }
+
 func (a amiFaxSessions) FaxSession(ctx context.Context, channel string) (engine.FaxSessionState, error) {
 	st, err := a.s.Session(ctx, channel)
 	if err != nil {
