@@ -1524,6 +1524,25 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopAppLockUnavailable => 'ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน';
 
   @override
+  String get desktopCallPageAnswered => 'เมื่อฉันรับสาย';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'ที่อยู่เว็บที่มี $number แทนหมายเลขของผู้โทร เช่น การค้นหาในระบบลูกค้าของคุณ เว้นว่างไว้หากไม่ต้องการเปิดอะไร';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'พิมพ์ที่อยู่เว็บที่ขึ้นต้นด้วย https:// และมี $number หนึ่งครั้ง';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'เมื่อมีเสียงเรียกเข้า';
+
+  @override
+  String get desktopCallPageTitle => 'หน้าสำหรับสายเรียกเข้า';
+
+  @override
   String get desktopDock => 'ยึด';
 
   @override
@@ -1599,6 +1618,38 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนคอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopPolicyNote => 'ผู้ดูแลระบบของคุณตั้งค่าบางรายการไว้สำหรับคอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopPolicyReasonJson => 'ไฟล์ไม่ใช่ JSON ที่ถูกต้อง';
+
+  @override
+  String get desktopPolicyReasonLink => 'ไฟล์เป็นลิงก์';
+
+  @override
+  String get desktopPolicyReasonOther => 'ตรวจสอบไม่ได้';
+
+  @override
+  String get desktopPolicyReasonOwner => 'เจ้าของไม่ใช่ผู้ดูแลระบบ';
+
+  @override
+  String get desktopPolicyReasonSize => 'ไฟล์ใหญ่เกินไป';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'ตรวจสอบไฟล์บนคอมพิวเตอร์เครื่องนี้ไม่ได้';
+
+  @override
+  String get desktopPolicyReasonWritable => 'บัญชีอื่นแก้ไขไฟล์หรือโฟลเดอร์ได้';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'พบไฟล์นโยบาย แต่ไม่ได้ใช้: $reason';
+  }
+
+  @override
+  String get desktopPolicySet => 'ผู้ดูแลระบบของคุณตั้งค่าไว้';
 
   @override
   String desktopPopupOn(String line) {
@@ -3356,6 +3407,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'ผู้ดูแลระบบของคุณกำหนดเซิร์ฟเวอร์นี้: $host';
+  }
 
   @override
   String signInProvider(String name) {

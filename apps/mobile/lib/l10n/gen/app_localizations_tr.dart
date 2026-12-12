@@ -1529,6 +1529,25 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
 
   @override
+  String get desktopCallPageAnswered => 'Yanıtladığımda';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Arayanın numarasının yerine $number bulunan bir web adresi, örneğin müşteri sistemindeki bir arama. Hiçbir şey açılmaması için boş bırak.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'https:// ile başlayan ve $number ifadesini bir kez içeren bir web adresi yaz.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Çaldığında';
+
+  @override
+  String get desktopCallPageTitle => 'Gelen aramalar için sayfa';
+
+  @override
   String get desktopDock => 'Sabitle';
 
   @override
@@ -1604,6 +1623,38 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Bu bilgisayarda bu telefon sistemi için geçiş anahtarı bulunamadı.';
+
+  @override
+  String get desktopPolicyNote => 'Yöneticiniz bu bilgisayar için bu ayarların bazılarını belirledi.';
+
+  @override
+  String get desktopPolicyReasonJson => 'dosya geçerli bir JSON değil';
+
+  @override
+  String get desktopPolicyReasonLink => 'dosya bir bağlantı';
+
+  @override
+  String get desktopPolicyReasonOther => 'denetlenemedi';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sahibi bir yönetici değil';
+
+  @override
+  String get desktopPolicyReasonSize => 'dosya çok büyük';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'dosya bu bilgisayarda denetlenemedi';
+
+  @override
+  String get desktopPolicyReasonWritable => 'başka hesaplar dosyayı veya klasörünü değiştirebilir';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Bir ilke dosyası bulundu ancak kullanılmıyor: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Yöneticiniz belirledi';
 
   @override
   String desktopPopupOn(String line) {
@@ -3379,6 +3430,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Bu sunucuyu yöneticiniz belirledi: $host';
+  }
 
   @override
   String signInProvider(String name) {

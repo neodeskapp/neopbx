@@ -17,6 +17,7 @@ import '../../core/platform/diagnostics_exporter.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
+import '../desktop/desktop_diagnostics.dart';
 import '../desktop/desktop_settings_section.dart';
 import '../fax/fax_providers.dart';
 import '../fax/fax_widgets.dart';
@@ -296,6 +297,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<List<String>> _desktopDiagnostics() async {
+    try {
+      return await ref.read(desktopDiagnosticsProvider)();
+    } on Object catch (e) {
+      return ['desktop details unavailable: ${e.runtimeType}'];
+    }
+  }
+
   Future<void> _saveDiagnostics() async {
     final l10n = context.l10n;
     setState(() {
@@ -315,6 +324,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       appLockSettings: ref.read(appLockSettingsProvider).value ?? const AppLockSettings(),
       permissions: ref.read(permissionsProvider).value,
       recentEvents: await _callDiagnostics(),
+      desktop: isDesktopPlatform ? await _desktopDiagnostics() : const [],
     );
     final stamp = now.toUtc().toIso8601String().replaceAll(':', '-').split('.').first;
     try {
@@ -324,7 +334,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!mounted) return;
       setState(() {
         _exportingDiagnostics = false;
-        _diagnosticsNotice = l10n.settingsDiagnosticsSaved(savedPath);
+        // A closed save dialog (a computer) saved nothing and says nothing.
+        _diagnosticsNotice = savedPath.isEmpty ? null : l10n.settingsDiagnosticsSaved(savedPath);
         _diagnosticsIsError = false;
       });
     } on Object {

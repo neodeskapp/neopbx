@@ -1527,6 +1527,25 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Sett opp Windows Hello eller Touch ID på denne datamaskinen først.';
 
   @override
+  String get desktopCallPageAnswered => 'Når jeg svarer';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'En nettadresse med $number der innringerens nummer skal stå, for eksempel et søk i kundesystemet ditt. La feltet stå tomt for å ikke åpne noe.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Skriv en nettadresse som begynner med https:// og inneholder $number én gang.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Når det ringer';
+
+  @override
+  String get desktopCallPageTitle => 'Side for innkommende anrop';
+
+  @override
   String get desktopDock => 'Dokk';
 
   @override
@@ -1603,6 +1622,38 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Ingen passnøkkel for dette telefonsystemet ble funnet på denne datamaskinen.';
+
+  @override
+  String get desktopPolicyNote => 'Administratoren din har satt noen av disse innstillingene for denne datamaskinen.';
+
+  @override
+  String get desktopPolicyReasonJson => 'filen er ikke gyldig JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'filen er en lenke';
+
+  @override
+  String get desktopPolicyReasonOther => 'den kunne ikke kontrolleres';
+
+  @override
+  String get desktopPolicyReasonOwner => 'eieren er ikke administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'filen er for stor';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'filen kunne ikke kontrolleres på denne datamaskinen';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andre kontoer kan endre filen eller mappen';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Det ble funnet en policyfil, men den brukes ikke: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Satt av administratoren din';
 
   @override
   String desktopPopupOn(String line) {
@@ -3377,6 +3428,11 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Ingen passnøkkel for dette telefonsystemet ble funnet på denne telefonen.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Administratoren din har valgt denne serveren: $host';
+  }
 
   @override
   String signInProvider(String name) {

@@ -2238,6 +2238,36 @@
   "@desktopAppLockUnavailable": {
     "description": "Product key mobile.desktop.app_lock_unavailable"
   },
+  "desktopCallPageAnswered": "When I answer",
+  "@desktopCallPageAnswered": {
+    "description": "Product key mobile.desktop.call_page_answered"
+  },
+  "desktopCallPageHint": "A web address with {number} where the caller's number goes, such as a search in your customer system. Leave it empty to open nothing.",
+  "@desktopCallPageHint": {
+    "description": "Product key desktop.settings_call_page_hint",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopCallPageInvalid": "Type a web address that starts with https:// and holds {number} once.",
+  "@desktopCallPageInvalid": {
+    "description": "Product key desktop.settings_call_page_invalid",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopCallPageRinging": "When it rings",
+  "@desktopCallPageRinging": {
+    "description": "Product key mobile.desktop.call_page_ringing"
+  },
+  "desktopCallPageTitle": "Page for incoming calls",
+  "@desktopCallPageTitle": {
+    "description": "Product key desktop.settings_call_page_title"
+  },
   "desktopDock": "Dock",
   "@desktopDock": {
     "description": "Product key mobile.desktop.dock"
@@ -2344,6 +2374,51 @@
   "desktopPasskeyNone": "No passkey for this phone system was found on this computer.",
   "@desktopPasskeyNone": {
     "description": "Product key mobile.desktop.passkey_none"
+  },
+  "desktopPolicyNote": "Your administrator set some of these settings for this computer.",
+  "@desktopPolicyNote": {
+    "description": "Product key mobile.desktop.policy_note"
+  },
+  "desktopPolicyReasonJson": "the file is not valid JSON",
+  "@desktopPolicyReasonJson": {
+    "description": "Product key mobile.desktop.policy_reason_json"
+  },
+  "desktopPolicyReasonLink": "the file is a link",
+  "@desktopPolicyReasonLink": {
+    "description": "Product key mobile.desktop.policy_reason_link"
+  },
+  "desktopPolicyReasonOther": "it could not be checked",
+  "@desktopPolicyReasonOther": {
+    "description": "Product key mobile.desktop.policy_reason_other"
+  },
+  "desktopPolicyReasonOwner": "its owner is not an administrator",
+  "@desktopPolicyReasonOwner": {
+    "description": "Product key mobile.desktop.policy_reason_owner"
+  },
+  "desktopPolicyReasonSize": "the file is too large",
+  "@desktopPolicyReasonSize": {
+    "description": "Product key mobile.desktop.policy_reason_size"
+  },
+  "desktopPolicyReasonUnchecked": "the file could not be checked on this computer",
+  "@desktopPolicyReasonUnchecked": {
+    "description": "Product key mobile.desktop.policy_reason_unchecked"
+  },
+  "desktopPolicyReasonWritable": "other accounts can change the file or its folder",
+  "@desktopPolicyReasonWritable": {
+    "description": "Product key mobile.desktop.policy_reason_writable"
+  },
+  "desktopPolicyRefused": "A policy file was found but is not used: {reason}.",
+  "@desktopPolicyRefused": {
+    "description": "Product key mobile.desktop.policy_refused",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopPolicySet": "Set by your administrator",
+  "@desktopPolicySet": {
+    "description": "Product key mobile.desktop.policy_set"
   },
   "desktopPopupOn": "On {line}",
   "@desktopPopupOn": {
@@ -4846,6 +4921,15 @@
   "signInPasskeyNone": "No passkey for this phone system was found on this phone.",
   "@signInPasskeyNone": {
     "description": "Product key mobile.sign_in.passkey_none"
+  },
+  "signInPresetServer": "Your administrator set this server: {host}",
+  "@signInPresetServer": {
+    "description": "Product key mobile.sign_in.preset_server",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
   },
   "signInProvider": "Sign in with {name}",
   "@signInProvider": {

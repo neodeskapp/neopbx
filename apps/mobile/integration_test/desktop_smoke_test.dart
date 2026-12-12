@@ -31,6 +31,7 @@ import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/desktop/shortcuts/global_shortcuts.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/desktop/tray/tray_providers.dart';
@@ -325,6 +326,120 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(container.read(desktopSettingsProvider).value?.keepInTray, isTrue);
       await pumpWhileWaiting(tester, container.read(desktopWindowProvider).show());
+    }
+
+    // The policy file on a real Windows (#1476): made by hand as the
+    // runner's administrator with the access ProgramData gives, it is read;
+    // then one change at a time that would let a standard user change or
+    // replace it, and each is refused.
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final programData = Platform.environment['ProgramData'] ?? r'C:\ProgramData';
+      final folder = Directory('$programData\\NeoPBX');
+      expect(folder.existsSync(), isFalse, reason: 'the runner has no policy of its own');
+      // No file: the check starts no PowerShell, as at every start without one.
+      final started = <String>[];
+      final none = await pumpWhileWaiting(
+        tester,
+        readPolicyFile(
+          '${folder.path}\\policy.json',
+          platform: TargetPlatform.windows,
+          run: (exe, args) async {
+            started.add(exe);
+            return (exitCode: 0, stdout: 'NONE', stderr: '');
+          },
+        ),
+      );
+      expect(none, same(PolicyFile.none));
+      expect(started, isEmpty);
+      debugPrint('desktop smoke: no policy file, no PowerShell started');
+      folder.createSync();
+      final file = File('${folder.path}\\policy.json')..writeAsStringSync('{"open_phone_links": false}');
+      addTearDown(() {
+        if (Link(folder.path).existsSync()) Link(folder.path).deleteSync();
+        for (final d in [folder, Directory('${folder.path}-real')]) {
+          if (d.existsSync()) d.deleteSync(recursive: true);
+        }
+      });
+      Future<PolicyFile> readIt() => pumpWhileWaiting(
+        tester,
+        readPolicyFile(file.path, platform: TargetPlatform.windows, deadline: const Duration(seconds: 60)),
+      );
+      Future<void> run(String program, List<String> args) async {
+        final r = await pumpWhileWaiting(tester, Process.run(program, args));
+        expect(r.exitCode, 0, reason: '$program ${args.join(' ')}: ${r.stdout} ${r.stderr}');
+      }
+
+      final made = await readIt();
+      debugPrint('desktop smoke: the policy file made by hand: ${made.problem ?? 'read'}');
+      expect(made.problem, isNull);
+      expect(made.text, '{"open_phone_links": false}');
+
+      // Every user may change the file.
+      await run('icacls', [file.path, '/grant', '*S-1-5-32-545:(M)']);
+      expect((await readIt()).problem, 'file_writable');
+      await run('icacls', [file.path, '/remove:g', '*S-1-5-32-545']);
+      expect((await readIt()).problem, isNull);
+
+      // Every user may delete what is in the folder.
+      await run('icacls', [folder.path, '/grant', '*S-1-5-32-545:(DC)']);
+      expect((await readIt()).problem, 'file_writable');
+      await run('icacls', [folder.path, '/remove:g', '*S-1-5-32-545']);
+      expect((await readIt()).problem, isNull);
+
+      // A standard user's file.
+      final user = 'neopbxsmoke';
+      // 14 characters at most, or net user stops to ask.
+      final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      final password = 'Np7!${stamp.substring(stamp.length - 8)}xQ';
+      final added = await pumpWhileWaiting(tester, Process.run('net', ['user', user, password, '/add', '/y']));
+      if (added.exitCode == 0) {
+        addTearDown(() => Process.runSync('net', ['user', user, '/delete']));
+        await run('icacls', [file.path, '/setowner', user]);
+        expect((await readIt()).problem, 'file_owner');
+        await run('icacls', [file.path, '/setowner', '*S-1-5-32-544']);
+        expect((await readIt()).problem, isNull);
+      } else {
+        debugPrint('desktop smoke: no standard user on this runner: ${added.stdout} ${added.stderr}');
+      }
+
+      // The folder is a junction to another one.
+      folder.renameSync('${folder.path}-real');
+      await run('cmd', ['/c', 'mklink', '/J', folder.path, '${folder.path}-real']);
+      expect((await readIt()).problem, 'file_link');
+      debugPrint('desktop smoke: the policy file is read as made, and refused for each change');
+    }
+
+    // Linux and macOS: root's file in root's folder, made through sudo where
+    // the runner allows it, is read; on macOS an access list that lets
+    // another account write it is refused.
+    if (defaultTargetPlatform == TargetPlatform.linux || defaultTargetPlatform == TargetPlatform.macOS) {
+      final mac = defaultTargetPlatform == TargetPlatform.macOS;
+      final path = policyFilePath(defaultTargetPlatform, const {})!;
+      final folder = path.substring(0, path.lastIndexOf('/'));
+      Future<ProcessResult> sudo(List<String> args) => pumpWhileWaiting(tester, Process.run('sudo', ['-n', ...args]));
+      final exists = await pumpWhileWaiting(tester, Process.run('test', ['-e', folder]));
+      final made = exists.exitCode != 0 && (await sudo(['mkdir', '-p', '-m', '755', folder])).exitCode == 0;
+      if (made) {
+        addTearDown(() => Process.runSync('sudo', ['-n', 'rm', '-rf', folder]));
+        final tmp = File('${Directory.systemTemp.path}/neopbx-policy-${DateTime.now().microsecondsSinceEpoch}.json')
+          ..writeAsStringSync('{"open_phone_links": false}');
+        expect((await sudo(['install', '-m', '644', '-o', 'root', tmp.path, path])).exitCode, 0);
+        tmp.deleteSync();
+        Future<PolicyFile> readIt() => pumpWhileWaiting(tester, readPolicyFile(path, platform: defaultTargetPlatform));
+        final read = await readIt();
+        debugPrint('desktop smoke: root\'s policy file: ${read.problem ?? 'read'}');
+        expect(read.text, '{"open_phone_links": false}');
+        if (mac) {
+          final user = Platform.environment['USER'] ?? 'runner';
+          expect((await sudo(['chmod', '+a', 'user:$user allow write', path])).exitCode, 0);
+          expect((await readIt()).problem, 'file_access_list');
+          expect((await sudo(['chmod', '-N', path])).exitCode, 0);
+          expect((await sudo(['chmod', '+a', 'group:everyone deny delete', path])).exitCode, 0);
+          expect((await readIt()).problem, isNull, reason: 'a deny entry is fine');
+        }
+      } else {
+        debugPrint('desktop smoke: no root\'s policy file made on this runner');
+      }
     }
 
     // The rest needs no phone system: stop the call service now, so that a

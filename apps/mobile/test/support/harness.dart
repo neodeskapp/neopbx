@@ -33,6 +33,7 @@ import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
 import 'package:neopbx/features/contacts/contacts_providers.dart';
 import 'package:neopbx/features/contacts/contacts_repository.dart';
+import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/fax/fax_files.dart';
@@ -291,6 +292,9 @@ Future<ProviderContainer> pumpApp(
     pushAvailableProvider.overrideWith((ref) => Stream.value(true)),
     // No test call was asked for (tests that need one override it).
     testCallOutcomeProvider.overrideWith((ref) async => null),
+    // No policy file: the real lookup runs on an isolate of its own, which a
+    // widget test's clock does not wait for (tests that need one override it).
+    policyReaderProvider.overrideWithValue(() async => PolicyFile.none),
   ];
   final explicit = {for (final o in overrides) o.origin};
   final container = ProviderContainer(

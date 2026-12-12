@@ -1533,6 +1533,25 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
 
   @override
+  String get desktopCallPageAnswered => 'Amikor felveszem';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Egy webcím, amelyben $number áll a hívó száma helyén, például egy keresés az ügyfélrendszeredben. Hagyd üresen, ha semmit sem akarsz megnyitni.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Írj be egy https://-sel kezdődő webcímet, amely pontosan egyszer tartalmazza ezt: $number.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Amikor csörög';
+
+  @override
+  String get desktopCallPageTitle => 'Oldal a bejövő hívásokhoz';
+
+  @override
   String get desktopDock => 'Rögzítés';
 
   @override
@@ -1609,6 +1628,38 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Ezen a számítógépen nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
+
+  @override
+  String get desktopPolicyNote => 'A rendszergazda ezen a számítógépen beállított néhányat ezek közül.';
+
+  @override
+  String get desktopPolicyReasonJson => 'a fájl nem érvényes JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'a fájl egy hivatkozás';
+
+  @override
+  String get desktopPolicyReasonOther => 'nem sikerült ellenőrizni';
+
+  @override
+  String get desktopPolicyReasonOwner => 'a tulajdonosa nem rendszergazda';
+
+  @override
+  String get desktopPolicyReasonSize => 'a fájl túl nagy';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'a fájlt nem sikerült ellenőrizni ezen a számítógépen';
+
+  @override
+  String get desktopPolicyReasonWritable => 'más fiókok módosíthatják a fájlt vagy a mappáját';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Találtunk egy házirendfájlt, de nincs használatban: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'A rendszergazda állította be';
 
   @override
   String desktopPopupOn(String line) {
@@ -3390,6 +3441,11 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Ezt a kiszolgálót a rendszergazda állította be: $host';
+  }
 
   @override
   String signInProvider(String name) {

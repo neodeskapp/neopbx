@@ -1090,6 +1090,68 @@ Who else can use the install key and the session on the same computer:
   `RegisterEventHotKey` (`ShortcutsPlugin`), which needs no accessibility rights; X11: key grabs on
   the root window (`linux/runner/desktop_shortcuts.cc`). Wayland gives no app keys while another
   program is in front, so Settings says so there instead of the rows.
+- **The policy file** (`DesktopPolicy`, `lib/features/desktop/policy.dart`): what an
+  administrator sets for every person on the computer, in `/etc/neopbx/policy.json` (Linux),
+  `%ProgramData%\NeoPBX\policy.json` (Windows) or `/Library/Application Support/NeoPBX/policy.json`
+  (macOS); an installer, Intune, a group policy or a configuration tool writes it (#529):
+
+  ```json
+  {
+    "server": "https://pbx.example.com",
+    "start_at_sign_in": true,
+    "open_phone_links": true,
+    "shortcuts": { "show": "Ctrl+Shift+Space", "call_selection": "", "answer": "Ctrl+Shift+A", "hang_up": "" },
+    "call_page": { "url": "https://crm.example.com/search?number={number}", "when": "ringing" }
+  }
+  ```
+
+  Every key is optional. `server` (https only) is set up on the first start without asking, as
+  `--server=https://pbx.example.com` on the command line does; for the file's server the sign-in
+  screen says "Your administrator set this server" with the host, while it checks the server and
+  beside the password and the second factor, and Settings says it too (a server from the command
+  line is not said to be the administrator's). The other keys are fixed: Settings shows them disabled, says the
+  administrator set them, and start at sign-in follows the file at every start. An empty shortcut
+  means none; keys the file gives one action leave the person's other action, and keys it gives
+  two actions go to neither (both have none while the file holds). With the file gone, the person's own choices come back: start at
+  sign-in as it was before the file (kept in `desktop.autostart_before_policy` until the system
+  says it is back, tried again at the next start otherwise; an unknown earlier state is left as
+  it is), phone links and shortcuts as set. With phone links off, a link the system still hands over is not taken, and
+  on macOS the phone links this app has go to another program that takes them. What the app does
+  not understand it leaves out and names by a code (`unknown_key:colour`, `shortcut_twice:answer`)
+  in the diagnostics.
+
+  The file is used only when it is an administrator's file that no standard user can change or
+  replace (`readPolicyFile`). A file made by hand by an administrator, or by Intune or a group
+  policy, with the access its folder gives by default, is used as it is. Windows: the file and
+  each folder above it up to ProgramData belong to Administrators, SYSTEM, TrustedInstaller or a
+  member of the local Administrators group; nobody else may change, delete, re-permission or take
+  the file, nor delete, rename, re-permission or take a folder (adding files to the folder is
+  fine); none is a junction or other reparse point. Linux and macOS: root owns the file and every
+  folder above it, none lets group or others write or is a link, and an access list (Linux: any;
+  macOS: one that lets another account write, append, delete or change it) is refused. The check
+  and the read run off the app's thread within five seconds, and a file over 64 KiB is not used.
+  The window does not wait for them: the managed values apply when the check answers. On Windows
+  the check starts PowerShell only when a file is there; where it cannot run (PowerShell's
+  Constrained Language mode, no PowerShell), Settings says the file could not be checked on this
+  computer.
+  A file that is there and not used shows one line in Settings with the reason
+  ("A policy file was found but is not used: its owner is not an administrator"), and the
+  diagnostics carry its code (`file_owner`, `file_writable`, `file_link`, `file_too_large`,
+  `not_json`, ...). For the owner on Windows: `icacls "%ProgramData%\NeoPBX" /setowner
+  *S-1-5-32-544 /T`.
+- **The page for incoming calls** (`callPageProvider`, `lib/features/desktop/call_page.dart`): a
+  web address with `{number}` (Settings, or `call_page` in the policy file), such as a search in a
+  customer system, opens in the default browser once per incoming call, when it rings or when it
+  is answered, as set. Only https (http only to this computer), `{number}` once, and the page must
+  stay on the address's own site whatever the number holds (#528).
+- **Awake during calls** (`keepAwakeWhileCallingProvider`): while a call rings or runs the computer
+  does not go to sleep: `SetThreadExecutionState` on Windows, an IOKit power assertion on macOS,
+  systemd-logind's sleep and idle inhibitor on Linux.
+- **Diagnostics** (`desktopDiagnosticsProvider`, `DesktopDiagnosticsExporter`): Settings, Save
+  diagnostics, writes the redacted report where the person says in the system's save dialog, with
+  a Desktop part: how the window sits, whether the tray took its icon, the shortcuts (set, held by
+  another program, or not offered by the desktop), what the policy file sets and what in it the app
+  did not understand, and whether the system's do not disturb is on.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

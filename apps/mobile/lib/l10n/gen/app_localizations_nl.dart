@@ -1534,6 +1534,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Stel eerst Windows Hello of Touch ID in op deze computer.';
 
   @override
+  String get desktopCallPageAnswered => 'Als ik opneem';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Een webadres met $number waar het nummer van de beller komt, bijvoorbeeld een zoekopdracht in je klantensysteem. Laat het leeg om niets te openen.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Typ een webadres dat met https:// begint en $number precies één keer bevat.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Als het belt';
+
+  @override
+  String get desktopCallPageTitle => 'Pagina voor inkomende gesprekken';
+
+  @override
   String get desktopDock => 'Vastzetten';
 
   @override
@@ -1610,6 +1629,38 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.';
+
+  @override
+  String get desktopPolicyNote => 'Je beheerder heeft een deel van deze instellingen voor deze computer vastgelegd.';
+
+  @override
+  String get desktopPolicyReasonJson => 'het bestand is geen geldige JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'het bestand is een koppeling';
+
+  @override
+  String get desktopPolicyReasonOther => 'het kon niet worden gecontroleerd';
+
+  @override
+  String get desktopPolicyReasonOwner => 'de eigenaar is geen beheerder';
+
+  @override
+  String get desktopPolicyReasonSize => 'het bestand is te groot';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'het bestand kon op deze computer niet worden gecontroleerd';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andere accounts kunnen het bestand of de map wijzigen';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Er is een beleidsbestand gevonden, maar het wordt niet gebruikt: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Ingesteld door je beheerder';
 
   @override
   String desktopPopupOn(String line) {
@@ -3390,6 +3441,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Je beheerder heeft deze server ingesteld: $host';
+  }
 
   @override
   String signInProvider(String name) {
