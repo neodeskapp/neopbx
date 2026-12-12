@@ -412,6 +412,8 @@ test('signing out of every phone system takes the printer out of CUPS', async ()
 		await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': st.data.csrf_token } });
 	});
 	const { queue } = ours();
-	await phone.reload();
+	// The web caller may go to its sign-in page by itself and abort the reload
+	await phone.reload().catch(() => undefined);
+	await phone.waitForURL(/\/login/);
 	await expect.poll(() => lpstat().includes(`device for ${queue}:`), { timeout: 60_000 }).toBe(false);
 });
