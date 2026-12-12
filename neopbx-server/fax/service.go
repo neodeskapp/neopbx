@@ -148,6 +148,8 @@ const (
 	jobStart jobKind = iota
 	jobReceived
 	jobSent
+	// jobPaging: the first page of a fax received began (StatusConnecting).
+	jobPaging
 )
 
 type job struct {
@@ -549,6 +551,8 @@ func (s *Service) RunOnce(ctx context.Context) {
 			err = s.received(ctx, j)
 		case jobSent:
 			err = s.sent(ctx, j)
+		case jobPaging:
+			err = s.paging(ctx, j)
 		}
 		if err != nil {
 			logging.Logf("fax", "ERROR: %v", err)
@@ -568,16 +572,35 @@ func (s *Service) started(ctx context.Context, j job) error {
 	if err != nil {
 		return fmt.Errorf("fax for box %d: %w", j.boxID, err)
 	}
-	f := Fax{BoxID: b.ID, DepartmentID: b.DepartmentID, Direction: DirectionIn, Status: StatusReceiving, RemoteNumber: j.from,
+	f := Fax{BoxID: b.ID, DepartmentID: b.DepartmentID, Direction: DirectionIn, Status: StatusConnecting, RemoteNumber: j.from,
 		CallID: j.callID, file: j.token, MaxAttempts: 1, CreatedAt: httpx.TimeOf(j.at), StartedAt: httpx.TimeOf(j.at)}
 	id, err := insertFax(ctx, s.o.DB, f)
 	if err != nil {
 		return err
 	}
 	s.linkToken(j.token, id)
-	if f, err = GetFax(ctx, s.o.DB, id); err == nil {
-		s.notify(ctx, f, EventProgress)
+	return nil
+}
+
+// paging shows a fax received whose first page began: from connecting it
+// becomes receiving, on the socket and for the webhooks.
+func (s *Service) paging(ctx context.Context, j job) error {
+	var id int64
+	if err := s.o.DB.QueryRow(ctx, `SELECT id FROM faxes WHERE file = ? AND direction = 'in'`, j.token).Scan(&id); err != nil {
+		return fmt.Errorf("the fax being received into %s: %w", j.token, err)
 	}
+	res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'receiving' WHERE id = ? AND status = 'connecting'`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil
+	}
+	f, err := GetFax(ctx, s.o.DB, id)
+	if err != nil {
+		return err
+	}
+	s.notify(ctx, f, EventProgress)
 	return nil
 }
 
@@ -593,12 +616,24 @@ func (s *Service) received(ctx context.Context, j job) error {
 	if err != nil {
 		return err
 	}
-	if f.Status != StatusReceiving {
+	if f.Status != StatusReceiving && f.Status != StatusConnecting {
 		return nil
 	}
 	r := j.result
 	path := s.spoolFile(j.token)
 	pdf, pages, convErr := s.convertReceived(path)
+	if f.Status == StatusConnecting && pages == 0 && !r.PageStarted {
+		// No page began: the call only sounded like a fax, or the machines
+		// never agreed. Nobody saw it, and it leaves no fax; a call the
+		// detection took from ringing phones is a missed call instead.
+		if _, err := s.o.DB.Exec(ctx, `DELETE FROM faxes WHERE id = ? AND status = 'connecting'`, id); err != nil {
+			return err
+		}
+		_ = os.Remove(path)
+		_ = s.removeFolder(j.token)
+		s.forget(id, j.token)
+		return nil
+	}
 	now := s.now()
 	status, code := StatusReceived, errorCode(r)
 	if pages == 0 {
@@ -628,7 +663,7 @@ func (s *Service) received(ctx context.Context, j job) error {
 	}
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE faxes SET status = ?, pages = ?, pages_done = ?, rate_bps = ?, ecm = ?, t38 = ?, remote_station_id = ?,
-			error = ?, detail = ?, file_bytes = ?, finished_at = ? WHERE id = ? AND status = 'receiving'`,
+			error = ?, detail = ?, file_bytes = ?, finished_at = ? WHERE id = ? AND status IN ('receiving', 'connecting')`,
 			status, pages, pages, r.RateBPS, boolInt(r.ECM), boolInt(r.T38), r.RemoteStationID, code, detail, size, store.TimeValue(now), id); err != nil {
 			return err
 		}
@@ -697,7 +732,7 @@ func (s *Service) convertReceived(path string) ([]byte, int, error) {
 // is finished: a fax sent counts the try as interrupted and is tried again
 // as its tries allow, a fax received keeps the pages that arrived.
 func (s *Service) finishStale(ctx context.Context) {
-	rows, err := s.o.DB.Query(ctx, `SELECT id, direction, file, started_at FROM faxes WHERE status IN ('sending', 'receiving')
+	rows, err := s.o.DB.Query(ctx, `SELECT id, direction, file, started_at FROM faxes WHERE status IN ('sending', 'receiving', 'connecting')
 		AND started_at < ?`, store.TimeValue(s.runStart))
 	if err != nil {
 		return
@@ -767,7 +802,7 @@ func (s *Service) Returned(file string, r engine.FaxResult) {
 // retention, and removes files no fax names.
 func (s *Service) sweep(ctx context.Context) {
 	now := s.now()
-	stale, err := folders(ctx, s.o.DB, `SELECT file FROM faxes WHERE status = 'receiving' AND started_at < ?`, store.TimeValue(now.Add(-2*time.Hour)))
+	stale, err := folders(ctx, s.o.DB, `SELECT file FROM faxes WHERE status IN ('receiving', 'connecting') AND started_at < ?`, store.TimeValue(now.Add(-2*time.Hour)))
 	if err == nil {
 		for _, token := range stale {
 			s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "INTERRUPTED"}})

@@ -73,11 +73,15 @@ const publishEvery = time.Second
 // running is what the call knows of a fax that runs now.
 type running struct {
 	faxID int64
-	stage string
-	page  int
-	done  int
-	rate  int
-	t38   bool
+	// token is the file of a fax received; paging is set once its first
+	// page began and its row was asked to become visible (jobPaging).
+	token  string
+	paging bool
+	stage  string
+	page   int
+	done   int
+	rate   int
+	t38    bool
 	// published is when the socket last heard of it; due is set while a
 	// change waits for its turn.
 	published time.Time
@@ -135,8 +139,18 @@ func (s *Service) noteProgress(r *running, p engine.FaxProgress) {
 	r.stage, r.page, r.done, r.rate, r.t38 = stage, p.Page, p.PagesDone, p.RateBPS, p.T38
 	r.due = true
 	id := r.faxID
+	paging := r.token != "" && stage == StageReceiving && !r.paging
+	if paging {
+		r.paging = true
+	}
+	token := r.token
 	s.prog.mu.Unlock()
-	if id == 0 {
+	if paging {
+		// The first page of a fax received began: its row shows from now.
+		s.enqueue(job{kind: jobPaging, token: token})
+	}
+	if id == 0 || stage == StageConnected && token != "" {
+		// A received fax is shown from its first page on.
 		return
 	}
 	if stageChanged || pageChanged {
@@ -166,7 +180,7 @@ func (s *Service) progressOut(id int64) func(engine.FaxProgress) {
 // progressIn is the Progress function of a fax received into the file
 // token; its row comes with started.
 func (s *Service) progressIn(token string) func(engine.FaxProgress) {
-	r := &running{}
+	r := &running{token: token}
 	s.prog.mu.Lock()
 	s.prog.byToken[token] = r
 	s.prog.mu.Unlock()
@@ -296,6 +310,13 @@ func (s *Service) runHooks() {
 		cancel()
 		if err != nil {
 			continue
+		}
+		if f.Status == StatusConnecting {
+			if j.snap.stage != StageReceiving {
+				continue
+			}
+			// Its first page began; the row says so a moment later.
+			f.Status = StatusReceiving
 		}
 		f.Stage, f.Page = j.snap.stage, j.snap.page
 		f.PagesDone = max(f.PagesDone, j.snap.done)

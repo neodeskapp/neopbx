@@ -260,13 +260,32 @@ after all:
   fax's own answer does not end that push, its end decides (`FaxDiverted`, `MissedAsFax` on the
   live call).
 
-A fax that arrived with at least one page is no missed call, also when later pages failed, and a
-call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
+A fax whose first page began is no missed call, also when that page broke off or later pages
+failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
+A call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
 line without a default destination) is nobody's missed call. A queue counts such a caller as one of
 its calls, as neither answered nor abandoned, and the agents' offers it stopped as no missed offer,
 whatever the fax brings: the queue's figures are about callers and agents, and the queue hands the
 caller on before the fax's result is known. The call log's `missed_as_fax` is where a wrongly
-detected caller shows.
+detected caller shows; such a call has `kind` `voice`, and the call reports count it as a missed
+call ([reports.md](reports.md)).
+
+### A call that is no fax
+
+A call answered as a fax shows as a fax only once its first page began: the fax machines agreed
+how to send (the manager's `FAXSession`, [What Asterisk reports](#what-asterisk-reports-while-a-fax-runs))
+or a page arrived. Until then nobody sees it, and one call ends as one of two things:
+
+| How it ended | The box | The call |
+|---|---|---|
+| No page began (the call only sounded like a fax, the machines never agreed, the caller hung up) | nothing | a missed call for the phones that rang (`missed_as_fax`), else a call of `kind` `fax` with no fax |
+| A page began | the fax: `received`, `incomplete` when pages are missing, `failed` with its reason when none arrived whole | a fax call, no missed call |
+
+The server writes the fax's row when the call is answered, so a restart keeps its box, with the
+status `connecting`, which no list, route, live event or webhook shows. The row becomes `receiving`
+at the first page and goes when the call ends with none. Without the manager interface
+(`NEOPBX_ASTERISK_AMI_PORT=0`) the server learns of a page only from the result, so a fax that broke
+off before its first page arrived whole leaves no fax there.
 
 The detection lists answer, for each number and line, what the line's last 20 inbound calls were
 for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The fax page says under a number
@@ -489,7 +508,7 @@ The stages, in the order a fax goes through them:
 | `queued` | `queued` | A fax to send waits for its first try, or was sent again by hand |
 | `retry_wait` | `queued` | A try failed for `error`; the next starts at `next_attempt_at` and is try `attempts + 1` of `max_attempts` |
 | `dialling` | `sending` | Its call is placed and rings |
-| `connected` | `sending`, `receiving` | The call is answered and the fax machines negotiate. A received fax starts here: its row exists from the moment its call is answered |
+| `connected` | `sending` | The call is answered and the fax machines negotiate. A received fax is not shown yet ([A call that is no fax](#a-call-that-is-no-fax)) |
 | `sending`, `receiving` | `sending`, `receiving` | Pages go over: `page` is the page now, `pages_done` the pages before |
 | `done` | `sent`, `received` | Sent or received whole. A received fax that lost pages is `done` with `error` `incomplete` |
 | `failed` | `failed` | It ended without the fax: `error` says why |
@@ -587,16 +606,16 @@ per change of its fax.
 ### Example: a fax received
 
 ```json
-{"type": "fax.changed", "at": "2026-12-14T09:12:03.501Z", "fax": {"id": "42", "direction": "in", "event": "receiving", "status": "receiving", "stage": "connected", "pages": 0, "pages_done": 0, "page": 0}}
-{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 1, "rate_bps": 9600}}
+{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "direction": "in", "event": "receiving", "status": "receiving", "stage": "receiving", "page": 1, "pages": 0, "pages_done": 0, "rate_bps": 9600}}
 {"type": "fax.changed", "at": "2026-12-14T09:12:44.522Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 2, "pages": 1, "pages_done": 1}}
 {"type": "fax.changed", "at": "2026-12-14T09:13:14.770Z", "fax": {"id": "42", "event": "received", "status": "received", "stage": "done", "page": 0, "pages": 2, "pages_done": 2}}
 ```
 
-The row exists from the moment the call is answered, so an inbox shows the fax arriving. A received
-fax names its next page three seconds after a page ended: after its last page Asterisk names a page
-that never comes for about two seconds. Webhooks: `fax.progress` (connected), `fax.progress`
-(receiving, page 1), `fax.page` (page 2) when subscribed, `fax.received`. A received fax that broke
+The fax shows from its first page, so an inbox shows it arriving; before, the machines negotiate
+and nobody sees it ([A call that is no fax](#a-call-that-is-no-fax)). A received fax names its next
+page three seconds after a page ended: after its last page Asterisk names a page that never comes
+for about two seconds. Webhooks: `fax.progress` (receiving, page 1), `fax.page` (page 2) when
+subscribed, `fax.received`. A received fax that broke
 off is `fax.received` with `error` `incomplete` when pages arrived, `fax.failed` with `no_pages`
 when none did.
 
@@ -625,7 +644,8 @@ channel.
 When the server starts, it looks at the faxes a previous run left `sending` or `receiving`:
 
 - one that Asterisk still runs (the manager's `FAXSessions` names its file) is waited for, and shows
-  as `dialling` (sent) or `connected` (received) until its result comes back;
+  as `dialling` (sent) or `receiving` (received; one whose first page had not begun stays unseen)
+  until its result comes back;
 - one Asterisk no longer runs had its call end while the server was down: a fax sent counts the try
   as `interrupted` and is tried again as its tries allow; a fax received keeps the pages that
   arrived (`incomplete`) or fails with `no_pages`;
@@ -658,10 +678,14 @@ call ([reports.md](reports.md)). The call reports have a column `faxes`; `calls`
 directions, ring and talk times and a person's calls leave fax calls out. A queue counts no fax
 machine that took a place as a caller, and its visit ends `fax`. The line reports (calls by line,
 outbound rules, costs) count fax calls like any call, since they used the line. A call taken as a
-fax whose fax then failed counts as a fax call, and its fax shows as failed in the box.
+fax whose fax then failed counts as a fax call, and its fax shows as failed in the box. A call the
+detection took from ringing phones that brought no page is no fax call: it is a missed call
+([A call that is no fax](#a-call-that-is-no-fax)).
 
-**Recording:** a fax call is never recorded or transcribed, received or sent: a sent fax's call is a
-fax call before it dials, so no recording rule starts for it.
+**Recording:** nothing of a fax is recorded or transcribed, received or sent. A sent fax's call is a
+fax call before it dials, so no recording rule starts for it. A conversation recorded before a
+person took the call as a fax keeps its recording up to the take (decision P106), listed with the
+call like any recording although the call says `kind` `fax`.
 
 ## What Asterisk reports while a fax runs
 

@@ -20,6 +20,18 @@ func (s *Service) Notify(ctx context.Context, event string, f Fax) {
 	if s.o.Bus == nil {
 		return
 	}
+	if f.Status == StatusConnecting {
+		// Nobody sees a fax received before its first page began; once it
+		// did, the row says receiving a moment later (jobPaging).
+		s.prog.mu.Lock()
+		r, ok := s.prog.byFax[f.ID]
+		began := ok && r.paging
+		s.prog.mu.Unlock()
+		if !began {
+			return
+		}
+		f.Status = StatusReceiving
+	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	b, err := GetBox(ctx, s.o.DB, f.BoxID)

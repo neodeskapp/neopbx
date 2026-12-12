@@ -490,7 +490,7 @@ func DeleteBox(ctx context.Context, tx *store.Tx, id int64) ([]string, calling.R
 		return nil, rel, err
 	}
 	var queued int
-	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM faxes WHERE box_id = ? AND status IN ('sending', 'receiving')`, id).Scan(&queued); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM faxes WHERE box_id = ? AND status IN ('sending', 'receiving', 'connecting')`, id).Scan(&queued); err != nil {
 		return nil, rel, err
 	}
 	if queued > 0 {
@@ -586,6 +586,8 @@ func ListFaxes(ctx context.Context, q store.Querier, f FaxFilter, limit, offset 
 	if f.Unread {
 		cond += ` AND f.direction = 'in' AND f.status = 'received' AND f.read_at IS NULL`
 	}
+	// A fax received whose first page has not begun is nobody's yet.
+	cond += ` AND f.status <> 'connecting'`
 	from := ` FROM faxes f JOIN fax_boxes b ON b.id = f.box_id WHERE `
 	var total int
 	if err := q.QueryRow(ctx, `SELECT COUNT(*)`+from+cond, args...).Scan(&total); err != nil {
@@ -652,7 +654,7 @@ func DeleteFax(ctx context.Context, tx *store.Tx, id int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if f.Status == StatusSending || f.Status == StatusReceiving {
+	if f.Status == StatusSending || f.Status == StatusReceiving || f.Status == StatusConnecting {
 		return "", ErrBoxInUse
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM faxes WHERE id = ?`, id); err != nil {

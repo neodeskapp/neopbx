@@ -277,9 +277,20 @@ func TestAReceivedFaxBecomesAPDFAndGoesOutByMail(t *testing.T) {
 		ext := f.extension("201", f.main, jana)
 		b := f.box(Box{DepartmentID: f.main, Name: "Jana's fax", Kind: KindUser, ExtensionID: &ext, MailTo: []string{"office@fernhill.example"}, MailMembers: true})
 		token := newToken()
+		progress := f.s.progressIn(token)
 		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: "c1", at: f.now})
 		f.s.RunOnce(f.ctx)
-		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 10, 0)
+		every := FaxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}
+		// Answered, the machines negotiate: nobody sees a fax yet.
+		progress(engine.FaxProgress{CallID: "c1", FaxCall: engine.FaxCall{Direction: engine.FaxIn, Stage: engine.FaxConnected}})
+		f.s.RunOnce(f.ctx)
+		if list, _, _ := ListFaxes(f.ctx, db, every, 10, 0); len(list) != 0 {
+			t.Fatalf("before the first page: %+v", list)
+		}
+		// The first page begins: the fax shows, receiving.
+		progress(engine.FaxProgress{CallID: "c1", FaxCall: engine.FaxCall{Direction: engine.FaxIn, Stage: engine.FaxTransferring, Page: 1}})
+		f.s.RunOnce(f.ctx)
+		list, _, _ := ListFaxes(f.ctx, db, every, 10, 0)
 		if len(list) != 1 || list[0].Status != StatusReceiving || list[0].RemoteNumber != "+493023125950" {
 			t.Fatalf("while receiving: %+v", list)
 		}
@@ -327,7 +338,7 @@ func TestAFaxThatIsNoImageIsRecordedAsFailed(t *testing.T) {
 		token := newToken()
 		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "", callID: "c1", at: f.now})
 		_ = os.WriteFile(f.s.spoolFile(token), []byte("II*\x00garbage that a stranger sent"), 0o640)
-		f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "HANGUP", Outcome: engine.OutcomeAnswered}})
+		f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "HANGUP", Outcome: engine.OutcomeAnswered, PageStarted: true}})
 		f.s.RunOnce(f.ctx)
 		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 10, 0)
 		if len(list) != 1 || list[0].Status != StatusFailed || list[0].Error != ReasonLineDropped || list[0].HasDocument {

@@ -328,6 +328,9 @@ type Call struct {
 	faxCall *FaxCall
 	// faxPageEnded is when the fax's last page ended (faxprogress.go).
 	faxPageEnded time.Time
+	// faxPageBegan is set once the fax machines agreed how to send, so
+	// the first page began (faxprogress.go, FaxResult.PageStarted).
+	faxPageBegan bool
 	saidWhy      bool
 }
 

@@ -295,11 +295,10 @@ func (c *Call) noteFaxMissed(last Application) {
 	if l == nil || !l.diverted || l.missed {
 		return
 	}
-	pages := 0
-	if fr, ok := last.(*FaxReceive); ok && fr.s != nil {
-		pages = fr.s.result.Pages
-	}
-	if pages > 0 {
+	// A fax whose first page began is a fax, failed or not, also with no
+	// page whole: the box shows it, so it is no missed call
+	// (FaxResult.PageStarted).
+	if fr, ok := last.(*FaxReceive); ok && fr.s != nil && (fr.s.result.Pages > 0 || fr.s.result.PageStarted) {
 		return
 	}
 	l.missed = true

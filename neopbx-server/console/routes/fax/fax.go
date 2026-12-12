@@ -486,6 +486,10 @@ func (h *handlers) listFaxes(w http.ResponseWriter, r *http.Request) {
 // fax reads a fax whose box the request may see.
 func (h *handlers) fax(w http.ResponseWriter, r *http.Request, id int64) (fax.Fax, fax.Box, bool) {
 	f, err := fax.GetFax(r.Context(), h.d.Store, id)
+	if err == nil && f.Status == fax.StatusConnecting {
+		// Nobody sees a fax received before its first page began.
+		err = fax.ErrFaxNotFound
+	}
 	if err != nil {
 		fail(w, r, "read fax", err)
 		return f, fax.Box{}, false

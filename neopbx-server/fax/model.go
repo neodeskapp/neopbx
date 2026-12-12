@@ -28,12 +28,19 @@ const (
 	DirectionOut = "out"
 
 	StatusReceiving = "receiving"
-	StatusReceived  = "received"
-	StatusQueued    = "queued"
-	StatusSending   = "sending"
-	StatusSent      = "sent"
-	StatusFailed    = "failed"
-	StatusCancelled = "cancelled"
+	// StatusConnecting is a fax received whose call was answered and
+	// whose first page has not begun: the row keeps its box and its call
+	// for a restart, and nobody sees it. It becomes receiving when the
+	// first page begins, and goes when the call ends without one, so a
+	// call that only sounded like a fax leaves no failed fax (docs/fax.md,
+	// A call that is no fax).
+	StatusConnecting = "connecting"
+	StatusReceived   = "received"
+	StatusQueued     = "queued"
+	StatusSending    = "sending"
+	StatusSent       = "sent"
+	StatusFailed     = "failed"
+	StatusCancelled  = "cancelled"
 )
 
 // NumberKind is the kind of a fax box's internal number in the number
