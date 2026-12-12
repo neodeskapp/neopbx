@@ -189,6 +189,12 @@ describe('the progress fax.changed carries', () => {
 		expect(store.allows(dropped, 'retry')).toBe(true);
 		expect(store.allows(left, 'retry')).toBe(false);
 		expect(store.allows(refused, 'retry')).toBe(false);
+		// A restart mid-fax: said in plain words, and it may go again
+		const maybe = fax({ direction: 'out', status: 'failed', error: 'maybe_sent', stage: 'failed' });
+		expect(stateText(maybe)).toBe(
+			'Not sent. The server restarted during this fax, so it may have reached the recipient. Check with them before you send it again.'
+		);
+		expect(store.allows(maybe, 'retry')).toBe(true);
 	});
 
 	test('a fax on its way may be deleted by who may send from its box, which stops it first', () => {
