@@ -415,6 +415,11 @@ export class FaxStore {
 			return err;
 		}
 		await this.loadBoxes();
+		// Several faxes (a bulk delete of up to 500): the list once, not each fax
+		if (ids.length > 1) {
+			await this.load();
+			return err;
+		}
 		for (const id of ids) {
 			try {
 				this.replace(await getFax(id));

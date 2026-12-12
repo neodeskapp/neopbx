@@ -16,7 +16,9 @@ const api = vi.hoisted(() => ({
 	getFax: vi.fn(),
 	getLimits: vi.fn(),
 	retryFax: vi.fn(),
-	deleteFax: vi.fn()
+	deleteFax: vi.fn(),
+	deleteFaxes: vi.fn(),
+	forwardFax: vi.fn()
 }));
 
 vi.mock('#lib/api/fax.ts', async (original) => ({ ...(await original<object>()), ...api }));
@@ -151,6 +153,33 @@ describe('an action the server refuses', () => {
 		expect(api.getFax).toHaveBeenCalledWith('7');
 	});
 
+	test("reads the boxes' allowed again after a refused forward, so Forward is offered no more", async () => {
+		const received = {
+			...failed,
+			id: '8',
+			direction: 'in',
+			status: 'received',
+			error: '',
+			sent_by: null,
+			has_document: true
+		};
+		api.listBoxes.mockResolvedValue(page([{ ...box('2'), allowed: allowed(true) }]));
+		api.listFaxes.mockResolvedValue(page([received]));
+		const store = new FaxStore({ mine: false });
+		await store.load();
+		expect(store.allows(store.items[0]!, 'forward')).toBe(true);
+		// Meanwhile an admin took fax.send away
+		api.listBoxes.mockResolvedValue(page([{ ...box('2'), allowed: { ...allowed(true), forward: false } }]));
+		api.getFax.mockResolvedValue(received);
+		api.forwardFax.mockRejectedValue(
+			new ApiError('Your permission does not reach this record.', 403, { code: 'permission_denied' })
+		);
+		await expect(store.forwardByMail(store.items[0]!, ['a@example.com'])).rejects.toThrow(
+			'Your permission does not reach this record.'
+		);
+		expect(store.allows(store.items[0]!, 'forward')).toBe(false);
+	});
+
 	test('drops a fax the server no longer has', async () => {
 		api.listFaxes.mockResolvedValue(page([failed]));
 		const store = new FaxStore({ mine: false });
@@ -161,6 +190,24 @@ describe('an action the server refuses', () => {
 		await expect(store.remove(store.items[0]!)).rejects.toThrow('This fax does not exist.');
 		expect(store.items).toEqual([]);
 		expect(store.openId).toBe(null);
+	});
+
+	test('reads the list once, not each fax, after a refused bulk delete', async () => {
+		const many = Array.from({ length: 40 }, (_, i) => ({ ...failed, id: String(100 + i) }));
+		api.listFaxes.mockResolvedValue(page(many));
+		const store = new FaxStore({ mine: false });
+		await store.load();
+		api.getFax.mockClear();
+		const lists = api.listFaxes.mock.calls.length;
+		// One of them went meanwhile: the server refuses the whole delete and has 39 left
+		api.deleteFaxes.mockRejectedValue(
+			new ApiError('This fax does not exist.', 404, { code: 'fax_not_found' })
+		);
+		api.listFaxes.mockResolvedValue(page(many.slice(1)));
+		await expect(store.removeMany(many.map((f) => f.id))).rejects.toThrow('This fax does not exist.');
+		expect(api.getFax).not.toHaveBeenCalled();
+		expect(api.listFaxes.mock.calls.length).toBe(lists + 1);
+		expect(store.items.map((f) => f.id)).toEqual(many.slice(1).map((f) => f.id));
 	});
 
 	test('leaves the page as it is for a refusal that is no news (a busy line)', async () => {
