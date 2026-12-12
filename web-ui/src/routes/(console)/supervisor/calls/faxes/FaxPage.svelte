@@ -331,7 +331,7 @@
 							<!-- Select sits in the toolbar's row, so the list starts right under it -->
 							{#snippet end()}{#if !picking && shown.some(pickable)}<Button
 										class="fax-pick"
-										variant="link"
+										variant="ghost"
 										onclick={() => (picking = true)}>{t('caller.fax.select')}</Button
 									>{/if}{/snippet}
 						</Toolbar>
