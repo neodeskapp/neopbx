@@ -102,7 +102,7 @@ class PhoneFaxFiles implements FaxFilePlatform {
   Future<bool> sharePdf(String name, Uint8List bytes) async {
     final path = await _temp(name, bytes);
     if (path == null) return false;
-    return _chat.openFile(path, mimeType: 'application/pdf', fileName: name);
+    return _chat.shareFile(path, mimeType: 'application/pdf', fileName: name);
   }
 
   @override

@@ -558,6 +558,25 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
       clearTempFiles()
       result(nil)
 
+    case "shareFile":
+      // The share sheet, not a preview: apps that send the file on
+      guard let args = call.arguments as? [String: Any],
+            let path = args["path"] as? String,
+            let presenter = topViewController()
+      else {
+        result(false)
+        return
+      }
+      let url = URL(fileURLWithPath: path)
+      let fileName = (args["fileName"] as? String) ?? url.lastPathComponent
+      let mimeType = (args["mimeType"] as? String) ?? ""
+      guard Self.isSafeToOpen(fileName: fileName, mimeType: mimeType) else {
+        result(false)
+        return
+      }
+      presentShareSheet(url: url, from: presenter)
+      result(true)
+
     case "saveFile":
       guard let args = call.arguments as? [String: Any],
             let path = args["path"] as? String,
