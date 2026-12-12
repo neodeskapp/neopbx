@@ -16,7 +16,7 @@
  */
 
 import { pageURL } from '#lib/api/fax.ts';
-import { RETRIES, faxTurns, refusedForNow, retryWait } from './turns.ts';
+import { RETRIES, TURN_LIMIT_MS, faxTurns, refusedForNow, retryWait } from './turns.ts';
 
 /** The widths the server draws at (fax/pages.go): a width is asked at the next step up */
 const STEPS = [160, 320, 640, 1200, 1728];
@@ -81,44 +81,51 @@ class FaxPictures {
 		const done = new Promise<void>((r) => (settle = r));
 		const job: Job = { priority, abort: new AbortController(), done, settle };
 		this.jobs.set(key, job);
-		void this.attempt(id, key, pageURL(id, page, w), priority, job, 0);
+		void this.attempt(id, key, pageURL(id, page, w), job, 0);
 		return done;
 	}
 
-	private async attempt(id: string, key: string, url: string, priority: number, job: Job, tries: number) {
-		let res: Response;
+	private async attempt(id: string, key: string, url: string, job: Job, tries: number) {
+		// One try stops with the page's job, or when it hangs past the line's limit from its turn on
+		const one = new AbortController();
+		const stop = () => one.abort();
+		job.abort.signal.addEventListener('abort', stop, { once: true });
+		let hung: ReturnType<typeof setTimeout> | undefined;
+		const ours = () => this.jobs.get(key) === job && !job.abort.signal.aborted && id === this.faxId;
+		let refused = 0;
+		let wait: string | null = null;
 		try {
-			res = await faxTurns.take(
+			const res = await faxTurns.take(
 				key,
-				priority,
-				() =>
-					fetch(url, {
+				job.priority,
+				() => {
+					hung = setTimeout(stop, TURN_LIMIT_MS);
+					return fetch(url, {
 						credentials: 'same-origin',
 						headers: { 'X-NeoPBX-Background': '1' },
-						signal: job.abort.signal
-					}),
+						signal: one.signal
+					});
+				},
 				job.abort.signal
 			);
-		} catch {
-			// Dropped from the line, stopped, or the network: not drawn, and asked again when wanted
-			return this.end(key, job);
-		}
-		if (this.jobs.get(key) !== job || id !== this.faxId) return this.end(key, job);
-		if (res.ok) {
-			try {
+			if (!ours()) return this.end(key, job);
+			if (res.ok) {
 				const blob = await res.blob();
-				if (this.jobs.get(key) === job) this.urls = { ...this.urls, [key]: URL.createObjectURL(blob) };
-			} catch {
-				// Stopped while it came
+				if (ours()) this.urls = { ...this.urls, [key]: URL.createObjectURL(blob) };
+				return this.end(key, job);
 			}
-			return this.end(key, job);
+			if (refusedForNow(res.status)) [refused, wait] = [res.status, res.headers.get('Retry-After')];
+		} catch {
+			// Left the line or stopped: nothing to say. The network failed or the try hung: asked again
+			if (!ours()) return this.end(key, job);
+			refused = 503;
+		} finally {
+			clearTimeout(hung);
+			job.abort.signal.removeEventListener('abort', stop);
 		}
-		if (refusedForNow(res.status) && tries < RETRIES) {
+		if (refused && tries < RETRIES) {
 			// The server's turn for this person, or the server, is busy: ask again after its wait
-			job.timer = setTimeout(
-				() => void this.attempt(id, key, url, priority, job, tries + 1),
-				retryWait(res.headers.get('Retry-After'))
-			);
+			job.timer = setTimeout(() => void this.attempt(id, key, url, job, tries + 1), retryWait(wait));
 			return;
 		}
 		this.failures = { ...this.failures, [key]: true };

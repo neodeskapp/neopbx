@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PRIORITY, faxPictures } from '../../../src/lib/fax/pictures.svelte.ts';
-import { RETRIES, Turns, retryWait } from '../../../src/lib/fax/turns.ts';
+import { RETRIES, TURN_LIMIT_MS, Turns, retryWait } from '../../../src/lib/fax/turns.ts';
 
 /** A promise one resolves by hand */
 function gate() {
@@ -54,6 +54,23 @@ describe('the line', () => {
 		await expect(b).rejects.toThrow('left the line');
 		await expect(d).rejects.toThrow('left the line');
 		expect(ran).toEqual(['a', 'c']);
+	});
+
+	test('a request that never settles holds the line only up to the limit', async () => {
+		vi.useFakeTimers();
+		try {
+			const turns = new Turns();
+			const ran: string[] = [];
+			void turns.take('hangs', 1, () => new Promise<void>(() => void ran.push('hangs')));
+			const next = turns.take('next', 2, async () => void ran.push('next'));
+			await vi.advanceTimersByTimeAsync(TURN_LIMIT_MS - 1);
+			expect(ran).toEqual(['hangs']);
+			await vi.advanceTimersByTimeAsync(1);
+			await next;
+			expect(ran).toEqual(['hangs', 'next']);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	test("waits the server's Retry-After, kept between 1 and 20 seconds", () => {
@@ -118,6 +135,71 @@ describe('the pictures under the limit', () => {
 		expect(faxPictures.failed('7', 2, 640)).toBe(true);
 		await faxPictures.retry('7', 2, 640);
 		expect(faxPictures.url('7', 2, 640)).toBe('blob:x');
+	});
+
+	test('a page whose fetch hangs is stopped at the limit and asked again, and the line moves on', async () => {
+		let calls = 0;
+		const stopped: boolean[] = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn((url: string, init: RequestInit) => {
+				asked.push(url);
+				if (++calls > 1)
+					return Promise.resolve({ ok: true, status: 200, blob: async () => 'png' } as unknown as Response);
+				// The first try never answers until it is stopped
+				return new Promise((_, reject) =>
+					init.signal?.addEventListener('abort', () => {
+						stopped.push(true);
+						reject(new DOMException('stopped', 'AbortError'));
+					})
+				);
+			})
+		);
+		const one = faxPictures.load('7', 1, 640, PRIORITY.big);
+		const two = faxPictures.load('7', 2, 640, PRIORITY.shown);
+		await vi.advanceTimersByTimeAsync(TURN_LIMIT_MS + 30_000);
+		await Promise.all([one, two]);
+		expect(stopped).toEqual([true]);
+		expect(faxPictures.url('7', 1, 640)).toBe('blob:x');
+		expect(faxPictures.url('7', 2, 640)).toBe('blob:x');
+	});
+
+	test('a page the network fails is asked again and then says it failed, never stays blank', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				asked.push(url);
+				throw new TypeError('Failed to fetch');
+			})
+		);
+		const done = faxPictures.load('7', 3, 640, PRIORITY.big);
+		await vi.advanceTimersByTimeAsync(60_000);
+		await done;
+		expect(asked).toHaveLength(RETRIES + 1);
+		expect(faxPictures.failed('7', 3, 640)).toBe(true);
+	});
+
+	test('a refused page asked again keeps the place a page in view gave it', async () => {
+		const held = gate();
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				asked.push(url);
+				if (asked.length === 1) return busy(429, '1');
+				if (asked.length === 2) await held.p;
+				return { ok: true, status: 200, blob: async () => 'png' } as unknown as Response;
+			})
+		);
+		// Page 5 is read ahead and refused; it comes into view while it waits to be asked again
+		void faxPictures.load('7', 5, 1200, PRIORITY.ahead);
+		await vi.advanceTimersByTimeAsync(0);
+		void faxPictures.load('7', 5, 1200, PRIORITY.big);
+		void faxPictures.load('7', 6, 320, PRIORITY.shown);
+		void faxPictures.load('7', 7, 320, PRIORITY.shown);
+		await vi.advanceTimersByTimeAsync(1000);
+		held.open();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(asked.map((u) => /pages\/(\d+)/.exec(u)?.[1])).toEqual(['5', '6', '5', '7']);
 	});
 
 	test('the page in view goes before pages that left the view, which leave the line', async () => {

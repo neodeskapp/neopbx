@@ -24,12 +24,22 @@ interface Waiting {
 	drop: () => void;
 }
 
+/**
+ * The longest a turn holds the line: the server answers within its 20
+ * second wait and the drawing, so a request that has not settled by then
+ * hangs (a dead connection, a proxy) and the line moves on without it.
+ */
+export const TURN_LIMIT_MS = 60_000;
+
 export class Turns {
 	private line: Waiting[] = [];
 	private running = 0;
 	private seq = 0;
 
-	constructor(private readonly at = 1) {}
+	constructor(
+		private readonly at = 1,
+		private readonly limitMs = TURN_LIMIT_MS
+	) {}
 
 	/** Runs fn at its turn: one at a time, lowest priority number first, then in the order asked */
 	take<T>(key: string, priority: number, fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -42,12 +52,17 @@ export class Turns {
 				start: () => {
 					signal?.removeEventListener('abort', onAbort);
 					this.running++;
-					fn()
-						.then(resolve, reject)
-						.finally(() => {
-							this.running--;
-							this.next();
-						});
+					// The turn ends when fn settles, or at the limit if it never does
+					let ended = false;
+					const end = () => {
+						if (ended) return;
+						ended = true;
+						clearTimeout(limit);
+						this.running--;
+						this.next();
+					};
+					const limit = setTimeout(end, this.limitMs);
+					fn().then(resolve, reject).finally(end);
 				},
 				drop: () => reject(new Dropped())
 			};
