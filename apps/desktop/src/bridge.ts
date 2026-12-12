@@ -70,6 +70,28 @@ export interface FaxPrintoutsEvent {
 	since: string;
 }
 
+/**
+ * Taking or discarding waiting printouts needs a click of the person, and
+ * one click allows one call (#1550). The page's transient user activation
+ * lasts seconds, so a script on the page could spend one click on every
+ * waiting printout; this counts the clicks themselves. The preload runs
+ * before the page's scripts, so its listener on the window comes first and
+ * a page cannot stop it; a click a script makes is not trusted. A button
+ * pressed with Enter or Space fires a trusted click too.
+ */
+export function clickGate(
+	win: { addEventListener(type: 'click', fn: (e: { isTrusted: boolean }) => void, capture: boolean): void },
+	active: () => boolean
+): () => boolean {
+	let unused = false;
+	win.addEventListener('click', (e) => (unused ||= e.isTrusted), true);
+	return () => {
+		if (!unused || !active()) return false;
+		unused = false;
+		return true;
+	};
+}
+
 /** A printout from the main process, checked before the page sees it */
 export function readFaxPrintout(v: unknown): FaxPrintout | null {
 	if (!v || typeof v !== 'object') return null;

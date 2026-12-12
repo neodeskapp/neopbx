@@ -12,6 +12,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
 	CHANNEL,
+	clickGate,
 	deviceNameHint,
 	readCallAction,
 	readFaxPrintout,
@@ -46,8 +47,8 @@ if (isTopFrame && server && location.origin === server) {
 	const statusListeners = new Set<(s: UserStatus) => void>();
 	const eventListeners = new Set<(e: SystemLifecycleEvent) => void>();
 	const printoutListeners = new Set<(e: FaxPrintoutsEvent) => void>();
-	/** The page has the person's transient user activation: a click or a key just now */
-	const clicked = (): boolean => navigator.userActivation?.isActive === true;
+	/** A click of the person just now, not yet used for a printout (one call per click) */
+	const clicked = clickGate(window, () => navigator.userActivation?.isActive === true);
 	// A phone link can arrive before the web caller listens: keep the last few
 	const waiting: DialRequest[] = [];
 
@@ -148,7 +149,7 @@ if (isTopFrame && server && location.origin === server) {
 					ipcRenderer.send(CHANNEL.faxPrintoutUnlisten);
 			};
 		},
-		// Open and "Add its pages to this fax": only from a click, so a
+		// Open and "Add its pages to this fax": one printout per click, so a
 		// script on the page cannot take waiting printouts by itself
 		async takeFaxPrintout(): Promise<FaxPrintout | null> {
 			if (!clicked()) return null;

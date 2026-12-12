@@ -140,9 +140,9 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
   app's preload makes only in the top frame of a configured phone system's own origin; the main
   process answers only that frame (`validatedBridgeHost`, at every call) and hands a printout only
   to the page of the system on screen that listens; a system in the background cannot take one.
-  Taking or discarding a waiting printout needs a click on the page (its transient user
-  activation, checked in the preload) and the window on screen (checked in the main process), so a
-  script on the page cannot take printouts by itself; only a printout the app pushes opens without
+  Taking or discarding a waiting printout needs a click on the page, one call per click (a trusted
+  click with its transient user activation, checked in the preload), and the window on screen
+  (checked in the main process), so a script on the page cannot take printouts by itself; only a printout the app pushes opens without
   a click. Nothing comes through a URL parameter, a global another page
   could call, or `postMessage`. The pages cross as data (one TIFF), never as a path the page could
   ask the app to read. A printout can come from any program on the computer, so the sender treats

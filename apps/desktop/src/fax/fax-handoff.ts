@@ -233,7 +233,10 @@ export class PrintoutHandoff {
 		if (!p) return null;
 		const open = await this.payload(p);
 		if (!open) {
-			this.seen(await this.list(), false);
+			// Let go: the page's waiting row counts without it
+			const left = await this.list();
+			this.d.toPage(systemId, { ...this.counts(left), open: null });
+			this.seen(left, false);
 			return null;
 		}
 		this.known.add(p.id);

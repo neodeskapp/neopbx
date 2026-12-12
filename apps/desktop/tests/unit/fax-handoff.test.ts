@@ -40,8 +40,9 @@ function setup(active = 'sys-a') {
 		total: (n) => totals.push(n),
 		now: () => clock.now
 	});
-	const print = async (p: PrintoutView) => {
-		list = [...list, p];
+	// One or more printouts in one change of the printer's list
+	const print = async (...p: PrintoutView[]) => {
+		list = [...list, ...p];
 		await h.changed(list);
 	};
 	return {
@@ -274,6 +275,16 @@ describe('a printout whose pages cannot be read', () => {
 		expect(t.opened()).toEqual(['p2']);
 	});
 
+	it('two that come at once, the first unreadable: the second opens', async () => {
+		const t = setup();
+		await t.h.listen('sys-a');
+		t.unreadable.add('bad');
+		await t.print(printout('bad'), printout('p2'));
+		expect(t.reported()).toBe(1);
+		expect(t.opened()).toEqual(['p2']);
+		expect(t.told).toEqual([]);
+	});
+
 	it('asked for with Open: reported, let go, and nothing is handed', async () => {
 		const t = setup();
 		await t.print(printout('bad'));
@@ -282,6 +293,8 @@ describe('a printout whose pages cannot be read', () => {
 		expect(await t.h.take('sys-a')).toBeNull();
 		expect(t.reported()).toBe(1);
 		expect(t.list()).toEqual([]);
+		// The page's waiting row no longer counts it
+		expect(t.events.at(-1)).toEqual({ systemId: 'sys-a', e: { open: null, waiting: 0, since: '' } });
 		await t.print(printout('p2'));
 		expect(t.opened()).toEqual(['p2']);
 	});
