@@ -262,8 +262,10 @@ after all:
 
 The same holds for a call the detection takes from a voicemail box while the caller hears its
 greeting or leaves a message (`engine.ForAPerson`): the message is discarded
-([below](#fax-calls-are-not-recorded)), and when no page began the call is a missed call for the
-box's person.
+([below](#fax-calls-are-not-recorded)), and when no page began the call is a missed call. It counts
+for the extension the call was for, so the box's person sees it when the call came to the box from
+their extension (busy, not answered, forwarded). A number whose destination is the box, or a shared
+box, names no extension, and such a call shows only in the call log (#1522).
 
 A fax whose first page began is no missed call, also when that page broke off or later pages
 failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
@@ -396,7 +398,7 @@ that moment (decision P106):
 - The message is discarded also when no page arrives. A fax machine that fails before its first
   page and a person whose voice or music the detection took for a calling tone look the same to
   the engine, so a message kept aside until the fax's end would sometimes keep a fax's tones. The
-  call is a missed call for the box's person instead ([below](#a-detected-fax-that-brings-no-page-is-a-missed-call)).
+  call is a missed call instead ([above](#a-detected-fax-that-brings-no-page-is-a-missed-call)).
 - No recording starts again, by rule or on demand, and nobody listens in, whispers or barges: the
   sessions that listened in end.
 - Hold, resume, transfer, join, merge, recording control and listening in are refused with

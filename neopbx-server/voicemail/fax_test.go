@@ -26,10 +26,14 @@ func TestAFaxHeardDuringAVoicemailMessageLeavesNoMessage(t *testing.T) {
 		// during says when the tone comes: while the message is recorded
 		// or while the greeting plays.
 		during string
+		// busy sends the number to Bob, whose phone is busy, so the box
+		// takes the call through his extension.
+		busy bool
 	}{
-		{"recording, a fax with pages", "3", false, "recording"},
-		{"recording, no page", "0", true, "recording"},
-		{"greeting, no page", "0", true, "greeting"},
+		{"recording, a fax with pages", "3", false, "recording", false},
+		{"recording, no page", "0", true, "recording", false},
+		{"greeting, no page", "0", true, "greeting", false},
+		{"greeting after a busy phone, no page", "0", true, "greeting", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			plan, err := numbering.Get("DE")
@@ -50,10 +54,14 @@ func TestAFaxHeardDuringAVoicemailMessageLeavesNoMessage(t *testing.T) {
 				}))
 			})
 			h.setSettings(func(s *Settings) { s.MinMessageSeconds = 0 })
-			bob, _ := h.extension("202", "Bob Example", "b1", fake.Behaviour{})
+			bob, _ := h.extension("202", "Bob Example", "b1", fake.Behaviour{Busy: tc.busy})
 			box := h.box(bob)
+			dest := engine.Ref{Kind: KindVoicemail, ID: idText(box.ID)}
+			if tc.busy {
+				dest = engine.Ref{Kind: engine.DestinationExtension, ID: idText(bob.id)}
+			}
 			routing.DIDs["+493023125002"] = engine.DID{Number: "+493023125002", TrunkID: "1", DepartmentID: "1",
-				Destination: engine.Ref{Kind: KindVoicemail, ID: idText(box.ID)},
+				Destination: dest,
 				FaxDetect:   engine.Ref{Kind: engine.DestinationFax, ID: "box"}, FaxDetectSeconds: 15}
 			carrier := h.ast.AddPhone("trk-1", asterisk.Party{}, fake.Behaviour{})
 			ch := carrier.CallIn("03023125002", asterisk.Party{Number: "03023125950"}, nil)
@@ -108,6 +116,11 @@ func TestAFaxHeardDuringAVoicemailMessageLeavesNoMessage(t *testing.T) {
 			}
 			if s := rec.Segments[0]; s.Kind != engine.SegmentFaxDetect || s.Result != engine.FaxHeard || (s.Detail == engine.FaxMissed) != tc.missed {
 				t.Fatalf("missed %v: segments %+v", tc.missed, rec.Segments)
+			}
+			// The missed call lists count it for the extension the call
+			// was for (calling.missedCallWhere).
+			if tc.busy && rec.To.ExtensionID != idText(bob.id) {
+				t.Fatalf("the call is for %q, not for Bob", rec.To.ExtensionID)
 			}
 			for _, s := range rec.Segments {
 				if s.Kind == SegmentKind && s.Result == "message" {
