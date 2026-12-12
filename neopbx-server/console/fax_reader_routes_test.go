@@ -111,6 +111,7 @@ type faxWorld struct {
 	s                      *server
 	owner, ben, tina, vera *client
 	benBox, salesBox       string
+	sales, tinaID          string
 	// salesFax arrived in the sales box from ben; benFax in ben's box from tina
 	salesFax, benFax string
 	drawer           *pageDrawer
@@ -128,6 +129,7 @@ func newFaxWorld(t *testing.T, s *server) *faxWorld {
 		"permissions": []string{"fax.view", "token.create"}}).want(t, 201, "a role that sees faxes but sends none")
 	ben := s.addUser(owner, "ben", main, "user")
 	tina := s.addUser(owner, "tina", sales, "user")
+	w.sales, w.tinaID = sales, tina
 	vera := s.addUser(owner, "vera", sales, "fax_reader")
 	benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
 	owner.do("POST", "/api/extensions", map[string]any{"number": "401", "name": "Tina", "account_id": tina, "department_id": sales}).want(t, 201, "tina's extension")
@@ -443,6 +445,38 @@ func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
 			t.Error("vic, whose fax.view reaches ben's department, got no fax.changed")
 		}
 		assertNoLiveEvent(t, veraSock, 500*time.Millisecond, is(w.benBox, "received"), "vera, whose fax.view reaches only sales")
+
+		// A team's box: who gets its events is exactly who may read the
+		// fax over HTTP, also after a member left the box while the socket
+		// stays open
+		ownerSock, _ := ls.dial(w.owner)
+		team := w.owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Team fax", "kind": "shared", "department_id": w.sales,
+			"number": "889", "member_ids": []string{w.tinaID}}).want(t, 201, "team box").data()["id"].(string)
+		socks := []struct {
+			name string
+			c    *client
+			sock *sock
+		}{{"tina", w.tina, tinaSock}, {"vera", w.vera, veraSock}, {"ben", w.ben, benSock}}
+		sameAsHTTP := func(step string) {
+			t.Helper()
+			ev := waitLiveEvent(t, ownerSock, 3*time.Second, is(team, "received"))
+			if ev == nil {
+				t.Fatalf("%s: the owner got no fax.changed", step)
+			}
+			id := ev["fax"].(map[string]any)["id"].(string)
+			for _, p := range socks {
+				reads := p.c.do("GET", "/api/faxes/"+id, nil).status == 200
+				got := waitLiveEvent(t, p.sock, 700*time.Millisecond, is(team, "received")) != nil
+				if got != reads {
+					t.Errorf("%s: %s got the event %v, reads the fax over HTTP %v", step, p.name, got, reads)
+				}
+			}
+		}
+		w.ben.sendFax(map[string]string{"box_id": w.benBox, "number": "889"}, faxPNG()).want(t, 201, "ben to the team")
+		sameAsHTTP("tina a member")
+		w.owner.do("PATCH", "/api/fax/boxes/"+team, map[string]any{"member_ids": []string{}}).want(t, 200, "tina leaves the team box")
+		w.ben.sendFax(map[string]string{"box_id": w.benBox, "number": "889"}, faxPNG()).want(t, 201, "ben to the team again")
+		sameAsHTTP("tina no longer a member")
 	})
 }
 

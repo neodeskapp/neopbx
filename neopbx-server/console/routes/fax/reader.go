@@ -162,7 +162,7 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !sendsOwnBoxes(r) && !authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
+	if !sendsOwnBoxes(r) && !sendsByPermission(r, b) {
 		routeutil.Forbidden(w, r)
 		return
 	}
