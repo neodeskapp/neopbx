@@ -1821,6 +1821,12 @@
       "preview_empty": "Ajoutez un document ou la page de garde pour voir les pages.",
       "preview_loading": "Préparation des pages",
       "preview_to": "Saisissez un numéro de fax ou un nom pour commencer.",
+      "printouts_join": "Ajouter ses pages à ce fax",
+      "printouts_more_one": "{count} autre impression en attente",
+      "printouts_more_other": "{count} autres impressions en attente",
+      "printouts_open": "Ouvrir",
+      "printouts_waiting_one": "{count} impression en attente depuis {time}",
+      "printouts_waiting_other": "{count} impressions en attente depuis {time}",
       "progress": {
         "connected": "Connecté",
         "dialling": "Numérotation",

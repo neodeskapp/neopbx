@@ -1821,6 +1821,12 @@
       "preview_empty": "Lisää asiakirja tai saatesivu nähdäksesi sivut.",
       "preview_loading": "Valmistellaan sivuja",
       "preview_to": "Aloita kirjoittamalla faksinumero tai nimi.",
+      "printouts_join": "Lisää sen sivut tähän faksiin",
+      "printouts_more_one": "{count} tuloste lisää odottaa",
+      "printouts_more_other": "{count} tulostetta lisää odottaa",
+      "printouts_open": "Avaa",
+      "printouts_waiting_one": "{count} tuloste odottaa klo {time} alkaen",
+      "printouts_waiting_other": "{count} tulostetta odottaa klo {time} alkaen",
       "progress": {
         "connected": "Yhdistetty",
         "dialling": "Soittaa",

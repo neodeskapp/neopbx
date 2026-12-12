@@ -1821,6 +1821,12 @@
       "preview_empty": "Додай документ або титульну сторінку, щоб побачити сторінки.",
       "preview_loading": "Готуємо сторінки",
       "preview_to": "Почни з номера факсу або імені.",
+      "printouts_join": "Додати сторінки до цього факсу",
+      "printouts_more_one": "Ще роздруківок чекає: {count}",
+      "printouts_more_other": "Ще роздруківок чекає: {count}",
+      "printouts_open": "Відкрити",
+      "printouts_waiting_one": "{count} роздруківка чекає з {time}",
+      "printouts_waiting_other": "Роздруківок чекає з {time}: {count}",
       "progress": {
         "connected": "З'єднано",
         "dialling": "Набір номера",

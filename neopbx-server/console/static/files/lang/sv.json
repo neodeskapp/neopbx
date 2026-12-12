@@ -1821,6 +1821,12 @@
       "preview_empty": "Lägg till ett dokument eller försättsbladet för att se sidorna.",
       "preview_loading": "Förbereder sidorna",
       "preview_to": "Skriv ett faxnummer eller ett namn för att börja.",
+      "printouts_join": "Lägg till sidorna i det här faxet",
+      "printouts_more_one": "{count} utskrift till väntar",
+      "printouts_more_other": "{count} utskrifter till väntar",
+      "printouts_open": "Öppna",
+      "printouts_waiting_one": "{count} utskrift väntar sedan {time}",
+      "printouts_waiting_other": "{count} utskrifter väntar sedan {time}",
       "progress": {
         "connected": "Ansluten",
         "dialling": "Ringer upp",

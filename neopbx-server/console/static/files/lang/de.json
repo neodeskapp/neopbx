@@ -1821,6 +1821,12 @@
       "preview_empty": "Füg ein Dokument oder das Deckblatt hinzu, um die Seiten zu sehen.",
       "preview_loading": "Seiten werden vorbereitet",
       "preview_to": "Gib eine Faxnummer oder einen Namen ein.",
+      "printouts_join": "Seiten zu diesem Fax hinzufügen",
+      "printouts_more_one": "{count} weiterer Ausdruck wartet",
+      "printouts_more_other": "{count} weitere Ausdrucke warten",
+      "printouts_open": "Öffnen",
+      "printouts_waiting_one": "{count} Ausdruck wartet seit {time}",
+      "printouts_waiting_other": "{count} Ausdrucke warten seit {time}",
       "progress": {
         "connected": "Verbunden",
         "dialling": "Wählt",

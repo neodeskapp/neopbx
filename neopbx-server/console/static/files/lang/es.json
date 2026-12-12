@@ -1821,6 +1821,12 @@
       "preview_empty": "Añade un documento o la portada para ver las páginas.",
       "preview_loading": "Preparando las páginas",
       "preview_to": "Escribe un número de fax o un nombre para empezar.",
+      "printouts_join": "Añadir sus páginas a este fax",
+      "printouts_more_one": "{count} impresión más en espera",
+      "printouts_more_other": "{count} impresiones más en espera",
+      "printouts_open": "Abrir",
+      "printouts_waiting_one": "{count} impresión en espera desde las {time}",
+      "printouts_waiting_other": "{count} impresiones en espera desde las {time}",
       "progress": {
         "connected": "Conectado",
         "dialling": "Marcando",

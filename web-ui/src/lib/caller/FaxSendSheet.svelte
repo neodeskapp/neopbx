@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Btn from './Btn.svelte';
-	import { callerFax, defaultBox } from './fax.svelte.ts';
+	import { callerFax, callerPrintouts, defaultBox } from './fax.svelte.ts';
 	import { dropFiles } from '#lib/fax/drop.ts';
 	import FaxPreviewPages from '#lib/fax/FaxPreviewPages.svelte';
 	import FaxSenderForm from '#lib/fax/FaxSenderForm.svelte';
@@ -23,6 +23,14 @@
 		return () => s?.stop();
 	});
 
+	// A printout made while this fax is written joins it
+	$effect(() => {
+		const files = callerPrintouts.pending;
+		if (!send || !files.length) return;
+		send.addFiles(files);
+		callerPrintouts.pending = [];
+	});
+
 	// The box it goes out from: the one it was opened with when one may send from it, else one's own
 	$effect(() => {
 		const list = callerFax.sendable;
@@ -35,6 +43,8 @@
 		if (!send) return;
 		const pages = send.pages;
 		if (await send.send()) {
+			// The printouts in it went out: the app lets them go
+			callerPrintouts.done(true, send.sent?.id ?? '');
 			callerFax.draft = null;
 			ui.say(tn('caller.fax.queued_one', 'caller.fax.queued_other', pages));
 		}
@@ -47,11 +57,33 @@
 	kind="fax-send"
 	mode={viewport.sheetMode}
 	wide
-	onclose={() => (callerFax.draft = null)}
+	onclose={() => {
+		callerPrintouts.done(false);
+		callerFax.draft = null;
+	}}
 >
 	{#if send}
 		<div class={['np-fax-send', wide && 'side']} use:dropFiles={send}>
-			<div class="fields"><FaxSenderForm {send} autofocus /></div>
+			<div class="fields">
+				<FaxSenderForm {send} autofocus />
+				{#if callerPrintouts.held.length && callerPrintouts.waiting}
+					<p class="printouts">
+						<span
+							>{tn(
+								'caller.fax.printouts_more_one',
+								'caller.fax.printouts_more_other',
+								callerPrintouts.waiting
+							)}</span
+						>
+						<Btn
+							onclick={async () => {
+								const f = await callerPrintouts.take();
+								if (f) send.addFiles([f]);
+							}}>{t('caller.fax.printouts_join')}</Btn
+						>
+					</p>
+				{/if}
+			</div>
 			<div class="preview"><FaxPreviewPages {send} layout={wide ? 'grid' : 'strip'} /></div>
 			<p class="drop" aria-hidden="true">{t('caller.fax.drop')}</p>
 		</div>
@@ -85,6 +117,15 @@
 		max-height: min(560px, 62vh);
 		overflow: auto;
 		scrollbar-width: thin;
+	}
+	.printouts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--np-space-2);
+		margin: var(--np-space-4) 0 0;
+		color: var(--np-ink-2);
 	}
 	.drop {
 		position: absolute;

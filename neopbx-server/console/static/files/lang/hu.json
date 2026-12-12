@@ -1821,6 +1821,12 @@
       "preview_empty": "Adj hozzá egy dokumentumot vagy a fedőlapot az oldalak megtekintéséhez.",
       "preview_loading": "Oldalak előkészítése",
       "preview_to": "Kezdésként írj be egy faxszámot vagy nevet.",
+      "printouts_join": "Oldalainak hozzáadása ehhez a faxhoz",
+      "printouts_more_one": "Még {count} nyomat vár",
+      "printouts_more_other": "Még {count} nyomat vár",
+      "printouts_open": "Megnyitás",
+      "printouts_waiting_one": "{count} nyomat vár {time} óta",
+      "printouts_waiting_other": "{count} nyomat vár {time} óta",
       "progress": {
         "connected": "Kapcsolódva",
         "dialling": "Tárcsáz",

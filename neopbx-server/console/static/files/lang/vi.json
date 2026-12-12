@@ -1821,6 +1821,12 @@
       "preview_empty": "Thêm tài liệu hoặc trang bìa để xem các trang.",
       "preview_loading": "Đang chuẩn bị các trang",
       "preview_to": "Nhập số fax hoặc tên để bắt đầu.",
+      "printouts_join": "Thêm các trang vào fax này",
+      "printouts_more_one": "Còn {count} bản in đang chờ",
+      "printouts_more_other": "Còn {count} bản in đang chờ",
+      "printouts_open": "Mở",
+      "printouts_waiting_one": "{count} bản in đang chờ từ {time}",
+      "printouts_waiting_other": "{count} bản in đang chờ từ {time}",
       "progress": {
         "connected": "Đã kết nối",
         "dialling": "Đang quay số",

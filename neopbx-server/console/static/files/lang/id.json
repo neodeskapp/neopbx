@@ -1821,6 +1821,12 @@
       "preview_empty": "Tambahkan dokumen atau halaman sampul untuk melihat halamannya.",
       "preview_loading": "Menyiapkan halaman",
       "preview_to": "Ketik nomor faks atau nama untuk mulai.",
+      "printouts_join": "Tambahkan halamannya ke faks ini",
+      "printouts_more_one": "{count} cetakan lagi menunggu",
+      "printouts_more_other": "{count} cetakan lagi menunggu",
+      "printouts_open": "Buka",
+      "printouts_waiting_one": "{count} cetakan menunggu sejak {time}",
+      "printouts_waiting_other": "{count} cetakan menunggu sejak {time}",
       "progress": {
         "connected": "Terhubung",
         "dialling": "Memanggil",

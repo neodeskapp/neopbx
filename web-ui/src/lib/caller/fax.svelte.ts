@@ -9,7 +9,9 @@ import type { Fax, FaxBox } from '#lib/api/fax.ts';
 import { tn, t } from '#lib/i18n/i18n.svelte.ts';
 import { goto } from '$app/navigation';
 import { link } from '#lib/nav.ts';
+import { FaxPrintouts } from '#lib/fax/printouts.svelte.ts';
 import { FaxStore } from '#lib/fax/store.svelte.ts';
+import { formatTime } from '#lib/i18n/format.ts';
 import { caller } from '#lib/webcaller/caller.svelte.ts';
 import { notificationsAllowed } from '#lib/webcaller/notify.ts';
 import { ui } from './ui.svelte.ts';
@@ -23,6 +25,29 @@ export const callerFax: FaxStore = new FaxStore({
 	nameOf: (n) => caller.nameOf(n, ''),
 	onArrived: tellArrived
 });
+
+/**
+ * Printouts of the desktop app's fax printer: one made now opens the sender
+ * on the Fax tab, whatever tab shows; ones that waited are told once and
+ * offered on the Fax tab.
+ */
+export const callerPrintouts = new FaxPrintouts(
+	(files) => {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(link('/phone/fax'));
+		// A fax being written keeps what was typed: the pages join it
+		if (callerFax.draft) callerPrintouts.pending = [...callerPrintouts.pending, ...files];
+		else callerFax.compose({ files });
+	},
+	(count, since) => ui.say(waitingText(count, since))
+);
+
+/** "2 printouts waiting since 08:15" */
+export function waitingText(count: number, since: string): string {
+	return tn('caller.fax.printouts_waiting_one', 'caller.fax.printouts_waiting_other', count, {
+		time: since ? formatTime(since) : ''
+	});
+}
 
 /** The box a fax goes out from by default: the person's own, else the first */
 export function defaultBox(boxes: FaxBox[]): FaxBox | null {

@@ -13,7 +13,8 @@
 	import FaxReader from '#lib/fax/FaxReader.svelte';
 	import FaxRow from '#lib/fax/FaxRow.svelte';
 	import FaxSendSheet from './FaxSendSheet.svelte';
-	import { callerFax, isLive } from './fax.svelte.ts';
+	import Btn from './Btn.svelte';
+	import { callerFax, callerPrintouts, isLive, waitingText } from './fax.svelte.ts';
 	import { faxPictures } from '#lib/fax/pictures.svelte.ts';
 	import ListState from './ListState.svelte';
 	import StateScreen from './StateScreen.svelte';
@@ -59,6 +60,12 @@
 		{#if roomy || !opened}
 			<section class="list" aria-label={t('caller.tabs.fax')}>
 				<FaxListHead />
+				{#if callerPrintouts.waiting && !callerPrintouts.held.length && !callerFax.draft}
+					<p class="printouts">
+						<span>{waitingText(callerPrintouts.waiting, callerPrintouts.since)}</span>
+						<Btn onclick={() => void callerPrintouts.openWaiting()}>{t('caller.fax.printouts_open')}</Btn>
+					</p>
+				{/if}
 				<div class="rows">
 					{#each shown as f (f.id)}
 						<FaxRow
@@ -113,6 +120,16 @@
 		max-width: 920px;
 	}
 	.rows {
+		border-top: 1px solid var(--np-line);
+	}
+	.printouts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--np-space-2);
+		margin: 0;
+		padding: var(--np-space-3) 0;
 		border-top: 1px solid var(--np-line);
 	}
 	.quiet {

@@ -8,7 +8,7 @@
  */
 
 import { ApiError } from '#lib/api/client.ts';
-import { getLimits, previewFax, sendFax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
+import { getLimits, previewFax, sendFax, type Fax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
 import { listPhonebook } from '#lib/api/phonebook.ts';
 import { formatPhone } from '#lib/i18n/format.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -45,6 +45,8 @@ export class FaxSend {
 	/** Why the fax would be refused and what to do, empty when it would go */
 	problem = $state('');
 	sending = $state(false);
+	/** The fax the server took, once sent */
+	sent = $state.raw<Fax | null>(null);
 	matches = $state.raw<FaxContact[]>([]);
 	limits = $state.raw<FaxLimits | null>(null);
 	private timer: ReturnType<typeof setTimeout> | undefined;
@@ -225,6 +227,7 @@ export class FaxSend {
 		this.sending = true;
 		try {
 			const f = await sendFax(this.fields());
+			this.sent = f;
 			this.store.add(f);
 			return true;
 		} catch (err) {

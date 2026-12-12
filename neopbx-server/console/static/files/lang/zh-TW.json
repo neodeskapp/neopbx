@@ -1821,6 +1821,12 @@
       "preview_empty": "加入文件或封面頁即可查看頁面。",
       "preview_loading": "正在準備頁面",
       "preview_to": "輸入傳真號碼或姓名開始。",
+      "printouts_join": "將頁面加入此傳真",
+      "printouts_more_one": "還有 {count} 份列印文件等待中",
+      "printouts_more_other": "還有 {count} 份列印文件等待中",
+      "printouts_open": "開啟",
+      "printouts_waiting_one": "{count} 份列印文件自 {time} 起等待中",
+      "printouts_waiting_other": "{count} 份列印文件自 {time} 起等待中",
       "progress": {
         "connected": "已連線",
         "dialling": "正在撥號",

@@ -1821,6 +1821,12 @@
       "preview_empty": "Add a document or the cover page to see the pages.",
       "preview_loading": "Preparing the pages",
       "preview_to": "Type a fax number or a name to start.",
+      "printouts_join": "Add its pages to this fax",
+      "printouts_more_one": "{count} more printout waiting",
+      "printouts_more_other": "{count} more printouts waiting",
+      "printouts_open": "Open",
+      "printouts_waiting_one": "{count} printout waiting since {time}",
+      "printouts_waiting_other": "{count} printouts waiting since {time}",
       "progress": {
         "connected": "Connected",
         "dialling": "Dialling",
