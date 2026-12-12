@@ -182,6 +182,24 @@ Rules for call tests:
 - Check the audio both ways with `HearsOnly`, the journal and `AssertIdle`.
 - Check that a new test fails when the behaviour it covers is broken.
 
+### Slow call tests
+
+A few tests take minutes and run only by hand, with `NEOPBX_CALL_TESTS_SLOW=1`; without it they
+skip:
+
+```sh
+NEOPBX_CALL_TESTS_SLOW=1 go test -tags calls -run TestAFaxTakenHalfAMinuteAfterTheAnswerStillArrives ./calls/
+NEOPBX_CALL_TESTS_SLOW=1 NEOPBX_TAKE_AS_FAX_AFTER=60s go test -tags calls -run TestAFaxTakenHalfAMinuteAfterTheAnswerStillArrives ./calls/
+```
+
+`TestAFaxTakenHalfAMinuteAfterTheAnswerStillArrives` takes a call from the fax peer as a fax 30
+seconds after the answer, or after `NEOPBX_TAKE_AS_FAX_AFTER`: it passes at 30 and 50 seconds and
+fails at 60, when the fax peer gave up ([fax.md](fax.md#take-as-fax)).
+
+`TestFaxDetectionTakesAFaxOnAVoiceNumber` sends a page to a voice number that listens; it is slow
+only so the `calls` package stays under go test's ten minutes (#1465), since
+`TestAFaxStopsTheRingingPhoneAndLandsInTheBox` proves the same on every pull request.
+
 ## The carrier simulator
 
 The simulator is a second Asterisk from the same image with its own hand-written configuration in
@@ -274,6 +292,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/monitor_test.go` | with `Setup.DialCodes` and `RunInEngine` (package `monitor`): listen, whisper and barge by dial code, who hears whom checked by frequency, a mode change by key, the session ending with the call ([supervisor.md](supervisor.md)) |
 | `calls/fax_test.go` | with `Setup.Extend` and the fax service: a fax from the simulator into a fax box and one from the console out to the simulator, each over T.38 and as audio, compared page by page, and a fax machine detected on a voice number ([fax.md](fax.md)) |
 | `calls/faxlisten_test.go` | fax detection next to the call: a number that listens rings Alice's phone as fast as one that does not (the medians of three calls each, within a second) while the caller hears ringing in the answered call, a fax stops the ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways, a ringback tone and a steady 1100 Hz tone, a person takes a call from the fax peer as a fax and someone not on it cannot ([fax.md](fax.md#fax-detection)) |
+| `calls/faxlisten_missed_test.go` | the fax peer hangs up right after the calling tone took the call from Alice's ringing phone: her phone stopped as answered elsewhere and the call is her missed call (`missed`); a voice call nobody answers on a listening number hears the congestion tone after the ring time and ends as not answered with cause 19 ([fax.md](fax.md#a-detected-fax-that-brings-no-page-is-a-missed-call)) |
 | `calls/fax_printed_test.go` | two documents printed to the desktop app's fax printer and joined into one fax, sent from NeoPBX to the simulator over T.38 and as audio and compared page by page with the printer's pages ([desktop-fax.md](desktop-fax.md)) |
 | `calls/parkconf_test.go` | a phone parks a call by transfer and another takes it by dialling the slot, a parked call comes back to the parker's phone, three phones in a conference room hear each other and a muted person goes quiet, a room's PIN, a shared desk phone that logs in by code and PIN and then rings for the extension ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |

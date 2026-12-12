@@ -868,6 +868,11 @@ Who else can use the install key and the session on the same computer:
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
   file below it.
+- What a computer does not have is not offered there (#1194): no push, so no first-run step and
+  no Settings page for calls while the app is closed (the app in the tray takes them); no address
+  book the app reads or writes, so Contacts is the phonebook alone and a call in Recent has no
+  "Add to contacts". Contacts, like Team, is searched with the column's own field, which filters
+  the list in place; Enter calls the first contact shown.
 - **One app per session, and links.** A second start hands its command line to the running app
   and ends: on Windows over `WM_COPYDATA` to the window, guarded by the mutex
   `Local\org.neopbx.app` (`windows/runner/single_instance.cpp`); on Linux through GApplication's
@@ -958,7 +963,14 @@ Who else can use the install key and the session on the same computer:
   A call that rings during a call plays the call-waiting tone instead (425 Hz, twice 0.2 s, then
   5 s quiet, low under the call; `CallToneGenerator.callWaitingWav`), silent under do not disturb
   like the ringer (#1289). A phone's call system plays its own.
-- **A ringing call while the app is not in front** (`callNotificationsProvider`,
+- **The incoming-call window** (`incomingPopupProvider`, `IncomingPopup`): while the app is in the
+  tray, a ringing call turns the window into concept C's small window, 360 by 104, at the lower
+  corner on the strip's side, on top of other programs and without taking the keyboard: who
+  calls, their number, the line, Decline and Answer. Answer brings the strip back with the call;
+  Decline, or the call ending, puts the app back in the tray. The runners place it (`popup` on
+  `org.neopbx.app/desktop_window`); GNOME on Wayland places windows itself, so there it opens where
+  GNOME puts it.
+- **A ringing call while the window is on the screen but not in front** (`callNotificationsProvider`,
   `lib/features/desktop/call_notifications.dart`): on Linux a notification of the freedesktop
   service with Answer and Decline, critical so it stays until the call is answered or ends; on
   macOS a notification of the Notification Center with the same two actions
@@ -988,6 +1000,11 @@ Who else can use the install key and the session on the same computer:
   when you close the window" (Settings, on by default, P87); after that the setting decides
   without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
   without the extension) the window closes and starts as usual, and the setting is not shown.
+- **The badge** (`badgeProvider`, `lib/features/desktop/badge.dart`): the tray's count on the
+  app's icon. Windows: an overlay icon on the taskbar button the app draws
+  (`ITaskbarList3::SetOverlayIcon`); macOS: the dock icon's badge; Linux: the
+  `com.canonical.Unity.LauncherEntry` signal, which KDE Plasma, Ubuntu's dock and Dash to Dock
+  show.
 - **Shortcuts outside the window** (`shortcutsProvider`, `lib/features/desktop/shortcuts/`): Show
   NeoPBX (Ctrl+Shift+Space, the column opens with the field ready), call the selected number
   (Ctrl+Shift+D: the selection on Linux, else the clipboard; without a number the field opens),

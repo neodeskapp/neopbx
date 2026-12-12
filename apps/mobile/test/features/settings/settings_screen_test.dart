@@ -135,6 +135,7 @@ void main() {
       expect(find.textContaining('Windows Hello'), findsOneWidget);
     }
     expect(find.textContaining('fingerprint'), findsNothing);
+    expect(find.text('Calls when the app is closed', skipOffstage: false), findsNothing, reason: 'no push (#1194)');
   }, variant: const TargetPlatformVariant({TargetPlatform.linux, TargetPlatform.windows}));
 
   testWidgets('a phone keeps its own wording and the call list switch', (tester) async {
@@ -144,6 +145,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Sign out of this phone'), 200);
     expect(find.text('Sign out of this computer'), findsNothing);
     await tester.scrollUntilVisible(find.text('Show calls in the phone’s own call list'), -200);
+    expect(find.text('Calls when the app is closed', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('notifications show system permission state and keep incoming calls always on', (tester) async {

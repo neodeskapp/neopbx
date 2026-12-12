@@ -1529,6 +1529,15 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. Ez a számítógép annak a fióknak a nevében jelentkezik be, amely a kódot létrehozta.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Ezen a számítógépen már be van jelentkezve $account ebbe a telefonrendszerbe. Ha folytatod, ez a bejelentkezés lecserélődik.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Bejövő hívás';
 
   @override
@@ -1552,6 +1561,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopLinkTitle => 'Hívás telefonhivatkozásból';
 
   @override
+  String get desktopMicText =>
+      'A NeoPBX-nek mikrofon kell a hívások indításához és fogadásához. Engedélyezd a mikrofont a NeoPBX számára a számítógép beállításaiban, majd gyere vissza.';
+
+  @override
+  String get desktopMoveBack => 'Vissza erre a számítógépre';
+
+  @override
   String get desktopNameOnComputer => 'Név ezen a számítógépen';
 
   @override
@@ -1562,6 +1578,18 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Rendszerbeállítások megnyitása';
+
+  @override
+  String get desktopPasskeyNone => 'Ezen a számítógépen nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'Vonal: $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Mindegyik kód egyszer bejelentkeztet, ha már nem tudod használni ezt a számítógépet. Tartsd őket biztonságos helyen. Csak most látod őket.';
 
   @override
   String get desktopRemoveFromComputer => 'Eltávolítás erről a számítógépről';
@@ -1578,6 +1606,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Ez a számítógép';
+
+  @override
+  String get desktopSetupPasskey => 'Hozzáférési kulcs ezen a számítógépen';
 
   @override
   String get desktopShortcutCallSelection => 'A kijelölt szám hívása';
@@ -1690,6 +1721,10 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'A NeoPBX megjelenítése';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'A NeoPBX-nek mikrofon kell az üdvözlés felvételéhez. Engedélyezd a mikrofont a NeoPBX számára a számítógép beállításaiban, majd próbáld újra.';
 
   @override
   String dialCallAgain(String name, String number) {

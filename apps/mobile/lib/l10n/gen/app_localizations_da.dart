@@ -1524,6 +1524,15 @@ class AppLocalizationsDa extends AppLocalizations {
       'Der begynder andre skærme på begge sider af denne skærm. Vælg en skærm og en kant.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Sørg for, at du stoler på dette telefonsystem, før du fortsætter. Det logger denne computer ind på den konto, der lavede koden.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Denne computer har allerede $account på dette telefonsystem. Hvis du fortsætter, erstattes det login.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Indgående opkald';
 
   @override
@@ -1547,6 +1556,13 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopLinkTitle => 'Ring op fra telefonlink';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX skal bruge mikrofonen for at foretage og modtage opkald. Tillad mikrofonen for NeoPBX i computerens indstillinger, og kom så tilbage.';
+
+  @override
+  String get desktopMoveBack => 'Flyt tilbage til denne computer';
+
+  @override
   String get desktopNameOnComputer => 'Navn på denne computer';
 
   @override
@@ -1557,6 +1573,18 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Åbn systemindstillinger';
+
+  @override
+  String get desktopPasskeyNone => 'Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne computer.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'På $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Hver kode logger dig ind én gang, hvis du ikke længere kan bruge denne computer. Opbevar dem et sikkert sted. Du ser dem kun nu.';
 
   @override
   String get desktopRemoveFromComputer => 'Fjern fra denne computer';
@@ -1573,6 +1601,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Denne computer';
+
+  @override
+  String get desktopSetupPasskey => 'Brug en adgangsnøgle på denne computer';
 
   @override
   String get desktopShortcutCallSelection => 'Ring til det markerede nummer';
@@ -1683,6 +1714,10 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Vis NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX skal bruge mikrofonen for at optage en hilsen. Tillad mikrofonen for NeoPBX i computerens indstillinger, og prøv igen.';
 
   @override
   String dialCallAgain(String name, String number) {
