@@ -1503,6 +1503,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.';
 
   @override
+  String get desktopCallPageAnswered => 'Khi tôi trả lời';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Một địa chỉ web có $number ở chỗ số của người gọi, ví dụ một tìm kiếm trong hệ thống khách hàng của bạn. Để trống nếu không muốn mở gì.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Nhập địa chỉ web bắt đầu bằng https:// và chứa $number đúng một lần.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Khi đổ chuông';
+
+  @override
+  String get desktopCallPageTitle => 'Trang cho cuộc gọi đến';
+
+  @override
   String get desktopDock => 'Gắn';
 
   @override
@@ -1578,6 +1597,35 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên máy tính này.';
+
+  @override
+  String get desktopPolicyNote => 'Quản trị viên của bạn đã đặt một số cài đặt này cho máy tính này.';
+
+  @override
+  String get desktopPolicyReasonJson => 'tệp không phải JSON hợp lệ';
+
+  @override
+  String get desktopPolicyReasonLink => 'tệp là một liên kết';
+
+  @override
+  String get desktopPolicyReasonOther => 'không thể kiểm tra';
+
+  @override
+  String get desktopPolicyReasonOwner => 'chủ sở hữu không phải quản trị viên';
+
+  @override
+  String get desktopPolicyReasonSize => 'tệp quá lớn';
+
+  @override
+  String get desktopPolicyReasonWritable => 'tài khoản khác có thể thay đổi tệp hoặc thư mục của nó';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Đã tìm thấy tệp chính sách nhưng không được dùng: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Do quản trị viên của bạn đặt';
 
   @override
   String desktopPopupOn(String line) {
@@ -1714,6 +1762,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Hiện NeoPBX';
+
+  @override
+  String desktopUpdateInstall(String version) {
+    return 'Cài đặt phiên bản $version';
+  }
 
   @override
   String get desktopVoicemailMicDenied =>
@@ -2879,6 +2932,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Quản trị viên của bạn đã đặt máy chủ này: $host';
+  }
 
   @override
   String signInProvider(String name) {

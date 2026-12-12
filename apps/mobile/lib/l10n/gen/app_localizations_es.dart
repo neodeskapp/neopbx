@@ -1508,6 +1508,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configura primero Windows Hello o Touch ID en este ordenador.';
 
   @override
+  String get desktopCallPageAnswered => 'Cuando contesto';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Una dirección web con $number donde va el número de quien llama, por ejemplo una búsqueda en tu sistema de clientes. Déjalo vacío para no abrir nada.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Escribe una dirección web que empiece por https:// y contenga $number una sola vez.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Cuando suena';
+
+  @override
+  String get desktopCallPageTitle => 'Página para llamadas entrantes';
+
+  @override
   String get desktopDock => 'Acoplar';
 
   @override
@@ -1584,6 +1603,35 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'No se encontró ninguna llave de acceso para esta centralita en este ordenador.';
+
+  @override
+  String get desktopPolicyNote => 'Tu administrador fijó algunos de estos ajustes para este ordenador.';
+
+  @override
+  String get desktopPolicyReasonJson => 'el archivo no es JSON válido';
+
+  @override
+  String get desktopPolicyReasonLink => 'el archivo es un enlace';
+
+  @override
+  String get desktopPolicyReasonOther => 'no se pudo comprobar';
+
+  @override
+  String get desktopPolicyReasonOwner => 'su propietario no es un administrador';
+
+  @override
+  String get desktopPolicyReasonSize => 'el archivo es demasiado grande';
+
+  @override
+  String get desktopPolicyReasonWritable => 'otras cuentas pueden cambiar el archivo o su carpeta';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Se encontró un archivo de política, pero no se usa: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Lo fija tu administrador';
 
   @override
   String desktopPopupOn(String line) {
@@ -1720,6 +1768,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Mostrar NeoPBX';
+
+  @override
+  String desktopUpdateInstall(String version) {
+    return 'Instalar la versión $version';
+  }
 
   @override
   String get desktopVoicemailMicDenied =>
@@ -2892,6 +2945,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'No se encontró ninguna llave de acceso para esta centralita en este teléfono.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Tu administrador fijó este servidor: $host';
+  }
 
   @override
   String signInProvider(String name) {

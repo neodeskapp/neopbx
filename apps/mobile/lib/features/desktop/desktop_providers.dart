@@ -11,11 +11,15 @@ import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/desktop_window.dart';
 import 'badge.dart';
 import 'call_notifications.dart';
+import 'call_page.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
+import 'keep_awake.dart';
+import 'policy.dart';
 import 'shortcuts/global_shortcuts.dart';
 import 'strip/strip_state.dart';
 import 'tray/tray_providers.dart';
+import 'updates/update_providers.dart';
 import 'window/window_place.dart';
 
 /// Starting with the computer and taking links, per system.
@@ -102,6 +106,10 @@ const _dockKey = 'desktop.dock';
 const _dockScreenKey = 'desktop.dock_screen';
 const _keepInTrayKey = 'desktop.keep_in_tray';
 
+/// The person's own start at sign-in from before a policy fixed it, put
+/// back when the policy goes.
+const autostartBeforePolicyKey = 'desktop.autostart_before_policy';
+
 /// Set once the person was told at their first close that the app keeps
 /// running in the tray.
 const trayCloseToldKey = 'desktop.tray_close_told';
@@ -134,13 +142,44 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
       1600,
     );
     var start = false;
+    var known = true;
     try {
       start = await integration.autostartEnabled();
     } on Object {
-      // The system did not answer: shown as off.
+      // The system did not answer: shown as off, and not taken for a choice.
+      known = false;
+    }
+    // What the administrator fixed wins, and the system follows it. The
+    // person's own choice is kept and comes back with the policy gone.
+    final policy = await ref.watch(desktopPolicyProvider.future);
+    final fixedStart = policy.startAtSignIn;
+    final before = await prefs.getString(autostartBeforePolicyKey);
+    if (fixedStart != null) {
+      if (before == null) await prefs.setString(autostartBeforePolicyKey, known ? '$start' : 'unknown');
+      if (fixedStart != start) {
+        try {
+          await integration.setAutostart(fixedStart);
+          start = fixedStart;
+        } on Object {
+          // Shown as the system has it.
+        }
+      }
+    } else if (before == 'unknown') {
+      await prefs.remove(autostartBeforePolicyKey);
+    } else if (before != null) {
+      final wanted = before == 'true';
+      try {
+        if (wanted != start) await integration.setAutostart(wanted);
+        start = await integration.autostartEnabled();
+        // Kept until the system says it is back: tried again at the next
+        // start otherwise.
+        if (start == wanted) await prefs.remove(autostartBeforePolicyKey);
+      } on Object {
+        // Kept: tried again at the next start.
+      }
     }
     return DesktopSettings(
-      openPhoneLinks: open,
+      openPhoneLinks: policy.openPhoneLinks ?? open,
       startAtSignIn: start,
       edge: edge,
       askBeforeStripCall: ask,
@@ -183,6 +222,7 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
   }
 
   Future<void> setOpenPhoneLinks(bool on) async {
+    if ((await ref.read(desktopPolicyProvider.future)).openPhoneLinks != null) return;
     final current = await future;
     await ref.read(preferencesProvider).setString(_openLinksKey, on ? 'true' : 'false');
     state = AsyncData(current.copyWith(openPhoneLinks: on));
@@ -220,6 +260,7 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
   }
 
   Future<void> setStartAtSignIn(bool on) async {
+    if ((await ref.read(desktopPolicyProvider.future)).startAtSignIn != null) return;
     final current = await future;
     try {
       await ref.read(desktopIntegrationProvider).setAutostart(on);
@@ -242,6 +283,9 @@ void startDesktopIntegration(ProviderContainer container) {
   container.listen(shortcutsProvider, (_, _) {});
   container.listen(incomingPopupProvider, (_, _) {});
   container.listen(badgeProvider, (_, _) {});
+  container.listen(callPageProvider, (_, _) {});
+  container.listen(keepAwakeWhileCallingProvider, (_, _) {});
+  container.listen(updatesProvider, (_, _) {});
   if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }

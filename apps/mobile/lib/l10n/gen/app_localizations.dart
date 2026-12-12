@@ -2815,6 +2815,36 @@ abstract class AppLocalizations {
   /// **'Set up Windows Hello or Touch ID on this computer first.'**
   String get desktopAppLockUnavailable;
 
+  /// Product key mobile.desktop.call_page_answered
+  ///
+  /// In en, this message translates to:
+  /// **'When I answer'**
+  String get desktopCallPageAnswered;
+
+  /// Product key desktop.settings_call_page_hint
+  ///
+  /// In en, this message translates to:
+  /// **'A web address with {number} where the caller\'s number goes, such as a search in your customer system. Leave it empty to open nothing.'**
+  String desktopCallPageHint(String number);
+
+  /// Product key desktop.settings_call_page_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Type a web address that starts with https:// and holds {number} once.'**
+  String desktopCallPageInvalid(String number);
+
+  /// Product key mobile.desktop.call_page_ringing
+  ///
+  /// In en, this message translates to:
+  /// **'When it rings'**
+  String get desktopCallPageRinging;
+
+  /// Product key desktop.settings_call_page_title
+  ///
+  /// In en, this message translates to:
+  /// **'Page for incoming calls'**
+  String get desktopCallPageTitle;
+
   /// Product key mobile.desktop.dock
   ///
   /// In en, this message translates to:
@@ -2952,6 +2982,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No passkey for this phone system was found on this computer.'**
   String get desktopPasskeyNone;
+
+  /// Product key mobile.desktop.policy_note
+  ///
+  /// In en, this message translates to:
+  /// **'Your administrator set some of these settings for this computer.'**
+  String get desktopPolicyNote;
+
+  /// Product key mobile.desktop.policy_reason_json
+  ///
+  /// In en, this message translates to:
+  /// **'the file is not valid JSON'**
+  String get desktopPolicyReasonJson;
+
+  /// Product key mobile.desktop.policy_reason_link
+  ///
+  /// In en, this message translates to:
+  /// **'the file is a link'**
+  String get desktopPolicyReasonLink;
+
+  /// Product key mobile.desktop.policy_reason_other
+  ///
+  /// In en, this message translates to:
+  /// **'it could not be checked'**
+  String get desktopPolicyReasonOther;
+
+  /// Product key mobile.desktop.policy_reason_owner
+  ///
+  /// In en, this message translates to:
+  /// **'its owner is not an administrator'**
+  String get desktopPolicyReasonOwner;
+
+  /// Product key mobile.desktop.policy_reason_size
+  ///
+  /// In en, this message translates to:
+  /// **'the file is too large'**
+  String get desktopPolicyReasonSize;
+
+  /// Product key mobile.desktop.policy_reason_writable
+  ///
+  /// In en, this message translates to:
+  /// **'other accounts can change the file or its folder'**
+  String get desktopPolicyReasonWritable;
+
+  /// Product key mobile.desktop.policy_refused
+  ///
+  /// In en, this message translates to:
+  /// **'A policy file was found but is not used: {reason}.'**
+  String desktopPolicyRefused(String reason);
+
+  /// Product key mobile.desktop.policy_set
+  ///
+  /// In en, this message translates to:
+  /// **'Set by your administrator'**
+  String get desktopPolicySet;
 
   /// Product key mobile.desktop.popup_on
   ///
@@ -3192,6 +3276,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show NeoPBX'**
   String get desktopTrayShow;
+
+  /// Product key mobile.desktop.update_install
+  ///
+  /// In en, this message translates to:
+  /// **'Install version {version}'**
+  String desktopUpdateInstall(String version);
 
   /// Product key mobile.desktop.voicemail_mic_denied
   ///
@@ -5346,6 +5436,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No passkey for this phone system was found on this phone.'**
   String get signInPasskeyNone;
+
+  /// Product key mobile.sign_in.preset_server
+  ///
+  /// In en, this message translates to:
+  /// **'Your administrator set this server: {host}'**
+  String signInPresetServer(String host);
 
   /// Product key mobile.sign_in.provider
   ///

@@ -6,10 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform/desktop_window.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../calls/call_providers.dart';
+import 'call_page_settings.dart';
 import 'desktop_providers.dart';
+import 'policy.dart';
 import 'shortcuts/shortcut_settings.dart';
 import 'strip/strip_state.dart';
 import 'tray/tray_providers.dart';
+import 'updates/update_providers.dart';
 import 'window/window_layout.dart';
 
 /// Settings of the computer: start at sign-in, docking to a screen edge and
@@ -24,6 +28,12 @@ class DesktopSettingsSection extends ConsumerWidget {
     if (settings == null) return const SizedBox.shrink();
     final controller = ref.read(desktopSettingsProvider.notifier);
     final mode = ref.watch(dockCapabilitiesProvider).value?.mode;
+    final policy = ref.watch(desktopPolicyProvider).value ?? DesktopPolicy.none;
+    // The administrator's server only: a flag of the start is not theirs.
+    final preset = ref.watch(presetServerProvider).value;
+    final presetHost = preset?.source == PresetSource.policy ? serverHostText(preset!.server) : null;
+    final update = ref.watch(updatesProvider).ready;
+    final inCall = ref.watch(currentCallProvider).value != null;
     // One sentence where the system does not give the strip all it wants.
     final note = switch (mode) {
       DockMode.window => l10n.desktopStripNoDock,
@@ -35,6 +45,43 @@ class DesktopSettingsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (policy.locksSomething)
+          Padding(
+            key: const ValueKey('desktop-policy-note'),
+            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+            child: Text(l10n.desktopPolicyNote, style: NeoText.caption.copyWith(color: context.neo.ink2)),
+          ),
+        if (policy.refusedReason case final reason?)
+          Padding(
+            key: const ValueKey('desktop-policy-refused'),
+            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+            child: Text(
+              l10n.desktopPolicyRefused(switch (reason) {
+                'file_owner' => l10n.desktopPolicyReasonOwner,
+                'file_writable' || 'file_access_list' => l10n.desktopPolicyReasonWritable,
+                'file_link' => l10n.desktopPolicyReasonLink,
+                'file_too_large' => l10n.desktopPolicyReasonSize,
+                'not_json' || 'not_object' || 'file_not_utf8' => l10n.desktopPolicyReasonJson,
+                _ => l10n.desktopPolicyReasonOther,
+              }),
+              style: NeoText.caption.copyWith(color: context.neo.ink2),
+            ),
+          ),
+        if (presetHost != null)
+          Padding(
+            key: const ValueKey('desktop-preset-server'),
+            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+            child: Text(l10n.signInPresetServer(presetHost), style: NeoText.caption.copyWith(color: context.neo.ink2)),
+          ),
+        if (update != null)
+          LineRow(
+            key: const ValueKey('desktop-update-install'),
+            icon: NeoIcons.desktop,
+            label: l10n.desktopUpdateInstall('${update.update.version}'),
+            opens: false,
+            // Never during a call.
+            onPressed: inCall ? null : () => unawaited(ref.read(updatesProvider.notifier).installNow()),
+          ),
         GroupLabel(l10n.desktopStartTitle),
         const Hairline(),
         LineRow(
@@ -42,7 +89,9 @@ class DesktopSettingsSection extends ConsumerWidget {
           icon: NeoIcons.desktop,
           label: l10n.desktopStartAtSignIn,
           switchValue: settings.startAtSignIn,
-          onPressed: () => unawaited(controller.setStartAtSignIn(!settings.startAtSignIn)),
+          onPressed: policy.startAtSignIn != null
+              ? null
+              : () => unawaited(controller.setStartAtSignIn(!settings.startAtSignIn)),
         ),
         // Only while the system shows the tray: without it, closing quits.
         if (ref.watch(trayShownProvider))
@@ -58,9 +107,12 @@ class DesktopSettingsSection extends ConsumerWidget {
           icon: NeoIcons.call,
           label: l10n.desktopOpenLinks,
           switchValue: settings.openPhoneLinks,
-          onPressed: () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
+          onPressed: policy.openPhoneLinks != null
+              ? null
+              : () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
         ),
         const ShortcutSettings(),
+        const CallPageSettingsView(),
         // Docking only where the system can do it right (P87: off by default).
         if (docks) ...[
           GroupLabel(l10n.desktopStripEdge),

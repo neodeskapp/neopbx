@@ -26,6 +26,7 @@ import '../desktop_settings_section.dart';
 import '../shortcuts/global_shortcuts.dart';
 import '../strip/strip_state.dart';
 import '../system_do_not_disturb.dart';
+import '../updates/update_providers.dart';
 import 'system_tray.dart';
 import 'tray_icon.dart';
 import 'tray_model.dart';
@@ -310,7 +311,11 @@ final trayProvider = Provider<void>((ref) {
       unawaited(window.show());
       strip.show(StripSection.settings);
     } else if (id == TrayAction.quit) {
-      unawaited(window.quit());
+      // A waiting update installs as the app quits (never during a call),
+      // and then quits the app itself.
+      unawaited(() async {
+        if (!await ref.read(updatesProvider.notifier).installOnQuit()) await window.quit();
+      }());
     } else if (id == TrayAction.dock) {
       unawaited(() async {
         final settings = ref.read(desktopSettingsProvider.notifier);

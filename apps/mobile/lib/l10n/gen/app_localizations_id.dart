@@ -1506,6 +1506,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.';
 
   @override
+  String get desktopCallPageAnswered => 'Saat saya menjawab';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Alamat web dengan $number di tempat nomor penelepon, misalnya pencarian di sistem pelanggan Anda. Biarkan kosong agar tidak membuka apa pun.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Ketik alamat web yang diawali https:// dan berisi $number satu kali.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Saat berdering';
+
+  @override
+  String get desktopCallPageTitle => 'Halaman untuk panggilan masuk';
+
+  @override
   String get desktopDock => 'Tambatkan';
 
   @override
@@ -1581,6 +1600,35 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di komputer ini.';
+
+  @override
+  String get desktopPolicyNote => 'Administrator Anda mengatur sebagian pengaturan ini untuk komputer ini.';
+
+  @override
+  String get desktopPolicyReasonJson => 'file bukan JSON yang valid';
+
+  @override
+  String get desktopPolicyReasonLink => 'file tersebut adalah tautan';
+
+  @override
+  String get desktopPolicyReasonOther => 'file tidak dapat diperiksa';
+
+  @override
+  String get desktopPolicyReasonOwner => 'pemiliknya bukan administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'file terlalu besar';
+
+  @override
+  String get desktopPolicyReasonWritable => 'akun lain dapat mengubah file atau foldernya';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'File kebijakan ditemukan, tetapi tidak dipakai: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Diatur oleh administrator Anda';
 
   @override
   String desktopPopupOn(String line) {
@@ -1716,6 +1764,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Tampilkan NeoPBX';
+
+  @override
+  String desktopUpdateInstall(String version) {
+    return 'Pasang versi $version';
+  }
 
   @override
   String get desktopVoicemailMicDenied =>
@@ -2886,6 +2939,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Administrator Anda menetapkan server ini: $host';
+  }
 
   @override
   String signInProvider(String name) {
