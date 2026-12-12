@@ -17,7 +17,8 @@
   - 4 Outside office hours, and during breaks and on holidays when they
     differ.
 
-  "This number also takes faxes" is one switch that acts at once
+  Under the heading Fax, apart from the path and its Save, "Takes faxes"
+  is one switch that acts at once
   (PUT/DELETE /api/fax/detection/{did}, number.edit): the server picks the
   box, the line under it names the box and Change picks another one. When
   the line's last calls never reached the number, one line says so.
@@ -623,25 +624,28 @@
 			{/if}
 		</section>
 
-		<FaxSwitch
-			class="number-fax"
-			label={t('fax.switch_number')}
-			bind:value={fax}
-			editable={canNumber}
-			turnOn={(box) => setDetection(did?.id ?? '', box)}
-			turnOff={() => removeDetection(did?.id ?? '').then(() => {})}
-			loadBoxes={() => allBoxes()}
-			note={faxNote ? t(faxNote.key, faxNote.values) : ''}
-			onchange={(v) => {
-				if (did) {
-					void loadFaxNote(did.id, !!v);
-					getIncomingPath(did.id).then(
-						(next) => (path = next),
-						() => {}
-					);
-				}
-			}}
-		/>
+		<section class="section" aria-labelledby="number-fax-title">
+			<h2 id="number-fax-title" class="section-title">{t('fax.section')}</h2>
+			<FaxSwitch
+				class="number-fax"
+				label={t('fax.switch_label')}
+				bind:value={fax}
+				editable={canNumber}
+				turnOn={(box) => setDetection(did?.id ?? '', box)}
+				turnOff={() => removeDetection(did?.id ?? '').then(() => {})}
+				loadBoxes={() => allBoxes()}
+				note={faxNote ? t(faxNote.key, faxNote.values) : ''}
+				onchange={(v) => {
+					if (did) {
+						void loadFaxNote(did.id, !!v);
+						getIncomingPath(did.id).then(
+							(next) => (path = next),
+							() => {}
+						);
+					}
+				}}
+			/>
+		</section>
 
 		<form id={form.id} onsubmit={form.onsubmit} novalidate>
 			<ol class="flow-chain">

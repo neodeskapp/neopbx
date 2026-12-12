@@ -1046,10 +1046,10 @@
 
 		{#if ownNumbers.length}
 			<section class="section" aria-labelledby="person-fax-title">
-				<h2 id="person-fax-title" class="section-title">{t('people.section_fax')}</h2>
+				<h2 id="person-fax-title" class="section-title">{t('fax.section')}</h2>
 				<FaxSwitch
 					class="person-fax"
-					label={t('fax.switch_person')}
+					label={t('fax.switch_label')}
 					value={personFax}
 					editable={canWrite('number.edit')}
 					covers={t(

@@ -276,15 +276,13 @@
 							{#if canEdit}
 								<span class="row-menu">
 									<MenuButton kebab label={t('numbers.actions_for', { number: formatPhone(p.number) })}>
-										{#if p.fax_detect}
-											<MenuItem class="act-fax-off" onselect={() => void setFax(p, false)}
-												>{t('fax.switch_off_menu')}</MenuItem
-											>
-										{:else}
-											<MenuItem class="act-fax-on" onselect={() => void setFax(p, true)}
-												>{t('fax.switch_on_menu')}</MenuItem
-											>
-										{/if}
+										<MenuItem
+											class="act-fax"
+											type="checkbox"
+											checked={p.fax_detect}
+											hint={t('fax.switch_at_once')}
+											onselect={() => void setFax(p, !p.fax_detect)}>{t('fax.switch_label')}</MenuItem
+										>
 									</MenuButton>
 								</span>
 							{/if}

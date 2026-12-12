@@ -86,3 +86,40 @@ export function mailList(text: string): string[] {
 		.map((s) => s.trim())
 		.filter(Boolean);
 }
+
+/** A box as the lists order it: its kind and name */
+interface Sortable {
+	id: string;
+	kind: 'user' | 'department' | 'shared';
+	name: string;
+}
+
+function folded(s: string): string {
+	return s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+}
+
+/**
+ * The boxes of a list or a picker in the order people look for them:
+ * `first` (the box the server chose, or the one in use) on top, then the
+ * department and team boxes, and apart the people's own boxes, which a
+ * server has one of for every person. With a query, only the boxes whose
+ * name holds it (letters without accents, any case), so a person's name
+ * finds their box.
+ */
+export function boxGroups<B extends Sortable>(
+	boxes: readonly B[],
+	query = '',
+	first = ''
+): { shared: B[]; people: B[] } {
+	const q = folded(query.trim());
+	const hit = (b: B) => !q || folded(b.name).includes(q);
+	const rank = (b: B) => (b.id === first ? 0 : b.kind === 'department' ? 1 : b.kind === 'shared' ? 2 : 3);
+	const sorted = boxes
+		.filter(hit)
+		.slice()
+		.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+	return {
+		shared: sorted.filter((b) => b.kind !== 'user' || b.id === first),
+		people: sorted.filter((b) => b.kind === 'user' && b.id !== first)
+	};
+}

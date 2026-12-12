@@ -5,7 +5,7 @@
  * tests/unit/caller.
  */
 import { describe, expect, test } from 'vitest';
-import { errorKey, mailList } from '../../../src/lib/fax/fax.ts';
+import { boxGroups, errorKey, mailList } from '../../../src/lib/fax/fax.ts';
 import type { FaxMailSettings, FaxSettings } from '../../../src/lib/api/fax.ts';
 import {
 	ADVANCED_FIELDS,
@@ -31,6 +31,39 @@ describe('words of faxes and boxes', () => {
 			'b@example.com',
 			'c@example.com'
 		]);
+	});
+});
+
+describe('the order of boxes in lists and pickers', () => {
+	const box = (id: string, kind: 'user' | 'department' | 'shared', name: string) => ({ id, kind, name });
+	// A server of 200 people: their own boxes would bury the few others
+	const people = Array.from({ length: 200 }, (_, i) => box(`u${i}`, 'user', `Person ${i}`));
+	const boxes = [
+		...people.slice(0, 100),
+		box('s1', 'shared', 'Invoices'),
+		box('d2', 'department', 'Sales'),
+		box('u-tina', 'user', 'Tina Müller'),
+		box('d1', 'department', 'Accounting'),
+		...people.slice(100)
+	];
+	const ids = (bs: { id: string }[]) => bs.map((b) => b.id);
+
+	test('department boxes, then team boxes; the people apart', () => {
+		const g = boxGroups(boxes);
+		expect(ids(g.shared)).toEqual(['d1', 'd2', 's1']);
+		expect(g.people).toHaveLength(201);
+	});
+
+	test("the box in use comes first, a person's too", () => {
+		expect(ids(boxGroups(boxes, '', 'u-tina').shared)).toEqual(['u-tina', 'd1', 'd2', 's1']);
+		expect(ids(boxGroups(boxes, '', 'u-tina').people)).not.toContain('u-tina');
+	});
+
+	test("a person's name finds their box, without accents or case", () => {
+		const g = boxGroups(boxes, 'tina mull');
+		expect(ids(g.people)).toEqual(['u-tina']);
+		expect(g.shared).toEqual([]);
+		expect(ids(boxGroups(boxes, 'SAL').shared)).toEqual(['d2']);
 	});
 });
 

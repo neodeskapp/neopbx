@@ -1,9 +1,15 @@
 <!--
   The one switch that lets a number, a line or a person's numbers take faxes
-  too (docs/fax.md, "Fax detection"). It acts at once, without a dialog:
+  too (docs/fax.md, "Fax detection"), with the same label everywhere
+  ("Takes faxes") under a heading of its own, apart from the page's form
+  and its Save; `covers` says what it covers where that is not the page's
+  number. It acts at once, without a dialog, and says so:
   turned on, the server picks the box (`turnOn()` without a box) and the
   line under the switch names it, with Change to pick another box from
-  `loadBoxes`. A box chosen there goes to `turnOn(boxId)`. `note` is one
+  `loadBoxes`: the box in use first, then the department and team boxes;
+  the people's own boxes only through the search beside it, so a server
+  with hundreds of people still offers a short list. A box chosen there
+  goes to `turnOn(boxId)`. `note` is one
   more line when the line's last calls say the switch cannot work as
   meant; `covers` says which numbers it covers (a person's).
 
@@ -14,6 +20,8 @@
 	import type { DIDFax, FaxBox } from '#lib/api/fax.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import SearchField from '#lib/ui/SearchField.svelte';
+	import { boxGroups } from './fax.ts';
 	import Select from '#lib/ui/Select.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
 
@@ -54,6 +62,7 @@
 	let choosing = $state(false);
 	let boxes = $state.raw<FaxBox[] | null>(null);
 	let select = $state<HTMLSelectElement | null>(null);
+	let query = $state('');
 
 	// Change puts the focus on the list of boxes it opened
 	$effect(() => {
@@ -86,6 +95,7 @@
 
 	async function choose() {
 		error = '';
+		query = '';
 		choosing = true;
 		if (boxes || !loadBoxes) return;
 		try {
@@ -111,15 +121,17 @@
 		}
 	}
 
-	const options = $derived(
-		(boxes ?? [])
-			.map((b) => ({ value: b.id, label: b.name }))
-			.concat(
-				value && boxes && !boxes.some((b) => b.id === value?.box_id)
-					? [{ value: value.box_id, label: value.box_name }]
-					: []
-			)
-	);
+	/** Whether the people's own boxes are there to search */
+	const hasPeople = $derived((boxes ?? []).some((b) => b.kind === 'user' && b.id !== value?.box_id));
+
+	const options = $derived.by(() => {
+		const current = value ? [{ value: value.box_id, label: value.box_name }] : [];
+		const { shared, people } = boxGroups(boxes ?? [], query, value?.box_id ?? '');
+		const rest = [...shared, ...(query.trim() ? people : [])]
+			.filter((b) => b.id !== value?.box_id)
+			.map((b) => ({ value: b.id, label: b.name }));
+		return [...current, ...rest];
+	});
 </script>
 
 <div class={['fax-switch', cls]}>
@@ -152,6 +164,15 @@
 						bind:element={select}
 						onchange={(e) => void pick(e.currentTarget.value)}
 					/>
+					{#if hasPeople}
+						<SearchField
+							class="fax-switch-find"
+							small
+							label={t('fax.switch_find')}
+							placeholder={t('fax.switch_find_placeholder')}
+							bind:value={query}
+						/>
+					{/if}
 					<Button size="sm" variant="link" onclick={() => (choosing = false)}>{t('common.cancel')}</Button>
 				{:else}
 					<span class="fax-switch-into">{t('fax.switch_into', { box: value.box_name })}</span>
@@ -164,6 +185,7 @@
 			</p>
 		{/if}
 		{#if note}<p class="fax-switch-note">{note}</p>{/if}
+		{#if editable}<p class="fax-switch-at-once">{t('fax.switch_at_once')}</p>{/if}
 		{#if error}<p class="fax-switch-error" role="alert">{error}</p>{/if}
 	</div>
 </div>

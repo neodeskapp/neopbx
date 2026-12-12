@@ -29,6 +29,7 @@
 	import { listUsers, type User } from '#lib/api/users.ts';
 	import FaxReader from '#lib/fax/FaxReader.svelte';
 	import FaxRow from '#lib/fax/FaxRow.svelte';
+	import { boxGroups } from '#lib/fax/fax.ts';
 	import { isLive } from '#lib/fax/faxes.ts';
 	import { boxKindKey, deliveriesByBox, type Deliveries } from '#lib/fax/listen.ts';
 	import { faxPictures } from '#lib/fax/pictures.svelte.ts';
@@ -172,6 +173,15 @@
 
 	let editing = $state<FaxBox | null | undefined>(undefined);
 
+	// Department and team boxes first; the people's own boxes, one per
+	// person, behind one row, and found by a person's name
+	let boxQuery = $state('');
+	let peopleOpen = $state(false);
+	const grouped = $derived(boxGroups(store.boxes, boxQuery));
+	const boxRows = $derived(
+		boxQuery.trim() || peopleOpen ? [...grouped.shared, ...grouped.people] : grouped.shared
+	);
+
 	async function reloadBoxes() {
 		await store.loadBoxes();
 		void loadDeliveries();
@@ -182,10 +192,13 @@
 		{ id: 'boxes', label: t('fax.tab_boxes') }
 	]);
 
-	const boxOptions = $derived([
-		{ value: '', label: t('fax.all_boxes') },
-		...store.boxes.map((b) => ({ value: b.id, label: store.boxName(b) }))
-	]);
+	const boxOptions = $derived.by(() => {
+		const { shared, people } = boxGroups(store.boxes);
+		return [
+			{ value: '', label: t('fax.all_boxes') },
+			...[...shared, ...people].map((b) => ({ value: b.id, label: store.boxName(b) }))
+		];
+	});
 
 	const boxColumns = $derived<Column<FaxBox>[]>([
 		{ id: 'name', label: t('fax.col_name'), cell: boxNameCell, primary: true, minWidth: '10rem' },
@@ -321,8 +334,18 @@
 					>
 				{/if}
 			</div>
+			{#if store.boxes.length > 5}
+				<Toolbar>
+					{#snippet search()}<SearchField
+							class="fax-box-search"
+							label={t('fax.search_boxes')}
+							placeholder={t('fax.search_boxes_placeholder')}
+							bind:value={boxQuery}
+						/>{/snippet}
+				</Toolbar>
+			{/if}
 			<Table
-				rows={store.boxes}
+				rows={boxRows}
 				columns={boxColumns}
 				key={(b) => b.id}
 				label={t('fax.boxes_title')}
@@ -330,8 +353,18 @@
 				loadingText={t('fax.boxes_loading')}
 				error={store.state === 'error' && !store.boxes.length ? store.error || t('fax.boxes_failed') : null}
 				onretry={() => void store.load()}
-				emptyText={t('fax.boxes_empty')}
+				emptyText={boxQuery.trim() ? t('fax.boxes_no_match') : t('fax.boxes_empty')}
 			/>
+			{#if !boxQuery.trim() && grouped.people.length}
+				<Button
+					class="fax-people-boxes"
+					variant="link"
+					icon={peopleOpen ? 'expand_less' : 'expand_more'}
+					aria-expanded={peopleOpen}
+					onclick={() => (peopleOpen = !peopleOpen)}
+					>{tn('fax.people_boxes_one', 'fax.people_boxes_other', grouped.people.length)}</Button
+				>
+			{/if}
 		</section>
 	{/if}
 </div>

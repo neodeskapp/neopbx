@@ -788,17 +788,21 @@ moving, parking and listening in on a fax. The call logs show the fax mark and t
 the direction, and a call that only sounded like a fax machine (`missed_as_fax`) as "Missed call,
 sounded like a fax machine". The call reports' column Faxes comes from the server.
 
-Receiving is switched where the number is, at once and without a dialog:
+Receiving is switched where the number is, at once and without a dialog, with one switch that has
+the same label everywhere and says under it that it applies at once:
 
 | Where | Switch | Route |
 |---|---|---|
-| A number's page | This number also takes faxes; the line under it names the box the server picked, and Change picks another | `PUT/DELETE /api/fax/detection/{did}` |
-| The number list | The fax mark on a number that takes faxes; its row menu turns it on or off | the same |
-| A line's page | Calls for numbers not entered here also take faxes, into the own box of the line's first department (else the default department's) | `PUT/DELETE /api/fax/detection/lines/{trunk}` |
-| A person's page | Takes faxes on their number, shown when the person has a number that leads straight to them, with the numbers it covers | `PUT/DELETE /api/users/{id}/fax` |
+| A number's page | Takes faxes, under the heading Fax apart from the path and its Save; the line under it names the box the server picked, and Change picks another | `PUT/DELETE /api/fax/detection/{did}` |
+| The number list | The fax mark on a number that takes faxes; Takes faxes in its row menu, ticked or not, turns it on or off | the same |
+| A line's page | Takes faxes, for calls for numbers not entered here, into the own box of the line's first department (else the default department's) | `PUT/DELETE /api/fax/detection/lines/{trunk}` |
+| A person's page | Takes faxes, shown when the person has a number that leads straight to them, with the numbers it covers | `PUT/DELETE /api/users/{id}/fax` |
 
 The Boxes tab lists each box with who reads it (a person's or a department's own box says so) and
-the numbers and lines whose faxes arrive in it. The box form asks for a name and who reads it;
+the numbers and lines whose faxes arrive in it: department and team boxes first, the people's own
+boxes (one per person) behind one row that shows them, and a search that finds a person's box by
+their name. The box filter of the Faxes tab and Change on a switch use the same order; Change
+offers the box in use first and a person's box only through its search. The box form asks for a name and who reads it;
 the fax number, the mail addresses, the internal number, the station ID and the page header are
 under More, each showing as placeholder what it uses when left empty. An automatic box cannot be
 deleted or given away, and its form says so in place of Delete. Sending offers the boxes of

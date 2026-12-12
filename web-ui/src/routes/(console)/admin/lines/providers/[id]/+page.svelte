@@ -761,22 +761,6 @@
 							bind:value={form.values.default_destination}
 						/>
 					</div>
-					{#if faxLoaded}
-						<div class="row row-fax">
-							<span class="label" aria-hidden="true"></span>
-							<FaxSwitch
-								class="line-fax"
-								label={t('fax.switch_line')}
-								bind:value={fax}
-								editable={canWrite('number.edit')}
-								turnOn={faxOn}
-								turnOff={() => removeLineDetection(tr.id).then(() => {})}
-								loadBoxes={() => allBoxes()}
-								note={faxNote ? t(faxNote.key, faxNote.values) : ''}
-								onchange={() => void loadFax()}
-							/>
-						</div>
-					{/if}
 				</div>
 			</section>
 
@@ -784,6 +768,24 @@
 				<SaveBar {form} label={t('lines.save')} />
 			{/if}
 		</form>
+
+		{#if faxLoaded}
+			<section class="section" aria-labelledby="line-fax-title">
+				<h2 id="line-fax-title" class="section-title">{t('fax.section')}</h2>
+				<FaxSwitch
+					class="line-fax"
+					label={t('fax.switch_label')}
+					covers={t('fax.switch_line_covers')}
+					bind:value={fax}
+					editable={canWrite('number.edit')}
+					turnOn={faxOn}
+					turnOff={() => removeLineDetection(tr.id).then(() => {})}
+					loadBoxes={() => allBoxes()}
+					note={faxNote ? t(faxNote.key, faxNote.values) : ''}
+					onchange={() => void loadFax()}
+				/>
+			</section>
+		{/if}
 
 		{#if can('number.view')}
 			<section class="section" aria-labelledby="line-dids-title">
