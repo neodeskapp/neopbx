@@ -80,8 +80,22 @@ func watchBus(t *testing.T, f *fixture) *busWatch {
 
 // hookTypes waits a moment for the webhook events that go out in the
 // background and returns their types.
-func (w *busWatch) hookTypes() []string {
-	time.Sleep(50 * time.Millisecond)
+func (w *busWatch) hookTypes(want ...string) []string {
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got := w.hooksNow()
+		missing := false
+		for _, x := range want {
+			missing = missing || !slices.Contains(got, x)
+		}
+		if !missing || time.Now().After(deadline) {
+			return got
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func (w *busWatch) hooksNow() []string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	var out []string
@@ -182,9 +196,10 @@ func TestASentFaxShowsEveryStageWaitsForARetryAndGoesOut(t *testing.T) {
 		if got.Stage != StageDone || got.PagesDone != 2 || got.Attempts != 2 || got.Error != "" {
 			t.Fatalf("sent %+v", got)
 		}
-		hooks := w.hookTypes()
-		for _, want := range []string{"fax.progress:queued", "fax.progress:dialling", "fax.progress:connected", "fax.progress:sending",
-			"fax.page:sending", "fax.progress:retry_wait", "fax.sent:done"} {
+		wanted := []string{"fax.progress:queued", "fax.progress:dialling", "fax.progress:connected", "fax.progress:sending",
+			"fax.page:sending", "fax.progress:retry_wait", "fax.sent:done"}
+		hooks := w.hookTypes(wanted...)
+		for _, want := range wanted {
 			if !slices.Contains(hooks, want) {
 				t.Errorf("no webhook %s in %v", want, hooks)
 			}
@@ -230,8 +245,8 @@ func TestCancellingAFaxMidPageKeepsItsPagesAndStartsNoRetry(t *testing.T) {
 		if mails := f.sinkMails(); len(mails) != 0 {
 			t.Fatalf("mails %+v", mails)
 		}
-		if !slices.Contains(w.hookTypes(), "fax.cancelled:cancelled") {
-			t.Fatalf("hooks %v", w.hookTypes())
+		if hooks := w.hookTypes("fax.cancelled:cancelled"); !slices.Contains(hooks, "fax.cancelled:cancelled") {
+			t.Fatalf("hooks %v", hooks)
 		}
 		// Send again goes out again.
 		again, err := f.s.Retry(f.ctx, got, func(tx *store.Tx) error { return nil })

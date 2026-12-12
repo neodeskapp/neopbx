@@ -283,6 +283,9 @@ func TestAFaxThatRanOnWhileTheEngineRestartedComesBackAsItsResult(t *testing.T) 
 	h.cfg.FaxReturned = func(file string, r FaxResult) { got <- returned{file, r} }
 	h.cfg.FaxSessions = fakeSessions{h.ast}
 	h.startEngine()
+	// The returned fax is read and hung up outside the loop: its events
+	// come while the clock moves on.
+	h.lenient = true
 	h.settle()
 	h.advance(20 * time.Second)
 	select {
