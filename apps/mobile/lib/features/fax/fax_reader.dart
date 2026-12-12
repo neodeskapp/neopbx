@@ -693,16 +693,17 @@ class _ForwardSheetState extends ConsumerState<_ForwardSheet> {
 
   Future<void> _send() async {
     final to = _to.text.split(RegExp(r'[\s,;]+')).where((s) => s.isNotEmpty).toList();
-    if (to.isEmpty) return;
+    // The keyboard's send key reaches here too: one forward at a time.
+    if (to.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
       await ref.read(faxControllerProvider.notifier).forward(widget.fax, to);
       if (mounted) Navigator.of(context).pop(true);
-    } on ApiException catch (e) {
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _problem = e.message.isNotEmpty ? e.message : context.l10n.faxActionFailed;
+          _problem = e is ApiException && e.message.isNotEmpty ? e.message : context.l10n.faxActionFailed;
         });
       }
     }

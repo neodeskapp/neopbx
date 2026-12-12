@@ -271,12 +271,18 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
   Future<void> _send() async {
     final repo = ref.read(faxRepositoryProvider);
     if (repo == null || _sending) return;
+    // Taken before the first wait, so a second tap starts no second upload.
+    setState(() => _sending = true);
     final draft = _draft;
     if (await _emergency(draft.number)) {
-      if (mounted) setState(() => _problem = context.l10n.faxApiRecipientEmergency);
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _problem = context.l10n.faxApiRecipientEmergency;
+        });
+      }
       return;
     }
-    setState(() => _sending = true);
     try {
       final fax = await repo.send(draft);
       _sent = true;
