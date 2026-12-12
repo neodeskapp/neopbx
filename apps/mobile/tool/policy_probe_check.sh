@@ -14,7 +14,7 @@ dart compile exe tool/policy_check_probe.dart -o "$probe/probe.exe" >/dev/null
 dart compile exe tool/fake_powershell.dart -o "$probe/fake.exe" >/dev/null
 mkdir -p "$probe/fake/System32/WindowsPowerShell/v1.0"
 cp "$probe/fake.exe" "$probe/fake/System32/WindowsPowerShell/v1.0/powershell.exe"
-policy_dir="$(cygpath -u "$PROGRAMDATA")/NeoPBX"
+policy_dir="$(cygpath -u "${ProgramData:-${PROGRAMDATA:-C:\\ProgramData}}")/NeoPBX"
 mkdir -p "$policy_dir"
 printf '{"open_phone_links": false}' >"$policy_dir/policy.json"
 fake_root="$(cygpath -w "$probe/fake")"
