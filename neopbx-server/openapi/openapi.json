@@ -73427,7 +73427,7 @@
           "caller_id_received",
           "caller_id_presented",
           "anonymous",
-          "emergency", "help_line",
+          "emergency", "help_line", "missed_as_fax",
           "started_at",
           "answered_at",
           "ended_at",
@@ -73517,6 +73517,7 @@
             "type": "boolean"
           },
           "help_line": { "type": "boolean", "description": "Set for a call to a help line of the server's country (decision P86): the dialled number is stored and shown nowhere, people see \"Help line\"." },
+          "missed_as_fax": { "type": "boolean", "description": "Set when fax detection took the call from ringing phones and it ended without a received page: for the people whose phones rang it is a missed call that sounded like a fax machine (docs/fax.md). It counts as missed like an unanswered call." },
           "started_at": {
             "type": "string",
             "format": "date-time",

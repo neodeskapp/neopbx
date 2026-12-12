@@ -505,7 +505,6 @@
   "desktopStripSearch": "mobile.desktop.strip_search",
   "desktopTrayCall": "mobile.desktop.tray_call",
   "desktopTrayCallFrom": "mobile.desktop.tray_call_from",
-  "desktopTrayCloseText": "mobile.desktop.tray_close_text",
   "desktopTrayInCall": "desktop.tray_in_call",
   "desktopTrayKeepRunning": "mobile.desktop.tray_keep_running",
   "desktopTrayQuit": "desktop.tray_quit",

@@ -506,7 +506,6 @@
   "desktopStripSearch": "姓名或号码",
   "desktopTrayCall": "拨打 {name}",
   "desktopTrayCallFrom": "通过 {system} 拨打",
-  "desktopTrayCloseText": "关闭窗口后来电仍会响铃。",
   "desktopTrayInCall": "通话中",
   "desktopTrayKeepRunning": "继续运行",
   "desktopTrayQuit": "退出",

@@ -185,8 +185,17 @@ func (s *Service) handle(ctx context.Context, n notification) error {
 		switch n.event {
 		case engine.LiveCallRinging, engine.LiveCallChanged:
 			return s.ringing(ctx, n.call, n.at)
-		case engine.LiveCallAnswered, engine.LiveCallEnded:
-			return s.ended(ctx, n.call, n.event == engine.LiveCallEnded)
+		case engine.LiveCallAnswered:
+			if n.call.FaxDiverted {
+				// Answered by the fax: whether it was missed is known at
+				// its end (MissedAsFax).
+				return nil
+			}
+			return s.ended(ctx, n.call, false)
+		case engine.LiveCallEnded:
+			// A call taken as a fax that brought a page was answered
+			// elsewhere; one that brought none was missed.
+			return s.ended(ctx, n.call, !n.call.FaxDiverted || n.call.MissedAsFax)
 		}
 	}
 	return s.alert(ctx, n)

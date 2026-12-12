@@ -151,6 +151,20 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 		if a := b.do("GET", "/api/faxes/"+in["id"].(string), nil); a.status != 404 {
 			t.Errorf("ben reads a fax of the sales box: %d", a.status)
 		}
+		// A fax received whose first page has not begun is nobody's yet.
+		inID, _ := strconv.ParseInt(in["id"].(string), 10, 64)
+		if _, err := db.Exec(t.Context(), `UPDATE faxes SET status = 'connecting' WHERE id = ?`, inID); err != nil {
+			t.Fatal(err)
+		}
+		if a := tina.do("GET", "/api/faxes/"+in["id"].(string), nil); a.status != 404 {
+			t.Errorf("tina reads a fax before its first page: %d", a.status)
+		}
+		if items := tina.do("GET", "/api/faxes?direction=in", nil).want(t, 200, "tina's inbox").items(); len(items) != 0 {
+			t.Errorf("tina's inbox lists a fax before its first page: %v", items)
+		}
+		if _, err := db.Exec(t.Context(), `UPDATE faxes SET status = 'received' WHERE id = ?`, inID); err != nil {
+			t.Fatal(err)
+		}
 
 		// Cancel, retry, delete.
 		qid := queued["id"].(string)

@@ -1698,9 +1698,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => '창을 닫아도 전화가 울립니다.';
-
-  @override
   String get desktopTrayInCall => '통화 중';
 
   @override

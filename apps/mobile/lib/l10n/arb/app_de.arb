@@ -506,7 +506,6 @@
   "desktopStripSearch": "Name oder Nummer",
   "desktopTrayCall": "{name} anrufen",
   "desktopTrayCallFrom": "Anrufen über {system}",
-  "desktopTrayCloseText": "Anrufe klingeln weiter, auch wenn das Fenster zu ist.",
   "desktopTrayInCall": "Im Gespräch",
   "desktopTrayKeepRunning": "Weiterlaufen lassen",
   "desktopTrayQuit": "Beenden",

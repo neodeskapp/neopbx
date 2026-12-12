@@ -506,7 +506,6 @@
   "desktopStripSearch": "नाम या नंबर",
   "desktopTrayCall": "{name} को कॉल करें",
   "desktopTrayCallFrom": "{system} से कॉल करें",
-  "desktopTrayCloseText": "विंडो बंद होने पर भी कॉल बजती रहती हैं।",
   "desktopTrayInCall": "कॉल पर",
   "desktopTrayKeepRunning": "चलता रहने दें",
   "desktopTrayQuit": "बंद करें",

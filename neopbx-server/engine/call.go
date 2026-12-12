@@ -317,7 +317,9 @@ type Call struct {
 	move *moving
 	// listen is the call's listening for a fax machine, nil when its
 	// number does not listen (faxlisten.go); fax is set once the call
-	// became a fax; refusalTone once End handed it to refusalTone.
+	// became a fax; refusalTone once End handed it to refusalTone;
+	// saidWhy once the application told the caller why the call ends
+	// (SaidWhy).
 	listen      *faxListen
 	fax         bool
 	refusalTone bool
@@ -326,6 +328,10 @@ type Call struct {
 	faxCall *FaxCall
 	// faxPageEnded is when the fax's last page ended (faxprogress.go).
 	faxPageEnded time.Time
+	// faxPageBegan is set once the fax machines agreed how to send, so
+	// the first page began (faxprogress.go, FaxResult.PageStarted).
+	faxPageBegan bool
+	saidWhy      bool
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -1045,11 +1051,13 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 		c.Enter(&refusalTone{outcome: outcome, cause: cause})
 		return
 	}
+	var last Application
 	if c.app != nil {
-		old := c.app
+		last = c.app
 		c.app = nil
-		old.Leave(c)
+		last.Leave(c)
 	}
+	c.noteFaxMissed(last)
 	c.abortMove()
 	c.abortPendingAnswers(nil, false)
 	c.dropWaits()
@@ -1247,7 +1255,7 @@ func (c *Call) snapshot() CallSnapshot {
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency, HelpLine: c.helpLine,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
 		EndedBy: c.rec.EndedBy, Monitor: c.MonitorOf(), WakeDevices: c.wakeSnapshot(), DeclinedWake: c.declinedWakeSnapshot(),
-		Fax: c.FaxState(),
+		Fax: c.FaxState(), FaxDiverted: c.FaxDiverted(), MissedAsFax: c.MissedAsFax(),
 	}
 	if len(s.WakeDevices) > 0 {
 		s.WakeCaller = c.shownCaller(Device{})

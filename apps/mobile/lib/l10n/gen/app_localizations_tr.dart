@@ -1713,9 +1713,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Pencere kapalıyken de aramalar çalar.';
-
-  @override
   String get desktopTrayInCall => 'Görüşmede';
 
   @override

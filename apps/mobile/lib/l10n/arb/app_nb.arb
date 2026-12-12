@@ -506,7 +506,6 @@
   "desktopStripSearch": "Navn eller nummer",
   "desktopTrayCall": "Ring {name}",
   "desktopTrayCallFrom": "Ring fra {system}",
-  "desktopTrayCloseText": "Anrop ringer fortsatt mens vinduet er lukket.",
   "desktopTrayInCall": "I samtale",
   "desktopTrayKeepRunning": "Fortsett",
   "desktopTrayQuit": "Avslutt",

@@ -258,6 +258,7 @@ func (c *Call) noteFaxSession(st FaxSessionState, report func(FaxProgress)) {
 		c.faxPageEnded = now
 	}
 	if st.Negotiated {
+		c.faxPageBegan = true
 		next.Stage = FaxTransferring
 		if st.RateBPS > 0 {
 			next.RateBPS = st.RateBPS

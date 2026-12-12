@@ -1715,9 +1715,6 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Puhelut soivat, vaikka ikkuna on suljettu.';
-
-  @override
   String get desktopTrayInCall => 'Puhelussa';
 
   @override

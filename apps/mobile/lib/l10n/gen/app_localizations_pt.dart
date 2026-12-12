@@ -1719,9 +1719,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'As chamadas continuam a tocar com a janela fechada.';
-
-  @override
   String get desktopTrayInCall => 'Em chamada';
 
   @override

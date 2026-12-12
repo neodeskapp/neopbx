@@ -506,7 +506,6 @@
   "desktopStripSearch": "Ad veya numara",
   "desktopTrayCall": "{name} ara",
   "desktopTrayCallFrom": "{system} üzerinden ara",
-  "desktopTrayCloseText": "Pencere kapalıyken de aramalar çalar.",
   "desktopTrayInCall": "Görüşmede",
   "desktopTrayKeepRunning": "Çalışmaya devam et",
   "desktopTrayQuit": "Çık",

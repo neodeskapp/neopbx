@@ -1719,9 +1719,6 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Połączenia dzwonią także przy zamkniętym oknie.';
-
-  @override
   String get desktopTrayInCall => 'W rozmowie';
 
   @override

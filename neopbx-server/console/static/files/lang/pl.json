@@ -6363,7 +6363,6 @@
       "strip_search": "Nazwa lub numer",
       "tray_call": "Zadzwoń: {name}",
       "tray_call_from": "Dzwoń z {system}",
-      "tray_close_text": "Połączenia dzwonią także przy zamkniętym oknie.",
       "tray_keep_running": "Działaj dalej",
       "voicemail_mic_denied": "NeoPBX potrzebuje mikrofonu, aby nagrać powitanie. Zezwól NeoPBX na mikrofon w ustawieniach komputera i spróbuj ponownie."
     },

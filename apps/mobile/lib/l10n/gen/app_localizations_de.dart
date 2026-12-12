@@ -1723,9 +1723,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Anrufe klingeln weiter, auch wenn das Fenster zu ist.';
-
-  @override
   String get desktopTrayInCall => 'Im Gespräch';
 
   @override

@@ -3,6 +3,8 @@ package reports
 import (
 	"strings"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 )
 
 // Column helpers.
@@ -19,14 +21,22 @@ func derivedCol(k string, t ColumnType, fn func(Row) any) Column {
 // every other call by its outcome: answered, missed (nobody answered,
 // busy, not reachable), abandoned (the caller hung up first) and failed
 // (refused, no route, any other failure). A fax call counts as a fax only,
-// never as an answered or missed call.
+// never as an answered or missed call. A call that fax detection took
+// from ringing phones and that brought no page (missed as a fax, #1488)
+// is no fax call: it is a missed call whatever its outcome, and the time
+// the fax machine was on it is no talk time.
 const (
-	condFax       = "EXISTS (SELECT 1 FROM call_segments fs WHERE fs.call_id = c.id AND fs.kind = 'fax')"
-	condVoice     = "NOT " + condFax
-	condAnswered  = "c.outcome = 'answered' AND " + condVoice
-	condAbandoned = "c.outcome = 'cancelled' AND " + condVoice
-	condMissed    = "c.outcome IN ('no_answer', 'busy', 'unavailable') AND " + condVoice
-	condFailed    = "c.outcome NOT IN ('answered', 'cancelled', 'no_answer', 'busy', 'unavailable') AND " + condVoice
+	condFax = calling.FaxCallCond
+	// condFaxMachine: a fax machine was on the call, also when it brought
+	// no page; queues and ring groups count no such caller (queues/wait.go).
+	condFaxMachine  = "EXISTS (SELECT 1 FROM call_segments fm WHERE fm.call_id = c.id AND fm.kind = 'fax')"
+	condVoice       = "NOT " + condFax
+	condMissedAsFax = calling.MissedAsFaxCond
+	condTalk        = condVoice + " AND NOT " + condMissedAsFax
+	condAnswered    = "c.outcome = 'answered' AND " + condTalk
+	condAbandoned   = "c.outcome = 'cancelled' AND " + condTalk
+	condMissed      = "(c.outcome IN ('no_answer', 'busy', 'unavailable') OR " + condMissedAsFax + ") AND " + condVoice
+	condFailed      = "c.outcome NOT IN ('answered', 'cancelled', 'no_answer', 'busy', 'unavailable') AND " + condTalk
 )
 
 // The classes of a call on a line (the trunk reports): what the line
@@ -95,8 +105,8 @@ func (q *query) callMeasures() string {
 		q.count(condFailed) + " AS failed",
 		q.sum("CASE WHEN "+condAnswered+" THEN c.ring_ms ELSE 0 END") + " AS ring_ms_sum",
 		q.max("CASE WHEN "+condAnswered+" THEN c.ring_ms ELSE 0 END") + " AS ring_ms_max",
-		q.sum("CASE WHEN "+condVoice+" THEN c.talk_ms ELSE 0 END") + " AS talk_ms",
-		q.max("CASE WHEN "+condVoice+" THEN c.talk_ms ELSE 0 END") + " AS talk_ms_max",
+		q.sum("CASE WHEN "+condTalk+" THEN c.talk_ms ELSE 0 END") + " AS talk_ms",
+		q.max("CASE WHEN "+condTalk+" THEN c.talk_ms ELSE 0 END") + " AS talk_ms_max",
 	}, ", ")
 }
 

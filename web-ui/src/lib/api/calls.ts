@@ -126,6 +126,8 @@ export const Call = v.object({
 	emergency: v.boolean(),
 	/** A call to a help line (decision P86): the server sends no number; show "Help line" */
 	help_line: v.boolean(),
+	/** Fax detection took it from ringing phones and no page arrived: a missed call (docs/fax.md) */
+	missed_as_fax: v.boolean(),
 	started_at: v.string(),
 	answered_at: TimeOrNull,
 	ended_at: TimeOrNull,

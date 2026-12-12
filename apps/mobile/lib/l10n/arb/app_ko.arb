@@ -506,7 +506,6 @@
   "desktopStripSearch": "이름 또는 번호",
   "desktopTrayCall": "{name}에게 전화",
   "desktopTrayCallFrom": "{system}에서 전화 걸기",
-  "desktopTrayCloseText": "창을 닫아도 전화가 울립니다.",
   "desktopTrayInCall": "통화 중",
   "desktopTrayKeepRunning": "계속 실행",
   "desktopTrayQuit": "종료",

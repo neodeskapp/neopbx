@@ -1711,9 +1711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Calls still ring while the window is closed.';
-
-  @override
   String get desktopTrayInCall => 'In a call';
 
   @override

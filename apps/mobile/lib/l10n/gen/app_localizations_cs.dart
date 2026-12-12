@@ -1713,9 +1713,6 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Hovory zvoní, i když je okno zavřené.';
-
-  @override
   String get desktopTrayInCall => 'V hovoru';
 
   @override

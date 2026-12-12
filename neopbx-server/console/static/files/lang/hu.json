@@ -6363,7 +6363,6 @@
       "strip_search": "Név vagy szám",
       "tray_call": "{name} hívása",
       "tray_call_from": "Hívás innen: {system}",
-      "tray_close_text": "A hívások akkor is csörögnek, ha az ablak zárva van.",
       "tray_keep_running": "Fusson tovább",
       "voicemail_mic_denied": "A NeoPBX-nek mikrofon kell az üdvözlés felvételéhez. Engedélyezd a mikrofont a NeoPBX számára a számítógép beállításaiban, majd próbáld újra."
     },

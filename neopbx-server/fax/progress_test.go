@@ -547,3 +547,64 @@ func TestAFaxWhoseSenderLeftNeverShowsAsDialling(t *testing.T) {
 		}
 	})
 }
+
+// A call answered as a fax whose first page never began (it only sounded
+// like a fax, or the machines never agreed) leaves no fax: nobody saw it
+// on the socket or in a list, no webhook went out, no audit entry or file
+// stays. One whose first page began and broke off is a failed fax.
+func TestACallWithNoPageBegunLeavesNoFax(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		b := f.box(Box{DepartmentID: f.main, Name: "Office", Kind: KindDepartment, MailTo: []string{"office@fernhill.example"}})
+		every := FaxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}
+		receive := func(call string, began bool) string {
+			token := newToken()
+			progress := f.s.progressIn(token)
+			f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: call, at: f.now})
+			f.s.RunOnce(f.ctx)
+			progress(engine.FaxProgress{CallID: call, FaxCall: engine.FaxCall{Direction: engine.FaxIn, Stage: engine.FaxConnected}})
+			if began {
+				progress(engine.FaxProgress{CallID: call, FaxCall: engine.FaxCall{Direction: engine.FaxIn, Stage: engine.FaxTransferring, Page: 1}})
+			}
+			f.s.RunOnce(f.ctx)
+			f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{CallID: call, Status: "FAILED", Error: "The call dropped prematurely",
+				Outcome: engine.OutcomeAnswered, PageStarted: began}})
+			f.s.RunOnce(f.ctx)
+			return token
+		}
+		token := receive("c1", false)
+		if list, _, _ := ListFaxes(f.ctx, db, every, 10, 0); len(list) != 0 {
+			t.Fatalf("a call with no page left %+v", list)
+		}
+		var rows int
+		_ = db.QueryRow(f.ctx, `SELECT COUNT(*) FROM faxes`).Scan(&rows)
+		if rows != 0 || f.audits("fax.receive_failed") != 0 {
+			t.Fatalf("%d rows, %d audit entries", rows, f.audits("fax.receive_failed"))
+		}
+		if _, err := os.Stat(f.s.spoolFile(token)); !os.IsNotExist(err) {
+			t.Errorf("the spool file stays: %v", err)
+		}
+		time.Sleep(50 * time.Millisecond)
+		if hooks := w.hooksNow(); len(hooks) != 0 {
+			t.Fatalf("webhooks of a call with no page: %v", hooks)
+		}
+		w.mu.Lock()
+		n := len(w.live)
+		w.mu.Unlock()
+		if n != 0 {
+			t.Fatalf("%d socket messages of a call with no page", n)
+		}
+
+		// A first page that began and broke off is a failed fax.
+		receive("c2", true)
+		list, _, _ := ListFaxes(f.ctx, db, every, 10, 0)
+		if len(list) != 1 || list[0].Status != StatusFailed || list[0].Error != ReasonLineDropped || list[0].CallID != "c2" {
+			t.Fatalf("a fax that broke off: %+v", list)
+		}
+		if hooks := w.hookTypes("fax.failed:failed"); !slices.Contains(hooks, "fax.progress:receiving") || !slices.Contains(hooks, "fax.failed:failed") ||
+			slices.Contains(hooks, "fax.progress:connected") {
+			t.Fatalf("hooks %v", hooks)
+		}
+	})
+}

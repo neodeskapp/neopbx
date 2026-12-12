@@ -1720,9 +1720,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Oproepen gaan ook over als het venster dicht is.';
-
-  @override
   String get desktopTrayInCall => 'In gesprek';
 
   @override

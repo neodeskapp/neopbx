@@ -205,14 +205,25 @@ the caller's provider shows it as answered.
 
 **What the caller hears** is the destination's own sound, played into the answered call: the
 ringing tone while phones ring (the same as after a voice menu), the queue's music and
-announcements, the menu's greeting, the voicemail greeting. A destination that refuses the call or
-is busy cannot answer with a SIP code any more, so the caller hears the busy tone (busy, a call to
-oneself) or the congestion tone (unavailable, no route, unknown number, failed) for four seconds,
-and the call then ends with the same cause as without detection. The listening goes on during the
-tone, and the call ends no earlier than the listening, so a fax machine that calls while the voice
-destination is busy or offline still reaches the box. On a line without a default
-destination the caller hears ringing while the call listens, then the congestion tone, and the call
-is refused with the line's cause.
+announcements, the menu's greeting, the voicemail greeting. Since the call is answered, the
+caller's network plays nothing of its own when the call fails, so NeoPBX says why before it ends
+the call, with the same cause and outcome as without detection:
+
+| The routing ends with | The caller hears |
+|---|---|
+| Busy, a call to oneself | the busy tone for four seconds |
+| Nobody answered and nothing took the call (no voicemail, no forwarding, the ring time is over), or nobody could be reached (no device online) | "The person you are calling is not available. Please try again later." for a person, "Nobody is available to take your call at the moment. Please try again later." for a ring group, queue or any other destination, in the caller's language; the congestion tone when the prompts are missing |
+| No route, an unknown number, a failure | the congestion tone for four seconds |
+
+A caller who rings for the voice destination on a number that does not listen gets the network's
+own announcement for cause 19 (no answer); the prompt is what NeoPBX has closest to it. The call
+log keeps the outcome (`no_answer`, `unavailable`, `busy`, ...), never `answered`. Phones or legs
+the destination left in the call (a phone that answered just as the bridge failed) hang up before
+the caller hears anything. A destination that already told the caller why the call ends (the
+goodbye of a meeting's dial-in) ends it without anything after it. The listening goes on during the tone or the announcement, and the call
+ends no earlier than the listening, so a fax machine that calls while the voice destination is busy
+or offline still reaches the box. On a line without a default destination the caller hears ringing
+while the call listens, then the congestion tone, and the call is refused with the line's cause.
 
 **How long it listens:** from the answer for the setting `detect_seconds` (2 to 15, default 5), and
 no longer once a person answers. A calling fax machine sends the tone at once and repeats it every
@@ -231,6 +242,50 @@ it: `fax` for a calling tone, `answered` when a person answered first, `none` wh
 and `hung_up` when the caller hung up first. The console says "Listened for a fax machine" with
 "5 s, no fax machine heard" or "2 s, a person answered first". A call that became a fax goes on
 with the segment `fax`.
+
+### A detected fax that brings no page is a missed call
+
+When the calling tone takes a call from phones that ring for it, the phones stop as answered
+elsewhere and show no missed call, because a fax is no call for a person. When that call then ends
+without a received page (the detection was wrong, the fax failed, the caller hung up), the people
+whose phones rang would never learn that someone called. So such a call is a missed call for them
+after all:
+
+- the listening segment's `detail` is `missed`, and the call log answers `missed_as_fax: true`
+  (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`); the lists can say "Missed
+  call, sounded like a fax machine";
+- it counts in `GET /api/me/missed-calls` and `GET /api/calls?missed=true` where an unanswered call
+  would count: for the extension the call was for (`to_extension_id`);
+- the browsers and phone apps that got the ringing call's push get the push of a missed call; the
+  fax's own answer does not end that push, its end decides (`FaxDiverted`, `MissedAsFax` on the
+  live call).
+
+A fax whose first page began is no missed call, also when that page broke off or later pages
+failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
+A call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
+line without a default destination) is nobody's missed call. A queue counts such a caller in none of
+its figures, and the agents' offers it stopped as no missed offer, whatever the fax brings: a fax
+machine took the place, and the queue hands the caller on before the fax's result is known. Ring
+group figures leave it out the same way. The call log's `missed_as_fax` is where a wrongly
+detected caller shows; such a call has `kind` `voice`, and the call reports count it as a missed
+call ([reports.md](reports.md)).
+
+### A call that is no fax
+
+A call answered as a fax shows as a fax only once its first page began: the fax machines agreed
+how to send (the manager's `FAXSession`, [What Asterisk reports](#what-asterisk-reports-while-a-fax-runs))
+or a page arrived. Until then nobody sees it, and one call ends as one of two things:
+
+| How it ended | The box | The call |
+|---|---|---|
+| No page began (the call only sounded like a fax, the machines never agreed, the caller hung up) | nothing | a missed call for the phones that rang (`missed_as_fax`), else a call of `kind` `fax` with no fax |
+| A page began | the fax: `received`, `incomplete` when pages are missing, `failed` with its reason when none arrived whole | a fax call, no missed call |
+
+The server writes the fax's row when the call is answered, so a restart keeps its box, with the
+status `connecting`, which no list, route, live event or webhook shows. The row becomes `receiving`
+at the first page and goes when the call ends with none. Without the manager interface
+(`NEOPBX_ASTERISK_AMI_PORT=0`) the server learns of a page only from the result, so a fax that broke
+off before its first page arrived whole leaves no fax there.
 
 The detection lists answer, for each number and line, what the line's last 20 inbound calls were
 for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The fax page says under a number
@@ -302,21 +357,30 @@ received fax.
   extension and the box.
 
 A calling fax machine waits only so long for the answering one. The carrier simulator's fax peer
-(spandsp) waits 60 seconds from the answer: taken 10, 25, 32, 36, 40 and 50 seconds after the
+(spandsp) waits 60 seconds from the answer: taken 10, 25, 30, 32, 36, 40 and 50 seconds after the
 answer the fax arrived whole, taken 60 seconds after it the fax machine had already given up ("the
-call dropped prematurely"). Fax machines that follow T.30's timer T1 give up after 35 ± 5 seconds,
-so take a fax within about 30 seconds of the answer.
+call dropped prematurely"; measured twice, on 11 and 12 December 2026). Fax machines that follow
+T.30's timer T1 give up after 35 ± 5 seconds, so take a fax within about 30 seconds of the answer.
+The test `TestAFaxTakenHalfAMinuteAfterTheAnswerStillArrives` repeats the measurement by hand
+([call-tests.md](call-tests.md#slow-call-tests)).
 
 ## Fax calls are not recorded
 
 A call becomes a fax when its fax machine is detected, when a person takes it as a fax, and when it
 reaches a fax box another way (a number, an inbound rule or a menu key that sends it there). From
-that moment:
+that moment (decision P106):
 
-- A recording that runs stops and is dropped, with what was recorded before: its row and
-  Asterisk's files go, no file and no transcript are made, and the call log's recording segment
-  ends with `fax` and names no recording. What a call records before it turns into a fax is mostly
-  the fax machine's tones, and for a detected fax nothing else; the fax itself is kept as its PDF.
+- A recording that runs stops, before the engine hands the call to the fax helper, and what was
+  recorded before stays: it is kept and shown like any recording of the same rule, with its
+  retention, and transcribed only when that rule transcribes the call. Its segment in the call log
+  ends with `fax`. Nothing of the fax itself is in it: the recording stopped before the fax
+  started, and its file ends at that moment (with a second to spare for the clocks) also when
+  Asterisk stopped the tracks late. A conversation that a person takes as a fax keeps the conversation up to the take.
+- A call the detection takes before anyone answered has no recording: call recording starts only
+  once two parties talk in the call's bridge, whatever the rule. Voicemail and a call flow's record
+  step record the caller's own message, not the call: when the tone takes the call during one, the
+  message ends there and follows its own rule (voicemail keeps it like a message whose caller hung
+  up; a call flow keeps a message only when the caller hung up).
 - No recording starts again, by rule or on demand, and nobody listens in, whispers or barges: the
   sessions that listened in end.
 - Hold, resume, transfer, join, merge, recording control and listening in are refused with
@@ -444,7 +508,7 @@ The stages, in the order a fax goes through them:
 | `queued` | `queued` | A fax to send waits for its first try, or was sent again by hand |
 | `retry_wait` | `queued` | A try failed for `error`; the next starts at `next_attempt_at` and is try `attempts + 1` of `max_attempts` |
 | `dialling` | `sending` | Its call is placed and rings |
-| `connected` | `sending`, `receiving` | The call is answered and the fax machines negotiate. A received fax starts here: its row exists from the moment its call is answered |
+| `connected` | `sending` | The call is answered and the fax machines negotiate. A received fax is not shown yet ([A call that is no fax](#a-call-that-is-no-fax)) |
 | `sending`, `receiving` | `sending`, `receiving` | Pages go over: `page` is the page now, `pages_done` the pages before |
 | `done` | `sent`, `received` | Sent or received whole. A received fax that lost pages is `done` with `error` `incomplete` |
 | `failed` | `failed` | It ended without the fax: `error` says why |
@@ -548,16 +612,16 @@ per change of its fax.
 ### Example: a fax received
 
 ```json
-{"type": "fax.changed", "at": "2026-12-14T09:12:03.501Z", "fax": {"id": "42", "direction": "in", "event": "receiving", "status": "receiving", "stage": "connected", "pages": 0, "pages_done": 0, "page": 0}}
-{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 1, "rate_bps": 9600}}
+{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "direction": "in", "event": "receiving", "status": "receiving", "stage": "receiving", "page": 1, "pages": 0, "pages_done": 0, "rate_bps": 9600}}
 {"type": "fax.changed", "at": "2026-12-14T09:12:44.522Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 2, "pages": 1, "pages_done": 1}}
 {"type": "fax.changed", "at": "2026-12-14T09:13:14.770Z", "fax": {"id": "42", "event": "received", "status": "received", "stage": "done", "page": 0, "pages": 2, "pages_done": 2}}
 ```
 
-The row exists from the moment the call is answered, so an inbox shows the fax arriving. A received
-fax names its next page three seconds after a page ended: after its last page Asterisk names a page
-that never comes for about two seconds. Webhooks: `fax.progress` (connected), `fax.progress`
-(receiving, page 1), `fax.page` (page 2) when subscribed, `fax.received`. A received fax that broke
+The fax shows from its first page, so an inbox shows it arriving; before, the machines negotiate
+and nobody sees it ([A call that is no fax](#a-call-that-is-no-fax)). A received fax names its next
+page three seconds after a page ended: after its last page Asterisk names a page that never comes
+for about two seconds. Webhooks: `fax.progress` (receiving, page 1), `fax.page` (page 2) when
+subscribed, `fax.received`. A received fax that broke
 off is `fax.received` with `error` `incomplete` when pages arrived, `fax.failed` with `no_pages`
 when none did.
 
@@ -586,7 +650,8 @@ channel.
 When the server starts, it looks at the faxes a previous run left `sending` or `receiving`:
 
 - one that Asterisk still runs (the manager's `FAXSessions` names its file) is waited for, and shows
-  as `dialling` (sent) or `connected` (received) until its result comes back;
+  as `dialling` (sent) or `receiving` (received; one whose first page had not begun stays unseen)
+  until its result comes back;
 - one Asterisk no longer runs had its call end while the server was down: a fax sent counts the try
   as `interrupted` and is tried again as its tries allow; a fax received keeps the pages that
   arrived (`incomplete`) or fails with `no_pages`;
@@ -619,10 +684,14 @@ call ([reports.md](reports.md)). The call reports have a column `faxes`; `calls`
 directions, ring and talk times and a person's calls leave fax calls out. A queue counts no fax
 machine that took a place as a caller, and its visit ends `fax`. The line reports (calls by line,
 outbound rules, costs) count fax calls like any call, since they used the line. A call taken as a
-fax whose fax then failed counts as a fax call, and its fax shows as failed in the box.
+fax whose fax then failed counts as a fax call, and its fax shows as failed in the box. A call the
+detection took from ringing phones that brought no page is no fax call: it is a missed call
+([A call that is no fax](#a-call-that-is-no-fax)).
 
-**Recording:** a fax call is never recorded or transcribed, received or sent: a sent fax's call is a
-fax call before it dials, so no recording rule starts for it.
+**Recording:** nothing of a fax is recorded or transcribed, received or sent. A sent fax's call is a
+fax call before it dials, so no recording rule starts for it. A conversation recorded before a
+person took the call as a fax keeps its recording up to the take (decision P106), listed with the
+call like any recording although the call says `kind` `fax`.
 
 ## What Asterisk reports while a fax runs
 
@@ -901,7 +970,7 @@ carry `person: true`, from the switch without a box `picked: true`; `fax.queued`
 | `console/mail/imap`, `console/mail/inbound` | The IMAP client against the fake server (limits, certificates, link-local addresses); reading mails, `Authentication-Results` and automatic mails |
 | `engine` | Receiving, detection on a number and on a line and sending against the fake Asterisk: the destination rings at once, a tone stops the ringing phones as answered elsewhere, a person's answer ends the listening, a tone while two talk still takes the call, the busy and congestion tones of an answered caller, taking a call as a fax and its refusals, hold, transfer and listening in refused on a fax, the hangup during a fax and while a call listens |
 | `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
-| `recording` | A recorded call taken as a fax keeps no recording, a sent fax is never recorded, and recording cannot start on either |
+| `recording` | A recorded call taken as a fax keeps the conversation up to the take and nothing of the fax after it, a sent fax is never recorded, and recording cannot start on either |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
 | `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; a new person faxing without setup, the switch without a box, a person's numbers in two departments, deleting with a token, the CLI commands without a box; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |

@@ -506,7 +506,6 @@
   "desktopStripSearch": "Ім’я або номер",
   "desktopTrayCall": "Подзвонити: {name}",
   "desktopTrayCallFrom": "Дзвонити з {system}",
-  "desktopTrayCloseText": "Дзвінки лунають, навіть коли вікно закрите.",
   "desktopTrayInCall": "У розмові",
   "desktopTrayKeepRunning": "Працювати далі",
   "desktopTrayQuit": "Вийти",

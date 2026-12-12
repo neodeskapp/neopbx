@@ -6363,7 +6363,6 @@
       "strip_search": "Nume sau număr",
       "tray_call": "Apelează {name}",
       "tray_call_from": "Apelează din {system}",
-      "tray_close_text": "Apelurile sună și când fereastra este închisă.",
       "tray_keep_running": "Rămâi activ",
       "voicemail_mic_denied": "NeoPBX are nevoie de microfon pentru a înregistra un mesaj de întâmpinare. Permite microfonul pentru NeoPBX în setările computerului, apoi încearcă din nou."
     },

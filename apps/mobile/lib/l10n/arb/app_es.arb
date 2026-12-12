@@ -506,7 +506,6 @@
   "desktopStripSearch": "Nombre o número",
   "desktopTrayCall": "Llamar a {name}",
   "desktopTrayCallFrom": "Llamar desde {system}",
-  "desktopTrayCloseText": "Las llamadas siguen sonando con la ventana cerrada.",
   "desktopTrayInCall": "En una llamada",
   "desktopTrayKeepRunning": "Seguir activo",
   "desktopTrayQuit": "Salir",

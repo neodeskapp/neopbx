@@ -75,6 +75,12 @@ type FaxResult struct {
 	// Cancelled is set for a fax sent that CancelFax ended; Pages are the
 	// pages that went over before.
 	Cancelled bool
+	// PageStarted is set for a fax received once its first page began:
+	// the machines agreed how to send (FaxSessionReader) or a page
+	// arrived. A call that ends without it was no fax that anybody saw:
+	// it leaves no fax in the box, and a call the detection took from
+	// ringing phones is a missed call for them (noteFaxMissed).
+	PageStarted bool
 }
 
 var (
@@ -375,6 +381,7 @@ func (a *FaxReceive) finish(c *Call, by EndedBy) {
 	c.stopFaxPolls(a.polls)
 	a.s.read(c)
 	a.s.result.Outcome = OutcomeAnswered
+	a.s.result.PageStarted = a.s.result.Pages > 0 || c.faxPageBegan
 	c.closeSegment(faxSegmentResult(a.s.result))
 	c.endFax(a.s.result, a.spec.Progress)
 	a.s.settle(c)
@@ -401,6 +408,7 @@ func (a *FaxReceive) Leave(c *Call) {
 	if a.s != nil && !a.s.settled {
 		a.s.read(c)
 		a.s.result.Outcome = OutcomeAnswered
+		a.s.result.PageStarted = a.s.result.Pages > 0 || c.faxPageBegan
 		c.endFax(a.s.result, a.spec.Progress)
 		a.s.settle(c)
 	}

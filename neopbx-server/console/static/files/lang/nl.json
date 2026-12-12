@@ -6363,7 +6363,6 @@
       "strip_search": "Naam of nummer",
       "tray_call": "{name} bellen",
       "tray_call_from": "Bellen via {system}",
-      "tray_close_text": "Oproepen gaan ook over als het venster dicht is.",
       "tray_keep_running": "Actief laten",
       "voicemail_mic_denied": "NeoPBX heeft de microfoon nodig om een begroeting op te nemen. Sta de microfoon toe voor NeoPBX in de instellingen van de computer en probeer het opnieuw."
     },

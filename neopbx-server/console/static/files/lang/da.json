@@ -6363,7 +6363,6 @@
       "strip_search": "Navn eller nummer",
       "tray_call": "Ring til {name}",
       "tray_call_from": "Ring fra {system}",
-      "tray_close_text": "Opkald ringer stadig, mens vinduet er lukket.",
       "tray_keep_running": "Bliv ved med at køre",
       "voicemail_mic_denied": "NeoPBX skal bruge mikrofonen for at optage en hilsen. Tillad mikrofonen for NeoPBX i computerens indstillinger, og prøv igen."
     },

@@ -93,6 +93,7 @@ function sampleCall(overrides: Partial<Call> = {}): Call {
 		anonymous: false,
 		emergency: false,
 		help_line: false,
+		missed_as_fax: false,
 		started_at: '2026-12-07T11:14:02.000Z',
 		answered_at: '2026-12-07T11:14:29.000Z',
 		ended_at: '2026-12-07T11:19:42.000Z',

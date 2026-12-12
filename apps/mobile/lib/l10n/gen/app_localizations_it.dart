@@ -1719,9 +1719,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Le chiamate squillano anche a finestra chiusa.';
-
-  @override
   String get desktopTrayInCall => 'In chiamata';
 
   @override

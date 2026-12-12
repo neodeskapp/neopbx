@@ -1712,9 +1712,6 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Anrop ringer fortsatt mens vinduet er lukket.';
-
-  @override
   String get desktopTrayInCall => 'I samtale';
 
   @override
