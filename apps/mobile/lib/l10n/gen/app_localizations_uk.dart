@@ -1552,7 +1552,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopDockWhereText => 'По обидва боки цього екрана починаються інші монітори. Виберіть екран і край.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Перш ніж продовжити, переконайтеся, що довіряєте цій телефонній системі. Цей комп\'ютер увійде в обліковий запис, який створив код.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'На цьому комп\'ютері вже виконано вхід як $account у цю телефонну систему. Якщо продовжити, цей вхід буде замінено.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Вхідний дзвінок';
+
+  @override
+  String get desktopKeepInTray => 'Працювати далі в системному лотку після закриття вікна';
 
   @override
   String get desktopLinkEmergency => 'Це номер екстреної служби. Перевірте його перед дзвінком.';
@@ -1572,6 +1584,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopLinkTitle => 'Виклик за телефонним посиланням';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX потрібен мікрофон, щоб телефонувати й приймати дзвінки. Дозвольте мікрофон для NeoPBX у налаштуваннях комп\'ютера й поверніться.';
+
+  @override
+  String get desktopMoveBack => 'Повернути на цей комп\'ютер';
+
+  @override
   String get desktopNameOnComputer => 'Назва на цьому комп\'ютері';
 
   @override
@@ -1582,6 +1601,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Відкрити налаштування системи';
+
+  @override
+  String get desktopPasskeyNone => 'На цьому комп\'ютері не знайдено ключа доступу для цієї телефонної системи.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'На $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Кожен код один раз впустить вас, якщо ви більше не зможете користуватися цим комп\'ютером. Зберігайте їх у безпечному місці. Ви бачите їх лише зараз.';
 
   @override
   String get desktopRemoveFromComputer => 'Вилучити з цього комп\'ютера';
@@ -1598,6 +1629,38 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Цей комп\'ютер';
+
+  @override
+  String get desktopSetupPasskey => 'Використати ключ доступу на цьому комп\'ютері';
+
+  @override
+  String get desktopShortcutCallSelection => 'Подзвонити на виділений номер';
+
+  @override
+  String get desktopShortcutCopy => 'Скопіюйте номер у будь-якій програмі й натисніть сполучення клавіш.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Це сполучення не працює. Використайте клавішу-модифікатор, як-от Ctrl, Alt або Shift, з однією клавішею, наприклад Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Немає';
+
+  @override
+  String get desktopShortcutPress => 'Натисніть клавіші або Backspace, щоб прибрати';
+
+  @override
+  String get desktopShortcutSelect => 'Виділіть номер у будь-якій програмі й натисніть сполучення клавіш.';
+
+  @override
+  String get desktopShortcutTaken => 'Інша програма використовує це сполучення. Виберіть інше.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Цей робочий стіл не дає застосункам сполучень клавіш, поки попереду інша програма.';
+
+  @override
+  String get desktopShortcutsTitle => 'Клавіатура';
 
   @override
   String get desktopSignOutComputer => 'Вийти на цьому комп\'ютері';
@@ -1646,6 +1709,44 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Ім’я або номер';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Подзвонити: $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Дзвонити з $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Дзвінки лунають, навіть коли вікно закрите.';
+
+  @override
+  String get desktopTrayInCall => 'У розмові';
+
+  @override
+  String get desktopTrayKeepRunning => 'Працювати далі';
+
+  @override
+  String get desktopTrayQuit => 'Вийти';
+
+  @override
+  String get desktopTrayReady => 'Готово до дзвінків';
+
+  @override
+  String get desktopTrayRinging => 'Дзвонить дзвінок';
+
+  @override
+  String get desktopTraySettings => 'Налаштування…';
+
+  @override
+  String get desktopTrayShow => 'Показати NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX потрібен мікрофон, щоб записати привітання. Дозвольте мікрофон для NeoPBX у налаштуваннях комп\'ютера й спробуйте ще раз.';
 
   @override
   String dialCallAgain(String name, String number) {

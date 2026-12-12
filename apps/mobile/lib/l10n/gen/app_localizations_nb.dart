@@ -1550,7 +1550,19 @@ class AppLocalizationsNb extends AppLocalizations {
       'Andre skjermer begynner på begge sider av denne skjermen. Velg en skjerm og en kant.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Sørg for at du stoler på dette telefonsystemet før du fortsetter. Det logger denne datamaskinen på kontoen som laget koden.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Denne datamaskinen har allerede $account på dette telefonsystemet. Hvis du fortsetter, erstattes den påloggingen.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Innkommende anrop';
+
+  @override
+  String get desktopKeepInTray => 'Fortsett å kjøre i systemstatusfeltet når du lukker vinduet';
 
   @override
   String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
@@ -1570,6 +1582,13 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopLinkTitle => 'Ring fra telefonlenke';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX trenger mikrofonen for å ringe og ta imot anrop. Tillat mikrofonen for NeoPBX i datamaskinens innstillinger, og kom så tilbake.';
+
+  @override
+  String get desktopMoveBack => 'Flytt tilbake til denne datamaskinen';
+
+  @override
   String get desktopNameOnComputer => 'Navn på denne datamaskinen';
 
   @override
@@ -1580,6 +1599,18 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Åpne systeminnstillinger';
+
+  @override
+  String get desktopPasskeyNone => 'Ingen passnøkkel for dette telefonsystemet ble funnet på denne datamaskinen.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'På $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Hver kode logger deg på én gang hvis du ikke lenger kan bruke denne datamaskinen. Oppbevar dem et trygt sted. Du ser dem bare nå.';
 
   @override
   String get desktopRemoveFromComputer => 'Fjern fra denne datamaskinen';
@@ -1596,6 +1627,37 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Denne datamaskinen';
+
+  @override
+  String get desktopSetupPasskey => 'Bruk en passnøkkel på denne datamaskinen';
+
+  @override
+  String get desktopShortcutCallSelection => 'Ring det markerte nummeret';
+
+  @override
+  String get desktopShortcutCopy => 'Kopier et nummer i et hvilket som helst program, og trykk snarveien.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Denne snarveien virker ikke. Bruk en endringstast som Ctrl, Alt eller Shift med én tast, for eksempel Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Ingen';
+
+  @override
+  String get desktopShortcutPress => 'Trykk tastene, eller Tilbake for ingen';
+
+  @override
+  String get desktopShortcutSelect => 'Merk et nummer i et hvilket som helst program, og trykk snarveien.';
+
+  @override
+  String get desktopShortcutTaken => 'Et annet program bruker denne snarveien. Velg en annen.';
+
+  @override
+  String get desktopShortcutWayland => 'Dette skrivebordet gir ingen app snarveier mens et annet program er foran.';
+
+  @override
+  String get desktopShortcutsTitle => 'Tastatur';
 
   @override
   String get desktopSignOutComputer => 'Logg av på denne datamaskinen';
@@ -1644,6 +1706,44 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Navn eller nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Ring $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Ring fra $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Anrop ringer fortsatt mens vinduet er lukket.';
+
+  @override
+  String get desktopTrayInCall => 'I samtale';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fortsett';
+
+  @override
+  String get desktopTrayQuit => 'Avslutt';
+
+  @override
+  String get desktopTrayReady => 'Klar til å ringe';
+
+  @override
+  String get desktopTrayRinging => 'Et anrop ringer';
+
+  @override
+  String get desktopTraySettings => 'Innstillinger…';
+
+  @override
+  String get desktopTrayShow => 'Vis NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX trenger mikrofonen for å spille inn en hilsen. Tillat mikrofonen for NeoPBX i datamaskinens innstillinger, og prøv igjen.';
 
   @override
   String dialCallAgain(String name, String number) {

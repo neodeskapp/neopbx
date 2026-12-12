@@ -59,14 +59,17 @@ func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// mineOnly reads ?mine=true, which leaves out what fax.view reaches: only
-// the boxes the account reads itself, as the web caller's Fax tab shows.
-func mineOnly(w http.ResponseWriter, r *http.Request, scope *access.Scope) bool {
+// mineOnly reads ?mine=true, which leaves out what fax.view and fax.edit
+// reach: only the boxes the account reads itself, as the web caller's Fax
+// tab shows.
+func mineOnly(w http.ResponseWriter, r *http.Request, scopes ...*access.Scope) bool {
 	switch r.URL.Query().Get("mine") {
 	case "", "false":
 		return true
 	case "true":
-		*scope = access.Scope{}
+		for _, s := range scopes {
+			*s = access.Scope{}
+		}
 		return true
 	}
 	routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
@@ -105,13 +108,8 @@ func (h *handlers) preview(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.fax_form_invalid", "fax_form_invalid")
 		return
 	}
-	id, ok := routeutil.ParseID(form["box_id"])
+	b, ok := h.sendBox(w, r, form["box_id"])
 	if !ok {
-		fail(w, r, "", fax.ErrBoxNotFound)
-		return
-	}
-	b, ok := h.box(w, r, id)
-	if !ok || !h.sendable(w, r, b) {
 		return
 	}
 	p := authn.From(r)
@@ -120,8 +118,11 @@ func (h *handlers) preview(w http.ResponseWriter, r *http.Request) {
 		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
 	pics, err := h.s.Preview(r.Context(), in, width)
 	if err != nil {
-		if err == fax.ErrPagesBusy {
+		switch err {
+		case fax.ErrPagesBusy:
 			w.Header().Set("Retry-After", "5")
+		case fax.ErrBusy:
+			w.Header().Set("Retry-After", "10")
 		}
 		fail(w, r, "preview fax", err)
 		return

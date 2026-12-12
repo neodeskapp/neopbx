@@ -494,13 +494,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
         child: Text(l10n.settingsSmartPasteHint, style: NeoText.caption.copyWith(color: c.ink2)),
       ),
-      NeoRow(
-        wrap: true,
-        leading: const Icon(NeoIcons.call),
-        title: l10n.pushChecksTitle,
-        trailing: const Icon(NeoIcons.next),
-        onPressed: () => context.push('/settings/calls-closed'),
-      ),
+      // A computer has no push: the app in the tray takes its calls (#1194).
+      if (!isDesktopPlatform)
+        NeoRow(
+          wrap: true,
+          leading: const Icon(NeoIcons.call),
+          title: l10n.pushChecksTitle,
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => context.push('/settings/calls-closed'),
+        ),
       const SizedBox(height: NeoSpace.s2),
       const AudioTestPanel(),
       const SizedBox(height: NeoSpace.s2),

@@ -1548,7 +1548,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopDockWhereText => 'تبدأ شاشات أخرى على جانبي هذه الشاشة. اختر شاشة وحافة.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'تأكد من أنك تثق بنظام الهاتف هذا قبل المتابعة. سيسجّل دخول هذا الكمبيوتر إلى الحساب الذي أنشأ الرمز.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'هذا الكمبيوتر مسجّل الدخول بالفعل بالحساب $account في نظام الهاتف هذا. المتابعة تستبدل تسجيل الدخول هذا.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'مكالمة واردة';
+
+  @override
+  String get desktopKeepInTray => 'مواصلة العمل في شريط النظام عند إغلاق النافذة';
 
   @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
@@ -1568,6 +1580,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopLinkTitle => 'الاتصال من رابط هاتف';
 
   @override
+  String get desktopMicText =>
+      'يحتاج NeoPBX إلى الميكروفون لإجراء المكالمات واستقبالها. اسمح باستخدام الميكروفون لـ NeoPBX في إعدادات الكمبيوتر، ثم عُد.';
+
+  @override
+  String get desktopMoveBack => 'النقل مجددًا إلى هذا الكمبيوتر';
+
+  @override
   String get desktopNameOnComputer => 'الاسم على هذا الكمبيوتر';
 
   @override
@@ -1578,6 +1597,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'فتح إعدادات النظام';
+
+  @override
+  String get desktopPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الكمبيوتر.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'على $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'يسجّل كل رمز دخولك مرة واحدة إذا لم يعد بإمكانك استخدام هذا الكمبيوتر. احتفظ بها في مكان آمن. لن تراها إلا الآن.';
 
   @override
   String get desktopRemoveFromComputer => 'إزالة من هذا الكمبيوتر';
@@ -1594,6 +1625,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'هذا الكمبيوتر';
+
+  @override
+  String get desktopSetupPasskey => 'استخدام مفتاح مرور على هذا الكمبيوتر';
+
+  @override
+  String get desktopShortcutCallSelection => 'اتصل بالرقم المحدد';
+
+  @override
+  String get desktopShortcutCopy => 'انسخ رقمًا في أي برنامج واضغط الاختصار.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'هذا الاختصار لا يعمل. استخدم مفتاح تعديل مثل Ctrl أو Alt أو Shift مع مفتاح واحد، مثل Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'لا شيء';
+
+  @override
+  String get desktopShortcutPress => 'اضغط المفاتيح، أو مفتاح الحذف للإلغاء';
+
+  @override
+  String get desktopShortcutSelect => 'حدّد رقمًا في أي برنامج واضغط الاختصار.';
+
+  @override
+  String get desktopShortcutTaken => 'يستخدم برنامج آخر هذا الاختصار. اختر غيره.';
+
+  @override
+  String get desktopShortcutWayland => 'لا يسمح سطح المكتب هذا لأي تطبيق باختصارات أثناء وجود برنامج آخر في المقدمة.';
+
+  @override
+  String get desktopShortcutsTitle => 'لوحة المفاتيح';
 
   @override
   String get desktopSignOutComputer => 'تسجيل الخروج من هذا الكمبيوتر';
@@ -1641,6 +1703,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'الاسم أو الرقم';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'الاتصال بـ $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'الاتصال عبر $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'تظل المكالمات ترن والنافذة مغلقة.';
+
+  @override
+  String get desktopTrayInCall => 'في مكالمة';
+
+  @override
+  String get desktopTrayKeepRunning => 'مواصلة العمل';
+
+  @override
+  String get desktopTrayQuit => 'إنهاء';
+
+  @override
+  String get desktopTrayReady => 'جاهز للاتصال';
+
+  @override
+  String get desktopTrayRinging => 'هناك مكالمة ترن';
+
+  @override
+  String get desktopTraySettings => 'الإعدادات…';
+
+  @override
+  String get desktopTrayShow => 'إظهار NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'يحتاج NeoPBX إلى الميكروفون لتسجيل رسالة ترحيب. اسمح باستخدام الميكروفون لـ NeoPBX في إعدادات الكمبيوتر، ثم حاول مرة أخرى.';
 
   @override
   String dialCallAgain(String name, String number) {

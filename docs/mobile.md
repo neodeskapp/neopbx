@@ -868,6 +868,11 @@ Who else can use the install key and the session on the same computer:
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
   file below it.
+- What a computer does not have is not offered there (#1194): no push, so no first-run step and
+  no Settings page for calls while the app is closed (the app in the tray takes them); no address
+  book the app reads or writes, so Contacts is the phonebook alone and a call in Recent has no
+  "Add to contacts". Contacts, like Team, is searched with the column's own field, which filters
+  the list in place; Enter calls the first contact shown.
 - **One app per session, and links.** A second start hands its command line to the running app
   and ends: on Windows over `WM_COPYDATA` to the window, guarded by the mutex
   `Local\org.neopbx.app` (`windows/runner/single_instance.cpp`); on Linux through GApplication's
@@ -958,7 +963,14 @@ Who else can use the install key and the session on the same computer:
   A call that rings during a call plays the call-waiting tone instead (425 Hz, twice 0.2 s, then
   5 s quiet, low under the call; `CallToneGenerator.callWaitingWav`), silent under do not disturb
   like the ringer (#1289). A phone's call system plays its own.
-- **A ringing call while the app is not in front** (`callNotificationsProvider`,
+- **The incoming-call window** (`incomingPopupProvider`, `IncomingPopup`): while the app is in the
+  tray, a ringing call turns the window into concept C's small window, 360 by 104, at the lower
+  corner on the strip's side, on top of other programs and without taking the keyboard: who
+  calls, their number, the line, Decline and Answer. Answer brings the strip back with the call;
+  Decline, or the call ending, puts the app back in the tray. The runners place it (`popup` on
+  `org.neopbx.app/desktop_window`); GNOME on Wayland places windows itself, so there it opens where
+  GNOME puts it.
+- **A ringing call while the window is on the screen but not in front** (`callNotificationsProvider`,
   `lib/features/desktop/call_notifications.dart`): on Linux a notification of the freedesktop
   service with Answer and Decline, critical so it stays until the call is answered or ends; on
   macOS a notification of the Notification Center with the same two actions
@@ -969,6 +981,40 @@ Who else can use the install key and the session on the same computer:
   names; a click on a notification the call outran does nothing. A call that began ringing with the window in
   front gets its notification (or the flash) once the window leaves the front, and it goes when the
   window is back (`appFrontChangesProvider`, #1290).
+- **The tray** (`trayProvider`, `lib/features/desktop/tray/`): the mono mark with a lamp (lime in a
+  call, red and blinking while one rings) and the count of missed calls, unheard voicemail and
+  unread chat. Its menu is concept C's: the state, "Call from" per phone system, Available, Away
+  and Do not disturb, the last three people to call back, Show NeoPBX, Settings and Quit. A click
+  on the icon shows the app (on macOS it opens the menu, as every menu bar item does). Windows:
+  `Shell_NotifyIcon` (`windows/runner/desktop_tray.cpp`); macOS: an `NSStatusItem` drawn from its
+  shape (`TrayPlugin`); Linux: a StatusNotifierItem with a dbusmenu menu over D-Bus
+  (`LinuxSystemTray`), which KDE Plasma, Xfce, Cinnamon, MATE, LXQt, the wlroots bars and GNOME
+  with the AppIndicator extension show. On Linux the mark is the dark one on a light panel and the
+  light one on a dark panel: GNOME's top bar is dark, elsewhere the desktop's colour scheme (the
+  settings portal) or a GTK theme named dark decides, light when nothing says (`linuxTrayTone`).
+  Where docking can be done right, the menu also has "Dock to the screen edge", checked while
+  docked. While the tray is there, the runner hands a close of
+  the window to the app (`onClose` on `org.neopbx.app/desktop_window`; without an answer it hides
+  the window): the first close asks once, with one sentence (calls still ring while the window is
+  closed), Keep running and Quit, and the answer becomes the setting "Keep running in the tray
+  when you close the window" (Settings, on by default, P87); after that the setting decides
+  without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
+  without the extension) the window closes and starts as usual, and the setting is not shown.
+- **The badge** (`badgeProvider`, `lib/features/desktop/badge.dart`): the tray's count on the
+  app's icon. Windows: an overlay icon on the taskbar button the app draws
+  (`ITaskbarList3::SetOverlayIcon`); macOS: the dock icon's badge; Linux: the
+  `com.canonical.Unity.LauncherEntry` signal, which KDE Plasma, Ubuntu's dock and Dash to Dock
+  show.
+- **Shortcuts outside the window** (`shortcutsProvider`, `lib/features/desktop/shortcuts/`): Show
+  NeoPBX (Ctrl+Shift+Space, the column opens with the field ready), call the selected number
+  (Ctrl+Shift+D: the selection on Linux, else the clipboard; without a number the field opens),
+  Answer (Ctrl+Shift+A) and Hang up (Ctrl+Shift+E, declines a ringing call). Settings, Keyboard,
+  changes them: a click on a row waits for the keys, Backspace takes the shortcut away, Esc keeps
+  it; keys another action had move to the new one. Keys another program holds show as such.
+  Windows: `RegisterHotKey` (`windows/runner/desktop_shortcuts.cpp`); macOS: Carbon's
+  `RegisterEventHotKey` (`ShortcutsPlugin`), which needs no accessibility rights; X11: key grabs on
+  the root window (`linux/runner/desktop_shortcuts.cc`). Wayland gives no app keys while another
+  program is in front, so Settings says so there instead of the rows.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
@@ -983,8 +1029,12 @@ Who else can use the install key and the session on the same computer:
   and Enter calls the first match (`StripController`, `stripMatchesProvider`). The strip's words scale
   down to fit its 76 px in every language and text size, and rows of Settings wrap instead of being
   cut off (`NeoRow(wrap:)`). In the lists a phone number in a row's second line is whole or not
-  there (`NumberLine`), the words beside it are cut at their end, a name has its full text on hover,
-  and no row says in words what its icon shows (Recent's arrows).
+  there (`NumberLine`), the words beside it are cut at their end, a number that is a row's whole
+  title or second line is drawn smaller where the room ends instead of being cut, a name has its
+  full text on hover, and no row says in words what its icon shows (Recent's arrows).
+  `test/features/desktop/list_rows_test.dart` opens every list at the window's smallest width in
+  all 26 languages, and at a large text size in the languages with the longest words, and fails
+  when a row runs over or a number is cut.
 - **Where the window opens** (`lib/features/desktop/window/`): the first time on the screen the
   pointer is on, fully inside its work area; after that where it was, kept per screen layout
   (`layoutKey`), brought back on screen when a monitor is gone (`bringOnScreen`). The rules are
@@ -1037,7 +1087,8 @@ The CI job `desktop app` proves it on each system:
   `tel:` link and checks that the running app shows it; then opens the microphone and carries its
   audio between two peer connections over ICE and DTLS-SRTP. A runner without an audio input
   device says so in the log. It also checks that the folded window is the strip's 76 px where the
-  system docks, and on X11 that `_NET_WM_STRUT_PARTIAL` keeps the right edge. Windows and macOS
+  system docks, and on X11 that `_NET_WM_STRUT_PARTIAL` keeps the right edge, that the tray takes its icon (Windows and macOS), and that pressing Ctrl+Shift+Space
+  for real (xdotool on X11, SendInput on Windows) opens the folded column. Windows and macOS
   runners have no Docker for Asterisk, so this is their test.
 
 ## Push

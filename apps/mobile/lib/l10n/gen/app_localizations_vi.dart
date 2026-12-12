@@ -1550,7 +1550,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopDockWhereText => 'Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Hãy chắc rằng bạn tin tưởng hệ thống điện thoại này trước khi tiếp tục. Máy tính này sẽ đăng nhập vào tài khoản đã tạo mã.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Máy tính này đã đăng nhập $account trên hệ thống điện thoại này. Tiếp tục sẽ thay thế lần đăng nhập đó.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Cuộc gọi đến';
+
+  @override
+  String get desktopKeepInTray => 'Tiếp tục chạy trong khay hệ thống khi đóng cửa sổ';
 
   @override
   String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
@@ -1570,6 +1582,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopLinkTitle => 'Gọi từ liên kết điện thoại';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX cần micrô để gọi và nhận cuộc gọi. Cho phép micrô cho NeoPBX trong cài đặt của máy tính, rồi quay lại.';
+
+  @override
+  String get desktopMoveBack => 'Chuyển lại về máy tính này';
+
+  @override
   String get desktopNameOnComputer => 'Tên trên máy tính này';
 
   @override
@@ -1580,6 +1599,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Mở cài đặt hệ thống';
+
+  @override
+  String get desktopPasskeyNone => 'Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên máy tính này.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'Trên $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Mỗi mã giúp bạn đăng nhập một lần nếu bạn không còn dùng được máy tính này. Hãy cất giữ chúng ở nơi an toàn. Bạn chỉ thấy chúng lúc này.';
 
   @override
   String get desktopRemoveFromComputer => 'Xóa khỏi máy tính này';
@@ -1596,6 +1627,38 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Máy tính này';
+
+  @override
+  String get desktopSetupPasskey => 'Dùng khóa truy cập trên máy tính này';
+
+  @override
+  String get desktopShortcutCallSelection => 'Gọi số đã chọn';
+
+  @override
+  String get desktopShortcutCopy => 'Sao chép một số trong bất kỳ chương trình nào và nhấn phím tắt.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Phím tắt này không dùng được. Hãy dùng phím bổ trợ như Ctrl, Alt hoặc Shift với một phím, ví dụ Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Không có';
+
+  @override
+  String get desktopShortcutPress => 'Nhấn các phím, hoặc Backspace để bỏ';
+
+  @override
+  String get desktopShortcutSelect => 'Chọn một số trong bất kỳ chương trình nào và nhấn phím tắt.';
+
+  @override
+  String get desktopShortcutTaken => 'Một chương trình khác đang dùng phím tắt này. Hãy chọn phím khác.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Màn hình này không cho ứng dụng dùng phím tắt khi chương trình khác đang ở phía trước.';
+
+  @override
+  String get desktopShortcutsTitle => 'Bàn phím';
 
   @override
   String get desktopSignOutComputer => 'Đăng xuất khỏi máy tính này';
@@ -1644,6 +1707,44 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Tên hoặc số';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Gọi $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Gọi từ $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.';
+
+  @override
+  String get desktopTrayInCall => 'Đang gọi';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tiếp tục chạy';
+
+  @override
+  String get desktopTrayQuit => 'Thoát';
+
+  @override
+  String get desktopTrayReady => 'Sẵn sàng gọi';
+
+  @override
+  String get desktopTrayRinging => 'Có cuộc gọi đang đổ chuông';
+
+  @override
+  String get desktopTraySettings => 'Cài đặt…';
+
+  @override
+  String get desktopTrayShow => 'Hiện NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX cần micrô để ghi lời chào. Cho phép micrô cho NeoPBX trong cài đặt của máy tính, rồi thử lại.';
 
   @override
   String dialCallAgain(String name, String number) {

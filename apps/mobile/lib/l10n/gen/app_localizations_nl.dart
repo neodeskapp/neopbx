@@ -1557,7 +1557,19 @@ class AppLocalizationsNl extends AppLocalizations {
       'Aan beide kanten van dit scherm beginnen andere monitoren. Kies een scherm en een rand.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Controleer of je deze telefooncentrale vertrouwt voordat je verdergaat. Deze computer wordt aangemeld bij het account dat de code heeft gemaakt.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Op deze computer is $account al aangemeld bij deze telefooncentrale. Als je doorgaat, wordt die aanmelding vervangen.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Inkomend gesprek';
+
+  @override
+  String get desktopKeepInTray => 'Blijf actief in het systeemvak als je het venster sluit';
 
   @override
   String get desktopLinkEmergency => 'Dit is een alarmnummer. Controleer het voordat je belt.';
@@ -1577,6 +1589,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopLinkTitle => 'Bellen via telefoonlink';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX heeft de microfoon nodig om te bellen en gebeld te worden. Sta de microfoon toe voor NeoPBX in de instellingen van de computer en kom dan terug.';
+
+  @override
+  String get desktopMoveBack => 'Terugzetten naar deze computer';
+
+  @override
   String get desktopNameOnComputer => 'Naam op deze computer';
 
   @override
@@ -1587,6 +1606,18 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Systeeminstellingen openen';
+
+  @override
+  String get desktopPasskeyNone => 'Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'Op $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Elke code meldt je één keer aan als je deze computer niet meer kunt gebruiken. Bewaar ze op een veilige plek. Je ziet ze alleen nu.';
 
   @override
   String get desktopRemoveFromComputer => 'Van deze computer verwijderen';
@@ -1603,6 +1634,38 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Deze computer';
+
+  @override
+  String get desktopSetupPasskey => 'Een toegangssleutel op deze computer gebruiken';
+
+  @override
+  String get desktopShortcutCallSelection => 'Het geselecteerde nummer bellen';
+
+  @override
+  String get desktopShortcutCopy => 'Kopieer een nummer in een willekeurig programma en druk op de sneltoets.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Deze sneltoets werkt niet. Gebruik een wijzigingstoets zoals Ctrl, Alt of Shift met één toets, zoals Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Geen';
+
+  @override
+  String get desktopShortcutPress => 'Druk op de toetsen, of Backspace voor geen';
+
+  @override
+  String get desktopShortcutSelect => 'Selecteer een nummer in een willekeurig programma en druk op de sneltoets.';
+
+  @override
+  String get desktopShortcutTaken => 'Een ander programma gebruikt deze sneltoets. Kies een andere.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Dit bureaublad geeft apps geen sneltoetsen terwijl een ander programma vooraan staat.';
+
+  @override
+  String get desktopShortcutsTitle => 'Toetsenbord';
 
   @override
   String get desktopSignOutComputer => 'Afmelden op deze computer';
@@ -1651,6 +1714,44 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Naam of nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name bellen';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Bellen via $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Oproepen gaan ook over als het venster dicht is.';
+
+  @override
+  String get desktopTrayInCall => 'In gesprek';
+
+  @override
+  String get desktopTrayKeepRunning => 'Actief laten';
+
+  @override
+  String get desktopTrayQuit => 'Afsluiten';
+
+  @override
+  String get desktopTrayReady => 'Klaar om te bellen';
+
+  @override
+  String get desktopTrayRinging => 'Er komt een gesprek binnen';
+
+  @override
+  String get desktopTraySettings => 'Instellingen…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX tonen';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX heeft de microfoon nodig om een begroeting op te nemen. Sta de microfoon toe voor NeoPBX in de instellingen van de computer en probeer het opnieuw.';
 
   @override
   String dialCallAgain(String name, String number) {

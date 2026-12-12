@@ -2893,11 +2893,29 @@ abstract class AppLocalizations {
   /// **'Other monitors begin at both sides of this screen. Pick a screen and an edge.'**
   String get desktopDockWhereText;
 
+  /// Product key mobile.desktop.enrol_account_note
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure you trust this phone system before continuing. It will sign this computer into the account that created the code.'**
+  String get desktopEnrolAccountNote;
+
+  /// Product key mobile.desktop.enrol_replace_note
+  ///
+  /// In en, this message translates to:
+  /// **'This computer already has {account} on this phone system. Continuing replaces that sign-in.'**
+  String desktopEnrolReplaceNote(String account);
+
   /// Product key desktop.incoming_title
   ///
   /// In en, this message translates to:
   /// **'Incoming call'**
   String get desktopIncomingTitle;
+
+  /// Product key mobile.desktop.keep_in_tray
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running in the tray when you close the window'**
+  String get desktopKeepInTray;
 
   /// Product key mobile.desktop.link_emergency
   ///
@@ -2929,6 +2947,18 @@ abstract class AppLocalizations {
   /// **'Call from phone link'**
   String get desktopLinkTitle;
 
+  /// Product key mobile.desktop.mic_text
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone to make and take calls. Allow the microphone for NeoPBX in the computer\'s settings, then come back.'**
+  String get desktopMicText;
+
+  /// Product key mobile.desktop.move_back
+  ///
+  /// In en, this message translates to:
+  /// **'Move back to this computer'**
+  String get desktopMoveBack;
+
   /// Product key mobile.desktop.name_on_computer
   ///
   /// In en, this message translates to:
@@ -2952,6 +2982,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open system settings'**
   String get desktopOpenSystemSettings;
+
+  /// Product key mobile.desktop.passkey_none
+  ///
+  /// In en, this message translates to:
+  /// **'No passkey for this phone system was found on this computer.'**
+  String get desktopPasskeyNone;
+
+  /// Product key mobile.desktop.popup_on
+  ///
+  /// In en, this message translates to:
+  /// **'On {line}'**
+  String desktopPopupOn(String line);
+
+  /// Product key mobile.desktop.recovery_text
+  ///
+  /// In en, this message translates to:
+  /// **'Each code signs you in once if you can no longer use this computer. Keep them somewhere safe. You see them only now.'**
+  String get desktopRecoveryText;
 
   /// Product key mobile.desktop.remove_from_computer
   ///
@@ -2982,6 +3030,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This computer'**
   String get desktopSessionsThisComputer;
+
+  /// Product key mobile.desktop.setup_passkey
+  ///
+  /// In en, this message translates to:
+  /// **'Use a passkey on this computer'**
+  String get desktopSetupPasskey;
+
+  /// Product key desktop.settings_hotkey_label
+  ///
+  /// In en, this message translates to:
+  /// **'Call the selected number'**
+  String get desktopShortcutCallSelection;
+
+  /// Product key mobile.desktop.shortcut_copy
+  ///
+  /// In en, this message translates to:
+  /// **'Copy a number in any program and press the shortcut.'**
+  String get desktopShortcutCopy;
+
+  /// Product key desktop.settings_hotkey_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'This shortcut does not work. Use a modifier such as Ctrl, Alt or Shift with one key, like Ctrl+Shift+D.'**
+  String get desktopShortcutInvalid;
+
+  /// Product key mobile.desktop.shortcut_none
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get desktopShortcutNone;
+
+  /// Product key mobile.desktop.shortcut_press
+  ///
+  /// In en, this message translates to:
+  /// **'Press the keys, or Backspace for none'**
+  String get desktopShortcutPress;
+
+  /// Product key mobile.desktop.shortcut_select
+  ///
+  /// In en, this message translates to:
+  /// **'Select a number in any program and press the shortcut.'**
+  String get desktopShortcutSelect;
+
+  /// Product key desktop.settings_hotkey_taken
+  ///
+  /// In en, this message translates to:
+  /// **'Another program uses this shortcut. Choose another one.'**
+  String get desktopShortcutTaken;
+
+  /// Product key mobile.desktop.shortcut_wayland
+  ///
+  /// In en, this message translates to:
+  /// **'This desktop lets no app have shortcuts while another program is in front.'**
+  String get desktopShortcutWayland;
+
+  /// Product key mobile.desktop.shortcuts_title
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard'**
+  String get desktopShortcutsTitle;
 
   /// Product key mobile.desktop.sign_out_computer
   ///
@@ -3066,6 +3174,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name or number'**
   String get desktopStripSearch;
+
+  /// Product key mobile.desktop.tray_call
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String desktopTrayCall(String name);
+
+  /// Product key mobile.desktop.tray_call_from
+  ///
+  /// In en, this message translates to:
+  /// **'Call from {system}'**
+  String desktopTrayCallFrom(String system);
+
+  /// Product key mobile.desktop.tray_close_text
+  ///
+  /// In en, this message translates to:
+  /// **'Calls still ring while the window is closed.'**
+  String get desktopTrayCloseText;
+
+  /// Product key desktop.tray_in_call
+  ///
+  /// In en, this message translates to:
+  /// **'In a call'**
+  String get desktopTrayInCall;
+
+  /// Product key mobile.desktop.tray_keep_running
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running'**
+  String get desktopTrayKeepRunning;
+
+  /// Product key desktop.tray_quit
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get desktopTrayQuit;
+
+  /// Product key desktop.tray_ready
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to call'**
+  String get desktopTrayReady;
+
+  /// Product key desktop.tray_ringing
+  ///
+  /// In en, this message translates to:
+  /// **'A call is ringing'**
+  String get desktopTrayRinging;
+
+  /// Product key desktop.tray_settings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings…'**
+  String get desktopTraySettings;
+
+  /// Product key desktop.tray_show
+  ///
+  /// In en, this message translates to:
+  /// **'Show NeoPBX'**
+  String get desktopTrayShow;
+
+  /// Product key mobile.desktop.voicemail_mic_denied
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone to record a greeting. Allow the microphone for NeoPBX in the computer\'s settings, then try again.'**
+  String get desktopVoicemailMicDenied;
 
   /// Product key mobile.dial.call_again
   ///

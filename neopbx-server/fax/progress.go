@@ -389,6 +389,10 @@ const (
 	ReasonRecipientInternal  = "recipient_internal"
 	ReasonRecipientInvalid   = "recipient_invalid"
 	ReasonNoExtension        = "no_extension"
+	// ReasonSenderLeft: the person who queued the fax may no longer send
+	// from its box (disabled, or the box is out of reach), checked before
+	// each try.
+	ReasonSenderLeft         = "sender_left"
 	ReasonNotAFax            = "not_a_fax"
 	ReasonNegotiationFailed  = "negotiation_failed"
 	ReasonLineDropped        = "line_dropped"
@@ -492,9 +496,9 @@ func errorCode(r engine.FaxResult) string {
 func reasonOfOutcome(o string) string {
 	switch o {
 	case "busy", "no_answer", "unavailable", "trunks_failed", ReasonRecipientInvalid, ReasonRecipientEmergency, ReasonRecipientInternal,
-		ReasonNumberNotAllowed, ReasonNumberUnreachable, "no_extension":
+		ReasonNumberNotAllowed, ReasonNumberUnreachable, ReasonNoExtension, ReasonSenderLeft:
 		return o
-	case "barred", "blocked", "refused":
+	case "barred", "blocked", "refused", "country_refused":
 		return ReasonNumberNotAllowed
 	case "no_route", "unknown_number":
 		return ReasonNumberUnreachable

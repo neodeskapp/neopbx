@@ -251,7 +251,7 @@ func (s *Service) mailReport(ctx context.Context, f Fax) error {
 // refusals of a number (refusalCodes) the API's api_errors.fax_<code>.
 // The codes after "failed" are those faxes from before the fixed list may
 // still carry.
-var ErrorCodes = []string{"busy", "no_answer", "unavailable", "trunks_failed", "recipient_invalid", "no_extension",
+var ErrorCodes = []string{"busy", "no_answer", "unavailable", "trunks_failed", "recipient_invalid", "no_extension", "sender_left",
 	"not_a_fax", "negotiation_failed", "line_dropped", "transmission_failed", "document_error", "timeout", "interrupted",
 	"fax_failed", "incomplete", "no_pages", "too_large", "failed",
 	"no_route", "barred", "blocked", "refused", "unknown_number", "hung_up", "cancelled"}

@@ -2,6 +2,7 @@ package fax
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -25,12 +26,15 @@ type cancelSender struct {
 	f         *fixture
 	pagesDone int
 	cancels   []string
+	// delay holds the result back, as a real call takes a moment to end.
+	delay time.Duration
 }
 
 func (s *cancelSender) CancelFax(ctx context.Context, callID string) error {
 	s.cancels = append(s.cancels, callID)
 	req := s.reqs[len(s.reqs)-1]
 	go func() {
+		time.Sleep(s.delay)
 		req.Done(engine.FaxResult{CallID: callID, Status: "FAILED", Error: "The call dropped prematurely", Pages: s.pagesDone,
 			Outcome: engine.OutcomeAnswered, Cancelled: true})
 		s.f.s.RunOnce(s.f.ctx)
@@ -207,6 +211,40 @@ func TestASentFaxShowsEveryStageWaitsForARetryAndGoesOut(t *testing.T) {
 	})
 }
 
+// Deleting a fax mid-page stops its call the way cancel does and then
+// deletes it: no call runs on without its row, and no retry follows.
+func TestDeletingAFaxMidPageStopsItsCallAndDeletesIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snd := &cancelSender{f: f, pagesDone: 1, delay: 300 * time.Millisecond}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		cur, _ := GetFax(f.ctx, db, x.ID)
+		if cur.Status != StatusSending {
+			t.Fatalf("fax %+v", cur)
+		}
+		if err := f.s.Delete(f.ctx, []Fax{cur}, func(*store.Tx, Fax) error { return nil }); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(snd.cancels, []string{"c1"}) {
+			t.Fatalf("cancels %v", snd.cancels)
+		}
+		if _, err := GetFax(f.ctx, db, x.ID); !errors.Is(err, ErrFaxNotFound) {
+			t.Fatalf("the fax is still there: %v", err)
+		}
+		f.now = f.now.Add(time.Hour)
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 1 {
+			t.Fatalf("%d tries after deleting", len(snd.reqs))
+		}
+	})
+}
+
 func TestCancellingAFaxMidPageKeepsItsPagesAndStartsNoRetry(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
@@ -278,6 +316,43 @@ func TestARunningFaxGoesOnlyToWhoMaySeeIt(t *testing.T) {
 		}
 		if !a.Reach(access.TestGrants(map[int64][]string{f.main: {"fax.edit"}})) || a.Reach(access.TestGrants(map[int64][]string{f.sales: {"fax.edit"}})) {
 			t.Fatal("the reach rule")
+		}
+		// While it runs, its progress goes to the same people (decision
+		// P107): Jana's own box is not for a front desk that holds
+		// fax.view and fax.send in her department, only for fax.edit.
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		f.now = f.now.Add(2 * publishEvery)
+		ctx, cancel := context.WithCancel(f.ctx)
+		defer cancel()
+		go f.s.runProgress(ctx)
+		snd.reqs[0].Progress(engine.FaxProgress{CallID: "c1", FaxCall: engine.FaxCall{Direction: engine.FaxOut, Stage: engine.FaxTransferring, Page: 1, PageCount: 1}})
+		var progress *live.Message
+		for deadline := time.Now().Add(5 * time.Second); progress == nil && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			w.mu.Lock()
+			for _, m := range w.live {
+				if m.Fax.Event == "progress" {
+					progress = m
+				}
+			}
+			w.mu.Unlock()
+		}
+		if progress == nil {
+			t.Fatal("no progress on the socket")
+		}
+		pa := progress.Audience
+		frontDesk := access.TestGrants(map[int64][]string{f.main: {"fax.view", "fax.send"}})
+		if !slices.Equal(pa.Accounts, []int64{jana}) || pa.Reach(frontDesk) || !pa.Reach(access.TestGrants(map[int64][]string{f.main: {"fax.edit"}})) {
+			t.Fatalf("progress audience %+v (front desk reached: %v)", pa, pa.Reach(frontDesk))
+		}
+		if progress.Fax.Stage != StageSending || progress.Fax.Page != 1 {
+			t.Fatalf("progress %+v", *progress.Fax)
+		}
+		// A department's box is for its front desk too.
+		office := f.box(Box{DepartmentID: f.main, Name: "Office", Kind: KindDepartment})
+		if !Reaches(frontDesk, office) || Reaches(frontDesk, b) {
+			t.Fatal("the reach of fax.view")
 		}
 	})
 }
@@ -412,4 +487,63 @@ func TestEveryFaxErrorOfAsteriskHasAReason(t *testing.T) {
 	if !retryable(ReasonBusy) || retryable(ReasonNotAFax) || retryable(ReasonNumberNotAllowed) {
 		t.Error("retryable")
 	}
+}
+
+// A number the engine refuses when the queue dials it has the reason the
+// API gives when the fax is sent (prepare.go), and is not tried again;
+// so has a sender who may no longer send from the box.
+func TestARefusedNumberOrSenderIsNotTriedAgain(t *testing.T) {
+	for kind, want := range map[engine.DecisionKind]string{
+		engine.DecideBarred: ReasonNumberNotAllowed, engine.DecideBlocked: ReasonNumberNotAllowed,
+		engine.DecideRefused: ReasonNumberNotAllowed, engine.DecideCountry: ReasonNumberNotAllowed,
+		engine.DecideNoRoute: ReasonNumberUnreachable, engine.DecideUnknown: ReasonNumberUnreachable,
+		engine.DecisionKind(ReasonSenderLeft): ReasonSenderLeft, engine.DecisionKind(ReasonNoExtension): ReasonNoExtension,
+	} {
+		got := errorCode(engine.FaxResult{Status: "FAILED", Outcome: engine.Outcome(kind)})
+		if got != want || retryable(got) {
+			t.Errorf("%s: reason %q (retryable %v), want %q and no retry", kind, got, retryable(got), want)
+		}
+	}
+}
+
+// A fax whose sender may no longer send from the box goes from the queue
+// straight to failed with sender_left: it never shows as dialling, on the
+// socket or in a webhook, and is not tried again.
+func TestAFaxWhoseSenderLeftNeverShowsAsDialling(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE accounts SET status = 'disabled' WHERE id = ?`, jana)
+			return err
+		})
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		hooks := w.hookTypes("fax.failed:failed")
+		if lf, _ := w.lastLive(t); lf.Stage != StageFailed || lf.Error != ReasonSenderLeft {
+			t.Fatalf("last live %+v", lf)
+		}
+		w.mu.Lock()
+		for _, m := range w.live {
+			if m.Fax.Stage == StageDialling {
+				t.Errorf("the socket said dialling: %+v", *m.Fax)
+			}
+		}
+		w.mu.Unlock()
+		if slices.Contains(hooks, "fax.progress:dialling") || !slices.Contains(hooks, "fax.failed:failed") {
+			t.Errorf("hooks %v", hooks)
+		}
+		f.now = f.now.Add(time.Hour)
+		f.s.RunOnce(f.ctx)
+		if got, _ := GetFax(f.ctx, db, x.ID); len(snd.reqs) != 0 || got.Status != StatusFailed || got.Error != ReasonSenderLeft || got.Attempts != 1 {
+			t.Fatalf("after an hour: %d calls, %+v", len(snd.reqs), got)
+		}
+	})
 }

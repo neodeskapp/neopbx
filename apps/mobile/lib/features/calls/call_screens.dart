@@ -1283,7 +1283,7 @@ class _Moved extends StatelessWidget {
         ),
         const SizedBox(height: NeoSpace.s4),
         CallPillButton(
-          label: l10n.callMoveBack,
+          label: isDesktopPlatform ? l10n.desktopMoveBack : l10n.callMoveBack,
           icon: NeoIcons.call,
           tone: CallTone.lime,
           height: 48,
@@ -1339,7 +1339,7 @@ class NoMicrophoneScreen extends StatelessWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 300),
               child: Text(
-                l10n.callMicText,
+                isDesktopPlatform ? l10n.desktopMicText : l10n.callMicText,
                 textAlign: TextAlign.center,
                 style: NeoText.body.copyWith(color: context.neo.ink2),
               ),

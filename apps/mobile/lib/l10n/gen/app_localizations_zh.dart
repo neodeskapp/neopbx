@@ -1543,7 +1543,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopDockWhereText => '此屏幕两侧都连着其他显示器。请选择屏幕和边缘。';
 
   @override
+  String get desktopEnrolAccountNote => '继续之前，请确认你信任此电话系统。此电脑将登录到创建该代码的账户。';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return '此电脑已在此电话系统上登录了 $account。继续将替换该登录。';
+  }
+
+  @override
   String get desktopIncomingTitle => '来电';
+
+  @override
+  String get desktopKeepInTray => '关闭窗口后在托盘中继续运行';
 
   @override
   String get desktopLinkEmergency => '这是紧急号码。拨打前请核对。';
@@ -1563,6 +1574,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopLinkTitle => '通过电话链接拨号';
 
   @override
+  String get desktopMicText => 'NeoPBX 需要麦克风才能拨打和接听电话。请在电脑设置中允许 NeoPBX 使用麦克风，然后返回。';
+
+  @override
+  String get desktopMoveBack => '移回此电脑';
+
+  @override
   String get desktopNameOnComputer => '在此电脑上的名称';
 
   @override
@@ -1573,6 +1590,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => '打开系统设置';
+
+  @override
+  String get desktopPasskeyNone => '在此电脑上未找到此电话系统的通行密钥。';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line';
+  }
+
+  @override
+  String get desktopRecoveryText => '如果你无法再使用此电脑，每个代码可让你登录一次。请妥善保存。它们只显示这一次。';
 
   @override
   String get desktopRemoveFromComputer => '从此电脑移除';
@@ -1588,6 +1616,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => '此电脑';
+
+  @override
+  String get desktopSetupPasskey => '在此电脑上使用通行密钥';
+
+  @override
+  String get desktopShortcutCallSelection => '拨打选中的号码';
+
+  @override
+  String get desktopShortcutCopy => '在任意程序中复制号码，然后按快捷键。';
+
+  @override
+  String get desktopShortcutInvalid => '此快捷键无效。请使用 Ctrl、Alt 或 Shift 等修饰键加一个键，例如 Ctrl+Shift+D。';
+
+  @override
+  String get desktopShortcutNone => '无';
+
+  @override
+  String get desktopShortcutPress => '按下按键，或按 Backspace 表示不设置';
+
+  @override
+  String get desktopShortcutSelect => '在任意程序中选中号码，然后按快捷键。';
+
+  @override
+  String get desktopShortcutTaken => '另一个程序正在使用此快捷键。请换一个。';
+
+  @override
+  String get desktopShortcutWayland => '当其他程序在前台时，此桌面不允许应用使用快捷键。';
+
+  @override
+  String get desktopShortcutsTitle => '键盘';
 
   @override
   String get desktopSignOutComputer => '在此电脑上退出登录';
@@ -1634,6 +1692,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopStripSearch => '姓名或号码';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '拨打 $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '通过 $system 拨打';
+  }
+
+  @override
+  String get desktopTrayCloseText => '关闭窗口后来电仍会响铃。';
+
+  @override
+  String get desktopTrayInCall => '通话中';
+
+  @override
+  String get desktopTrayKeepRunning => '继续运行';
+
+  @override
+  String get desktopTrayQuit => '退出';
+
+  @override
+  String get desktopTrayReady => '可以拨打电话';
+
+  @override
+  String get desktopTrayRinging => '有来电正在响铃';
+
+  @override
+  String get desktopTraySettings => '设置…';
+
+  @override
+  String get desktopTrayShow => '显示 NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied => 'NeoPBX 需要麦克风来录制问候语。请在电脑设置中允许 NeoPBX 使用麦克风，然后重试。';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -5585,7 +5680,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopDockWhereText => '此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。';
 
   @override
+  String get desktopEnrolAccountNote => '繼續之前，請確認你信任此電話系統。此電腦將登入建立該代碼的帳號。';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return '此電腦已在此電話系統上登入 $account。繼續將取代該登入。';
+  }
+
+  @override
   String get desktopIncomingTitle => '來電';
+
+  @override
+  String get desktopKeepInTray => '關閉視窗後在系統匣中繼續執行';
 
   @override
   String get desktopLinkEmergency => '這是緊急號碼。撥打前請核對。';
@@ -5605,6 +5711,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopLinkTitle => '透過電話連結撥號';
 
   @override
+  String get desktopMicText => 'NeoPBX 需要麥克風才能撥打和接聽電話。請在電腦設定中允許 NeoPBX 使用麥克風，然後返回。';
+
+  @override
+  String get desktopMoveBack => '移回此電腦';
+
+  @override
   String get desktopNameOnComputer => '在此電腦上的名稱';
 
   @override
@@ -5615,6 +5727,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenSystemSettings => '開啟系統設定';
+
+  @override
+  String get desktopPasskeyNone => '此電腦上找不到此電話系統的通行金鑰。';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line';
+  }
+
+  @override
+  String get desktopRecoveryText => '如果你無法再使用此電腦，每個代碼可讓你登入一次。請妥善保存。它們只顯示這一次。';
 
   @override
   String get desktopRemoveFromComputer => '從這台電腦移除';
@@ -5630,6 +5753,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopSessionsThisComputer => '此電腦';
+
+  @override
+  String get desktopSetupPasskey => '在此電腦上使用密碼金鑰';
+
+  @override
+  String get desktopShortcutCallSelection => '撥打選取的號碼';
+
+  @override
+  String get desktopShortcutCopy => '在任何程式中複製號碼，然後按快速鍵。';
+
+  @override
+  String get desktopShortcutInvalid => '此快速鍵無效。請使用 Ctrl、Alt 或 Shift 等輔助鍵加一個鍵，例如 Ctrl+Shift+D。';
+
+  @override
+  String get desktopShortcutNone => '無';
+
+  @override
+  String get desktopShortcutPress => '按下按鍵，或按 Backspace 表示不設定';
+
+  @override
+  String get desktopShortcutSelect => '在任何程式中選取號碼，然後按快速鍵。';
+
+  @override
+  String get desktopShortcutTaken => '另一個程式正在使用此快速鍵。請換一個。';
+
+  @override
+  String get desktopShortcutWayland => '當其他程式在前景時，此桌面不允許應用程式使用快速鍵。';
+
+  @override
+  String get desktopShortcutsTitle => '鍵盤';
 
   @override
   String get desktopSignOutComputer => '在此電腦上登出';
@@ -5676,6 +5829,43 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopStripSearch => '姓名或號碼';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '撥打 $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '透過 $system 撥打';
+  }
+
+  @override
+  String get desktopTrayCloseText => '關閉視窗後來電仍會響鈴。';
+
+  @override
+  String get desktopTrayInCall => '通話中';
+
+  @override
+  String get desktopTrayKeepRunning => '繼續執行';
+
+  @override
+  String get desktopTrayQuit => '結束';
+
+  @override
+  String get desktopTrayReady => '可以撥打電話';
+
+  @override
+  String get desktopTrayRinging => '有來電正在響鈴';
+
+  @override
+  String get desktopTraySettings => '設定…';
+
+  @override
+  String get desktopTrayShow => '顯示 NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied => 'NeoPBX 需要麥克風來錄製問候語。請在電腦設定中允許 NeoPBX 使用麥克風，然後再試一次。';
 
   @override
   String dialCallAgain(String name, String number) {

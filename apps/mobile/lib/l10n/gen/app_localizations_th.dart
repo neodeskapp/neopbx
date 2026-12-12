@@ -1547,7 +1547,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopDockWhereText => 'มีจอภาพอื่นอยู่ทั้งสองข้างของจอนี้ เลือกจอและขอบ';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'ตรวจสอบให้แน่ใจว่าคุณเชื่อถือระบบโทรศัพท์นี้ก่อนดำเนินการต่อ คอมพิวเตอร์เครื่องนี้จะลงชื่อเข้าใช้บัญชีที่สร้างรหัส';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'คอมพิวเตอร์เครื่องนี้ลงชื่อเข้าใช้ระบบโทรศัพท์นี้ด้วย $account อยู่แล้ว หากดำเนินการต่อ การลงชื่อเข้าใช้นั้นจะถูกแทนที่';
+  }
+
+  @override
   String get desktopIncomingTitle => 'สายเรียกเข้า';
+
+  @override
+  String get desktopKeepInTray => 'ทำงานต่อในถาดระบบเมื่อปิดหน้าต่าง';
 
   @override
   String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
@@ -1567,6 +1579,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopLinkTitle => 'โทรจากลิงก์โทรศัพท์';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX ต้องใช้ไมโครโฟนเพื่อโทรออกและรับสาย อนุญาตไมโครโฟนให้ NeoPBX ในการตั้งค่าของคอมพิวเตอร์ แล้วกลับมา';
+
+  @override
+  String get desktopMoveBack => 'ย้ายกลับมาที่คอมพิวเตอร์เครื่องนี้';
+
+  @override
   String get desktopNameOnComputer => 'ชื่อบนคอมพิวเตอร์เครื่องนี้';
 
   @override
@@ -1577,6 +1596,18 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'เปิดการตั้งค่าระบบ';
+
+  @override
+  String get desktopPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนคอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'ที่ $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'แต่ละรหัสใช้ลงชื่อเข้าใช้ได้หนึ่งครั้งหากคุณใช้คอมพิวเตอร์เครื่องนี้ไม่ได้อีก เก็บไว้ในที่ปลอดภัย คุณจะเห็นรหัสเหล่านี้เฉพาะตอนนี้';
 
   @override
   String get desktopRemoveFromComputer => 'นำออกจากคอมพิวเตอร์เครื่องนี้';
@@ -1593,6 +1624,37 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'คอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopSetupPasskey => 'ใช้พาสคีย์บนคอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopShortcutCallSelection => 'โทรหาหมายเลขที่เลือก';
+
+  @override
+  String get desktopShortcutCopy => 'คัดลอกหมายเลขในโปรแกรมใดก็ได้แล้วกดทางลัด';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'ปุ่มลัดนี้ใช้ไม่ได้ ใช้ปุ่มปรับแต่ง เช่น Ctrl, Alt หรือ Shift ร่วมกับปุ่มหนึ่งปุ่ม เช่น Ctrl+Shift+D';
+
+  @override
+  String get desktopShortcutNone => 'ไม่มี';
+
+  @override
+  String get desktopShortcutPress => 'กดปุ่ม หรือกด Backspace เพื่อไม่ใช้';
+
+  @override
+  String get desktopShortcutSelect => 'เลือกหมายเลขในโปรแกรมใดก็ได้แล้วกดทางลัด';
+
+  @override
+  String get desktopShortcutTaken => 'โปรแกรมอื่นใช้ปุ่มลัดนี้อยู่ เลือกปุ่มอื่น';
+
+  @override
+  String get desktopShortcutWayland => 'เดสก์ท็อปนี้ไม่ให้แอปใช้ทางลัดขณะที่โปรแกรมอื่นอยู่ด้านหน้า';
+
+  @override
+  String get desktopShortcutsTitle => 'แป้นพิมพ์';
 
   @override
   String get desktopSignOutComputer => 'ออกจากระบบบนคอมพิวเตอร์เครื่องนี้';
@@ -1639,6 +1701,44 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'ชื่อหรือหมายเลข';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'โทรหา $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'โทรจาก $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'สายเรียกเข้ายังดังแม้ปิดหน้าต่างแล้ว';
+
+  @override
+  String get desktopTrayInCall => 'อยู่ในสาย';
+
+  @override
+  String get desktopTrayKeepRunning => 'ทำงานต่อ';
+
+  @override
+  String get desktopTrayQuit => 'ออก';
+
+  @override
+  String get desktopTrayReady => 'พร้อมโทร';
+
+  @override
+  String get desktopTrayRinging => 'มีสายเรียกเข้า';
+
+  @override
+  String get desktopTraySettings => 'การตั้งค่า…';
+
+  @override
+  String get desktopTrayShow => 'แสดง NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX ต้องใช้ไมโครโฟนเพื่ออัดคำทักทาย อนุญาตไมโครโฟนให้ NeoPBX ในการตั้งค่าของคอมพิวเตอร์ แล้วลองอีกครั้ง';
 
   @override
   String dialCallAgain(String name, String number) {

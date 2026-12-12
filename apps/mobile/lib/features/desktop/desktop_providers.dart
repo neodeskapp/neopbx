@@ -8,10 +8,13 @@ import '../../app/providers.dart';
 import '../../core/platform/desktop_links.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/desktop_window.dart';
+import 'badge.dart';
 import 'call_notifications.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
+import 'shortcuts/global_shortcuts.dart';
 import 'strip/strip_state.dart';
+import 'tray/tray_providers.dart';
 import 'window/window_place.dart';
 
 /// Starting with the computer and taking links, per system.
@@ -40,6 +43,7 @@ class DesktopSettings {
     this.columnWidth = StripSize.column,
     this.dockToEdge = false,
     this.dockScreen,
+    this.keepInTray = true,
   });
 
   /// tel:, callto: and sip: links from other programs come to NeoPBX.
@@ -64,6 +68,10 @@ class DesktopSettings {
   /// The screen it docks on, by its bounds; null: the window's screen.
   final Rect? dockScreen;
 
+  /// Closing the window keeps the app running in the tray, so calls still
+  /// ring (P87: on by default). Off, closing the window quits.
+  final bool keepInTray;
+
   DesktopSettings copyWith({
     bool? openPhoneLinks,
     bool? startAtSignIn,
@@ -72,6 +80,7 @@ class DesktopSettings {
     int? columnWidth,
     bool? dockToEdge,
     Rect? dockScreen,
+    bool? keepInTray,
   }) => DesktopSettings(
     openPhoneLinks: openPhoneLinks ?? this.openPhoneLinks,
     startAtSignIn: startAtSignIn ?? this.startAtSignIn,
@@ -80,6 +89,7 @@ class DesktopSettings {
     columnWidth: columnWidth ?? this.columnWidth,
     dockToEdge: dockToEdge ?? this.dockToEdge,
     dockScreen: dockScreen ?? this.dockScreen,
+    keepInTray: keepInTray ?? this.keepInTray,
   );
 }
 
@@ -89,6 +99,11 @@ const _askKey = 'desktop.strip_ask_before_call';
 const _widthKey = 'desktop.column_width';
 const _dockKey = 'desktop.dock';
 const _dockScreenKey = 'desktop.dock_screen';
+const _keepInTrayKey = 'desktop.keep_in_tray';
+
+/// Set once the person was told at their first close that the app keeps
+/// running in the tray.
+const trayCloseToldKey = 'desktop.tray_close_told';
 
 String _rectText(Rect r) => '${r.left.round()},${r.top.round()},${r.right.round()},${r.bottom.round()}';
 
@@ -112,6 +127,7 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     final ask = await prefs.getString(_askKey) == 'true';
     final dock = await prefs.getString(_dockKey) == 'true';
     final dockScreen = _rectFrom(await prefs.getString(_dockScreenKey));
+    final keepInTray = await prefs.getString(_keepInTrayKey) != 'false';
     final width = (int.tryParse(await prefs.getString(_widthKey) ?? '') ?? StripSize.column).clamp(
       StripSize.column,
       1600,
@@ -130,6 +146,7 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
       columnWidth: width,
       dockToEdge: dock,
       dockScreen: dockScreen,
+      keepInTray: keepInTray,
     );
   }
 
@@ -176,6 +193,12 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     state = AsyncData(current.copyWith(edge: edge));
   }
 
+  Future<void> setKeepInTray(bool on) async {
+    final current = await future;
+    await ref.read(preferencesProvider).setString(_keepInTrayKey, on ? 'true' : 'false');
+    state = AsyncData(current.copyWith(keepInTray: on));
+  }
+
   Future<void> setAskBeforeStripCall(bool on) async {
     final current = await future;
     await ref.read(preferencesProvider).setString(_askKey, on ? 'true' : 'false');
@@ -209,6 +232,10 @@ void startDesktopIntegration(ProviderContainer container) {
   container.listen(callNotificationsProvider, (_, _) {});
   // Listened, not read: the window's place is kept while the app runs.
   container.listen(windowKeeperProvider, (_, _) {});
+  container.listen(trayProvider, (_, _) {});
+  container.listen(shortcutsProvider, (_, _) {});
+  container.listen(incomingPopupProvider, (_, _) {});
+  container.listen(badgeProvider, (_, _) {});
   if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }

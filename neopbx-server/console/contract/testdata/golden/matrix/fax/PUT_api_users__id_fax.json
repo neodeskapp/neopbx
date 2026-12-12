@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/prompts/sounds/{sound}/audio",
+ "id": "PUT /api/users/{id}/fax",
  "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/sounds/999999999/audio"
+  "method": "PUT",
+  "path": "/api/users/999999999/fax",
+  "body": {}
  },
  "answers": [
   {
@@ -27,13 +28,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,13 +60,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission number.edit.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "account_not_found",
+     "error": "This account does not exist.",
+     "success": false
+    }
    }
   }
  ]

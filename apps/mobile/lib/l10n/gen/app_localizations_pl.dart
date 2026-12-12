@@ -1557,7 +1557,19 @@ class AppLocalizationsPl extends AppLocalizations {
       'Po obu stronach tego ekranu zaczynają się inne monitory. Wybierz ekran i krawędź.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Zanim przejdziesz dalej, upewnij się, że ufasz tej centrali telefonicznej. Ten komputer zostanie zalogowany na konto, które utworzyło kod.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Na tym komputerze w tej centrali jest już zalogowane konto $account. Kontynuowanie zastąpi to logowanie.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Połączenie przychodzące';
+
+  @override
+  String get desktopKeepInTray => 'Działaj dalej w zasobniku po zamknięciu okna';
 
   @override
   String get desktopLinkEmergency => 'To numer alarmowy. Sprawdź go przed połączeniem.';
@@ -1577,6 +1589,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopLinkTitle => 'Zadzwoń z linku telefonicznego';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX potrzebuje mikrofonu, aby dzwonić i odbierać połączenia. Zezwól NeoPBX na mikrofon w ustawieniach komputera, a potem wróć.';
+
+  @override
+  String get desktopMoveBack => 'Przenieś z powrotem na ten komputer';
+
+  @override
   String get desktopNameOnComputer => 'Nazwa na tym komputerze';
 
   @override
@@ -1587,6 +1606,18 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Otwórz ustawienia systemu';
+
+  @override
+  String get desktopPasskeyNone => 'Na tym komputerze nie znaleziono klucza dostępu do tej centrali telefonicznej.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'Na $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Każdy kod zaloguje cię jeden raz, jeśli nie będziesz już mieć dostępu do tego komputera. Przechowuj je w bezpiecznym miejscu. Widzisz je tylko teraz.';
 
   @override
   String get desktopRemoveFromComputer => 'Usuń z tego komputera';
@@ -1603,6 +1634,37 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Ten komputer';
+
+  @override
+  String get desktopSetupPasskey => 'Użyj klucza dostępu na tym komputerze';
+
+  @override
+  String get desktopShortcutCallSelection => 'Zadzwoń pod zaznaczony numer';
+
+  @override
+  String get desktopShortcutCopy => 'Skopiuj numer w dowolnym programie i naciśnij skrót.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Ten skrót nie działa. Użyj klawisza modyfikującego, takiego jak Ctrl, Alt lub Shift, z jednym klawiszem, na przykład Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Brak';
+
+  @override
+  String get desktopShortcutPress => 'Naciśnij klawisze lub Backspace, aby usunąć';
+
+  @override
+  String get desktopShortcutSelect => 'Zaznacz numer w dowolnym programie i naciśnij skrót.';
+
+  @override
+  String get desktopShortcutTaken => 'Inny program używa tego skrótu. Wybierz inny.';
+
+  @override
+  String get desktopShortcutWayland => 'Ten pulpit nie daje aplikacjom skrótów, gdy na wierzchu jest inny program.';
+
+  @override
+  String get desktopShortcutsTitle => 'Klawiatura';
 
   @override
   String get desktopSignOutComputer => 'Wyloguj się na tym komputerze';
@@ -1651,6 +1713,44 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nazwa lub numer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Zadzwoń: $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Dzwoń z $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Połączenia dzwonią także przy zamkniętym oknie.';
+
+  @override
+  String get desktopTrayInCall => 'W rozmowie';
+
+  @override
+  String get desktopTrayKeepRunning => 'Działaj dalej';
+
+  @override
+  String get desktopTrayQuit => 'Zakończ';
+
+  @override
+  String get desktopTrayReady => 'Gotowy do dzwonienia';
+
+  @override
+  String get desktopTrayRinging => 'Dzwoni połączenie';
+
+  @override
+  String get desktopTraySettings => 'Ustawienia…';
+
+  @override
+  String get desktopTrayShow => 'Pokaż NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX potrzebuje mikrofonu, aby nagrać powitanie. Zezwól NeoPBX na mikrofon w ustawieniach komputera i spróbuj ponownie.';
 
   @override
   String dialCallAgain(String name, String number) {

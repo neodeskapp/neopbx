@@ -67,7 +67,7 @@ func init() {
 		},
 		contract.Case{
 			Name: "settings-save", Method: "PATCH", Path: "/api/fax/settings",
-			Body: map[string]any{"retry_minutes": 7, "cover_template": "Fax\n{to_name}"}, Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"retry_minutes": 7, "cover_template": "Fax\n{to_name}", "detect_new_numbers": "direct"}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		contract.Case{
 			Name: "settings-invalid", Method: "PATCH", Path: "/api/fax/settings",
@@ -75,8 +75,13 @@ func init() {
 			BadBody: "a rate no fax modem has, which the server refuses",
 		},
 		contract.Case{
+			Name: "settings-new-numbers-invalid", Method: "PATCH", Path: "/api/fax/settings",
+			Body: map[string]any{"detect_new_numbers": "sometimes"}, Roles: admin, Headers: bearer, NoCookies: true,
+			BadBody: "a value of detect_new_numbers that does not exist, which the server refuses",
+		},
+		contract.Case{
 			Name: "settings-back", Method: "PATCH", Path: "/api/fax/settings",
-			Body: map[string]any{"retry_minutes": 5, "cover_template": ""}, Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"retry_minutes": 5, "cover_template": "", "detect_new_numbers": "all"}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		// Mail to fax: the settings with the token (no step-up reaches the
 		// groups after this one), a check while no mailbox is stored, a
@@ -136,11 +141,24 @@ func init() {
 		},
 		contract.Case{Name: "boxes", Path: "/api/fax/boxes", Query: url.Values{"limit": {"5"}}},
 		contract.Case{Name: "boxes-mine", Path: "/api/fax/boxes", Query: url.Values{"mine": {"true"}, "limit": {"5"}}},
+		// Every person with an extension and every department has a box of
+		// their own; the server made them, nobody can delete them.
+		contract.Case{Name: "boxes-sendable", Path: "/api/fax/boxes", Query: url.Values{"sendable": {"true"}, "kind": {"user"}}},
+		contract.Case{
+			Name: "own-boxes", Path: "/api/fax/boxes", Query: url.Values{"kind": {"department"}, "limit": {"1"}}, As: owner,
+			Capture: map[string]string{"auto_box": "data.items[0].id"},
+		},
+		contract.Case{Name: "own-box-delete", Method: "DELETE", Path: "/api/fax/boxes/{auto_box}"},
+		contract.Case{Name: "own-box-give-away", Method: "PATCH", Path: "/api/fax/boxes/{auto_box}", Body: map[string]any{"kind": "shared"}, Roles: contract.Roles("owner")},
 		contract.Case{Name: "boxes-bad-kind", Path: "/api/fax/boxes", Query: url.Values{"kind": {"personal"}}, Roles: contract.Roles("owner")},
 		contract.Case{Name: "box-read", Path: "/api/fax/boxes/{fax_box}"},
 		contract.Case{Name: "box-update", Method: "PATCH", Path: "/api/fax/boxes/{fax_box}", Body: map[string]any{"header": "Fernhill IT", "mail_members": false}},
 
 		contract.Case{Name: "send-internal", Method: "POST", Path: "/api/faxes", Multipart: form("890", true)},
+		contract.Case{Name: "send-from-own-box", Method: "POST", Path: "/api/faxes", Multipart: []contract.Part{
+			{Field: "number", Content: []byte("890")},
+			{Field: "file", FileName: "invoice.png", ContentType: "image/png", Content: png},
+		}},
 		contract.Case{Name: "send-not-a-document", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"),
 			Multipart: append(form("890", false), contract.Part{Field: "file", FileName: "notes.txt", ContentType: "text/plain", Content: []byte("no fax")})},
 		contract.Case{Name: "send-emergency", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"), Multipart: form("112", true)},
@@ -199,7 +217,19 @@ func init() {
 		contract.Case{Name: "detection-set", Method: "PUT", Path: "/api/fax/detection/{seed_did}", Body: map[string]any{"box_id": "{fax_box}"}},
 		contract.Case{Name: "detection", Path: "/api/fax/detection"},
 		contract.Case{Name: "detection-remove", Method: "DELETE", Path: "/api/fax/detection/{seed_did}"},
+		contract.Case{Name: "detection-set-picked", Method: "PUT", Path: "/api/fax/detection/{seed_did}"},
+		contract.Case{Name: "did-takes-faxes", Path: "/api/dids/{seed_did}", Roles: contract.Roles("owner")},
+		contract.Case{Name: "detection-remove-picked", Method: "DELETE", Path: "/api/fax/detection/{seed_did}", As: owner},
 		contract.Case{Name: "detection-remove-again", Method: "DELETE", Path: "/api/fax/detection/{seed_did}", Roles: contract.Roles("owner")},
+
+		contract.Case{
+			Name: "person", Path: "/api/users", Query: url.Values{"q": {"e2e_user"}}, As: owner,
+			Capture: map[string]string{"fax_person": "data.items[0].id"},
+		},
+		contract.Case{Name: "person-fax", Path: "/api/users/{fax_person}/fax"},
+		contract.Case{Name: "person-fax-on", Method: "PUT", Path: "/api/users/{fax_person}/fax"},
+		contract.Case{Name: "person-fax-off", Method: "DELETE", Path: "/api/users/{fax_person}/fax"},
+		contract.Case{Name: "person-fax-left", Method: "DELETE", Path: "/api/users/{fax_person}/fax", As: owner},
 
 		contract.Case{Name: "seed-trunk", Path: "/api/trunks", Query: url.Values{"limit": {"1"}}, As: owner, Capture: map[string]string{"seed_trunk": "data.items[0].id"}},
 		contract.Case{Name: "line-detection-set", Method: "PUT", Path: "/api/fax/detection/lines/{seed_trunk}", Body: map[string]any{"box_id": "{fax_box}"}},

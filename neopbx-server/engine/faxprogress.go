@@ -167,12 +167,23 @@ func (c *Call) scheduleFaxPoll(p *faxProgress) {
 }
 
 func (c *Call) stopFaxPolls(p *faxProgress) {
-	if p == nil {
+	if p == nil || p.done {
 		return
 	}
 	p.done = true
 	c.e.cancel(p.timer)
 	p.timer = nil
+	if f, ok := c.e.cfg.FaxSessions.(FaxSessionForgetter); ok && p.name != "" {
+		f.ForgetFaxSession(p.name)
+	}
+}
+
+// FaxSessionForgetter is a FaxSessionReader that remembers something per
+// channel (the server's keeps each channel's session number) and is told
+// when the fax on a channel ended, so a channel name that comes again
+// later never reads an old session.
+type FaxSessionForgetter interface {
+	ForgetFaxSession(channel string)
 }
 
 // FaxSessionState is what Asterisk says of a running fax: the page going

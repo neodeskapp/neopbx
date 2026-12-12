@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/api/api_caller.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/device_contacts.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
@@ -248,11 +249,13 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
             opens: false,
             onPressed: () => unawaited(_copyNumber(call.callbackNumber)),
           ),
-          LineRow(
-            icon: NeoIcons.addPerson,
-            label: l10n.recentAddContact,
-            onPressed: () => unawaited(_addToContacts(call)),
-          ),
+          // A computer has no address book the app writes to (#1194).
+          if (!isDesktopPlatform)
+            LineRow(
+              icon: NeoIcons.addPerson,
+              label: l10n.recentAddContact,
+              onPressed: () => unawaited(_addToContacts(call)),
+            ),
         ],
         if (_notice != null) ...[const SizedBox(height: NeoSpace.s3), NoticeBox(text: _notice!)],
         if (detail.recordingsForbidden) ...[

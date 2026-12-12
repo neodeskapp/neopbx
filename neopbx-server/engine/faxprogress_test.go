@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,6 +22,20 @@ func (s fakeSessions) FaxSession(ctx context.Context, channel string) (FaxSessio
 		return FaxSessionState{}, errors.New("no fax session")
 	}
 	return FaxSessionState{Page: info.Page, PagesDone: info.PagesDone, RateBPS: info.RateBPS, Negotiated: info.Negotiated}, nil
+}
+
+// forgettingSessions is fakeSessions that records the channels whose fax
+// ended (FaxSessionForgetter).
+type forgettingSessions struct {
+	fakeSessions
+	mu     sync.Mutex
+	forgot []string
+}
+
+func (s *forgettingSessions) ForgetFaxSession(channel string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.forgot = append(s.forgot, channel)
 }
 
 // progressHarness is the fax harness with the fake playing every fax, the
@@ -95,6 +110,8 @@ func (h *progressHarness) checkOrder() {
 
 func TestASentFaxReportsEveryStageAndPageInOrder(t *testing.T) {
 	h := newProgressHarness(t, fake.FaxScript{Pages: 3, Negotiate: 2 * time.Second, PageTime: 4 * time.Second, T38: true, RateBPS: 9600})
+	sessions := &forgettingSessions{fakeSessions: fakeSessions{h.ast}}
+	h.eng.cfg.FaxSessions = sessions
 	id := h.sendFax("03023125950", 3)
 	if len(h.progress) != 1 || h.progress[0].Stage != FaxDialling || h.progress[0].PageCount != 3 || h.progress[0].BoxID != "box7" ||
 		h.progress[0].Direction != FaxOut {
@@ -146,6 +163,13 @@ func TestASentFaxReportsEveryStageAndPageInOrder(t *testing.T) {
 	}
 	if n < 3 {
 		t.Fatalf("%d call.fax events with a page", n)
+	}
+	// The reader is told that the channel's fax ended.
+	sessions.mu.Lock()
+	forgot := sessions.forgot
+	sessions.mu.Unlock()
+	if len(forgot) != 1 || forgot[0] == "" {
+		t.Fatalf("forgotten channels %q", forgot)
 	}
 	h.assertClean()
 }

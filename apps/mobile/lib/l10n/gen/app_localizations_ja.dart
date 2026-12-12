@@ -1543,7 +1543,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopDockWhereText => 'この画面の両側に別のモニターがあります。画面と端を選んでください。';
 
   @override
+  String get desktopEnrolAccountNote => '続行する前に、この電話システムを信頼できることを確認してください。このコンピューターはコードを作成したアカウントでサインインします。';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'このコンピューターは既にこの電話システムに $account でサインインしています。続行するとそのサインインが置き換えられます。';
+  }
+
+  @override
   String get desktopIncomingTitle => '着信';
+
+  @override
+  String get desktopKeepInTray => 'ウィンドウを閉じてもトレイで動作を続ける';
 
   @override
   String get desktopLinkEmergency => 'これは緊急番号です。発信する前に確認してください。';
@@ -1563,6 +1574,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopLinkTitle => '電話リンクから発信';
 
   @override
+  String get desktopMicText => '通話の発信と着信には NeoPBX にマイクが必要です。コンピューターの設定で NeoPBX にマイクを許可してから戻ってください。';
+
+  @override
+  String get desktopMoveBack => 'このコンピューターに戻す';
+
+  @override
   String get desktopNameOnComputer => 'このコンピューターでの名前';
 
   @override
@@ -1573,6 +1590,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'システム設定を開く';
+
+  @override
+  String get desktopPasskeyNone => 'このコンピューターにこの電話システムのパスキーが見つかりませんでした。';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line へ';
+  }
+
+  @override
+  String get desktopRecoveryText => 'このコンピューターを使えなくなったとき、各コードで 1 回サインインできます。安全な場所に保管してください。表示されるのは今だけです。';
 
   @override
   String get desktopRemoveFromComputer => 'このコンピューターから削除';
@@ -1588,6 +1616,36 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'このコンピューター';
+
+  @override
+  String get desktopSetupPasskey => 'このコンピューターでパスキーを使う';
+
+  @override
+  String get desktopShortcutCallSelection => '選択した番号に発信';
+
+  @override
+  String get desktopShortcutCopy => '任意のプログラムで番号をコピーし、ショートカットを押します。';
+
+  @override
+  String get desktopShortcutInvalid => 'このショートカットは使えません。Ctrl、Alt、Shift などの修飾キーと 1 つのキーを組み合わせてください。例: Ctrl+Shift+D';
+
+  @override
+  String get desktopShortcutNone => 'なし';
+
+  @override
+  String get desktopShortcutPress => 'キーを押してください。なしにするには Backspace';
+
+  @override
+  String get desktopShortcutSelect => '任意のプログラムで番号を選択し、ショートカットを押します。';
+
+  @override
+  String get desktopShortcutTaken => '別のプログラムがこのショートカットを使っています。別のものを選んでください。';
+
+  @override
+  String get desktopShortcutWayland => 'このデスクトップでは、ほかのプログラムが前面にある間、アプリはショートカットを使えません。';
+
+  @override
+  String get desktopShortcutsTitle => 'キーボード';
 
   @override
   String get desktopSignOutComputer => 'このコンピューターからサインアウト';
@@ -1634,6 +1692,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopStripSearch => '名前または番号';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name に発信';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system から発信';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'ウィンドウを閉じていても着信は鳴ります。';
+
+  @override
+  String get desktopTrayInCall => '通話中';
+
+  @override
+  String get desktopTrayKeepRunning => '動作を続ける';
+
+  @override
+  String get desktopTrayQuit => '終了';
+
+  @override
+  String get desktopTrayReady => '発信できます';
+
+  @override
+  String get desktopTrayRinging => '着信中です';
+
+  @override
+  String get desktopTraySettings => '設定…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX を表示';
+
+  @override
+  String get desktopVoicemailMicDenied => 'あいさつを録音するには NeoPBX にマイクが必要です。コンピューターの設定で NeoPBX にマイクを許可してから、もう一度お試しください。';
 
   @override
   String dialCallAgain(String name, String number) {

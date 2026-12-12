@@ -1552,7 +1552,19 @@ class AppLocalizationsHi extends AppLocalizations {
       'इस स्क्रीन के दोनों ओर दूसरे मॉनिटर शुरू होते हैं। एक स्क्रीन और एक किनारा चुनें।';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'जारी रखने से पहले पक्का करें कि आप इस फ़ोन सिस्टम पर भरोसा करते हैं। यह इस कंप्यूटर को उस खाते में साइन इन करेगा जिसने कोड बनाया।';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'इस कंप्यूटर पर इस फ़ोन सिस्टम में पहले से $account साइन इन है। जारी रखने पर वह साइन-इन बदल जाएगा।';
+  }
+
+  @override
   String get desktopIncomingTitle => 'आने वाली कॉल';
+
+  @override
+  String get desktopKeepInTray => 'विंडो बंद करने पर ट्रे में चलता रहे';
 
   @override
   String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
@@ -1572,6 +1584,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopLinkTitle => 'फ़ोन लिंक से कॉल करें';
 
   @override
+  String get desktopMicText =>
+      'कॉल करने और लेने के लिए NeoPBX को माइक्रोफ़ोन चाहिए। कंप्यूटर की सेटिंग में NeoPBX के लिए माइक्रोफ़ोन की अनुमति दें, फिर वापस आएँ।';
+
+  @override
+  String get desktopMoveBack => 'वापस इस कंप्यूटर पर लाएँ';
+
+  @override
   String get desktopNameOnComputer => 'इस कंप्यूटर पर नाम';
 
   @override
@@ -1582,6 +1601,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'सिस्टम सेटिंग खोलें';
+
+  @override
+  String get desktopPasskeyNone => 'इस कंप्यूटर पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली।';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line पर';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'अगर आप यह कंप्यूटर इस्तेमाल नहीं कर पाते, तो हर कोड आपको एक बार साइन इन करता है। इन्हें सुरक्षित जगह रखें। ये आपको सिर्फ़ अभी दिखेंगे।';
 
   @override
   String get desktopRemoveFromComputer => 'इस कंप्यूटर से हटाएँ';
@@ -1598,6 +1629,37 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'यह कंप्यूटर';
+
+  @override
+  String get desktopSetupPasskey => 'इस कंप्यूटर पर पासकी इस्तेमाल करें';
+
+  @override
+  String get desktopShortcutCallSelection => 'चुने गए नंबर पर कॉल करें';
+
+  @override
+  String get desktopShortcutCopy => 'किसी भी प्रोग्राम में नंबर कॉपी करें और शॉर्टकट दबाएँ।';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'यह शॉर्टकट काम नहीं करता। Ctrl, Alt या Shift जैसी मॉडिफ़ायर कुंजी के साथ एक कुंजी इस्तेमाल करें, जैसे Ctrl+Shift+D।';
+
+  @override
+  String get desktopShortcutNone => 'कोई नहीं';
+
+  @override
+  String get desktopShortcutPress => 'कुंजियाँ दबाएँ, या कोई नहीं के लिए Backspace';
+
+  @override
+  String get desktopShortcutSelect => 'किसी भी प्रोग्राम में नंबर चुनें और शॉर्टकट दबाएँ।';
+
+  @override
+  String get desktopShortcutTaken => 'कोई दूसरा प्रोग्राम यह शॉर्टकट इस्तेमाल करता है। कोई और चुनें।';
+
+  @override
+  String get desktopShortcutWayland => 'जब कोई दूसरा प्रोग्राम सामने हो, यह डेस्कटॉप किसी ऐप को शॉर्टकट नहीं देता।';
+
+  @override
+  String get desktopShortcutsTitle => 'कीबोर्ड';
 
   @override
   String get desktopSignOutComputer => 'इस कंप्यूटर से साइन आउट करें';
@@ -1646,6 +1708,44 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'नाम या नंबर';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name को कॉल करें';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system से कॉल करें';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'विंडो बंद होने पर भी कॉल बजती रहती हैं।';
+
+  @override
+  String get desktopTrayInCall => 'कॉल पर';
+
+  @override
+  String get desktopTrayKeepRunning => 'चलता रहने दें';
+
+  @override
+  String get desktopTrayQuit => 'बंद करें';
+
+  @override
+  String get desktopTrayReady => 'कॉल के लिए तैयार';
+
+  @override
+  String get desktopTrayRinging => 'एक कॉल बज रही है';
+
+  @override
+  String get desktopTraySettings => 'सेटिंग्स…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX दिखाएँ';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'अभिवादन रिकॉर्ड करने के लिए NeoPBX को माइक्रोफ़ोन चाहिए। कंप्यूटर की सेटिंग में NeoPBX के लिए माइक्रोफ़ोन की अनुमति दें, फिर दोबारा कोशिश करें।';
 
   @override
   String dialCallAgain(String name, String number) {

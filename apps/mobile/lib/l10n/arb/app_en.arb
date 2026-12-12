@@ -2271,9 +2271,26 @@
   "@desktopDockWhereText": {
     "description": "Product key mobile.desktop.dock_where_text"
   },
+  "desktopEnrolAccountNote": "Make sure you trust this phone system before continuing. It will sign this computer into the account that created the code.",
+  "@desktopEnrolAccountNote": {
+    "description": "Product key mobile.desktop.enrol_account_note"
+  },
+  "desktopEnrolReplaceNote": "This computer already has {account} on this phone system. Continuing replaces that sign-in.",
+  "@desktopEnrolReplaceNote": {
+    "description": "Product key mobile.desktop.enrol_replace_note",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
   "desktopIncomingTitle": "Incoming call",
   "@desktopIncomingTitle": {
     "description": "Product key desktop.incoming_title"
+  },
+  "desktopKeepInTray": "Keep running in the tray when you close the window",
+  "@desktopKeepInTray": {
+    "description": "Product key mobile.desktop.keep_in_tray"
   },
   "desktopLinkEmergency": "This is an emergency number. Check it before you call.",
   "@desktopLinkEmergency": {
@@ -2300,6 +2317,14 @@
   "@desktopLinkTitle": {
     "description": "Product key mobile.desktop.link_title"
   },
+  "desktopMicText": "NeoPBX needs the microphone to make and take calls. Allow the microphone for NeoPBX in the computer's settings, then come back.",
+  "@desktopMicText": {
+    "description": "Product key mobile.desktop.mic_text"
+  },
+  "desktopMoveBack": "Move back to this computer",
+  "@desktopMoveBack": {
+    "description": "Product key mobile.desktop.move_back"
+  },
   "desktopNameOnComputer": "Name on this computer",
   "@desktopNameOnComputer": {
     "description": "Product key mobile.desktop.name_on_computer"
@@ -2315,6 +2340,23 @@
   "desktopOpenSystemSettings": "Open system settings",
   "@desktopOpenSystemSettings": {
     "description": "Product key mobile.desktop.open_system_settings"
+  },
+  "desktopPasskeyNone": "No passkey for this phone system was found on this computer.",
+  "@desktopPasskeyNone": {
+    "description": "Product key mobile.desktop.passkey_none"
+  },
+  "desktopPopupOn": "On {line}",
+  "@desktopPopupOn": {
+    "description": "Product key mobile.desktop.popup_on",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopRecoveryText": "Each code signs you in once if you can no longer use this computer. Keep them somewhere safe. You see them only now.",
+  "@desktopRecoveryText": {
+    "description": "Product key mobile.desktop.recovery_text"
   },
   "desktopRemoveFromComputer": "Remove from this computer",
   "@desktopRemoveFromComputer": {
@@ -2335,6 +2377,46 @@
   "desktopSessionsThisComputer": "This computer",
   "@desktopSessionsThisComputer": {
     "description": "Product key mobile.desktop.sessions_this_computer"
+  },
+  "desktopSetupPasskey": "Use a passkey on this computer",
+  "@desktopSetupPasskey": {
+    "description": "Product key mobile.desktop.setup_passkey"
+  },
+  "desktopShortcutCallSelection": "Call the selected number",
+  "@desktopShortcutCallSelection": {
+    "description": "Product key desktop.settings_hotkey_label"
+  },
+  "desktopShortcutCopy": "Copy a number in any program and press the shortcut.",
+  "@desktopShortcutCopy": {
+    "description": "Product key mobile.desktop.shortcut_copy"
+  },
+  "desktopShortcutInvalid": "This shortcut does not work. Use a modifier such as Ctrl, Alt or Shift with one key, like Ctrl+Shift+D.",
+  "@desktopShortcutInvalid": {
+    "description": "Product key desktop.settings_hotkey_invalid"
+  },
+  "desktopShortcutNone": "None",
+  "@desktopShortcutNone": {
+    "description": "Product key mobile.desktop.shortcut_none"
+  },
+  "desktopShortcutPress": "Press the keys, or Backspace for none",
+  "@desktopShortcutPress": {
+    "description": "Product key mobile.desktop.shortcut_press"
+  },
+  "desktopShortcutSelect": "Select a number in any program and press the shortcut.",
+  "@desktopShortcutSelect": {
+    "description": "Product key mobile.desktop.shortcut_select"
+  },
+  "desktopShortcutTaken": "Another program uses this shortcut. Choose another one.",
+  "@desktopShortcutTaken": {
+    "description": "Product key desktop.settings_hotkey_taken"
+  },
+  "desktopShortcutWayland": "This desktop lets no app have shortcuts while another program is in front.",
+  "@desktopShortcutWayland": {
+    "description": "Product key mobile.desktop.shortcut_wayland"
+  },
+  "desktopShortcutsTitle": "Keyboard",
+  "@desktopShortcutsTitle": {
+    "description": "Product key mobile.desktop.shortcuts_title"
   },
   "desktopSignOutComputer": "Sign out of this computer",
   "@desktopSignOutComputer": {
@@ -2401,6 +2483,60 @@
   "desktopStripSearch": "Name or number",
   "@desktopStripSearch": {
     "description": "Product key mobile.desktop.strip_search"
+  },
+  "desktopTrayCall": "Call {name}",
+  "@desktopTrayCall": {
+    "description": "Product key mobile.desktop.tray_call",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopTrayCallFrom": "Call from {system}",
+  "@desktopTrayCallFrom": {
+    "description": "Product key mobile.desktop.tray_call_from",
+    "placeholders": {
+      "system": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopTrayCloseText": "Calls still ring while the window is closed.",
+  "@desktopTrayCloseText": {
+    "description": "Product key mobile.desktop.tray_close_text"
+  },
+  "desktopTrayInCall": "In a call",
+  "@desktopTrayInCall": {
+    "description": "Product key desktop.tray_in_call"
+  },
+  "desktopTrayKeepRunning": "Keep running",
+  "@desktopTrayKeepRunning": {
+    "description": "Product key mobile.desktop.tray_keep_running"
+  },
+  "desktopTrayQuit": "Quit",
+  "@desktopTrayQuit": {
+    "description": "Product key desktop.tray_quit"
+  },
+  "desktopTrayReady": "Ready to call",
+  "@desktopTrayReady": {
+    "description": "Product key desktop.tray_ready"
+  },
+  "desktopTrayRinging": "A call is ringing",
+  "@desktopTrayRinging": {
+    "description": "Product key desktop.tray_ringing"
+  },
+  "desktopTraySettings": "Settings…",
+  "@desktopTraySettings": {
+    "description": "Product key desktop.tray_settings"
+  },
+  "desktopTrayShow": "Show NeoPBX",
+  "@desktopTrayShow": {
+    "description": "Product key desktop.tray_show"
+  },
+  "desktopVoicemailMicDenied": "NeoPBX needs the microphone to record a greeting. Allow the microphone for NeoPBX in the computer's settings, then try again.",
+  "@desktopVoicemailMicDenied": {
+    "description": "Product key mobile.desktop.voicemail_mic_denied"
   },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {

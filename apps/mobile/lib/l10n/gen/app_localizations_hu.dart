@@ -1556,7 +1556,19 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. Ez a számítógép annak a fióknak a nevében jelentkezik be, amely a kódot létrehozta.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Ezen a számítógépen már be van jelentkezve $account ebbe a telefonrendszerbe. Ha folytatod, ez a bejelentkezés lecserélődik.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Bejövő hívás';
+
+  @override
+  String get desktopKeepInTray => 'Az ablak bezárása után fusson tovább a tálcán';
 
   @override
   String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
@@ -1576,6 +1588,13 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopLinkTitle => 'Hívás telefonhivatkozásból';
 
   @override
+  String get desktopMicText =>
+      'A NeoPBX-nek mikrofon kell a hívások indításához és fogadásához. Engedélyezd a mikrofont a NeoPBX számára a számítógép beállításaiban, majd gyere vissza.';
+
+  @override
+  String get desktopMoveBack => 'Vissza erre a számítógépre';
+
+  @override
   String get desktopNameOnComputer => 'Név ezen a számítógépen';
 
   @override
@@ -1586,6 +1605,18 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Rendszerbeállítások megnyitása';
+
+  @override
+  String get desktopPasskeyNone => 'Ezen a számítógépen nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'Vonal: $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Mindegyik kód egyszer bejelentkeztet, ha már nem tudod használni ezt a számítógépet. Tartsd őket biztonságos helyen. Csak most látod őket.';
 
   @override
   String get desktopRemoveFromComputer => 'Eltávolítás erről a számítógépről';
@@ -1602,6 +1633,39 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Ez a számítógép';
+
+  @override
+  String get desktopSetupPasskey => 'Hozzáférési kulcs ezen a számítógépen';
+
+  @override
+  String get desktopShortcutCallSelection => 'A kijelölt szám hívása';
+
+  @override
+  String get desktopShortcutCopy => 'Másoljon ki egy számot bármelyik programban, és nyomja meg a billentyűparancsot.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Ez a billentyűparancs nem működik. Használj egy módosítóbillentyűt, például Ctrl, Alt vagy Shift, egy billentyűvel, például Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Nincs';
+
+  @override
+  String get desktopShortcutPress => 'Nyomja le a billentyűket, vagy a Backspace-t, ha nem kell';
+
+  @override
+  String get desktopShortcutSelect =>
+      'Jelöljön ki egy számot bármelyik programban, és nyomja meg a billentyűparancsot.';
+
+  @override
+  String get desktopShortcutTaken => 'Egy másik program használja ezt a billentyűparancsot. Válassz másikat.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Ez az asztal nem ad billentyűparancsot alkalmazásoknak, amíg másik program van elöl.';
+
+  @override
+  String get desktopShortcutsTitle => 'Billentyűzet';
 
   @override
   String get desktopSignOutComputer => 'Kijelentkezés erről a számítógépről';
@@ -1650,6 +1714,44 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Név vagy szám';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name hívása';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Hívás innen: $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'A hívások akkor is csörögnek, ha az ablak zárva van.';
+
+  @override
+  String get desktopTrayInCall => 'Hívásban';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fusson tovább';
+
+  @override
+  String get desktopTrayQuit => 'Kilépés';
+
+  @override
+  String get desktopTrayReady => 'Hívásra kész';
+
+  @override
+  String get desktopTrayRinging => 'Hívás csörög';
+
+  @override
+  String get desktopTraySettings => 'Beállítások…';
+
+  @override
+  String get desktopTrayShow => 'A NeoPBX megjelenítése';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'A NeoPBX-nek mikrofon kell az üdvözlés felvételéhez. Engedélyezd a mikrofont a NeoPBX számára a számítógép beállításaiban, majd próbáld újra.';
 
   @override
   String dialCallAgain(String name, String number) {

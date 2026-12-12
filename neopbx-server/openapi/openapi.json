@@ -24315,7 +24315,7 @@
           "calls"
         ],
         "summary": "Take a call as a fax",
-        "description": "For a person who answered a call and hears a fax machine: the other party's fax is received into the person's own fax box (the box of the kind user for their extension) and the person's side of the call ends. Only the person on the call does it, for their own call; there is no acting for another extension. A calling fax machine gives up some 35 to 60 seconds after the answer, so take the fax within about 30 seconds. 409 fax_own_box_missing when the person has no fax box of their own, call_party_not_found when they take no part in the call, call_not_answered, call_has_three_parties, call_not_faxable when the other party is another extension's device, call_is_fax when the call is a fax already.",
+        "description": "For a person who answered a call and hears a fax machine: the other party's fax is received into the person's own fax box (their box of the kind user, which the server makes for every person with an extension) and the person's side of the call ends. Only the person on the call does it, for their own call; there is no acting for another extension. A calling fax machine gives up some 35 to 60 seconds after the answer, so take the fax within about 30 seconds. 409 fax_own_box_missing when the person has no fax box of their own, call_party_not_found when they take no part in the call, call_not_answered, call_has_three_parties, call_not_faxable when the other party is another extension's device, call_is_fax when the call is a fax already.",
         "security": [
           {
             "session": []
@@ -47501,7 +47501,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of) and every box of the departments fax.view reaches. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send) and every box of the departments where fax.send reaches together with fax.view or fax.edit.",
+        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of), the department and shared boxes of the departments fax.view reaches, and every box of the departments fax.edit reaches. A person's own box is read by that person and fax.edit only. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send; one's own box only while one has an extension) and the department and shared boxes of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -47614,7 +47614,7 @@
           "fax"
         ],
         "summary": "Add a fax box",
-        "description": "A user's box needs the extension of its owner, of the box's department. The internal number is reserved in the number space. 422 `fax_box_invalid`, `fax_kind_invalid`, `fax_extension_invalid`, `fax_members_invalid`, `fax_number_invalid`, `fax_station_id_invalid`, `fax_mail_invalid`, `number_invalid`, `department_invalid`; 409 `number_taken`.",
+        "description": "Needs only a name and who reads it: a user's box needs the extension of its owner and goes into the extension's department, any other box into the default department unless one is given. The internal number is reserved in the number space. 422 `fax_box_invalid`, `fax_kind_invalid`, `fax_extension_invalid`, `fax_members_invalid`, `fax_number_invalid`, `fax_station_id_invalid`, `fax_mail_invalid`, `number_invalid`, `department_invalid`; 409 `number_taken`.",
         "x-permission": "fax.edit",
         "security": [
           {
@@ -47650,7 +47650,7 @@
                       "department",
                       "shared"
                     ],
-                    "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
+                    "description": "Who reads the box: the person it belongs to (the person of the extension it is made for), every member of its department, or the accounts of member_ids."
                   },
                   "extension_id": {
                     "type": "string",
@@ -47853,7 +47853,7 @@
                       "department",
                       "shared"
                     ],
-                    "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
+                    "description": "Who reads the box: the person it belongs to (the person of the extension it is made for), every member of its department, or the accounts of member_ids."
                   },
                   "extension_id": {
                     "type": "string",
@@ -47948,7 +47948,7 @@
           "fax"
         ],
         "summary": "Delete a fax box",
-        "description": "Its faxes and their files go with it, its number becomes free, DIDs that pointed at it lose their destination and inbound rules that did go. 409 `fax_box_in_use` while a fax of the box is being sent or received.",
+        "description": "Its faxes and their files go with it, its number becomes free, DIDs that pointed at it lose their destination and inbound rules that did go. 409 `fax_box_in_use` while a fax of the box is being sent or received; 409 `fax_box_automatic` for a person's or department's own box, which goes with them.",
         "x-permission": "fax.edit",
         "security": [
           {
@@ -48014,7 +48014,7 @@
           "fax"
         ],
         "summary": "List faxes",
-        "description": "Newest first: the faxes of the boxes one sees.",
+        "description": "Newest first: the faxes of the boxes one sees (as GET /api/fax/boxes lists them).",
         "security": [
           {
             "session": []
@@ -48132,7 +48132,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content; repeat the part for several documents, at most 20, which become one fax in the order of the form), the box in `box_id`, the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages and the number is checked against your extension's outbound rules before anything is stored, so a refused file or number leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and the box's number as caller ID, and is tried again as the settings say. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the box's department. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content; repeat the part for several documents, at most 20, which become one fax in the order of the form), the box in `box_id` (left out: the sender's own box), the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages and the number is checked against your extension's outbound rules before anything is stored, so a refused file or number leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and is tried again as the settings say. Its caller ID, station ID and page header are the box's, else worked out when it goes out: the number whose faxes arrive in the box, else the sender's number, and the company's name. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the department of a department's or team's box; a person's own box only its person sends from. 400 `fax_form_invalid`; 404 `fax_box_not_found`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist); 429 `fax_rate_limited` after the fax setting `max_faxes_per_10_minutes` (30 by default) in 10 minutes, with Retry-After; 503 `fax_busy` while the server turned other files into fax pages for too long, with Retry-After. The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48148,7 +48148,6 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "box_id",
                   "number"
                 ],
                 "properties": {
@@ -48231,6 +48230,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -48242,7 +48244,7 @@
           "fax"
         ],
         "summary": "Preview a fax",
-        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 640 when left out, drawn at the next of the steps 160, 320, 640 and 1200), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. It asks what sending asks of the box and refuses what sending would, before anything is dialled; nothing is stored or queued. Only two previews are made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with Retry-After. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
+        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 640 when left out, drawn at the next of the steps 160, 320, 640 and 1200), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. Without `box_id` the pages are those of the sender's own box, as sending makes them. It asks what sending asks of the box and refuses what sending would, before anything is dialled; nothing is stored or queued. Only two previews are made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with Retry-After; a file that waits too long for its turn to become fax pages answers 503 `fax_busy`, as sending does. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48258,7 +48260,6 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "box_id",
                   "number"
                 ],
                 "properties": {
@@ -48382,7 +48383,7 @@
           "fax"
         ],
         "summary": "Delete several faxes",
-        "description": "All or none: each must be a fax one may delete (of a box one reads, or with fax.edit in its department; one that waits in the queue needs the right to send from its box too) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
+        "description": "All or none: each must be a fax one may delete (with fax.edit in its department, or of a box one reads; an API token deletes from the boxes its account reads only when it holds fax.send) that is not being sent or received. 400 `fax_ids_invalid` for an empty list or more than 500.",
         "security": [
           {
             "session": []
@@ -48539,7 +48540,7 @@
           "fax"
         ],
         "summary": "Delete a fax",
-        "description": "With its files. Someone who reads its box, or fax.edit in its department; a fax that waits in the queue needs the right to send from its box too. 409 `fax_box_in_use` while it is being sent or received.",
+        "description": "With its files. fax.edit in its department, or someone who reads its box; an API token deletes from the boxes its account reads only when it holds fax.send. 409 `fax_box_in_use` while it is being sent or received.",
         "security": [
           {
             "session": []
@@ -49261,7 +49262,7 @@
           "fax"
         ],
         "summary": "Turn on fax detection for a DID",
-        "description": "The DID's calls are answered and checked for a fax machine's calling tone for the settings' detect_seconds; a fax goes to the box, everything else to the DID's own destination. In multi-company mode the box must be of the DID's department.",
+        "description": "The DID's calls are answered and checked for a fax machine's calling tone for the settings' detect_seconds; a fax goes to the box, everything else to the DID's own destination. Without `box_id` the server picks the box: the person's own when the DID leads straight to a person, else the box of the DID's department; the answer names it. In multi-company mode the box must be of the DID's department.",
         "x-permission": "number.edit",
         "security": [
           {
@@ -49283,18 +49284,16 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "box_id"
-                ],
                 "additionalProperties": false,
                 "properties": {
                   "box_id": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The box; left out, the server picks it."
                   }
                 }
               }
@@ -49396,6 +49395,212 @@
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/fax": {
+      "get": {
+        "operationId": "getPersonFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Show whether a person's numbers take faxes",
+        "description": "The entered numbers that lead straight to the person's extension, whether each listens for fax machines and into which box, and the person's own box. 404 `account_not_found` for a person whose extension is in no department number.view reaches; 409 `fax_person_no_extension`.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The person's account id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person's numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonFax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setPersonFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Let a person's numbers take faxes",
+        "description": "Every entered number that leads straight to the person's extension listens for fax machines and sends them into the person's own box, in one step. Needs number.edit in the department of each of the numbers, and a box the request may see. 403 `fax_numbers_not_covered` when number.edit misses one; 404 `account_not_found`, `fax_box_not_found`; 409 `fax_person_no_extension`, `fax_no_direct_number`.",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The person's account id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person's numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonFax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePersonFax",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Stop a person's numbers taking faxes",
+        "description": "Every entered number that leads straight to the person's extension stops listening for fax machines. The person's box and its faxes stay. 403 `fax_numbers_not_covered`; 404 `account_not_found`; 409 `fax_person_no_extension`.",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The person's account id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person's numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonFax"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
             "$ref": "#/components/responses/Error"
           },
           "429": {
@@ -50170,10 +50375,25 @@
                     "maximum": 15,
                     "description": "How long fax detection listens on a voice number."
                   },
+                  "max_faxes_per_10_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "How many faxes a person sends from the console or the API in 10 minutes; more answer 429 `fax_rate_limited`. 30 by default. Mail to fax has its own limit."
+                  },
                   "cover_template": {
                     "type": "string",
                     "maxLength": 2000,
                     "description": "The cover page's text with placeholders such as {to_name} and {pages} (GET /api/fax/limits lists them); empty uses the built-in one in the sender's language. A line whose placeholders are all empty is left out."
+                  },
+                  "detect_new_numbers": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "direct",
+                      "off"
+                    ],
+                    "description": "Which newly entered numbers listen for fax machines from the start."
                   }
                 }
               }
@@ -71860,7 +72080,8 @@
           "break_destination",
           "holiday_destination",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "fax_detection"
         ],
         "additionalProperties": false,
         "properties": {
@@ -71939,9 +72160,105 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "fax_detection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DIDFax"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the number listens for fax machines before its calls go on, and into which box; null when it does not."
           }
         },
         "description": "A number of a provider, owned by a department."
+      },
+      "DIDFax": {
+        "type": "object",
+        "required": [
+          "box_id",
+          "box_name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "box_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "box_name": {
+            "type": "string"
+          }
+        },
+        "description": "The fax box a number's fax machines go to."
+      },
+      "PersonFax": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "extension_id",
+          "box_id",
+          "box_name",
+          "numbers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The person's extension."
+          },
+          "box_id": {
+            "type": "string",
+            "description": "The person's own fax box."
+          },
+          "box_name": {
+            "type": "string"
+          },
+          "numbers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "did_id",
+                "number",
+                "department_id",
+                "fax_detection"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "did_id": {
+                  "type": "string",
+                  "description": "An id: digits as text."
+                },
+                "number": {
+                  "type": "string",
+                  "description": "E.164."
+                },
+                "department_id": {
+                  "type": "string",
+                  "description": "An id: digits as text."
+                },
+                "fax_detection": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DIDFax"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "The entered numbers that lead straight to the person's extension, of the departments the request reaches with number.view."
+          }
+        },
+        "description": "A person's own numbers and whether each takes faxes."
       },
       "DIDPage": {
         "allOf": [{ "$ref": "#/components/schemas/Page" }],
@@ -84137,6 +84454,7 @@
           "name",
           "kind",
           "extension_id",
+          "user_id",
           "number",
           "fax_number",
           "station_id",
@@ -84144,6 +84462,7 @@
           "mail_to",
           "mail_members",
           "member_ids",
+          "automatic",
           "unread",
           "created_at",
           "updated_at"
@@ -84169,14 +84488,21 @@
               "department",
               "shared"
             ],
-            "description": "Who reads the box: the account of its extension, every member of its department, or the accounts of member_ids."
+            "description": "Who reads the box: the person it belongs to (the person of the extension it is made for), every member of its department, or the accounts of member_ids."
           },
           "extension_id": {
             "type": [
               "string",
               "null"
             ],
-            "description": "The extension of the box's owner, for a user's box; null otherwise."
+            "description": "For a user's box the extension its person has now; null while they have none (they read the box but send from none), and for the other kinds."
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For a user's box the person it belongs to: it stays theirs when the extension changes hands, and goes when the account is deleted. Null for the other kinds."
           },
           "number": {
             "type": "string",
@@ -84211,6 +84537,10 @@
               "type": "string"
             },
             "description": "The accounts that read a shared box; empty for the other kinds."
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "The box the server made for a person (kind user) or a department (kind department). It goes with them: it cannot be deleted or given to someone else, and its name follows theirs while it has none of its own."
           },
           "unread": {
             "type": "integer",
@@ -84784,7 +85114,9 @@
           "attempts",
           "retry_minutes",
           "detect_seconds",
-          "cover_template"
+          "max_faxes_per_10_minutes",
+          "cover_template",
+          "detect_new_numbers"
         ],
         "additionalProperties": false,
         "properties": {
@@ -84866,10 +85198,25 @@
             "maximum": 15,
             "description": "How long fax detection listens on a voice number."
           },
+          "max_faxes_per_10_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "How many faxes a person sends from the console or the API in 10 minutes; more answer 429 `fax_rate_limited`. 30 by default. Mail to fax has its own limit."
+          },
           "cover_template": {
             "type": "string",
             "maxLength": 2000,
             "description": "The cover page's text with placeholders such as {to_name} and {pages} (GET /api/fax/limits lists them); empty uses the built-in one in the sender's language. A line whose placeholders are all empty is left out."
+          },
+          "detect_new_numbers": {
+            "type": "string",
+            "enum": [
+              "all",
+              "direct",
+              "off"
+            ],
+            "description": "Which newly entered numbers listen for fax machines from the start: every one, only one that leads straight to a person, or none. Numbers entered before are never changed by it."
           }
         },
         "description": "The fax settings of the server."
