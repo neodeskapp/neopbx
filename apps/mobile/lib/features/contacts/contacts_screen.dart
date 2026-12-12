@@ -135,7 +135,9 @@ class _ContactsListPane extends ConsumerWidget {
           },
           onChanged: (s) => unawaited(notifier.setSection(s)),
         ),
-      if (showSearch) ...[
+      // On a computer the column's own field searches the contacts (one
+      // search field per screen).
+      if (showSearch && !isDesktopPlatform) ...[
         const SizedBox(height: NeoSpace.s2),
         NeoTextField(
           label: l10n.contactsSearch,
