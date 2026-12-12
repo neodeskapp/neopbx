@@ -131,3 +131,31 @@ func TestFaxPagesAreSharedFairly(t *testing.T) {
 		}
 	})
 }
+
+// The turn is the account's, not the token's (#1478): a person's session
+// and two of their API tokens asking at once still draw one page at a
+// time, so more tokens give no larger share of the server.
+func TestFaxPagesAreSharedPerAccountNotPerToken(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		w := newFaxWorld(t, s)
+		one := w.token(t, w.vera, "192.0.2.231", map[string]any{"name": "one", "full": true})
+		two := w.token(t, w.vera, "192.0.2.232", map[string]any{"name": "two", "full": true})
+		w.drawer.hold = 200 * time.Millisecond
+		var wg sync.WaitGroup
+		for i, c := range []*client{w.vera, one, two} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				c.do("GET", fmt.Sprintf("/api/faxes/%s/pages/1?width=%d", w.salesFax, []int{160, 320, 640}[i]), nil).want(t, 200, "vera's page")
+			}()
+		}
+		wg.Wait()
+		if most := w.drawer.most.Load(); most != 1 {
+			t.Errorf("%d of vera's pages drawn at once, want 1", most)
+		}
+		if got := w.drawer.drawn.Load(); got != 3 {
+			t.Errorf("%d pages drawn, want 3", got)
+		}
+	})
+}

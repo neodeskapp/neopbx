@@ -464,7 +464,8 @@ stage, the page, the tries and the next try ([Progress](#progress)).
 recipient gets them, cover page included, as PNG pictures in data URLs (`pages`, `width`,
 `images`). It asks what sending asks of the box (a token needs `fax.send`), runs the same checks and
 refusals (`prepare` in `fax/send.go` is shared) and stores and queues nothing. Only two previews are
-made at once on the server and one per account or API token; one that waits longer than 20 seconds
+made at once on the server and one per account, with all its sessions and API tokens together (an
+admin signed in as someone counts as the admin); one that waits longer than 20 seconds
 answers 503 `fax_pages_busy`, or 429 `fax_pages_yours` when the same account's other preview kept it
 waiting, both with `Retry-After`. The web caller asks for one after every change in its sender, so a refusal shows
 before the person presses Send.
@@ -721,8 +722,8 @@ The web caller's Fax tab reads faxes through the routes of the console and three
   (`document.Poppler.RasterizePage`: `pdfinfo` for the page count and that page's size, then
   `pdftoppm` for the one page), bounded to the fax's page count and page 200, pages of at most 40
   inches on a side, and widths of 120 to 1728 pixels drawn at the next of the steps 160, 320, 640,
-  1200 and 1728. At most two pages are drawn at once on the server and one per account or API
-  token (#1478), so one person who opens many pages at once leaves the other turn to everyone else.
+  1200 and 1728. At most two pages are drawn at once on the server and one per account, with all
+  its sessions and API tokens together (#1478), so one person who opens many pages at once leaves the other turn to everyone else.
   A page waits up to 20 seconds for its turns (then 503 `fax_pages_busy`, or 429 `fax_pages_yours`
   when it waited behind the same account's other page, both with `Retry-After`), and drawn pages
   stay in a cache of 48 MiB in memory, which forgets a fax's pages when the fax is deleted. So a

@@ -62,7 +62,7 @@ const (
 var ErrPagesBusy = problem(http.StatusServiceUnavailable, "fax_pages_busy")
 
 // ErrPagesYours answers a page or a preview that waited too long behind
-// the same person's (or token's) other one: each holds one turn at a time
+// the same person's other one: each account holds one turn at a time
 // (#1478), so one account cannot keep everyone else waiting.
 var ErrPagesYours = problem(http.StatusTooManyRequests, "fax_pages_yours")
 
@@ -156,7 +156,7 @@ func (p *pageState) ready() *pageState {
 	return p
 }
 
-// holderTurns is one turn per holder (an account or an API token), made
+// holderTurns is one turn per holder (an account), made
 // while someone wants it.
 type holderTurns struct {
 	mu    sync.Mutex
@@ -240,7 +240,7 @@ func (s *Service) SetRasterizer(r document.Rasterizer) { s.o.Rasterizer = r }
 // about width pixels wide (the next of a few steps up). A page the fax
 // does not have answers ErrNoDocument; a server that cannot draw PDFs
 // ErrPDFUnsupported. Looking at a page does not mark the fax read. holder
-// is who asks (an account or an API token): each draws one page at a
+// is the account that asks, with any session or token: each draws one page at a
 // time, so the server's few turns are shared fairly.
 func (s *Service) PagePicture(ctx context.Context, f Fax, n, width int, holder string) ([]byte, error) {
 	if n < 1 || n > f.Pages || n > maxPicturePage || !f.HasDocument || f.file == "" {
