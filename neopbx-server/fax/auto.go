@@ -251,11 +251,30 @@ func NewNumber(ctx context.Context, tx *store.Tx, d calling.DID, now time.Time) 
 // A box an admin chose stays. A fax being received keeps the box it
 // started in. It returns how many numbers it moved.
 func FollowNumbers(ctx context.Context, tx *store.Tx, now time.Time) (int, error) {
-	dids, err := boxIDs(ctx, tx, `SELECT did_id FROM fax_detection WHERE follows = 1 ORDER BY did_id`)
-	if err != nil || len(dids) == 0 {
+	var following int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM (SELECT 1 FROM fax_detection WHERE follows = 1 LIMIT 1) x`).Scan(&following); err != nil || following == 0 {
 		return 0, err
 	}
 	if _, err := EnsureBoxes(ctx, tx, now); err != nil {
+		return 0, err
+	}
+	// It runs on every save of an extension or a number, so one query
+	// finds the numbers whose box is not the one DetectionBox would pick
+	// and only those are looked at one by one.
+	dids, err := boxIDs(ctx, tx, `WITH own AS MATERIALIZED (
+			SELECT CAST(e.id AS TEXT) AS ext, (SELECT b.id FROM fax_boxes b WHERE b.kind = 'user' AND b.account_id = e.account_id
+				ORDER BY b.automatic DESC, b.id LIMIT 1) AS box
+			FROM extensions e WHERE e.account_id IS NOT NULL),
+		dept AS MATERIALIZED (
+			SELECT p.id AS department_id, (SELECT b.id FROM fax_boxes b WHERE b.kind = 'department' AND b.department_id = p.id
+				ORDER BY b.automatic DESC, b.id LIMIT 1) AS box
+			FROM departments p)
+		SELECT x.did_id FROM fax_detection x JOIN dids d ON d.id = x.did_id
+			LEFT JOIN own o ON d.destination_kind = 'extension' AND o.ext = d.destination_id
+			LEFT JOIN dept p ON p.department_id = d.department_id
+		WHERE x.follows = 1 AND x.box_id <> COALESCE(o.box, p.box, x.box_id)
+		ORDER BY x.did_id`)
+	if err != nil || len(dids) == 0 {
 		return 0, err
 	}
 	multi, err := access.MultiCompany(ctx, tx)
