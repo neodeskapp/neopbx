@@ -84545,8 +84545,7 @@
           "automatic",
           "unread",
           "created_at",
-          "updated_at",
-          "allowed"
+          "updated_at"
         ],
         "additionalProperties": false,
         "properties": {

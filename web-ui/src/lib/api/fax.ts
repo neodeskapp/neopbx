@@ -43,7 +43,7 @@ export const FaxBox = v.object({
 	unread: v.number(),
 	created_at: v.string(),
 	updated_at: v.string(),
-	allowed: FaxAllowed
+	allowed: v.optional(FaxAllowed)
 });
 export type FaxBox = v.InferOutput<typeof FaxBox>;
 export const FaxBoxPage = pageOf(FaxBox);

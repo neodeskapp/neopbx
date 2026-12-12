@@ -260,7 +260,7 @@
 	const loadError = $derived(store.state === 'error' ? store.error : null);
 </script>
 
-{#snippet boxNameCell(b: FaxBox)}{#if b.allowed.edit}<button
+{#snippet boxNameCell(b: FaxBox)}{#if b.allowed?.edit ?? canEditBoxes}<button
 			type="button"
 			class="link-button fax-box-open"
 			onclick={() => (editing = b)}>{b.name}</button
@@ -278,7 +278,7 @@
 		>{:else}{formatNumber(0)}{/if}{/snippet}
 {#snippet boxActionsCell(b: FaxBox)}
 	<MenuButton kebab label={t('fax.box_actions_for', { name: b.name })}>
-		{#if b.allowed.edit}
+		{#if b.allowed?.edit ?? canEditBoxes}
 			<MenuItem class="act-edit" icon={ICONS.edit} onselect={() => (editing = b)}
 				>{t('fax.edit_menu')}</MenuItem
 			>
