@@ -598,13 +598,21 @@ func (s *Service) sent(ctx context.Context, j job) error {
 	r := j.result
 	now := s.now()
 	code := errorCode(r)
+	// A cancel stays registered until the end is written, so a request
+	// that comes meanwhile waits for it instead of stopping the fax anew;
+	// every request waiting then gets the fax as it ended.
 	s.prog.mu.Lock()
-	waiter, cancelled := s.prog.cancelling[f.ID]
-	delete(s.prog.cancelling, f.ID)
+	_, cancelled := s.prog.cancelling[f.ID]
 	s.prog.mu.Unlock()
-	if waiter != nil {
-		defer close(waiter)
-	}
+	defer func() {
+		s.prog.mu.Lock()
+		waiter := s.prog.cancelling[f.ID]
+		delete(s.prog.cancelling, f.ID)
+		s.prog.mu.Unlock()
+		if waiter != nil {
+			close(waiter)
+		}
+	}()
 	cancelled = (cancelled || r.Cancelled) && !r.Success
 	status := StatusSent
 	next := time.Time{}
@@ -739,18 +747,17 @@ func (s *Service) cancelRunning(ctx context.Context, f Fax, audit func(tx *store
 	// Only the request that starts stopping the fax writes the audit
 	// entry; one repeated while the call ends waits for the same end
 	// (#1518).
-	wait, first := s.beginCancel(f.ID)
+	wait, first, err := s.beginCancel(ctx, f.ID)
+	if err != nil {
+		return Fax{}, err
+	}
 	if first {
 		if err := s.o.DB.InTx(ctx, audit); err != nil {
-			s.prog.mu.Lock()
-			if s.prog.cancelling[f.ID] == wait {
-				delete(s.prog.cancelling, f.ID)
-			}
-			s.prog.mu.Unlock()
+			s.endCancel(f.ID, wait)
 			return Fax{}, err
 		}
 	}
-	s.hangUpAndWait(ctx, sb.s, f.ID, wait)
+	s.hangUpAndWait(ctx, sb.s, f.ID, wait, first)
 	got, err := GetFax(ctx, s.o.DB, f.ID)
 	if err != nil {
 		return Fax{}, err
@@ -762,30 +769,60 @@ func (s *Service) cancelRunning(ctx context.Context, f Fax, audit func(tx *store
 // cancelWait for its result, which ends the fax cancelled without a retry
 // (sent).
 func (s *Service) stopCall(ctx context.Context, sender Sender, id int64) {
-	wait, _ := s.beginCancel(id)
-	s.hangUpAndWait(ctx, sender, id, wait)
+	if wait, first, err := s.beginCancel(ctx, id); err == nil {
+		s.hangUpAndWait(ctx, sender, id, wait, first)
+	}
 }
 
 // beginCancel marks a running fax as being stopped and returns what its
-// end closes; first is false when someone stops it already.
-func (s *Service) beginCancel(id int64) (wait chan struct{}, first bool) {
+// end closes; first is false when someone stops it already. A fax that
+// ended since the caller read it is ErrNotCancellable: its end was
+// written, so nothing would close wait.
+func (s *Service) beginCancel(ctx context.Context, id int64) (wait chan struct{}, first bool, err error) {
 	s.prog.mu.Lock()
-	defer s.prog.mu.Unlock()
 	wait, already := s.prog.cancelling[id]
 	if !already {
 		wait = make(chan struct{})
 		s.prog.cancelling[id] = wait
 	}
-	return wait, !already
+	s.prog.mu.Unlock()
+	if already {
+		return wait, false, nil
+	}
+	if cur, err := GetFax(ctx, s.o.DB, id); err != nil || cur.Status != StatusSending {
+		s.endCancel(id, wait)
+		if err != nil {
+			return nil, false, err
+		}
+		return nil, false, ErrNotCancellable
+	}
+	return wait, true, nil
 }
 
-// hangUpAndWait ends the call of a fax being stopped and waits up to
-// cancelWait for its result.
-func (s *Service) hangUpAndWait(ctx context.Context, sender Sender, id int64, wait chan struct{}) {
+// endCancel takes back a stop that beginCancel registered and releases
+// whoever waits on it, unless the fax's end did so already.
+func (s *Service) endCancel(id int64, wait chan struct{}) {
+	s.prog.mu.Lock()
+	mine := s.prog.cancelling[id] == wait
+	if mine {
+		delete(s.prog.cancelling, id)
+	}
+	s.prog.mu.Unlock()
+	if mine {
+		close(wait)
+	}
+}
+
+// hangUpAndWait ends the call of a fax being stopped when hangUp is set
+// (the request that started stopping it) and waits up to cancelWait for
+// its result.
+func (s *Service) hangUpAndWait(ctx context.Context, sender Sender, id int64, wait chan struct{}, hangUp bool) {
 	// The call id is written once the engine placed the call; before, the
 	// queue ends it as soon as it has one (start).
-	if cur, err := GetFax(ctx, s.o.DB, id); err == nil && cur.CallID != "" && cur.Status == StatusSending {
-		s.cancelCall(ctx, sender, cur.CallID)
+	if hangUp {
+		if cur, err := GetFax(ctx, s.o.DB, id); err == nil && cur.CallID != "" && cur.Status == StatusSending {
+			s.cancelCall(ctx, sender, cur.CallID)
+		}
 	}
 	select {
 	case <-wait:

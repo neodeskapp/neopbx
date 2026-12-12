@@ -25,16 +25,32 @@ type cancelSender struct {
 	fakeSender
 	f         *fixture
 	pagesDone int
-	cancels   []string
-	// delay holds the result back, as a real call takes a moment to end.
+	// delay holds the result back, as a real call takes a moment to end;
+	// hold, when set, holds it until the test closes it.
 	delay time.Duration
+	hold  chan struct{}
+
+	mu      sync.Mutex
+	cancels []string
+}
+
+// hungUp is the calls ended so far.
+func (s *cancelSender) hungUp() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.cancels)
 }
 
 func (s *cancelSender) CancelFax(ctx context.Context, callID string) error {
+	s.mu.Lock()
 	s.cancels = append(s.cancels, callID)
+	s.mu.Unlock()
 	req := s.reqs[len(s.reqs)-1]
 	go func() {
 		time.Sleep(s.delay)
+		if s.hold != nil {
+			<-s.hold
+		}
 		req.Done(engine.FaxResult{CallID: callID, Status: "FAILED", Error: "The call dropped prematurely", Pages: s.pagesDone,
 			Outcome: engine.OutcomeAnswered, Cancelled: true})
 		s.f.s.RunOnce(s.f.ctx)

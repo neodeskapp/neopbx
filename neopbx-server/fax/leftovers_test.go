@@ -52,10 +52,11 @@ func TestARetryIsRefusedWhenItsSenderCannotSend(t *testing.T) {
 	})
 }
 
-// Cancelling a fax whose call runs writes one audit entry however often
-// the request is repeated while the call ends, and a cancel that read the
-// fax as queued just before the queue started it stops it instead of
-// answering fax_not_cancellable (#1518).
+// Cancelling a fax whose call runs writes one audit entry and hangs up
+// once however often the request is repeated while the call ends, a
+// cancel that read the fax as queued just before the queue started it
+// stops it instead of answering fax_not_cancellable, and one that read it
+// as running but comes after its end writes nothing (#1518).
 func TestCancellingAFaxIsAuditedOnceAndWinsTheRace(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
@@ -65,11 +66,12 @@ func TestCancellingAFaxIsAuditedOnceAndWinsTheRace(t *testing.T) {
 			t.Fatal(err)
 		}
 		queued, _ := GetFax(f.ctx, db, x.ID)
-		snd := &cancelSender{f: f, pagesDone: 0, delay: 400 * time.Millisecond}
+		snd := &cancelSender{f: f, hold: make(chan struct{})}
 		f.s.Attach(snd)
 		f.s.RunOnce(f.ctx)
-		if cur, _ := GetFax(f.ctx, db, x.ID); cur.Status != StatusSending {
-			t.Fatalf("not started: %s", cur.Status)
+		running, _ := GetFax(f.ctx, db, x.ID)
+		if running.Status != StatusSending {
+			t.Fatalf("not started: %s", running.Status)
 		}
 		var mu sync.Mutex
 		audited := 0
@@ -79,24 +81,33 @@ func TestCancellingAFaxIsAuditedOnceAndWinsTheRace(t *testing.T) {
 			err error
 		}
 		answers := make(chan answer, 3)
-		// The first request still holds the fax as queued: the queue
-		// started it since.
-		go func() { got, err := f.s.Cancel(f.ctx, queued, audit); answers <- answer{got, err} }()
-		for range 2 {
-			go func() {
-				cur, _ := GetFax(f.ctx, db, x.ID)
-				got, err := f.s.Cancel(f.ctx, cur, audit)
-				answers <- answer{got, err}
-			}()
+		cancel := func(x Fax) { got, err := f.s.Cancel(f.ctx, x, audit); answers <- answer{got, err} }
+		go cancel(running)
+		for deadline := time.Now().Add(10 * time.Second); len(snd.hungUp()) == 0; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatal("the call was not hung up")
+			}
 		}
+		// While the call ends, the request comes again, and one still
+		// holds the fax as queued: the queue started it since.
+		go cancel(running)
+		go cancel(queued)
+		time.Sleep(2 * time.Second)
+		close(snd.hold)
 		for range 3 {
 			a := <-answers
 			if a.err != nil || a.f.Status != StatusCancelled {
 				t.Errorf("a cancel answered %+v %v", a.f.Status, a.err)
 			}
 		}
+		if _, err := f.s.Cancel(f.ctx, running, audit); !errors.Is(err, ErrNotCancellable) {
+			t.Errorf("a cancel after the end answered %v", err)
+		}
 		if audited != 1 {
 			t.Errorf("%d audit entries for one cancelled fax", audited)
+		}
+		if n := len(snd.hungUp()); n != 1 {
+			t.Errorf("the call was hung up %d times", n)
 		}
 	})
 }
