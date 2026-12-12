@@ -71,6 +71,7 @@
 #   mobile-calling-android  apps/mobile, @calls
 #   desktop-app             apps/mobile, @calls
 #   desktop-app-macos       @macos, (not for shared files)
+#   desktop-packages        apps/mobile
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   sip-core-linux          apps/mobile/packages/sip_core,
 #                           neopbx-server/calls, neopbx-server/phonefarm
@@ -130,7 +131,7 @@
 #                           or server.*:
 #                           mobile, mobile-calling-android,
 #                           mobile-car-e2e-android, mobile-push-android,
-#                           desktop-app
+#                           desktop-app, desktop-packages
 #   .github                 the jobs whose block in ci.yml, or an action they
 #                           use, names the file or its folder; for ci.yml the jobs
 #                           whose block changed, every job when the part before
@@ -3158,6 +3159,78 @@ jobs:
           pulseaudio --kill >/dev/null 2>&1 || true
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
+  # The desktop app's packages for Linux (docs/mobile.md, "Packages"): the
+  # release build with the version of VERSION, packaged as a deb, an rpm and
+  # an AppImage (tool/package_linux.sh), each installed, started and removed
+  # on this runner, the rpm on Fedora (tool/ci_desktop_packages.sh). Beside
+  # the desktop app's job, not after it.
+  desktop-packages:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'desktop-packages')
+    name: desktop packages (linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: ShellCheck the package scripts
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x apps/mobile/tool/package_linux.sh apps/mobile/tool/ci_desktop_packages.sh
+
+      - uses: ./.github/actions/flutter
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+
+      - name: Build tools, packaging tools and an X server
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            clang cmake ninja-build pkg-config
+            libgtk-3-dev libsecret-1-dev libpulse-dev libblkid-dev liblzma-dev
+            rpm libfuse2t64 xvfb dbus-x11
+
+      # appimagetool and the AppImage runtime, pinned by their SHA-256
+      - name: appimagetool
+        run: |
+          bin="$RUNNER_TEMP/appimage"
+          mkdir -p "$bin"
+          curl -fsSL -o "$bin/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl -fsSL -o "$bin/runtime" \
+            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          sha256sum -c - <<EOF
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $bin/appimagetool
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $bin/runtime
+          EOF
+          chmod +x "$bin/appimagetool"
+          {
+            echo "APPIMAGETOOL=$bin/appimagetool"
+            echo "APPIMAGE_RUNTIME=$bin/runtime"
+          } >> "$GITHUB_ENV"
+
+      - name: Packages
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Release build, packages, and each installed, started and removed
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_packages.sh "$(cat ../../VERSION)"
+
+      - name: Keep the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-packages-linux
+          path: apps/mobile/build/packages/
+          if-no-files-found: error
+          retention-days: 14
+
   # The car (packages/car with the app): calls, an answered call, a conference
   # room and a voicemail, each from the car's screen on an emulator, against
   # the test stack and the phone farm (apps/mobile/integration_test/car_test.dart).
@@ -4177,7 +4250,7 @@ jobs:
           $native/trusttest.sh after "$RUNNER_TEMP/trust" xcrun simctl spawn "$sim" "$PWD/$cli"
 
   passed:
-    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, desktop-fax, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
+    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, desktop-fax, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, desktop-packages, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
