@@ -1,0 +1,370 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/display_time.dart';
+import 'package:neopbx/core/events/live_events.dart';
+import 'package:neopbx/design/design.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/fax/fax_files.dart';
+import 'package:neopbx/features/fax/fax_models.dart';
+import 'package:neopbx/features/fax/fax_providers.dart';
+import 'package:neopbx/features/fax/fax_repository.dart';
+import 'package:neopbx/features/fax/fax_scan.dart';
+import 'package:neopbx/features/voicemail/voicemail_providers.dart';
+
+import '../../support/harness.dart';
+import 'fax_samples.dart';
+
+/// A number the tests' emergency list knows.
+const _emergency = '112';
+
+void main() {
+  setUp(() => setDisplayTimeConverter(toUtcDisplayTime));
+  tearDown(() => setDisplayTimeConverter(toLocalDisplayTime));
+
+  Future<(ProviderContainer, StreamController<LiveMessage>)> pump(
+    WidgetTester tester, {
+    FaxRepository? repo,
+    FakeFaxFiles? files,
+    FakeFaxScanner? scanner,
+    List<Override> overrides = const [],
+  }) async {
+    final live = StreamController<LiveMessage>.broadcast();
+    addTearDown(live.close);
+    final container = await pumpApp(
+      tester,
+      faxRepository: repo,
+      faxFiles: files,
+      faxScanner: scanner,
+      overrides: [
+        faxClockProvider.overrideWithValue(() => faxNow),
+        liveEventMessagesProvider.overrideWith((ref) => live.stream),
+        emergencyNumberProvider.overrideWithValue((n) async => n.trim() == _emergency ? _emergency : null),
+        ...overrides,
+      ],
+    );
+    return (container, live);
+  }
+
+  Future<void> openFax(WidgetTester tester) async {
+    await tester.tap(find.text('Voicemail').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('messages-switch-fax')));
+    await tester.pumpAndSettle();
+  }
+
+  List<String> rowOrder(WidgetTester tester) => [
+    for (final e
+        in find
+            .byWidgetPredicate(
+              (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fax-row-'),
+            )
+            .evaluate())
+      (e.widget.key! as ValueKey<String>).value.substring('fax-row-'.length),
+  ];
+
+  group('a plain SIP account (P81)', () {
+    testWidgets('has no fax: no switch, no Fax, no setting', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Voicemail').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('messages-switch-fax')), findsNothing);
+      expect(find.text('Fax'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Settings').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('settings-notify-fax')), findsNothing);
+    });
+
+    testWidgets('a NeoPBX account gets the switch and the setting', (tester) async {
+      await pump(tester, repo: await sampleRepository(tester));
+      await tester.tap(find.text('Voicemail').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('messages-switch-fax')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Settings').first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-notify-fax')), 300);
+      expect(find.byKey(const ValueKey('settings-notify-fax')), findsOneWidget);
+    });
+  });
+
+  group('the list', () {
+    testWidgets('newest first, unread marked, one count on the tab for voicemail and fax', (tester) async {
+      await pump(
+        tester,
+        repo: await sampleRepository(tester),
+        overrides: [voicemailUnreadCountProvider.overrideWithValue(2)],
+      );
+      // 2 new voicemails and 1 unread fax: one count of 3 on the tab.
+      expect(
+        find.descendant(of: find.byKey(const Key('voicemail_tab_badge')), matching: find.text('3')),
+        findsOneWidget,
+      );
+      await openFax(tester);
+      expect(rowOrder(tester), ['41', '40', '39', '38', '37', '36']);
+      expect(find.byKey(const ValueKey('fax-unread-40')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fax-unread-38')), findsNothing, reason: 'read already');
+      expect(find.byKey(const ValueKey('fax-unread-36')), findsNothing, reason: 'a sent fax is never unread');
+      expect(find.text('Sending page 3 of 7, 14.4 kbit/s'), findsOneWidget);
+      expect(find.text('Busy, trying again at 13:05 (2 of 3)'), findsOneWidget);
+      expect(find.text('Not sent. The number did not answer as a fax machine.'), findsOneWidget);
+    });
+
+    testWidgets('the search finds names and three or more digits of a number', (tester) async {
+      await pump(tester, repo: await sampleRepository(tester));
+      await openFax(tester);
+      await tester.enterText(find.byKey(const ValueKey('fax-search')), 'nordlicht');
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester), ['41', '36']);
+      await tester.enterText(find.byKey(const ValueKey('fax-search')), '030 23125630');
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester), ['39'], reason: 'the national form finds +49 30 23125 630');
+      await tester.enterText(find.byKey(const ValueKey('fax-search')), '12');
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester), isEmpty, reason: 'two digits are no number');
+      expect(find.byKey(const ValueKey('fax-empty')), findsOneWidget);
+    });
+
+    testWidgets('the box filter shows only for someone who reads two boxes', (tester) async {
+      await pump(tester, repo: await sampleRepository(tester, twoBoxes: false));
+      await openFax(tester);
+      expect(find.byKey(const ValueKey('fax-box-filter')), findsNothing);
+    });
+
+    testWidgets('with two boxes it filters by box', (tester) async {
+      final repo = await sampleRepository(tester);
+      repo.faxes.add(
+        sampleFax('50', name: 'Kanzlei Weber', boxId: '2', boxName: 'Office', ago: const Duration(minutes: 1)),
+      );
+      await pump(tester, repo: repo);
+      await openFax(tester);
+      expect(find.byKey(const ValueKey('fax-box-filter')), findsOneWidget);
+      expect(rowOrder(tester).first, '50');
+      await tester.tap(find.text('Office'));
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester), ['50']);
+      await tester.tap(find.text('Personal'));
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester), isNot(contains('50')));
+    });
+
+    testWidgets('a new fax shows at once and a running one moves page by page', (tester) async {
+      final repo = await sampleRepository(tester);
+      final (_, live) = await pump(tester, repo: repo);
+      await openFax(tester);
+      repo.faxes.add(sampleFax('60', name: 'Steuerbüro Haas', ago: Duration.zero));
+      live.add(
+        LiveMessage('fax.changed', faxNow, {
+          'type': 'fax.changed',
+          'fax': {'id': '60', 'event': 'received', 'status': 'received', 'stage': 'done', 'box_id': '1'},
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester).first, '60');
+      live.add(
+        LiveMessage('fax.changed', faxNow, {
+          'type': 'fax.changed',
+          'fax': {'id': '41', 'event': 'progress', 'status': 'sending', 'stage': 'sending', 'page': 4, 'pages_done': 3},
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sending page 4 of 7, 14.4 kbit/s'), findsOneWidget);
+    });
+  });
+
+  group('the reader', () {
+    testWidgets('opens with its pages, marks the fax read, and can mark it unread again', (tester) async {
+      final repo = await sampleRepository(tester);
+      await pump(tester, repo: repo);
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-40')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fax-pages')), findsOneWidget);
+      expect(find.text('Page 1 of 3'), findsOneWidget);
+      expect(repo.calls, contains('read 40'));
+      await tester.drag(find.byKey(const ValueKey('fax-pages')), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 2 of 3'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fax-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-more-unread')));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('unread 40'));
+    });
+
+    testWidgets('answer by fax opens the sender with the sender number', (tester) async {
+      await pump(tester, repo: await sampleRepository(tester));
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-40')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-answer')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fax-to')), findsOneWidget);
+      expect(find.text('+49 30 23125 417'), findsOneWidget);
+    });
+
+    testWidgets('stop a fax that runs; send a failed one again', (tester) async {
+      final repo = await sampleRepository(tester);
+      await pump(tester, repo: repo);
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-41')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-stop')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-cancel-confirm')));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('cancel 41'));
+      expect(find.byKey(const ValueKey('fax-stop')), findsNothing, reason: 'a stopped fax cannot be stopped');
+      expect(find.byKey(const ValueKey('fax-send-again')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fax-send-again')));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('retry 41'));
+    });
+
+    testWidgets('delete asks first', (tester) async {
+      final repo = await sampleRepository(tester);
+      await pump(tester, repo: repo);
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-38')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-more-delete')));
+      await tester.pumpAndSettle();
+      expect(repo.calls, isNot(contains('delete 38')));
+      await tester.tap(find.byKey(const ValueKey('fax-delete-confirm')));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('delete 38'));
+      expect(rowOrder(tester), isNot(contains('38')));
+    });
+  });
+
+  group('the sender', () {
+    FaxDocument doc(String name, FakeFaxRepository repo) => FaxDocument(
+      name: name,
+      bytes: repo.pagePng,
+      mediaType: name.endsWith('.pdf') ? 'application/pdf' : 'image/png',
+    );
+
+    Future<void> openSender(WidgetTester tester) async {
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-new')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('several files become one fax in the order the person sets', (tester) async {
+      final repo = await sampleRepository(tester);
+      final files = FakeFaxFiles();
+      files.nextFiles = [doc('Angebot.pdf', repo), doc('Anlage.png', repo)];
+      final scanner = FakeFaxScanner(pages: [doc('Scan 1.png', repo)]);
+      await pump(tester, repo: repo, files: files, scanner: scanner);
+      await openSender(tester);
+      await tester.enterText(find.byKey(const ValueKey('fax-to')), '030 23125950');
+      await tester.tap(find.byKey(const ValueKey('fax-add-files')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-add-scan')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(repo.previews.last.documents.map((d) => d.name), ['Angebot.pdf', 'Anlage.png', 'Scan 1.png']);
+      // The scan up one place.
+      await tester.tap(find.bySemanticsLabel('Move Scan 1.png up'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(repo.previews.last.documents.map((d) => d.name), ['Angebot.pdf', 'Scan 1.png', 'Anlage.png']);
+      await tester.tap(find.bySemanticsLabel('Remove Angebot.pdf'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fax-preview-pages')), findsOneWidget);
+      expect(find.text('Send 2 pages'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fax-send')));
+      await tester.pumpAndSettle();
+      expect(repo.sent, hasLength(1));
+      expect(repo.sent.single.number, '030 23125950');
+      expect(repo.sent.single.documents.map((d) => d.name), ['Scan 1.png', 'Anlage.png']);
+      // Back in the list, where the fax waits to be sent.
+      expect(find.text('Waiting to be sent'), findsWidgets);
+    });
+
+    for (final (code, words) in [
+      ('fax_upload_too_large', 'The files are larger than 20 MB. Leave some out or scan them at a lower resolution.'),
+      ('fax_upload_too_many_pages', 'A fax takes at most 50 pages. Leave some pages out or send two faxes.'),
+      (
+        'fax_number_not_allowed',
+        'Your extension may not call this number, so it cannot get a fax from you. Ask an administrator.',
+      ),
+      ('fax_recipient_help_line', 'Faxes never go to help lines. Call the number instead.'),
+      ('fax_rate_limited', 'You sent 30 faxes in 10 minutes. Wait a moment.'),
+    ]) {
+      testWidgets('a refusal before dialling says why: $code', (tester) async {
+        final repo = await sampleRepository(tester)
+          ..refusal = ApiException(
+            ApiFailure.refused,
+            status: 422,
+            code: code,
+            message: 'You sent 30 faxes in 10 minutes. Wait a moment.',
+          );
+        final files = FakeFaxFiles()..nextFiles = [doc('Angebot.pdf', repo)];
+        await pump(tester, repo: repo, files: files);
+        await openSender(tester);
+        await tester.enterText(find.byKey(const ValueKey('fax-to')), '030 23125950');
+        await tester.tap(find.byKey(const ValueKey('fax-add-files')));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        expect(find.text(words), findsOneWidget);
+        final send = tester.widget<NeoButton>(find.byKey(const ValueKey('fax-send')));
+        expect(send.onPressed, isNull, reason: 'nothing is dialled while a refusal stands');
+        expect(repo.sent, isEmpty);
+      });
+    }
+
+    testWidgets('an emergency number is refused here and never dialled', (tester) async {
+      final repo = await sampleRepository(tester);
+      final files = FakeFaxFiles();
+      files.nextFiles = [doc('Angebot.pdf', repo)];
+      await pump(tester, repo: repo, files: files);
+      await openSender(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-add-files')));
+      await tester.pump(const Duration(milliseconds: 500));
+      final before = repo.previews.length;
+      await tester.enterText(find.byKey(const ValueKey('fax-to')), _emergency);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Faxes never go to emergency numbers. Call the number instead.'), findsOneWidget);
+      expect(repo.previews.length, before, reason: 'the number never left the phone');
+      expect(repo.previews.map((d) => d.number), isNot(contains(_emergency)));
+    });
+
+    testWidgets('no camera: the scan says so', (tester) async {
+      final repo = await sampleRepository(tester);
+      await pump(
+        tester,
+        repo: repo,
+        scanner: FakeFaxScanner(problem: FaxScanProblem.noCamera),
+      );
+      await openSender(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-add-scan')));
+      await tester.pumpAndSettle();
+      expect(find.text('This device has no camera to scan with.'), findsOneWidget);
+    });
+
+    testWidgets('someone who may not send is told once, with no fields', (tester) async {
+      final repo = NoSendRepository(await sampleRepository(tester));
+      await pump(tester, repo: repo);
+      await openSender(tester);
+      expect(find.byKey(const ValueKey('fax-cannot-send')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fax-to')), findsNothing);
+    });
+  });
+}
+
+/// A person without an extension: reads their box, may send from none.
+class NoSendRepository extends FakeFaxRepository {
+  NoSendRepository(FakeFaxRepository base) : super(boxes: base.boxes, faxes: base.faxes, pagePng: base.pagePng);
+
+  @override
+  Future<List<FaxBoxInfo>> sendableBoxes() async => const [];
+}

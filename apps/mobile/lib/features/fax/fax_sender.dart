@@ -147,7 +147,7 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
   Future<bool> _emergency(String number) async {
     if (number.isEmpty) return false;
     try {
-      return await ref.read(emergencyNumberProvider)(number) != null;
+      return await ref.read(emergencyNumberProvider)(number).timeout(const Duration(seconds: 2)) != null;
     } on Object {
       return false;
     }

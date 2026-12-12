@@ -151,7 +151,7 @@ void main() {
         final b = await decode(dark);
         const gap = 48;
         final recorder = ui.PictureRecorder();
-        final canvas = ui.Canvas(recorder)
+        ui.Canvas(recorder)
           ..drawRect(
             ui.Rect.fromLTWH(0, 0, (a.width + gap + b.width).toDouble(), a.height.toDouble()),
             ui.Paint()..color = const ui.Color(0xFF8A8F8C),
