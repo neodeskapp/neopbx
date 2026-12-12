@@ -202,9 +202,18 @@
 
 	const boxColumns = $derived<Column<FaxBox>[]>([
 		{ id: 'name', label: t('fax.col_name'), cell: boxNameCell, primary: true, minWidth: '10rem' },
-		{ id: 'kind', label: t('fax.col_kind'), cell: kindCell },
+		// On a phone the name, the unread count and the menu: who reads it goes under the name
+		{ id: 'kind', label: t('fax.col_kind'), cell: kindCell, class: 'wide-only' },
 		...(canSeeNumbers
-			? [{ id: 'arrives', label: t('fax.col_arrives'), cell: arrivesCell, minWidth: '10rem' }]
+			? [
+					{
+						id: 'arrives',
+						label: t('fax.col_arrives'),
+						cell: arrivesCell,
+						minWidth: '10rem',
+						class: 'wide-only'
+					}
+				]
 			: []),
 		{ id: 'unread', label: t('fax.col_unread'), cell: unreadCell, align: 'num' as const },
 		{
@@ -223,7 +232,7 @@
 			type="button"
 			class="link-button fax-box-open"
 			onclick={() => (editing = b)}>{b.name}</button
-		>{:else}{b.name}{/if}{/snippet}
+		>{:else}{b.name}{/if}<span class="phone-only">{t(boxKindKey(b))}</span>{/snippet}
 {#snippet kindCell(b: FaxBox)}{t(boxKindKey(b))}{/snippet}
 {#snippet arrivesCell(b: FaxBox)}{@const d = deliveries.get(
 		b.id
@@ -415,6 +424,19 @@
 	}
 	.arrives {
 		display: block;
+	}
+	.phone-only {
+		display: none;
+	}
+	@media (max-width: 599px) {
+		.fax-page :global(.wide-only) {
+			display: none;
+		}
+		.phone-only {
+			display: block;
+			color: var(--text-muted);
+			font-size: var(--text-sm);
+		}
 	}
 	.link-button {
 		padding: 0;
