@@ -78,6 +78,13 @@ func (n *Notifier) Voicemail(box, message int64, at time.Time) {
 	}
 }
 
+// Fax wakes the phones of accounts for a fax (fax.Service.SetPush).
+func (n *Notifier) Fax(accounts []int64, fax int64, at time.Time) {
+	if n.mobile != nil {
+		n.mobile.Fax(accounts, fax, at)
+	}
+}
+
 func (n *Notifier) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	if n.browser != nil {

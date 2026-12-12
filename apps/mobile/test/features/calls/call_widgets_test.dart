@@ -69,6 +69,11 @@ class _SpyActions implements CallActions {
   void join() {}
   @override
   void holdAndAnswer() {}
+
+  int takenAsFax = 0;
+
+  @override
+  void takeAsFax() => takenAsFax++;
   int micSettingsOpened = 0;
 
   @override

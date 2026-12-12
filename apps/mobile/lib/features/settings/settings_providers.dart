@@ -202,6 +202,7 @@ class NotificationSettings {
     this.voicemail = true,
     this.missedCalls = true,
     this.hideMessagePreview = false,
+    this.fax = true,
   });
 
   factory NotificationSettings.fromJson(Map<String, Object?> json) => NotificationSettings(
@@ -209,6 +210,7 @@ class NotificationSettings {
     voicemail: json['voicemail'] is bool ? json['voicemail']! as bool : true,
     missedCalls: json['missed_calls'] is bool ? json['missed_calls']! as bool : true,
     hideMessagePreview: json['hide_message_preview'] is bool ? json['hide_message_preview']! as bool : false,
+    fax: json['fax'] is bool ? json['fax']! as bool : true,
   );
 
   bool get incomingCalls => true;
@@ -217,19 +219,29 @@ class NotificationSettings {
   final bool missedCalls;
   final bool hideMessagePreview;
 
-  NotificationSettings copyWith({bool? messages, bool? voicemail, bool? missedCalls, bool? hideMessagePreview}) =>
-      NotificationSettings(
-        messages: messages ?? this.messages,
-        voicemail: voicemail ?? this.voicemail,
-        missedCalls: missedCalls ?? this.missedCalls,
-        hideMessagePreview: hideMessagePreview ?? this.hideMessagePreview,
-      );
+  /// A new fax, and the end of a fax the person sent.
+  final bool fax;
+
+  NotificationSettings copyWith({
+    bool? messages,
+    bool? voicemail,
+    bool? missedCalls,
+    bool? hideMessagePreview,
+    bool? fax,
+  }) => NotificationSettings(
+    messages: messages ?? this.messages,
+    voicemail: voicemail ?? this.voicemail,
+    missedCalls: missedCalls ?? this.missedCalls,
+    hideMessagePreview: hideMessagePreview ?? this.hideMessagePreview,
+    fax: fax ?? this.fax,
+  );
 
   Map<String, Object?> toJson() => {
     'messages': messages,
     'voicemail': voicemail,
     'missed_calls': missedCalls,
     'hide_message_preview': hideMessagePreview,
+    'fax': fax,
   };
 }
 

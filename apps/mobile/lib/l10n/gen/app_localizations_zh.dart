@@ -165,6 +165,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callErrorSignedOut => '你已退出登录。请重新登录以接听来电。';
 
   @override
+  String callFaxIn(String box) {
+    return '来电传真，$box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return '外发传真，$box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String get callFaxTaken => '传真将进入你的传真箱。';
+
+  @override
   String get callFindColleague => '查找同事';
 
   @override
@@ -395,6 +413,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => '保持中，已静音';
+
+  @override
+  String get callTakeFax => '作为传真接收';
 
   @override
   String get callTonesSent => '已发送的音调';
@@ -698,6 +719,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatBackToList => '返回会话列表';
+
+  @override
+  String get chatCameraOff => 'NeoPBX 的相机已关闭。请在手机设置中为 NeoPBX 开启相机，然后重试。';
 
   @override
   String get chatCameraUnavailable => '此设备没有可用的摄像头。';
@@ -1826,6 +1850,467 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorTryAgain => '重试';
 
   @override
+  String get faxActionFailed => '操作未成功。请重试。';
+
+  @override
+  String get faxAllBoxes => '全部';
+
+  @override
+  String get faxAnswer => '用传真回复';
+
+  @override
+  String get faxApiNoExtension => '你需要一个分机才能发送传真。';
+
+  @override
+  String get faxApiNumberNotAllowed => '你的分机不能拨打这个号码，所以也无法向它发送传真。请询问管理员。';
+
+  @override
+  String get faxApiNumberUnreachable => '没有线路能到达这个号码。请检查号码或询问管理员。';
+
+  @override
+  String get faxApiPagesBusy => '服务器正在绘制大量传真页面。请几秒后再试。';
+
+  @override
+  String get faxApiRecipientEmergency => '传真不会发往紧急号码。请直接拨打该号码。';
+
+  @override
+  String get faxApiRecipientHelpLine => '传真不会发往求助热线。请直接拨打该号码。';
+
+  @override
+  String get faxApiRecipientInternal => '这个内部号码不是传真箱。请输入传真号码。';
+
+  @override
+  String get faxApiRecipientOwnBox => '这是该传真箱自己的号码。请输入收件人的传真号码。';
+
+  @override
+  String get faxBack => '返回传真';
+
+  @override
+  String get faxCall => '呼叫';
+
+  @override
+  String faxCancelMessage(String name) {
+    return '发给 $name 的传真将不会发送。已发出的页面会留在收件人处。';
+  }
+
+  @override
+  String get faxCancelTitle => '停止这份传真？';
+
+  @override
+  String get faxCancelled => '传真已停止。';
+
+  @override
+  String get faxCover => '封面页';
+
+  @override
+  String get faxDelete => '删除';
+
+  @override
+  String get faxDeleteAsk => '删除…';
+
+  @override
+  String get faxDeleteMessage => '所有阅读此传真箱的人都将看不到这份传真。';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return '删除与 $name 的传真？';
+  }
+
+  @override
+  String get faxDeleted => '传真已删除。';
+
+  @override
+  String get faxDocuments => '文档';
+
+  @override
+  String get faxDownloadPdf => '下载为 PDF';
+
+  @override
+  String get faxErrorBarred => '此分机不允许拨打该号码。';
+
+  @override
+  String get faxErrorBlocked => '该号码已被屏蔽。';
+
+  @override
+  String get faxErrorBusy => '线路忙。';
+
+  @override
+  String get faxErrorCancelled => '传真已取消。';
+
+  @override
+  String get faxErrorDocumentError => '无法读取传真文档。';
+
+  @override
+  String get faxErrorFailed => '传真失败。';
+
+  @override
+  String get faxErrorFaxFailed => '传真机未能完成传真。';
+
+  @override
+  String get faxErrorHungUp => '对方在传真过程中挂断。';
+
+  @override
+  String get faxErrorIncomplete => '并非所有页面都已送达。';
+
+  @override
+  String get faxErrorInterrupted => '传真进行中服务器重新启动。';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return '线路在第 $page 页断开。';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => '两台传真机无法商定发送方式。';
+
+  @override
+  String get faxErrorNoAnswer => '无人接听。';
+
+  @override
+  String get faxErrorNoExtension => '发件人没有分机。';
+
+  @override
+  String get faxErrorNoPages => '没有页面送达。';
+
+  @override
+  String get faxErrorNoRoute => '没有呼出规则涵盖此号码。';
+
+  @override
+  String get faxErrorNotAFax => '该号码没有传真机应答。';
+
+  @override
+  String get faxErrorRecipientInvalid => '无法向此号码发送传真。';
+
+  @override
+  String get faxErrorRefused => '拨往此号码的呼叫会被拒绝。';
+
+  @override
+  String get faxErrorSenderLeft => '发送人已无权从此传真箱发送。';
+
+  @override
+  String get faxErrorTimeout => '传真耗时过长。';
+
+  @override
+  String get faxErrorTooLarge => '传真太大，无法保存。';
+
+  @override
+  String get faxErrorTransmissionFailed => '页面未能完整传输。';
+
+  @override
+  String get faxErrorTrunksFailed => '没有中继能接受此呼叫。';
+
+  @override
+  String get faxErrorUnavailable => '无法接通该号码。';
+
+  @override
+  String get faxErrorUnknownNumber => '该号码不存在。';
+
+  @override
+  String faxFileDown(String name) {
+    return '将 $name 下移';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return '上移 $name';
+  }
+
+  @override
+  String get faxFiles => '文件';
+
+  @override
+  String get faxForward => '通过邮件转发…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return '仅限 $domains 的地址。';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'name@example.com';
+
+  @override
+  String get faxForwardSend => '转发';
+
+  @override
+  String get faxForwardTitle => '通过邮件转发';
+
+  @override
+  String get faxForwardTo => '收件人';
+
+  @override
+  String get faxForwardedOne => '传真将通过邮件发出。';
+
+  @override
+  String get faxFrom => '发件方';
+
+  @override
+  String get faxLoadFailed => '无法加载传真。';
+
+  @override
+  String get faxMarkUnread => '标为未读';
+
+  @override
+  String faxMore(String name) {
+    return '与 $name 的传真的更多操作';
+  }
+
+  @override
+  String get faxMyBox => '个人';
+
+  @override
+  String get faxNew => '新传真';
+
+  @override
+  String get faxNewTo => '向此号码发送新传真';
+
+  @override
+  String get faxNoBoxText => '请向管理员申请传真箱。';
+
+  @override
+  String get faxNoBoxTitle => '没有传真箱';
+
+  @override
+  String get faxNoCamera => '此设备没有可用于扫描的相机。';
+
+  @override
+  String get faxNoPictures => '此服务器无法显示页面。请下载 PDF 阅读传真。';
+
+  @override
+  String get faxNone => '还没有传真。';
+
+  @override
+  String get faxNoneFound => '没有匹配的传真。';
+
+  @override
+  String get faxNote => '封面页备注';
+
+  @override
+  String get faxNotePlaceholder => '给收件人的备注';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return '发给 $name 的传真未发出。$reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return '发给 $name 的传真已发出。';
+  }
+
+  @override
+  String faxPage(String page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return '第 $page 页，共 $pages 页';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count 页';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count 页';
+  }
+
+  @override
+  String get faxPagesStrip => '页面';
+
+  @override
+  String get faxPhotos => '照片';
+
+  @override
+  String get faxPreview => '收件人收到的页面';
+
+  @override
+  String get faxPreviewEmpty => '添加文档或封面页即可查看页面。';
+
+  @override
+  String get faxPreviewLoading => '正在准备页面';
+
+  @override
+  String get faxPreviewTo => '输入传真号码或姓名开始。';
+
+  @override
+  String get faxProgressConnected => '已连接';
+
+  @override
+  String get faxProgressDialling => '正在拨号';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return '未发送。$reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return '未收到。$reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return '正在接收第 $page 页，$speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason，将于 $time 重试（第 $attempt 次，共 $attempts 次）';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return '正在发送第 $page 页，共 $pages 页，$speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => '等待发送';
+
+  @override
+  String get faxReasonBusy => '占线';
+
+  @override
+  String get faxReasonFailed => '失败';
+
+  @override
+  String get faxReasonFaxFailed => '传真机之间无法通信';
+
+  @override
+  String get faxReasonHungUp => '对方已挂断';
+
+  @override
+  String get faxReasonNoAnswer => '无人接听';
+
+  @override
+  String get faxReasonTimeout => '耗时太长';
+
+  @override
+  String get faxReasonTrunksFailed => '没有空闲线路';
+
+  @override
+  String get faxReasonUnavailable => '无法接通';
+
+  @override
+  String get faxReceived => '已收到';
+
+  @override
+  String get faxRefuseCorrupt => '有文件无法读取。请打开它，另存为 PDF 后重新添加。';
+
+  @override
+  String get faxRefuseFailed => '无法准备传真。请稍后再试。';
+
+  @override
+  String get faxRefuseNoExtension => '发送传真需要分机。请向管理员申请。';
+
+  @override
+  String get faxRefuseNumber => '这不是传真号码。请检查后重新输入。';
+
+  @override
+  String get faxRefusePdf => '此服务器无法读取 PDF。请以图片添加页面，或请管理员安装 poppler-utils。';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return '文件超过 $size。请去掉一些，或用较低分辨率扫描。';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return '一份传真最多 $pages 页。请去掉一些页面或分两份发送。';
+  }
+
+  @override
+  String get faxRefuseUnsupported => '此文件既不是 PDF 也不是图片。请另存为 PDF 后重新添加。';
+
+  @override
+  String get faxRetried => '传真正在重新发送。';
+
+  @override
+  String get faxScan => '扫描';
+
+  @override
+  String get faxScanAgain => '重拍';
+
+  @override
+  String get faxScanCrop => '把四个角拖到页面边缘。';
+
+  @override
+  String faxScanName(String page) {
+    return '扫描 $page';
+  }
+
+  @override
+  String get faxScanUse => '使用此页';
+
+  @override
+  String get faxSearch => '搜索传真';
+
+  @override
+  String get faxSearchPlaceholder => '姓名、号码或主题';
+
+  @override
+  String get faxSend => '发送传真';
+
+  @override
+  String get faxSendAgain => '重新发送';
+
+  @override
+  String get faxSendNow => '发送';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return '发送 $count 页';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return '发送 $count 页';
+  }
+
+  @override
+  String get faxSent => '已发送';
+
+  @override
+  String get faxShare => '分享 PDF';
+
+  @override
+  String get faxStatusCancelled => '已取消';
+
+  @override
+  String get faxStop => '停止传真';
+
+  @override
+  String get faxSwitch => '语音信箱或传真';
+
+  @override
+  String faxTabNew(String count) {
+    return '语音信箱和传真，$count 条新项目';
+  }
+
+  @override
+  String get faxTo => '收件人';
+
+  @override
+  String get faxToChange => '选择其他收件人';
+
+  @override
+  String get faxToPlaceholder => '传真号码或姓名';
+
+  @override
+  String get faxUnknownNumber => '未知号码';
+
+  @override
+  String get faxUnread => '未读';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when：所有来电者';
   }
@@ -2185,6 +2670,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pushEndedOffline => '此手机离线时通话已结束。';
 
   @override
+  String get pushNewFax => '新传真';
+
+  @override
   String get pushNewVoicemail => '新语音留言';
 
   @override
@@ -2347,6 +2835,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recentMissed => '未接';
+
+  @override
+  String get recentMissedAsFax => '未接来电，听起来像传真机';
 
   @override
   String get recentNoExtension => '你的账号还没有分机号。';
@@ -2603,6 +3094,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => '来电';
+
+  @override
+  String get settingsNotifyFax => '传真';
 
   @override
   String get settingsNotifyHidePreview => '隐藏发送者和消息正文';
@@ -3144,6 +3638,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tabsContacts => '联系人';
+
+  @override
+  String get tabsFax => '传真';
 
   @override
   String get tabsRecent => '最近';
@@ -3790,6 +4287,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callErrorSignedOut => '你已登出。請重新登入以接聽來電。';
 
   @override
+  String callFaxIn(String box) {
+    return '來電傳真，$box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return '外撥傳真，$box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return '第 $page 頁';
+  }
+
+  @override
+  String get callFaxTaken => '傳真將進入你的傳真箱。';
+
+  @override
   String get callFindColleague => '尋找同事';
 
   @override
@@ -4020,6 +4535,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callSystemOnHoldMuted => '保留中，已靜音';
+
+  @override
+  String get callTakeFax => '作為傳真接收';
 
   @override
   String get callTonesSent => '已傳送的音調';
@@ -4323,6 +4841,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatBackToList => '返回對話清單';
+
+  @override
+  String get chatCameraOff => 'NeoPBX 的相機已關閉。請在手機設定中為 NeoPBX 開啟相機，然後再試一次。';
 
   @override
   String get chatCameraUnavailable => '此裝置沒有可用的相機。';
@@ -5451,6 +5972,467 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get errorTryAgain => '重試';
 
   @override
+  String get faxActionFailed => '沒有成功。請再試一次。';
+
+  @override
+  String get faxAllBoxes => '全部';
+
+  @override
+  String get faxAnswer => '用傳真回覆';
+
+  @override
+  String get faxApiNoExtension => '你需要一個分機才能傳送傳真。';
+
+  @override
+  String get faxApiNumberNotAllowed => '你的分機不能撥打這個號碼，所以也無法向它發送傳真。請詢問管理員。';
+
+  @override
+  String get faxApiNumberUnreachable => '沒有線路能到達這個號碼。請檢查號碼或詢問管理員。';
+
+  @override
+  String get faxApiPagesBusy => '伺服器正在繪製大量傳真頁面。請幾秒後再試。';
+
+  @override
+  String get faxApiRecipientEmergency => '傳真不會發往緊急號碼。請直接撥打該號碼。';
+
+  @override
+  String get faxApiRecipientHelpLine => '傳真不會發往求助專線。請直接撥打該號碼。';
+
+  @override
+  String get faxApiRecipientInternal => '這個內部號碼不是傳真箱。請輸入傳真號碼。';
+
+  @override
+  String get faxApiRecipientOwnBox => '這是該傳真箱自己的號碼。請輸入收件人的傳真號碼。';
+
+  @override
+  String get faxBack => '返回傳真';
+
+  @override
+  String get faxCall => '撥打';
+
+  @override
+  String faxCancelMessage(String name) {
+    return '給 $name 的傳真將不會傳送。已送出的頁面會留在收件人處。';
+  }
+
+  @override
+  String get faxCancelTitle => '停止這份傳真？';
+
+  @override
+  String get faxCancelled => '傳真已停止。';
+
+  @override
+  String get faxCover => '封面頁';
+
+  @override
+  String get faxDelete => '刪除';
+
+  @override
+  String get faxDeleteAsk => '刪除…';
+
+  @override
+  String get faxDeleteMessage => '所有閱讀此傳真箱的人都將看不到這份傳真。';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return '刪除與 $name 的傳真？';
+  }
+
+  @override
+  String get faxDeleted => '傳真已刪除。';
+
+  @override
+  String get faxDocuments => '文件';
+
+  @override
+  String get faxDownloadPdf => '下載為 PDF';
+
+  @override
+  String get faxErrorBarred => '此分機不得撥打該號碼。';
+
+  @override
+  String get faxErrorBlocked => '該號碼已封鎖。';
+
+  @override
+  String get faxErrorBusy => '線路忙碌。';
+
+  @override
+  String get faxErrorCancelled => '傳真已取消。';
+
+  @override
+  String get faxErrorDocumentError => '無法讀取傳真文件。';
+
+  @override
+  String get faxErrorFailed => '傳真失敗。';
+
+  @override
+  String get faxErrorFaxFailed => '傳真機無法完成傳真。';
+
+  @override
+  String get faxErrorHungUp => '對方在傳真過程中掛斷。';
+
+  @override
+  String get faxErrorIncomplete => '並非所有頁面都已送達。';
+
+  @override
+  String get faxErrorInterrupted => '傳真進行中伺服器重新啟動。';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return '線路在第 $page 頁中斷。';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => '兩台傳真機無法協商傳送方式。';
+
+  @override
+  String get faxErrorNoAnswer => '無人接聽。';
+
+  @override
+  String get faxErrorNoExtension => '寄件者沒有分機。';
+
+  @override
+  String get faxErrorNoPages => '沒有任何頁面送達。';
+
+  @override
+  String get faxErrorNoRoute => '沒有撥出規則涵蓋此號碼。';
+
+  @override
+  String get faxErrorNotAFax => '該號碼沒有傳真機應答。';
+
+  @override
+  String get faxErrorRecipientInvalid => '無法傳真到此號碼。';
+
+  @override
+  String get faxErrorRefused => '撥往此號碼的通話會被拒絕。';
+
+  @override
+  String get faxErrorSenderLeft => '傳送人已無權從此傳真箱傳送。';
+
+  @override
+  String get faxErrorTimeout => '傳真耗時過久。';
+
+  @override
+  String get faxErrorTooLarge => '傳真太大，無法保存。';
+
+  @override
+  String get faxErrorTransmissionFailed => '頁面未能完整傳輸。';
+
+  @override
+  String get faxErrorTrunksFailed => '沒有中繼能接受此通話。';
+
+  @override
+  String get faxErrorUnavailable => '無法接通該號碼。';
+
+  @override
+  String get faxErrorUnknownNumber => '該號碼不存在。';
+
+  @override
+  String faxFileDown(String name) {
+    return '將 $name 下移';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return '上移 $name';
+  }
+
+  @override
+  String get faxFiles => '檔案';
+
+  @override
+  String get faxForward => '透過郵件轉寄…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return '僅限 $domains 的地址。';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'name@example.com';
+
+  @override
+  String get faxForwardSend => '轉寄';
+
+  @override
+  String get faxForwardTitle => '透過郵件轉寄';
+
+  @override
+  String get faxForwardTo => '收件人';
+
+  @override
+  String get faxForwardedOne => '傳真將透過郵件寄出。';
+
+  @override
+  String get faxFrom => '寄件方';
+
+  @override
+  String get faxLoadFailed => '無法載入傳真。';
+
+  @override
+  String get faxMarkUnread => '標為未讀';
+
+  @override
+  String faxMore(String name) {
+    return '與 $name 的傳真的更多操作';
+  }
+
+  @override
+  String get faxMyBox => '個人';
+
+  @override
+  String get faxNew => '新傳真';
+
+  @override
+  String get faxNewTo => '傳送新傳真到此號碼';
+
+  @override
+  String get faxNoBoxText => '請向管理員申請傳真箱。';
+
+  @override
+  String get faxNoBoxTitle => '沒有傳真箱';
+
+  @override
+  String get faxNoCamera => '這台裝置沒有可用來掃描的相機。';
+
+  @override
+  String get faxNoPictures => '此伺服器無法顯示頁面。請下載 PDF 閱讀傳真。';
+
+  @override
+  String get faxNone => '還沒有傳真。';
+
+  @override
+  String get faxNoneFound => '沒有相符的傳真。';
+
+  @override
+  String get faxNote => '封面頁備註';
+
+  @override
+  String get faxNotePlaceholder => '給收件人的備註';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return '給 $name 的傳真未送出。$reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return '給 $name 的傳真已送出。';
+  }
+
+  @override
+  String faxPage(String page) {
+    return '第 $page 頁';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return '第 $page 頁，共 $pages 頁';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count 頁';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count 頁';
+  }
+
+  @override
+  String get faxPagesStrip => '頁面';
+
+  @override
+  String get faxPhotos => '照片';
+
+  @override
+  String get faxPreview => '收件人收到的頁面';
+
+  @override
+  String get faxPreviewEmpty => '加入文件或封面頁即可查看頁面。';
+
+  @override
+  String get faxPreviewLoading => '正在準備頁面';
+
+  @override
+  String get faxPreviewTo => '輸入傳真號碼或姓名開始。';
+
+  @override
+  String get faxProgressConnected => '已連線';
+
+  @override
+  String get faxProgressDialling => '正在撥號';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return '未傳送。$reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return '未收到。$reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return '正在接收第 $page 頁，$speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason，將於 $time 重試（第 $attempt 次，共 $attempts 次）';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return '正在傳送第 $page 頁，共 $pages 頁，$speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => '等待傳送';
+
+  @override
+  String get faxReasonBusy => '忙線';
+
+  @override
+  String get faxReasonFailed => '失敗';
+
+  @override
+  String get faxReasonFaxFailed => '傳真機之間無法溝通';
+
+  @override
+  String get faxReasonHungUp => '對方已掛斷';
+
+  @override
+  String get faxReasonNoAnswer => '無人接聽';
+
+  @override
+  String get faxReasonTimeout => '耗時太長';
+
+  @override
+  String get faxReasonTrunksFailed => '沒有空閒線路';
+
+  @override
+  String get faxReasonUnavailable => '無法接通';
+
+  @override
+  String get faxReceived => '已收到';
+
+  @override
+  String get faxRefuseCorrupt => '有檔案無法讀取。請開啟它，另存為 PDF 後重新加入。';
+
+  @override
+  String get faxRefuseFailed => '無法準備傳真。請稍後再試。';
+
+  @override
+  String get faxRefuseNoExtension => '傳送傳真需要分機。請向管理員申請。';
+
+  @override
+  String get faxRefuseNumber => '這不是傳真號碼。請檢查後重新輸入。';
+
+  @override
+  String get faxRefusePdf => '此伺服器無法讀取 PDF。請以圖片加入頁面，或請管理員安裝 poppler-utils。';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return '檔案超過 $size。請移除一些，或用較低解析度掃描。';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return '一份傳真最多 $pages 頁。請移除一些頁面或分兩份傳送。';
+  }
+
+  @override
+  String get faxRefuseUnsupported => '此檔案既不是 PDF 也不是圖片。請另存為 PDF 後重新加入。';
+
+  @override
+  String get faxRetried => '傳真正在重新傳送。';
+
+  @override
+  String get faxScan => '掃描';
+
+  @override
+  String get faxScanAgain => '重拍';
+
+  @override
+  String get faxScanCrop => '把四個角拖到頁面邊緣。';
+
+  @override
+  String faxScanName(String page) {
+    return '掃描 $page';
+  }
+
+  @override
+  String get faxScanUse => '使用此頁';
+
+  @override
+  String get faxSearch => '搜尋傳真';
+
+  @override
+  String get faxSearchPlaceholder => '姓名、號碼或主旨';
+
+  @override
+  String get faxSend => '傳送傳真';
+
+  @override
+  String get faxSendAgain => '重新傳送';
+
+  @override
+  String get faxSendNow => '傳送';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return '傳送 $count 頁';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return '傳送 $count 頁';
+  }
+
+  @override
+  String get faxSent => '已傳送';
+
+  @override
+  String get faxShare => '分享 PDF';
+
+  @override
+  String get faxStatusCancelled => '已取消';
+
+  @override
+  String get faxStop => '停止傳真';
+
+  @override
+  String get faxSwitch => '語音信箱或傳真';
+
+  @override
+  String faxTabNew(String count) {
+    return '語音信箱和傳真，$count 則新項目';
+  }
+
+  @override
+  String get faxTo => '收件人';
+
+  @override
+  String get faxToChange => '選擇其他收件人';
+
+  @override
+  String get faxToPlaceholder => '傳真號碼或姓名';
+
+  @override
+  String get faxUnknownNumber => '未知號碼';
+
+  @override
+  String get faxUnread => '未讀';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when：所有來電者';
   }
@@ -5810,6 +6792,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pushEndedOffline => '這支手機離線時通話已結束。';
 
   @override
+  String get pushNewFax => '新傳真';
+
+  @override
   String get pushNewVoicemail => '新語音留言';
 
   @override
@@ -5972,6 +6957,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get recentMissed => '未接';
+
+  @override
+  String get recentMissedAsFax => '未接來電，聽起來像傳真機';
 
   @override
   String get recentNoExtension => '你的帳號還沒有分機號碼。';
@@ -6228,6 +7216,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsNotifyCalls => '來電';
+
+  @override
+  String get settingsNotifyFax => '傳真';
 
   @override
   String get settingsNotifyHidePreview => '隱藏寄件者與訊息內容';
@@ -6769,6 +7760,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tabsContacts => '聯絡人';
+
+  @override
+  String get tabsFax => '傳真';
 
   @override
   String get tabsRecent => '最近';

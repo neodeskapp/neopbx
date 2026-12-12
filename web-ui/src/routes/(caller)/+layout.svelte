@@ -29,7 +29,7 @@
 	import CallArea from '#lib/caller/CallArea.svelte';
 	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
 	import DialPad from '#lib/caller/DialPad.svelte';
-	import { callerFax } from '#lib/caller/fax.svelte.ts';
+	import { callerFax, callerPrintouts } from '#lib/caller/fax.svelte.ts';
 	import type { FaxEvent } from '#lib/fax/store.svelte.ts';
 	import FirstRun from '#lib/caller/FirstRun.svelte';
 	import Glyph from '#lib/caller/Glyph.svelte';
@@ -255,7 +255,10 @@
 			},
 			failed: () => ui.say(t('webcaller.call_failed'))
 		});
+		// Printouts of the app's fax printer open the fax sender (lib/fax/printouts.svelte.ts)
+		const stopPrintouts = callerPrintouts.start(bridge);
 		return () => {
+			stopPrintouts();
 			stopBridge();
 			stopCountsPoll();
 			stopCountsEvents();
