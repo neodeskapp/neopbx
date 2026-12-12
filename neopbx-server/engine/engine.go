@@ -158,6 +158,11 @@ type Config struct {
 	// out of native RTP bridging, which would carry the digits past
 	// Asterisk's core unseen.
 	BridgeDTMF bool
+	// Recordings reads and deletes Asterisk's stored recordings, for
+	// recordings a call drops (Call.DiscardRecording). Nil uses the port
+	// when it offers them (the fake does); the server's and the call
+	// tests' ports wrap the ARI client and hand it in here.
+	Recordings asterisk.Recordings
 	// CallerNames names the outside party of a call (callernames.go);
 	// nil keeps the name the provider sent.
 	CallerNames CallerNames

@@ -6358,6 +6358,7 @@
       "name_on_computer": "Naam op deze computer",
       "notify_permission_off": "Meldingen staan uit in de instellingen van de computer.",
       "open_links": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX",
+      "open_log_folder": "Logmap openen",
       "open_system_settings": "Systeeminstellingen openen",
       "passkey_none": "Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.",
       "popup_on": "Op {line}",

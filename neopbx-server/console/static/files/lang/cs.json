@@ -6358,6 +6358,7 @@
       "name_on_computer": "Název na tomto počítači",
       "notify_permission_off": "Oznámení jsou v nastavení počítače vypnutá.",
       "open_links": "Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX",
+      "open_log_folder": "Otevřít složku s protokoly",
       "open_system_settings": "Otevřít nastavení systému",
       "passkey_none": "Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.",
       "popup_on": "Na {line}",

@@ -6358,6 +6358,7 @@
       "name_on_computer": "在此電腦上的名稱",
       "notify_permission_off": "電腦設定中的通知已關閉。",
       "open_links": "使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）",
+      "open_log_folder": "開啟記錄檔資料夾",
       "open_system_settings": "開啟系統設定",
       "passkey_none": "此電腦上找不到此電話系統的通行金鑰。",
       "popup_on": "{line}",

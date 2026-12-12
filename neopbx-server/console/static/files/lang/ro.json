@@ -6358,6 +6358,7 @@
       "name_on_computer": "Nume pe acest computer",
       "notify_permission_off": "Notificările sunt oprite în setările computerului.",
       "open_links": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
+      "open_log_folder": "Deschide folderul de jurnale",
       "open_system_settings": "Deschide setările sistemului",
       "passkey_none": "Pe acest computer nu a fost găsită nicio cheie de acces pentru acest sistem telefonic.",
       "popup_on": "Pe {line}",

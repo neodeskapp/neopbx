@@ -6358,6 +6358,7 @@
       "name_on_computer": "Nimi tällä tietokoneella",
       "notify_permission_off": "Ilmoitukset ovat pois päältä tietokoneen asetuksissa.",
       "open_links": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä",
+      "open_log_folder": "Avaa lokikansio",
       "open_system_settings": "Avaa järjestelmäasetukset",
       "passkey_none": "Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.",
       "popup_on": "Linjalla {line}",

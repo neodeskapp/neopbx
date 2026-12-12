@@ -6358,6 +6358,7 @@
       "name_on_computer": "Tên trên máy tính này",
       "notify_permission_off": "Thông báo đang tắt trong cài đặt của máy tính.",
       "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
+      "open_log_folder": "Mở thư mục nhật ký",
       "open_system_settings": "Mở cài đặt hệ thống",
       "passkey_none": "Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên máy tính này.",
       "popup_on": "Trên {line}",
