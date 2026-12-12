@@ -23,7 +23,10 @@ changes:
 - Calls that became faxes count in the call reports' new column `faxes` and no longer as answered
   or missed calls, ring or talk times, a person's calls or queue visits; the line reports count
   them as before. The live calls, the call log and a person's own calls say `kind: fax` with the
-  box. Reports of earlier periods change too, since faxes are found by their journal segment.
+  box. Reports of earlier periods change too, since faxes are found by their journal segment: a fax
+  received or sent before the update moves from the voice figures to `faxes`. A fax sent before the
+  update that never connected (busy, no answer) has no such segment and still counts as a voice
+  call.
 
 ## Calls to help lines keep no number (migration 0058)
 
