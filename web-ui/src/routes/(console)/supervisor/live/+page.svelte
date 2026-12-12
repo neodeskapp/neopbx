@@ -367,11 +367,7 @@
 
 	function callSubtitle(c: SupervisorLiveCall): string {
 		// A fax call: its box and direction and how far the fax got
-		if (isFaxCall(c)) {
-			const other = partyNumber(c.direction === 'outbound' ? c.to : c.from);
-			const line = faxCallLine(c.fax, faxBoxNames.get(c.fax?.box_id ?? '') ?? '', t);
-			return [other, line].filter(Boolean).join(', ');
-		}
+		if (isFaxCall(c)) return faxCallLine(c.fax, faxBoxNames.get(c.fax?.box_id ?? '') ?? '', t);
 		const parts: string[] = [];
 		const fromNum = partyNumber(c.from);
 		if (fromNum && fromNum !== c.from.name) parts.push(fromNum);
@@ -1032,10 +1028,11 @@
 								{#if visibleActive.length > 0}
 									<div class="call-stack">
 										{#each visibleActive as c (c.id)}
-											{@const callSessions = sessionsForCall(board.sessions, c.id)}
+											{@const fax = isFaxCall(c)}
+											<!-- A fax call has no listening in: the server ends it when a call turns into a fax -->
+											{@const callSessions = fax ? [] : sessionsForCall(board.sessions, c.id)}
 											{@const ownSess = callSessions.find((s) => s.own) ?? null}
 											{@const otherSess = callSessions.filter((s) => !s.own)}
-											{@const fax = isFaxCall(c)}
 											{@const hasActions =
 												!!ownSess || (c.may_listen && !fax) || c.may_control || (c.may_park && !fax)}
 											<article
