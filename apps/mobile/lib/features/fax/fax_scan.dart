@@ -82,21 +82,24 @@ class PlatformFaxScanner implements FaxScanner {
     } on PlatformException catch (e) {
       throw FaxScanException(e.code == 'camera_unavailable' ? FaxScanProblem.noCamera : FaxScanProblem.failed);
     }
-    if (!context.mounted) return const [];
-    final l10n = context.l10n;
-    final out = <FaxDocument>[];
-    var n = firstNumber;
-    for (final p in paths.whereType<String>()) {
-      final file = File(p);
-      try {
+    final files = [for (final p in paths.whereType<String>()) File(p)];
+    try {
+      if (!context.mounted) return const [];
+      final l10n = context.l10n;
+      final out = <FaxDocument>[];
+      var n = firstNumber;
+      for (final file in files) {
         // The document camera straightened the page already.
         final png = await faxPageFromPhoto(await file.readAsBytes());
         out.add(FaxDocument(name: '${l10n.faxScanName('${n++}')}.png', bytes: png, mediaType: 'image/png'));
-      } finally {
+      }
+      return out;
+    } finally {
+      // No page stays on the phone, also when the sender closed meanwhile.
+      for (final file in files) {
         if (file.existsSync()) await file.delete();
       }
     }
-    return out;
   }
 }
 

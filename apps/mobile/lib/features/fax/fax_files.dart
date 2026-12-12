@@ -25,6 +25,9 @@ abstract interface class FaxFilePlatform {
 
   /// Saves the PDF where the person chooses.
   Future<bool> savePdf(String name, Uint8List bytes);
+
+  /// Removes the copies the app made to hand a PDF on (at sign-out).
+  Future<void> clear();
 }
 
 final faxFilePlatformProvider = Provider<FaxFilePlatform>(
@@ -78,10 +81,17 @@ class PhoneFaxFiles implements FaxFilePlatform {
     return [?await _read(p.path, p.name, p.mimeType)];
   }
 
-  Future<String?> _temp(String name, Uint8List bytes) async {
+  Future<Directory?> _dir() async {
     final root = await _chat.cacheRoot();
-    if (root == null) return null;
-    final dir = Directory('${root.path}/fax');
+    return root == null ? null : Directory('${root.path}/fax');
+  }
+
+  /// The PDF in the app's own cache, for the share sheet or the save
+  /// dialog. Only the latest stays: the one before goes first.
+  Future<String?> _temp(String name, Uint8List bytes) async {
+    final dir = await _dir();
+    if (dir == null) return null;
+    await clear();
     await dir.create(recursive: true);
     final file = File('${dir.path}/$name');
     await file.writeAsBytes(bytes, flush: true);
@@ -100,6 +110,17 @@ class PhoneFaxFiles implements FaxFilePlatform {
     final path = await _temp(name, bytes);
     if (path == null) return false;
     return _chat.saveFile(path, mimeType: 'application/pdf', fileName: name);
+  }
+
+  @override
+  Future<void> clear() async {
+    final dir = await _dir();
+    if (dir == null) return;
+    try {
+      await dir.delete(recursive: true);
+    } on FileSystemException {
+      // Not there.
+    }
   }
 }
 
@@ -134,6 +155,9 @@ class DesktopFaxFiles implements FaxFilePlatform {
     await File(where.path).writeAsBytes(bytes, flush: true);
     return true;
   }
+
+  @override
+  Future<void> clear() async {}
 }
 
 /// Files for tests: what the next pick answers, what was shared or saved.
@@ -142,6 +166,7 @@ class FakeFaxFiles implements FaxFilePlatform {
   List<FaxDocument> nextPhotos = const [];
   final shared = <String>[];
   final saved = <String>[];
+  int cleared = 0;
 
   @override
   Future<List<FaxDocument>> pickFiles() async => nextFiles;
@@ -160,4 +185,7 @@ class FakeFaxFiles implements FaxFilePlatform {
     saved.add(name);
     return true;
   }
+
+  @override
+  Future<void> clear() async => cleared++;
 }
