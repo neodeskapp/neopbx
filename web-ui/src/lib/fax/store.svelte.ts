@@ -266,6 +266,14 @@ export class FaxStore {
 		}
 		// A step of a running fax needs no reload: the line and the meter follow the message
 		if (ev.event === 'progress' && had) return;
+		// The socket also tells whoever manages a box (fax.edit, fax.view), which a scope of mine=true
+		// leaves out: a fax of a box outside the scope is not this list's, and is neither loaded nor told
+		if (!had && !this.inScope(ev.box_id)) {
+			if (ev.event === 'progress') return;
+			// A box that is new to the person (a shared box they were added to) comes with the boxes
+			await this.loadBoxes();
+			if (!this.inScope(ev.box_id)) return;
+		}
 		// Decided before anything loads: another event of the same moment may load the list first
 		const arrived = ev.event === 'received' && !this.known.has(ev.id);
 		if (arrived) this.known.add(ev.id);
@@ -276,6 +284,11 @@ export class FaxStore {
 		// A later event's load may have replaced this one's: then the fax is read by itself
 		const f = this.items.find((x) => x.id === ev.id) ?? (await getFax(ev.id).catch(() => null));
 		if (f) this.scope.onArrived?.(f);
+	}
+
+	/** The box is one of the scope's */
+	private inScope(boxId: string): boolean {
+		return this.boxes.some((b) => b.id === boxId);
 	}
 
 	replace(f: Fax): void {
