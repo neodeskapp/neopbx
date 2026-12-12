@@ -46,7 +46,9 @@
       "forward": "off",
       "forward_addresses": 5,
       "forward_domains": [
-       "fernhill.example"
+       "fernhill.example",
+       "bücher.example",
+       "münchen.example"
       ],
       "forwards_per_hour": 20,
       "max_faxes_per_10_minutes": 30,

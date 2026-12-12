@@ -281,8 +281,12 @@ The same holds for a call the detection takes from a voicemail box while the cal
 greeting or leaves a message (`engine.ForAPerson`): the message is discarded
 ([below](#fax-calls-are-not-recorded)), and when no page began the call is a missed call. It counts
 for the extension the call was for, so the box's person sees it when the call came to the box from
-their extension (busy, not answered, forwarded). A number whose destination is the box, or a shared
-box, names no extension, and such a call shows only in the call log (#1522).
+their extension (busy, not answered, forwarded). A call that had no person as its target (a number
+whose destination is the person's box, also through a call flow or a voice menu) becomes the
+missed call of the box's extension: `ForAPerson` names it, and the engine makes it the call's target
+(`to_extension_id`) when the call ends missed. A shared box names nobody: its members get no missed
+call, as the members of a ring group or a queue get none for a call nobody answered; such a call
+shows in the call log with `missed_as_fax`.
 
 A fax whose first page began is no missed call, also when that page broke off or later pages
 failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
@@ -321,9 +325,12 @@ somewhere the line does not read, or a number of a block is not entered
 ### New numbers
 
 The setting `detect_new_numbers` says which numbers listen from the moment they are entered (through
-the API, the console or a range, `fax.NewNumber` in the transaction of the number): `all` (every
-one), `direct` (one that leads straight to a person) or `off`. The box is the one the switch without
-`box_id` picks, and the audit log names the server (`fax_detection.set` with `new_number`). The
+the API, the console, a range or a new line's numbers, `fax.NewNumbers` in the transaction of the
+numbers): `all` (every one), `direct` (one that leads straight to a person) or `off`. The box is the
+one the switch without `box_id` picks, and the audit log names the server (`fax_detection.set` with
+`new_number`), once per box: a range of numbers into one box is one entry with its `first`, `last`
+and `dids`. A range is done in a few statements, so 1,000 numbers take as long with the setting
+`all` as with `off`. The
 switch of the number turns it off, and it stays off. Numbers entered before are never changed by
 the setting. A new server has `all` (decision P104, `fax.DefaultDetectNewNumbers`); a server updated
 from before has `off` after migration 0063, so its numbers entered after the update behave as before
@@ -456,11 +463,17 @@ them together. The server:
 4. Writes `fax.tif` (MH, the coding every fax machine reads) and `fax.pdf` into the media folder and
    queues the row with status `queued` (`fax.queued`).
 
-Two uploads are turned into pages at a time; another waits up to 30 seconds for its turn and is then
-refused with `fax_busy` (503, `Retry-After`); the preview waits for the same turn. A person sends at
+Two uploads are turned into pages at a time, and one per account with all its sessions and API
+tokens (an admin signed in as someone uses the admin's turn), so one person's large files cannot
+hold every turn; another upload waits up to 30 seconds for its turn and is then refused with
+`fax_busy` (503, `Retry-After`); the preview and mail to fax wait for the same turn. A person sends at
 most `max_faxes_per_10_minutes` faxes (30 by default) in 10 minutes from the console or the API
-(`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit. Both are counted in the
-server's memory, so a restart starts them afresh.
+(`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit. Only a fax the server takes
+counts, in the same transaction that stores it, so a refused number or file uses up nothing. The
+count is per account with all its sessions and tokens (an admin signed in as someone uses their
+own), kept in the database (`fax_send_counts`, migration 0066) like the forwards per hour, so a
+restart or a second server process does not start it afresh. Ten minutes start with a person's
+first counted fax.
 
 The queue runs two faxes at a time. Before each try it checks that the sender may still send from
 the box: their account is active, and they read the box or, for a department or shared box, hold
@@ -584,7 +597,8 @@ text.
 | `transmission_failed` | Pages did not get through cleanly, even after the machines repeated them | yes |
 | `document_error` | Asterisk could not read the fax's file | no |
 | `timeout` | The fax ran longer than an hour | yes |
-| `interrupted` | The server restarted while the fax ran, and its call ended meanwhile ([A restart while a fax runs](#a-restart-while-a-fax-runs)) | yes |
+| `interrupted` | The server restarted before the fax's call was placed ([A restart while a fax runs](#a-restart-while-a-fax-runs)) | yes |
+| `maybe_sent` | The server restarted after the fax's call was placed, and the call ended meanwhile: it may have reached the recipient, so it goes again only when a person sends it again | no |
 | `fax_failed` | Anything else Asterisk reported; `detail` has its word | yes |
 | `incomplete`, `no_pages`, `too_large` | Only for a received fax: not every page arrived, none arrived, too large to keep | |
 
@@ -669,9 +683,14 @@ last page is out: in the queue it is cancelled at once; while it dials the call 
 answered, while the machines negotiate or mid-page, the call is hung up (`Engine.CancelFax`) and
 the far end keeps the pages that went over whole. The fax ends `cancelled` with those pages in
 `pages_done`, no retry follows and no delivery report goes out; the audit log has `fax.cancelled`
-with the person. The answer waits up to eight seconds for the call to end. A fax whose last page is
-out ends `sent`, and the cancel then answers that. "Send again" (`POST /api/faxes/{id}/retry`)
-sends a failed or cancelled fax whole, with a new set of tries. Deleting a fax that is being sent
+with the person, once per fax: a request repeated while the call ends waits for the same end and
+writes no second entry. The answer waits up to eight seconds for the call to end. A cancel that read
+the fax in the queue just as the queue started it stops the running fax the same way. A fax whose
+last page is out ends `sent`, and the cancel then answers that. "Send again"
+(`POST /api/faxes/{id}/retry`) sends a failed or cancelled fax whole, with a new set of tries; it is
+refused before anything is queued when the fax's sender could not send it at the next try
+(`fax_no_extension` to the sender without an extension, `fax_sender_left` to anyone else). Cancelling
+stays possible for them: it sends nothing. Deleting a fax that is being sent
 stops it first as a cancel does, then deletes it; a call that has not ended after the eight seconds
 keeps the fax, and the delete answers `fax_box_in_use`.
 
@@ -682,16 +701,24 @@ not stop the fax: Asterisk goes on sending or receiving. When it ends, the chann
 the Stasis application with `fax-done`; a new engine that does not know the channel reads the
 result from it, hangs it up and hands the result to the fax service (`Config.FaxReturned`,
 `Service.Returned`), which finishes the fax as if nothing had happened. It makes no call of the
-channel.
+channel. That holds only while the server is back before the fax ends: the result lives in the
+channel's variables, and a channel that ends while no Stasis application is registered hangs up and
+takes it along. Asterisk keeps nothing else the server could read later (the spool has no result of
+a fax sent).
 
 When the server starts, it looks at the faxes a previous run left `sending` or `receiving`:
 
 - one that Asterisk still runs (the manager's `FAXSessions` names its file) is waited for, and shows
   as `dialling` (sent) or `receiving` (received; one whose first page had not begun stays unseen)
   until its result comes back;
-- one Asterisk no longer runs had its call end while the server was down: a fax sent counts the try
-  as `interrupted` and is tried again as its tries allow; a fax received keeps the pages that
-  arrived (`incomplete`) or fails with `no_pages`;
+- one Asterisk no longer runs had its call end while the server was down. A fax sent whose call was
+  placed may have reached the recipient, so it is not sent again on its own: it ends `failed` with
+  `maybe_sent` ("The server restarted during this fax, so it may have reached the recipient"), the
+  delivery report says so, and the person decides with "Send again". A fax sent whose call was never
+  placed counts the try as `interrupted` and is tried again as its tries allow. The line between the
+  two is the `call_id`: the queue stores the id of a try's call before it hands the call to the
+  engine, and clears the id of an earlier try when the next one starts, so a fax with a `call_id`
+  may have been dialled and one without was not. A fax received keeps the pages that arrived (`incomplete`) or fails with `no_pages`;
 - without the manager interface the server cannot ask, and waits up to an hour, the longest a fax may
   run, before it finishes such a fax as above.
 
@@ -1016,14 +1043,14 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `detect_new_numbers` | `all`; `off` after the update of an install from before | Which newly entered numbers listen: `all`, `direct` (those that lead straight to a person) or `off` |
 | `retention_days` | 365 | How long faxes are kept |
 | `forward` | `any` | Where a fax may be forwarded by mail: `any` address, only `domains` of `forward_domains`, or `off` |
-| `forward_domains` | empty | The domains of `forward: domains`, at most 50, in lower case; needed for `domains` |
+| `forward_domains` | empty | The domains of `forward: domains`, at most 50; needed for `domains`. Each is a domain name of at least two labels, taken without a leading @ or a trailing dot and in either form of an internationalised name (`bücher.example` or `xn--bcher-kva.example`), kept in lower case in the readable form. A domain and an address's domain are compared in the ASCII form of IDNA, so either form matches the other, and a forwarded fax is mailed to its address with the domain in that ASCII form, the form that was checked. `*`, an address or the same domain twice is refused with `fax_forward_domain_invalid` (422), whose sentence names the entry |
 | `forward_addresses`, `forwards_per_hour` | 5, 20 | Addresses per forward (1 to 20) and forwards per person and hour (1 to 1000) |
 
 ## The API
 
 | Route | What it does |
 |---|---|
-| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, one's own only while one has an extension, and the department and shared boxes where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`); an automatic box is not deleted (`fax_box_automatic`) |
+| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes, department boxes first, then shared boxes, then people's own, each by name without case (compared by the server, so the order is the same whatever the database's collation) (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, one's own only while one has an extension, and the department and shared boxes where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`); an automatic box is not deleted (`fax_box_automatic`) |
 | `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time, each with its stage and page ([Progress](#progress)); `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` and `fax.edit` reach, as the web caller's Fax tab lists only the boxes one reads oneself |
 | `POST /api/faxes` | Send a fax (multipart, one or more files) |
 | `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending; without `box_id` from one's own box, like sending |

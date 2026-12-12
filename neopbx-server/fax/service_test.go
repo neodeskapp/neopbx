@@ -200,7 +200,7 @@ func TestBoxesKeepTheirNumberAndWhoReadsThem(t *testing.T) {
 			return strings.Join(out, ", ")
 		}
 		// The default department has the box the server made for it (migration 0063).
-		if got := names(jana, access.Scope{}); got != "Jana's fax, Main" {
+		if got := names(jana, access.Scope{}); got != "Main, Jana's fax" {
 			t.Errorf("Jana reads %q", got)
 		}
 		if got := names(tom, access.Scope{}); got != "Sales fax, Team fax" {
@@ -495,7 +495,7 @@ func TestABusyFaxIsTriedAgainThenGivenUp(t *testing.T) {
 			t.Fatalf("report %+v", mails)
 		}
 		// A retry gives it a new set of tries.
-		got, err = f.s.Retry(f.ctx, got, func(tx *store.Tx) error { return nil })
+		got, err = f.s.Retry(f.ctx, got, *got.SentBy, func(tx *store.Tx) error { return nil })
 		if err != nil || got.Status != StatusQueued || got.MaxAttempts != 4 {
 			t.Fatalf("retry %+v %v", got, err)
 		}

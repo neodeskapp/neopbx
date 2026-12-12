@@ -25,16 +25,32 @@ type cancelSender struct {
 	fakeSender
 	f         *fixture
 	pagesDone int
-	cancels   []string
-	// delay holds the result back, as a real call takes a moment to end.
+	// delay holds the result back, as a real call takes a moment to end;
+	// hold, when set, holds it until the test closes it.
 	delay time.Duration
+	hold  chan struct{}
+
+	mu      sync.Mutex
+	cancels []string
+}
+
+// hungUp is the calls ended so far.
+func (s *cancelSender) hungUp() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.cancels)
 }
 
 func (s *cancelSender) CancelFax(ctx context.Context, callID string) error {
+	s.mu.Lock()
 	s.cancels = append(s.cancels, callID)
+	s.mu.Unlock()
 	req := s.reqs[len(s.reqs)-1]
 	go func() {
 		time.Sleep(s.delay)
+		if s.hold != nil {
+			<-s.hold
+		}
 		req.Done(engine.FaxResult{CallID: callID, Status: "FAILED", Error: "The call dropped prematurely", Pages: s.pagesDone,
 			Outcome: engine.OutcomeAnswered, Cancelled: true})
 		s.f.s.RunOnce(s.f.ctx)
@@ -287,7 +303,7 @@ func TestCancellingAFaxMidPageKeepsItsPagesAndStartsNoRetry(t *testing.T) {
 			t.Fatalf("hooks %v", hooks)
 		}
 		// Send again goes out again.
-		again, err := f.s.Retry(f.ctx, got, func(tx *store.Tx) error { return nil })
+		again, err := f.s.Retry(f.ctx, got, *got.SentBy, func(tx *store.Tx) error { return nil })
 		if err != nil || again.Stage != StageQueued || again.PagesDone != 0 {
 			t.Fatalf("send again %+v %v", again, err)
 		}
@@ -406,6 +422,12 @@ func TestARestartFinishesFaxesWhoseCallEndedAndWaitsForTheOthers(t *testing.T) {
 		snd := &fakeSender{}
 		f.s.Attach(snd)
 		f.s.RunOnce(f.ctx)
+		// A third fax the queue took but whose call was never placed.
+		unplaced, _ := f.submit(jana, b, "03023125952", pngUpload(t), false)
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE faxes SET status = 'sending', attempts = 1, started_at = ? WHERE id = ?`, store.TimeValue(f.now), unplaced.ID)
+			return err
+		})
 		token := newToken()
 		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: "c9", at: f.now})
 		f.s.RunOnce(f.ctx)
@@ -425,9 +447,15 @@ func TestARestartFinishesFaxesWhoseCallEndedAndWaitsForTheOthers(t *testing.T) {
 		f.s.stale.Store(true)
 		f.s.RunOnce(f.ctx)
 		f.s.RunOnce(f.ctx)
+		// Its call was placed: it may have reached the recipient, so it
+		// is not sent again on its own (#1497).
 		g, _ := GetFax(f.ctx, db, gone.ID)
-		if g = f.s.Overlay(g); g.Stage != StageRetryWait || g.Error != ReasonInterrupted || g.Attempts != 1 {
+		if g.Status != StatusFailed || g.Error != ReasonMaybeSent || g.Attempts != 1 {
 			t.Fatalf("the fax whose call ended %+v", g)
+		}
+		u, _ := GetFax(f.ctx, db, unplaced.ID)
+		if u = f.s.Overlay(u); u.Stage != StageRetryWait || u.Error != ReasonInterrupted {
+			t.Fatalf("the fax whose call was never placed %+v", u)
 		}
 		r, _ := GetFax(f.ctx, db, runs.ID)
 		if r.Status != StatusSending {
@@ -605,6 +633,89 @@ func TestACallWithNoPageBegunLeavesNoFax(t *testing.T) {
 		if hooks := w.hookTypes("fax.failed:failed"); !slices.Contains(hooks, "fax.progress:receiving") || !slices.Contains(hooks, "fax.failed:failed") ||
 			slices.Contains(hooks, "fax.progress:connected") {
 			t.Fatalf("hooks %v", hooks)
+		}
+	})
+}
+
+// idSender records, for each fax it is handed, the call id its row held
+// at that moment: what a server that dies right after the originate
+// leaves behind.
+type idSender struct {
+	fakeSender
+	f      *fixture
+	stored []string
+}
+
+func (s *idSender) SendFax(ctx context.Context, req engine.FaxSendRequest) (string, error) {
+	var id string
+	if err := s.f.s.o.DB.QueryRow(ctx, `SELECT call_id FROM faxes WHERE status = 'sending' ORDER BY id DESC LIMIT 1`).Scan(&id); err != nil {
+		return "", err
+	}
+	s.stored = append(s.stored, id)
+	if s.err != nil {
+		return "", s.err
+	}
+	s.reqs = append(s.reqs, req)
+	return req.CallID, nil
+}
+
+// A try's call id is in the database before its call is placed, the id
+// of an earlier try is gone when the next one starts, and a try that
+// placed no call leaves none (#1497): so a restart right after the
+// originate never sends the fax again on its own.
+func TestATryCarriesItsCallIDBeforeItsCallIsPlaced(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		x, _ := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		snd := &idSender{f: f}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 1 || snd.reqs[0].CallID == "" || snd.stored[0] != snd.reqs[0].CallID {
+			t.Fatalf("the first try dialled with call id %q stored, asked for %+v", snd.stored, snd.reqs)
+		}
+		first := snd.reqs[0].CallID
+		snd.reqs[0].Done(engine.FaxResult{Status: "FAILED", Error: "BUSY", Outcome: engine.OutcomeBusy})
+		f.s.RunOnce(f.ctx)
+		// The second try fails in a way that does not say whether the
+		// engine placed the call: its own id stays, the first try's went.
+		f.now = f.now.Add(time.Hour)
+		snd.err = engine.ErrStopped
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		got, _ := GetFax(f.ctx, db, x.ID)
+		if len(snd.stored) != 2 || snd.stored[1] == first || got.CallID != snd.stored[1] || got.Attempts != 2 {
+			t.Fatalf("the try that may have placed a call: stored %q, fax %+v", snd.stored, got)
+		}
+		// A number the routing refuses places no call and keeps no id.
+		y, _ := f.submit(jana, b, "03023125951", pngUpload(t), false)
+		snd.err = &engine.FaxRefusedError{Kind: engine.DecideBarred}
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		if got, _ := GetFax(f.ctx, db, y.ID); got.Status != StatusFailed || got.CallID != "" || len(snd.stored) != 3 || snd.stored[2] == "" {
+			t.Fatalf("the refused fax: stored %q, fax %+v", snd.stored, got)
+		}
+		// The third try is handed over, and the server dies before the
+		// engine's answer is stored: a restart finds its call id.
+		f.now = f.now.Add(time.Hour)
+		snd.err = nil
+		f.s.RunOnce(f.ctx)
+		third := snd.reqs[len(snd.reqs)-1].CallID
+		if len(snd.stored) != 4 || snd.stored[3] != third || third == first {
+			t.Fatalf("the third try: stored %q, asked for %q", snd.stored, third)
+		}
+		f.now = f.now.Add(time.Minute)
+		f.s = New(Options{DB: db, MediaDir: f.s.o.MediaDir, SpoolDir: f.s.o.SpoolDir, Mail: f.mail, Now: func() time.Time { return f.now },
+			Sessions: fakeSessions{}})
+		_ = f.s.Reload(f.ctx)
+		again := &fakeSender{}
+		f.s.Attach(again)
+		f.s.runStart = f.now
+		f.s.stale.Store(true)
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		if got, _ = GetFax(f.ctx, db, x.ID); got.Status != StatusFailed || got.Error != ReasonMaybeSent || len(again.reqs) != 0 {
+			t.Fatalf("after the restart %+v, %d calls", got, len(again.reqs))
 		}
 	})
 }

@@ -110,7 +110,7 @@ func TestEveryPersonAndDepartmentHasABoxOfTheirOwn(t *testing.T) {
 		if got := f.boxNames(tom, access.Scope{}); got != "Main" {
 			t.Errorf("tom reads %q", got)
 		}
-		if got := f.boxNames(kim, access.Scope{}); got != "Kim's fax, Sales orders" {
+		if got := f.boxNames(kim, access.Scope{}); got != "Sales orders, Kim's fax" {
 			t.Errorf("kim reads %q", got)
 		}
 		// fax.view reaches the department's box, not a person's (P107).

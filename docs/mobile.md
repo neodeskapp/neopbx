@@ -1259,6 +1259,35 @@ The CI job `desktop app` proves it on each system:
   for real (xdotool on X11, SendInput on Windows) opens the folded column. Windows and macOS
   runners have no Docker for Asterisk, so this is their test.
 
+### Packages
+
+The desktop app's packages are built in CI, unsigned, with the release's version
+(`VERSION`), which the build carries as `--dart-define=NEOPBX_VERSION` and `--build-name` and
+shows in Settings and the log's start line.
+
+- Linux (`tool/package_linux.sh`): a deb and an rpm named `neopbx-desktop`, which install the
+  release build in `/opt/neopbx` with `/usr/bin/neopbx`, the menu entry `neopbx.desktop` and the
+  icons as `org.neopbx.app`, and an AppImage that holds the same build. Next to the program each
+  has a file `package-kind` (`deb`, `rpm`, `appimage`) that says which package it came from.
+  appimagetool and the AppImage runtime are pinned by their SHA-256 in CI. The files are
+  `neopbx-desktop-<version>-linux-<arch>.<deb|rpm|AppImage>`.
+- Windows (`tool/package_windows.sh`, `windows/packaging/`): an installer for one person
+  (NSIS) that puts the build in `%LOCALAPPDATA%\Programs\NeoPBX` without administrator rights, adds a
+  Start menu entry and an uninstaller that Apps & features lists (`/S` installs and removes it
+  without asking; uninstalling also takes back the app's start at sign-in and the link handlers
+  that point to this install), and an MSI (WiX 5) for roll-out that puts it in
+  `C:\Program Files\NeoPBX` for every person. `msiexec /i neopbx-desktop-<version>-windows-x64.msi
+  /qn SERVER=https://pbx.example.com` makes the Start menu entry start the app with `--server=`,
+  which sets that phone system up on the first start; for a server the person cannot change, use
+  the policy file. A newer MSI replaces an older one. The package kinds are `exe` and `msi`.
+- The job `desktop-packages` (`tool/ci_desktop_packages.sh`) builds and packages the app, then
+  installs the deb with apt, starts it as a new person under its own X server and checks the log's
+  start line for the version, and removes it again, nothing left behind. The AppImage is started
+  the same way; the rpm is installed and removed with dnf on Fedora. On Windows it installs the
+  installer silently, checks Apps & features and starts the app with a folder of its own, then
+  uninstalls it; it installs the MSI with a preset server, checks the Start menu entry's
+  `--server=`, starts the app and removes the MSI, nothing left behind.
+
 ## Push
 
 A phone system wakes the app through the push relay ([push-relay.md](push-relay.md)) when a call

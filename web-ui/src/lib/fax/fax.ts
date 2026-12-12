@@ -33,6 +33,7 @@ export const ERROR_KEY: Readonly<Record<string, string>> = {
 	transmission_failed: 'fax.error.transmission_failed',
 	document_error: 'fax.error.document_error',
 	interrupted: 'fax.error.interrupted',
+	maybe_sent: 'fax.error.maybe_sent',
 	// The refusals of a number take the texts of the API's refusals.
 	number_not_allowed: 'api_errors.fax_number_not_allowed',
 	number_unreachable: 'api_errors.fax_number_unreachable',

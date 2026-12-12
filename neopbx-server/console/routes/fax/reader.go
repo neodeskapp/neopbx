@@ -76,6 +76,20 @@ func holderOf(r *http.Request) string {
 	return "account:" + strconv.FormatInt(p.Account.ID, 10)
 }
 
+// allowanceOf is the account whose allowance of faxes from the console or
+// the API a send counts against: the account, with any session or token,
+// or the admin signed in as it.
+func allowanceOf(r *http.Request) int64 {
+	p := authn.From(r)
+	if p == nil {
+		return 0
+	}
+	if p.Impersonator != nil {
+		return p.Impersonator.ID
+	}
+	return p.Account.ID
+}
+
 // mineOnly reads ?mine=true, which leaves out what fax.view and fax.edit
 // reach: only the boxes the account reads itself, as the web caller's Fax
 // tab shows.
@@ -132,7 +146,7 @@ func (h *handlers) preview(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
-		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
+		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads, Holder: holderOf(r)}
 	pics, err := h.s.Preview(r.Context(), in, width, holderOf(r))
 	if err != nil {
 		switch err {
