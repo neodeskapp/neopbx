@@ -35,11 +35,18 @@ func mayDeleteFaxes(r *http.Request, b fax.Box, reads bool) bool {
 	return authn.Grants(r).HasIn("fax.edit", b.DepartmentID) || (reads && sendsOwnBoxes(r))
 }
 
-// mayForward: the document leaves the system, so a request forwards what
+// forwardsBox: the document leaves the system, so a request forwards what
 // it may send from or, for a session, what it reads; never while an admin
 // is signed in as the person, since the mail names them.
-func mayForward(r *http.Request, b fax.Box) bool {
+func forwardsBox(r *http.Request, b fax.Box) bool {
 	return authn.From(r).Impersonator == nil && (sendsOwnBoxes(r) || sendsByPermission(r, b))
+}
+
+// mayForward: forwardsBox while the server lets faxes be forwarded at all
+// (the setting forward, decision P109); with it off the route answers
+// fax_forward_off.
+func mayForward(r *http.Request, b fax.Box, set fax.Settings) bool {
+	return set.Forward != fax.ForwardOff && forwardsBox(r, b)
 }
 
 // mayEdit: fax.edit in the box's department.
@@ -53,7 +60,7 @@ func mayEdit(r *http.Request, b fax.Box) bool {
 // sending decide); from a department or shared box a person without one
 // still reaches the server's other boxes, and is refused an outside number
 // when sending.
-func allowedOn(r *http.Request, b fax.Box, reads, hasExtension bool) *fax.Allowed {
+func allowedOn(r *http.Request, b fax.Box, set fax.Settings, reads, hasExtension bool) *fax.Allowed {
 	return &fax.Allowed{
 		Read:    true,
 		Send:    maySendFrom(r, b, reads) && (hasExtension || b.Kind != fax.KindUser),
@@ -61,7 +68,7 @@ func allowedOn(r *http.Request, b fax.Box, reads, hasExtension bool) *fax.Allowe
 		Cancel:  mayResend(r, b, reads),
 		Delete:  mayDeleteFaxes(r, b, reads),
 		Unread:  true,
-		Forward: mayForward(r, b),
+		Forward: mayForward(r, b, set),
 		Edit:    mayEdit(r, b),
 	}
 }
@@ -81,8 +88,9 @@ func (h *handlers) withAllowed(r *http.Request, boxes []fax.Box) error {
 	if err != nil {
 		return err
 	}
+	set := h.s.Settings()
 	for i := range boxes {
-		boxes[i].Allowed = allowedOn(r, boxes[i], reads[boxes[i].ID], ext)
+		boxes[i].Allowed = allowedOn(r, boxes[i], set, reads[boxes[i].ID], ext)
 	}
 	return nil
 }

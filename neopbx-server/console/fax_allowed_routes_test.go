@@ -18,7 +18,8 @@ import (
 // and cancels its faxes but sends from none, a front desk with fax.view and
 // fax.send does not see that box, a person without an extension reads
 // their box and sends nothing, a token follows the send rule, and an admin
-// signed in as a person forwards nothing.
+// signed in as a person forwards nothing; with forwarding off on the
+// server, nobody does.
 func TestAFaxBoxSaysWhatTheRoutesAllow(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
@@ -152,6 +153,21 @@ func TestAFaxBoxSaysWhatTheRoutesAllow(t *testing.T) {
 		for _, line := range report {
 			if strings.HasPrefix(line, "rita tina:") || strings.HasPrefix(line, "rita paul:") {
 				t.Errorf("the front desk sees a person's own box: %s", line)
+			}
+		}
+
+		// With forwarding off on the server, no box offers it and no route lets it through
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"forward": "off"}).want(t, 200, "forwarding off")
+		for name, c := range clients {
+			for _, it := range c.do("GET", "/api/fax/boxes?limit=500", nil).want(t, 200, name+"'s boxes").items() {
+				b := it.(map[string]any)
+				id := b["id"].(string)
+				if b["allowed"].(map[string]any)["forward"] != false {
+					t.Errorf("%s on %s: allowed offers forward while it is off", name, b["name"])
+				}
+				if a := c.do("POST", "/api/faxes/"+probes[id].in+"/forward", map[string]any{"to": []string{"a@example.com"}}); through(a) {
+					t.Errorf("%s forwards from %s while it is off: %d", name, b["name"], a.status)
+				}
 			}
 		}
 	})

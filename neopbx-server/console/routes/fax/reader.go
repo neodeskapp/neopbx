@@ -184,7 +184,7 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
 		return
 	}
-	if !mayForward(r, b) {
+	if !forwardsBox(r, b) {
 		routeutil.Forbidden(w, r)
 		return
 	}
