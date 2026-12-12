@@ -440,6 +440,9 @@
     "fax_box_not_found": "Skrzynka faksowa nie istnieje.",
     "fax_extension_invalid": "Skrzynka faksowa osoby potrzebuje numeru wewnętrznego z jej działu.",
     "fax_form_invalid": "Formularz wysyłania faksu jest niekompletny albo ma pola, których serwer nie zna.",
+    "fax_forward_invalid": "Wpisz od 1 do 5 zwykłych adresów e-mail.",
+    "fax_forward_limited": "W ciągu ostatniej godziny przekazano już 20 twoich faksów. Spróbuj później.",
+    "fax_forward_too_large": "Ten faks ma ponad 10 MiB i nie może pójść mailem. Pobierz PDF i udostępnij go inaczej.",
     "fax_ids_invalid": "Wybierz od 1 do 500 faksów.",
     "fax_kind_invalid": "Skrzynka faksowa należy do osoby, działu albo zespołu.",
     "fax_line_not_covered": "Ta linia odbiera też połączenia działów, którymi nie zarządzasz. Poproś kogoś, kto zarządza wszystkimi.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Faks nie istnieje.",
     "fax_not_retryable": "Ponownie można wysłać tylko wysłany faks, który się nie powiódł albo został anulowany, i tylko dopóki jego strony są przechowywane.",
     "fax_number_invalid": "Wpisz numer faksu w formacie E.164, na przykład +493023125000.",
+    "fax_number_not_allowed": "Twój numer wewnętrzny nie może dzwonić pod ten numer, więc nie może też dostać od ciebie faksu. Zapytaj administratora.",
+    "fax_number_unreachable": "Żadna linia nie sięga tego numeru. Sprawdź numer albo zapytaj administratora.",
     "fax_own_box_missing": "Nie masz własnej skrzynki faksowej. Administrator może ją dodać w sekcji Faks.",
+    "fax_pages_busy": "Serwer rysuje teraz wiele stron faksów. Spróbuj ponownie za kilka sekund.",
     "fax_pdf_unsupported": "Ten serwer nie umie czytać plików PDF. Wyślij obraz albo poproś administratora o zainstalowanie poppler-utils.",
+    "fax_recipient_emergency": "Faksy nigdy nie trafiają na numery alarmowe. Zadzwoń pod ten numer.",
+    "fax_recipient_help_line": "Faksy nigdy nie trafiają na telefony zaufania. Zadzwoń pod ten numer.",
+    "fax_recipient_internal": "Ten numer wewnętrzny nie jest skrzynką faksową. Wpisz numer faksu.",
     "fax_recipient_invalid": "Faksy idą na numery zewnętrzne albo do innej skrzynki faksowej na tym serwerze, nigdy na numery alarmowe.",
+    "fax_recipient_own_box": "To numer tej skrzynki. Wpisz numer faksu odbiorcy.",
     "fax_settings_invalid": "Niektóre ustawienia faksu są poza zakresem.",
     "fax_station_id_invalid": "Identyfikator stacji przyjmuje najwyżej 20 cyfr, plusów i spacji.",
     "fax_upload_corrupt": "Nie udało się odczytać pliku.",
@@ -8785,6 +8795,11 @@
         "subject": "Nie udało się wysłać twojego faksu do {to}"
       },
       "fax_footer": "Wysłane przez serwer faksów twojego NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} przekazuje ci ten faks.",
+        "subject_in": "Faks od {from}",
+        "subject_out": "Faks do {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Aby wysłać faks, napisz na {address} z numerem faksu w miejscu <number> i załącz dokument jako PDF lub obraz.",
         "how_subject": "Aby wysłać faks, napisz na {address} z numerem faksu jako tematem i załącz dokument jako PDF lub obraz.",

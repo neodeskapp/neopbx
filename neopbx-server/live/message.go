@@ -83,6 +83,7 @@ type Message struct {
 	Queue       *Queue           `json:"queue,omitempty"`
 	Move        *Move            `json:"move,omitempty"`
 	Voicemail   *Voicemail       `json:"voicemail,omitempty"`
+	Fax         *Fax             `json:"fax,omitempty"`
 	MissedCalls *MissedCalls     `json:"missed_calls,omitempty"`
 	Status      *ExtensionStatus `json:"status,omitempty"`
 	Audience    Audience         `json:"-"`
@@ -120,6 +121,8 @@ func (m *Message) Key() string {
 		return "app_enrolment:" + m.Enrolment.SessionID
 	case m.Voicemail != nil:
 		return m.Type + ":" + m.Voicemail.BoxID + ":" + m.Voicemail.MessageID
+	case m.Fax != nil:
+		return "fax:" + m.Fax.ID
 	case m.MissedCalls != nil:
 		return missedCallsKey(m)
 	case m.Status != nil:
@@ -159,6 +162,16 @@ type Audience struct {
 	// OwnOnly excludes sockets where an admin is viewing the account via
 	// "sign in as".
 	OwnOnly bool
+	// Reach, when set, also reaches every non-restricted account whose
+	// grants it accepts: a feature's own rule of who may see the thing
+	// (a fax box's, fax.Reaches).
+	Reach func(g Granter) bool
+}
+
+// Granter is what an Audience's Reach asks of an account's grants
+// (*access.Grants).
+type Granter interface {
+	HasIn(permission string, department int64) bool
 }
 
 // ExtensionStatus is a change to an extension's user-selected status

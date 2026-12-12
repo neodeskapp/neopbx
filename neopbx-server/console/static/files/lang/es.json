@@ -440,6 +440,9 @@
     "fax_box_not_found": "El buzón de fax no existe.",
     "fax_extension_invalid": "El buzón de fax de una persona necesita una extensión de su departamento.",
     "fax_form_invalid": "El formulario para enviar un fax está incompleto o tiene campos que el servidor no conoce.",
+    "fax_forward_invalid": "Escribe de 1 a 5 direcciones de correo simples.",
+    "fax_forward_limited": "Has reenviado 20 faxes en la última hora. Inténtalo más tarde.",
+    "fax_forward_too_large": "Este fax ocupa más de 10 MiB y no puede ir por correo. Descarga el PDF y compártelo de otra forma.",
     "fax_ids_invalid": "Elige entre 1 y 500 faxes.",
     "fax_kind_invalid": "Un buzón de fax pertenece a una persona, un departamento o un equipo.",
     "fax_line_not_covered": "Esta línea también recibe llamadas de departamentos que no administras. Pídeselo a alguien que los administre todos.",
@@ -458,9 +461,16 @@
     "fax_not_found": "El fax no existe.",
     "fax_not_retryable": "Solo un fax enviado que falló o se canceló puede volver a salir, y solo mientras se conserven sus páginas.",
     "fax_number_invalid": "Introduce el número de fax en formato E.164, por ejemplo +493023125000.",
+    "fax_number_not_allowed": "Tu extensión no puede llamar a este número, así que no puede recibir un fax tuyo. Pregunta a un administrador.",
+    "fax_number_unreachable": "Ninguna línea llega a este número. Comprueba el número o pregunta a un administrador.",
     "fax_own_box_missing": "No tienes un buzón de fax propio. Un administrador puede añadirlo en Fax.",
+    "fax_pages_busy": "El servidor está dibujando muchas páginas de fax ahora. Inténtalo de nuevo en unos segundos.",
     "fax_pdf_unsupported": "Este servidor no puede leer archivos PDF. Envía una imagen o pide a un administrador que instale poppler-utils.",
+    "fax_recipient_emergency": "Los faxes nunca van a números de emergencia. Llama al número.",
+    "fax_recipient_help_line": "Los faxes nunca van a líneas de ayuda. Llama al número.",
+    "fax_recipient_internal": "Este número interno no es un buzón de fax. Escribe un número de fax.",
     "fax_recipient_invalid": "Los faxes van a números externos o a otro buzón de fax de este servidor, nunca a números de emergencia.",
+    "fax_recipient_own_box": "Es el número del propio buzón. Escribe el número de fax del destinatario.",
     "fax_settings_invalid": "Algunos ajustes de fax están fuera de rango.",
     "fax_station_id_invalid": "El identificador de estación admite hasta 20 dígitos, signos más y espacios.",
     "fax_upload_corrupt": "No se pudo leer el archivo.",
@@ -8783,6 +8793,11 @@
         "subject": "Tu fax a {to} no se pudo enviar"
       },
       "fax_footer": "Enviado por el servidor de fax de tu NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} te ha reenviado este fax.",
+        "subject_in": "Fax de {from}",
+        "subject_out": "Fax a {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Para enviar un fax, escribe a {address} con el número de fax en lugar de <number> y adjunta el documento como PDF o imagen.",
         "how_subject": "Para enviar un fax, escribe a {address} con el número de fax como asunto y adjunta el documento como PDF o imagen.",

@@ -440,6 +440,9 @@
     "fax_box_not_found": "Faxlådan finns inte.",
     "fax_extension_invalid": "En persons faxlåda behöver en anknytning i sin avdelning.",
     "fax_form_invalid": "Formuläret för att skicka ett fax är ofullständigt eller har fält som servern inte känner till.",
+    "fax_forward_invalid": "Ange 1 till 5 vanliga e-postadresser.",
+    "fax_forward_limited": "Du har vidarebefordrat 20 fax den senaste timmen. Försök igen senare.",
+    "fax_forward_too_large": "Faxet är större än 10 MiB och kan inte skickas med e-post. Ladda ner PDF:en och dela den på annat sätt.",
     "fax_ids_invalid": "Välj mellan 1 och 500 fax.",
     "fax_kind_invalid": "En faxlåda tillhör en person, en avdelning eller ett team.",
     "fax_line_not_covered": "Den här linjen tar också samtal för avdelningar som du inte hanterar. Be någon som hanterar alla.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Faxet finns inte.",
     "fax_not_retryable": "Bara ett skickat fax som misslyckades eller avbröts kan skickas igen, och bara så länge sidorna sparas.",
     "fax_number_invalid": "Ange faxnumret i formatet E.164, till exempel +493023125000.",
+    "fax_number_not_allowed": "Din anknytning får inte ringa det här numret, så det kan inte heller få ett fax från dig. Fråga en administratör.",
+    "fax_number_unreachable": "Ingen linje når det här numret. Kontrollera numret eller fråga en administratör.",
     "fax_own_box_missing": "Du har ingen egen faxlåda. En administratör kan lägga till en under Fax.",
+    "fax_pages_busy": "Servern ritar många faxsidor just nu. Försök igen om några sekunder.",
     "fax_pdf_unsupported": "Den här servern kan inte läsa pdf-filer. Skicka en bild eller be en administratör installera poppler-utils.",
+    "fax_recipient_emergency": "Fax skickas aldrig till nödnummer. Ring numret i stället.",
+    "fax_recipient_help_line": "Fax skickas aldrig till stödlinjer. Ring numret i stället.",
+    "fax_recipient_internal": "Det här interna numret är ingen faxbox. Ange ett faxnummer.",
     "fax_recipient_invalid": "Fax går till externa nummer eller till en annan faxlåda på den här servern, aldrig till nödnummer.",
+    "fax_recipient_own_box": "Det är boxens eget nummer. Ange mottagarens faxnummer.",
     "fax_settings_invalid": "Vissa faxinställningar ligger utanför intervallet.",
     "fax_station_id_invalid": "Stations-id tar högst 20 siffror, plustecken och mellanslag.",
     "fax_upload_corrupt": "Filen kunde inte läsas.",
@@ -8783,6 +8793,11 @@
         "subject": "Ditt fax till {to} kunde inte skickas"
       },
       "fax_footer": "Skickat av faxservern i din NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} har vidarebefordrat det här faxet till dig.",
+        "subject_in": "Fax från {from}",
+        "subject_out": "Fax till {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Skicka ett fax genom att skriva till {address} med faxnumret i stället för <number> och bifoga dokumentet som PDF eller bild.",
         "how_subject": "Skicka ett fax genom att skriva till {address} med faxnumret som ämne och bifoga dokumentet som PDF eller bild.",

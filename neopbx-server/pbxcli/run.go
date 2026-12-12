@@ -15,10 +15,12 @@ type kv struct{ key, value string }
 
 // options are the parsed command line.
 type options struct {
-	url, token, tokenFile, config, output, caCert, data, file string
-	json, insecure, allowHTTP, verbose, yes, help, version    bool
-	timeout                                                   time.Duration
-	queries, fields, rawFields                                []kv
+	url, token, tokenFile, config, output, caCert, data string
+	// files are the --file paths in order; a multipart command sends them all
+	files                                                  []string
+	json, insecure, allowHTTP, verbose, yes, help, version bool
+	timeout                                                time.Duration
+	queries, fields, rawFields                             []kv
 	// values are the fields --value prints, plain, for scripts.
 	values []string
 	// limit, offset and all page through a list.
@@ -197,7 +199,7 @@ func parseOptions(args []string, cmd *Command) (*options, error) {
 			case "data":
 				o.data = v
 			case "file":
-				o.file = v
+				o.files = append(o.files, v)
 			case "value":
 				if strings.TrimSpace(v) == "" {
 					return nil, usagef("--value takes a field name, like id or data.status")
