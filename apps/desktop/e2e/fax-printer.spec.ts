@@ -239,6 +239,38 @@ test("the sender shows the printout's pages as the recipient gets them and check
 	}
 });
 
+test('a page of the printout opens large enough to read, page by page, and going back keeps the fax', async () => {
+	await sheet().getByRole('button', { name: 'Page 1 of 2' }).click();
+	const reader = sheet().getByRole('region', { name: 'Page 1 of 2' });
+	await expect(reader).toBeVisible();
+	const big = reader.locator('.big img');
+	// Drawn for the viewer's width, larger than the preview's 640 pixels, and shown across most of the sender
+	await expect.poll(() => big.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 30_000 }).toBeGreaterThan(640);
+	const sheetBox = (await sheet().boundingBox())!;
+	expect((await big.boundingBox())!.width).toBeGreaterThan(sheetBox.width * 0.6);
+	if (process.env.FAX_SHOTS_DIR) {
+		for (const colorScheme of ['light', 'dark'] as const) {
+			await phone.emulateMedia({ colorScheme });
+			// The colours change with a short transition
+			await phone.waitForTimeout(600);
+			await phone.screenshot({ path: path.join(process.env.FAX_SHOTS_DIR, `viewer-${colorScheme}.png`) });
+		}
+		await phone.emulateMedia({ colorScheme: null });
+	}
+	await reader.focus();
+	await phone.keyboard.press('ArrowRight');
+	await expect(sheet().getByRole('region', { name: 'Page 2 of 2' })).toBeVisible();
+	await sheet().getByRole('button', { name: 'Page 1', exact: true }).click();
+	await expect(sheet().getByRole('region', { name: 'Page 1 of 2' })).toBeVisible();
+	// Escape goes back to the sender, not out of it, with nothing lost
+	await phone.keyboard.press('Escape');
+	await expect(sheet().getByRole('region', { name: /^Page \d of 2$/ })).toBeHidden();
+	await expect(sheet()).toBeVisible();
+	await expect(sheet().getByLabel('To')).toHaveValue('+49 30 23125 941');
+	await expect(documents()).toHaveCount(1);
+	await expect(previewPages()).toHaveCount(2);
+});
+
 test('a second printout waits behind the first and joins it when asked', async () => {
 	await afterBacklog();
 	lp(path.join(docs, 'note-1.pdf'));
