@@ -10,6 +10,7 @@
 	import { dropFiles } from '#lib/fax/drop.ts';
 	import FaxPreviewPages from '#lib/fax/FaxPreviewPages.svelte';
 	import FaxSenderForm from '#lib/fax/FaxSenderForm.svelte';
+	import FaxSendViewer from '#lib/fax/FaxSendViewer.svelte';
 	import { FaxSend } from '#lib/fax/send.svelte.ts';
 	import Sheet from './Sheet.svelte';
 	import { ui } from './ui.svelte.ts';
@@ -62,7 +63,9 @@
 		callerFax.draft = null;
 	}}
 >
-	{#if send}
+	{#if send && send.viewing !== null}
+		<FaxSendViewer {send} />
+	{:else if send}
 		<div class={['np-fax-send', wide && 'side']} use:dropFiles={send}>
 			<div class="fields">
 				<FaxSenderForm {send} autofocus />

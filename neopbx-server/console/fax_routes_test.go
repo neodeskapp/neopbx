@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -150,6 +151,20 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 		if a := b.do("GET", "/api/faxes/"+in["id"].(string), nil); a.status != 404 {
 			t.Errorf("ben reads a fax of the sales box: %d", a.status)
 		}
+		// A fax received whose first page has not begun is nobody's yet.
+		inID, _ := strconv.ParseInt(in["id"].(string), 10, 64)
+		if _, err := db.Exec(t.Context(), `UPDATE faxes SET status = 'connecting' WHERE id = ?`, inID); err != nil {
+			t.Fatal(err)
+		}
+		if a := tina.do("GET", "/api/faxes/"+in["id"].(string), nil); a.status != 404 {
+			t.Errorf("tina reads a fax before its first page: %d", a.status)
+		}
+		if items := tina.do("GET", "/api/faxes?direction=in", nil).want(t, 200, "tina's inbox").items(); len(items) != 0 {
+			t.Errorf("tina's inbox lists a fax before its first page: %v", items)
+		}
+		if _, err := db.Exec(t.Context(), `UPDATE faxes SET status = 'received' WHERE id = ?`, inID); err != nil {
+			t.Fatal(err)
+		}
 
 		// Cancel, retry, delete.
 		qid := queued["id"].(string)
@@ -178,6 +193,26 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 			if a := script.do(c.method, c.path, c.body); a.status != 403 {
 				t.Errorf("a token without fax.send may %s the queued fax: %d %s", c.name, a.status, a.raw)
 			}
+		}
+		// Deleting a fax whose call runs hangs the call up, so it needs the
+		// same as cancelling (Asterisk is off: the row alone says sending).
+		qn, _ := strconv.ParseInt(qid, 10, 64)
+		if _, err := db.Exec(t.Context(), `UPDATE faxes SET status = 'sending' WHERE id = ?`, qn); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []struct {
+			name, method, path string
+			body               any
+		}{
+			{"delete", "DELETE", "/api/faxes/" + qid, nil},
+			{"bulk delete", "POST", "/api/faxes/delete", map[string]any{"ids": []string{qid}}},
+		} {
+			if a := script.do(c.method, c.path, c.body); a.status != 403 {
+				t.Errorf("a token without fax.send may %s the fax being sent: %d %s", c.name, a.status, a.raw)
+			}
+		}
+		if _, err := db.Exec(t.Context(), `UPDATE faxes SET status = 'queued' WHERE id = ?`, qn); err != nil {
+			t.Fatal(err)
 		}
 		if a := tina.do("POST", "/api/faxes/delete", map[string]any{"ids": []string{qid}}); a.status != 404 {
 			t.Errorf("tina deletes ben's fax: %d", a.status)

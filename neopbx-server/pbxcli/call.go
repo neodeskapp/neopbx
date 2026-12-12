@@ -290,6 +290,13 @@ func callCommand(cmd *Command, o *options, env *Env) int {
 	} else if failed != nil {
 		return show(env, cmd, o, failed)
 	}
+	if o.follow {
+		if cmd.Follow == nil {
+			fmt.Fprintf(env.Stderr, "neopbx: %s takes no --follow\n", cmd.Name)
+			return ExitUsage
+		}
+		return follow(cmd, o, env, c, req)
+	}
 	var res *response
 	if cmd.List && o.all {
 		res, err = c.allPages(context.Background(), req)

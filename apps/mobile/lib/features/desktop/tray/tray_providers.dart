@@ -175,7 +175,7 @@ final trayDialogContextProvider = Provider<BuildContext? Function()>(
 /// What the first close of the window chose.
 enum TrayCloseChoice { keepRunning, quit }
 
-/// The first close: one sentence, Keep running or Quit. Null when the
+/// The first close: the question, Keep running or Quit. Null when the
 /// person dismissed it: the window stays open.
 Future<TrayCloseChoice?> showTrayCloseSheet(BuildContext context) {
   final l10n = AppLocalizations.of(context);
@@ -185,7 +185,8 @@ Future<TrayCloseChoice?> showTrayCloseSheet(BuildContext context) {
       key: const ValueKey('tray-close'),
       title: l10n.desktopKeepInTray,
       bottom: bottom,
-      body: Text(l10n.desktopTrayCloseText, style: NeoText.body.copyWith(color: sheetContext.neo.ink2)),
+      // The heading says it all: Keep running or Quit.
+      body: const SizedBox.shrink(),
       actions: [
         NeoButton(
           key: const ValueKey('tray-close-keep'),

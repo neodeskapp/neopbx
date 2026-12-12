@@ -33,6 +33,7 @@ import {
 	matches,
 	nameOf as nameOfWith,
 	progressOf,
+	retryable,
 	type FaxProgress,
 	type FaxStageMembers
 } from './faxes.ts';
@@ -51,7 +52,24 @@ export interface FaxEvent extends FaxStageMembers {
 	id: string;
 	box_id: string;
 	event: string;
+	status?: Fax['status'];
+	t38?: boolean;
 }
+
+/** The members of a fax.changed message that are the fax's own (docs/live-events.md, fax) */
+const LIVE_MEMBERS = [
+	'status',
+	'stage',
+	'page',
+	'pages_done',
+	'pages',
+	'rate_bps',
+	't38',
+	'attempts',
+	'max_attempts',
+	'next_attempt_at',
+	'error'
+] as const;
 
 /** What can be done with a fax */
 export type FaxAction = 'cancel' | 'retry' | 'answer' | 'forward' | 'unread' | 'new_to' | 'delete';
@@ -84,8 +102,6 @@ export class FaxStore {
 	openId = $state<string | null>(null);
 	/** The sender is open with this start */
 	draft = $state<FaxDraft | null>(null);
-	/** Live progress by fax id, from fax.changed */
-	progress = $state.raw<Record<string, FaxProgress>>({});
 	/** The server draws the pages of a fax (poppler-utils): false shows a line to download the PDF instead */
 	drawsPages = $state(true);
 	/** Forwarding by mail as the server allows it: any address, listed domains only, or off */
@@ -151,17 +167,32 @@ export class FaxStore {
 		return boxes.find((b) => b.kind === 'user' && !!own && b.extension_id === own) ?? boxes[0] ?? null;
 	}
 
+	/** Where a fax stands while it runs, from its stage; null at rest */
+	progressFor(f: Fax): FaxProgress | undefined {
+		return progressOf(f) ?? undefined;
+	}
+
+	/** The person may send from the fax's box: deleting a fax on its way stops it first, which needs that */
+	sendsFrom(f: Fax): boolean {
+		return this.sendable.some((b) => b.id === f.box_id);
+	}
+
 	/** Whether an action is offered for a fax: the scope's answer, else what the fax's state permits */
 	allows(f: Fax, action: FaxAction): boolean {
 		const said = this.scope.allows?.(f, action);
 		if (said !== undefined) return said;
-		const p = this.progress[f.id];
+		const p = this.progressFor(f);
 		const live = isLive(f, p);
 		switch (action) {
 			case 'cancel':
 				return live && f.direction === 'out';
 			case 'retry':
-				return f.direction === 'out' && !live && (isFailed(f, p) || f.status === 'cancelled');
+				// Only where a new try can get through: not for a refused number, a sender who left or a bad document
+				return (
+					f.direction === 'out' &&
+					!live &&
+					(f.status === 'cancelled' || (isFailed(f, p) && retryable(f.error)))
+				);
 			case 'answer':
 				return f.direction === 'in' && !!f.remote_number && this.canSend;
 			case 'forward':
@@ -171,7 +202,8 @@ export class FaxStore {
 			case 'new_to':
 				return f.direction === 'out' && f.status === 'sent' && !!f.remote_number && this.canSend;
 			case 'delete':
-				return !live;
+				// A fax on its way is stopped first, as Cancel does; a fax coming in is left to finish
+				return !live || (f.direction === 'out' && this.sendsFrom(f));
 		}
 	}
 
@@ -225,15 +257,15 @@ export class FaxStore {
 
 	/** A fax.changed event: progress as it comes, the count and the list again; a fax that arrived is handed on */
 	async changed(ev: FaxEvent): Promise<void> {
-		// How far it got, as it comes; at rest the fax's own status says it
-		const p = progressOf(ev);
-		if (p) this.progress = { ...this.progress, [ev.id]: p };
-		else if (this.progress[ev.id]) {
-			const { [ev.id]: _gone, ...rest } = this.progress;
-			this.progress = rest;
+		// How far it got, as it comes: the message's members are the fax's own
+		const had = this.items.find((x) => x.id === ev.id);
+		if (had && ev.stage) {
+			const next: Record<string, unknown> = { ...had };
+			for (const k of LIVE_MEMBERS) if (ev[k] !== undefined) next[k] = ev[k];
+			this.replace(next as Fax);
 		}
 		// A step of a running fax needs no reload: the line and the meter follow the message
-		if (ev.event === 'progress' && p) return;
+		if (ev.event === 'progress' && had) return;
 		// Decided before anything loads: another event of the same moment may load the list first
 		const arrived = ev.event === 'received' && !this.known.has(ev.id);
 		if (arrived) this.known.add(ev.id);
@@ -287,16 +319,39 @@ export class FaxStore {
 	}
 
 	async remove(f: Fax): Promise<void> {
-		await deleteFax(f.id);
+		// Out of the list and closed first, so nothing opens it or asks for its pages while it goes;
+		// back as it was if the delete fails
+		const before = this.items;
+		const wasOpen = this.openId === f.id;
 		this.items = this.items.filter((x) => x.id !== f.id);
-		if (this.openId === f.id) this.openId = null;
+		if (wasOpen) this.openId = null;
+		try {
+			await deleteFax(f.id);
+		} catch (err) {
+			this.items = before;
+			if (wasOpen) this.openId = f.id;
+			throw err;
+		}
 	}
 
 	async retry(f: Fax): Promise<void> {
 		this.replace(await retryFax(f.id));
 	}
 
-	async cancel(f: Fax): Promise<void> {
-		this.replace(await cancelFax(f.id));
+	/**
+	 * Stops a fax on its way. False when the queue started it in that very
+	 * moment (409 fax_not_cancellable, #1518): the fax is read again, it
+	 * now runs, and Cancel stops it.
+	 */
+	async cancel(f: Fax): Promise<boolean> {
+		try {
+			this.replace(await cancelFax(f.id));
+			return true;
+		} catch (err) {
+			if (!(err instanceof ApiError && err.status === 409 && err.code === 'fax_not_cancellable')) throw err;
+			const now = await getFax(f.id).catch(() => null);
+			if (now) this.replace(now);
+			return false;
+		}
 	}
 }

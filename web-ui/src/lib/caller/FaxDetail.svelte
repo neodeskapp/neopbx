@@ -70,7 +70,8 @@
 	async function remove() {
 		const yes = await confirm({
 			title: t('caller.fax.delete_title', { name }),
-			message: t('caller.fax.delete_message'),
+			// A fax on its way stops first, as Cancel does
+			message: t(callerFax.allows(f, 'cancel') ? 'caller.fax.delete_running' : 'caller.fax.delete_message'),
 			confirmLabel: t('caller.fax.delete'),
 			danger: true
 		});
@@ -84,7 +85,13 @@
 			confirmLabel: t('caller.fax.stop'),
 			danger: true
 		});
-		if (yes) await act(() => callerFax.cancel(f), t('caller.fax.cancelled'));
+		if (!yes) return;
+		try {
+			// It may have started in that moment: then it says so, and Cancel is still there
+			ui.say(t((await callerFax.cancel(f)) ? 'caller.fax.cancelled' : 'caller.fax.cancel_started'));
+		} catch (err) {
+			ui.say(ui.errorText(err));
+		}
 	}
 
 	async function forward() {

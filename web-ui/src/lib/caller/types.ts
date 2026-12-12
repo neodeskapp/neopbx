@@ -46,6 +46,8 @@ export interface FaxCallView {
 	box: string;
 	/** The page being sent or received, null before the first */
 	page: number | null;
+	/** A sent fax's page count, 0 for a received one */
+	pages: number;
 }
 
 /** The call waiting on hold while another one is up */

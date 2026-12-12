@@ -15,7 +15,7 @@
 
 import * as v from 'valibot';
 import { api, Ok, wrapped } from './client.ts';
-import { LiveParty } from './calls.ts';
+import { CallFax, LiveParty } from './calls.ts';
 import { pageOf } from './users.ts';
 
 export const CLIENT_KINDS = ['', 'web', 'desktop', 'mobile'] as const;
@@ -79,7 +79,9 @@ export const OwnCall = v.object({
 	movable: v.boolean(),
 	move: v.nullable(CallMove),
 	started_at: v.string(),
-	answered_at: v.nullable(v.string())
+	answered_at: v.nullable(v.string()),
+	kind: v.optional(v.picklist(['voice', 'fax'])),
+	fax: v.optional(v.nullable(CallFax))
 });
 export type OwnCall = v.InferOutput<typeof OwnCall>;
 export const OwnCallPage = pageOf(OwnCall);

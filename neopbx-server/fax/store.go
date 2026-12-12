@@ -490,7 +490,7 @@ func DeleteBox(ctx context.Context, tx *store.Tx, id int64) ([]string, calling.R
 		return nil, rel, err
 	}
 	var queued int
-	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM faxes WHERE box_id = ? AND status IN ('sending', 'receiving')`, id).Scan(&queued); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM faxes WHERE box_id = ? AND status IN ('sending', 'receiving', 'connecting')`, id).Scan(&queued); err != nil {
 		return nil, rel, err
 	}
 	if queued > 0 {
@@ -536,7 +536,7 @@ func folders(ctx context.Context, q store.Querier, query string, args ...any) ([
 }
 
 const faxColumns = `f.id, f.box_id, ` + boxName + `, f.department_id, f.direction, f.status, f.remote_number, f.remote_name, f.remote_station_id,
-	f.subject, f.pages, f.rate_bps, f.ecm, f.t38, f.error, f.detail, f.call_id, f.file, f.file_bytes, f.cover, f.attempts,
+	f.subject, f.pages, f.pages_done, f.rate_bps, f.ecm, f.t38, f.error, f.detail, f.call_id, f.file, f.file_bytes, f.cover, f.attempts,
 	f.max_attempts, f.next_attempt_at, f.sent_by, f.read_at, f.created_at, f.started_at, f.finished_at`
 
 func scanFax(s interface{ Scan(...any) error }) (Fax, error) {
@@ -544,7 +544,7 @@ func scanFax(s interface{ Scan(...any) error }) (Fax, error) {
 	var ecm, t38, cover int
 	var sentBy sql.NullInt64
 	err := s.Scan(&f.ID, &f.BoxID, &f.BoxName, &f.DepartmentID, &f.Direction, &f.Status, &f.RemoteNumber, &f.RemoteName,
-		&f.RemoteStationID, &f.Subject, &f.Pages, &f.RateBPS, &ecm, &t38, &f.Error, &f.Detail, &f.CallID, &f.file,
+		&f.RemoteStationID, &f.Subject, &f.Pages, &f.PagesDone, &f.RateBPS, &ecm, &t38, &f.Error, &f.Detail, &f.CallID, &f.file,
 		&f.FileBytes, &cover, &f.Attempts, &f.MaxAttempts, &f.NextAttemptAt, &sentBy, &f.ReadAt, &f.CreatedAt,
 		&f.StartedAt, &f.FinishedAt)
 	f.ECM, f.T38, f.Cover = ecm != 0, t38 != 0, cover != 0
@@ -586,6 +586,8 @@ func ListFaxes(ctx context.Context, q store.Querier, f FaxFilter, limit, offset 
 	if f.Unread {
 		cond += ` AND f.direction = 'in' AND f.status = 'received' AND f.read_at IS NULL`
 	}
+	// A fax received whose first page has not begun is nobody's yet.
+	cond += ` AND f.status <> 'connecting'`
 	from := ` FROM faxes f JOIN fax_boxes b ON b.id = f.box_id WHERE `
 	var total int
 	if err := q.QueryRow(ctx, `SELECT COUNT(*)`+from+cond, args...).Scan(&total); err != nil {
@@ -626,10 +628,10 @@ func timeOrNil(t time.Time) any {
 // insertFax writes a new fax.
 func insertFax(ctx context.Context, q store.Querier, f Fax) (int64, error) {
 	return q.Insert(ctx, `INSERT INTO faxes (box_id, department_id, direction, status, remote_number, remote_name, subject, call_id, file,
-		file_bytes, pages, cover, attempts, max_attempts, next_attempt_at, sent_by, created_at, started_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		file_bytes, pages, pages_done, cover, attempts, max_attempts, next_attempt_at, sent_by, created_at, started_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		f.BoxID, f.DepartmentID, f.Direction, f.Status, f.RemoteNumber, f.RemoteName, f.Subject, f.CallID, f.file, f.FileBytes,
-		f.Pages, boolInt(f.Cover), f.Attempts, f.MaxAttempts, timeOrNil(f.NextAttemptAt.Time), extensionValue(f.SentBy),
+		f.Pages, f.PagesDone, boolInt(f.Cover), f.Attempts, f.MaxAttempts, timeOrNil(f.NextAttemptAt.Time), extensionValue(f.SentBy),
 		store.TimeValue(f.CreatedAt.Time), timeOrNil(f.StartedAt.Time))
 }
 
@@ -652,7 +654,7 @@ func DeleteFax(ctx context.Context, tx *store.Tx, id int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if f.Status == StatusSending || f.Status == StatusReceiving {
+	if f.Status == StatusSending || f.Status == StatusReceiving || f.Status == StatusConnecting {
 		return "", ErrBoxInUse
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM faxes WHERE id = ?`, id); err != nil {

@@ -25,7 +25,7 @@
 
 	let { fax: f, store, selected = false, showBox = false, onclick }: Props = $props();
 
-	const p = $derived(store.progress[f.id]);
+	const p = $derived(store.progressFor(f));
 	const unread = $derived(isUnread(f));
 	const failed = $derived(isFailed(f, p));
 	const line = $derived.by(() => {

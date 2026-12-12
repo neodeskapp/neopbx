@@ -1,6 +1,6 @@
 //go:build calls
 
-package calls_test
+package faxcalls_test
 
 import (
 	"os"
@@ -77,21 +77,12 @@ func TestAnUnansweredCallOnAListeningNumberDoesNotEndInSilence(t *testing.T) {
 	pbx.AssertIdle(ctx)
 }
 
-// slowCallTests turns on the call tests that take minutes, which run by
-// hand (docs/call-tests.md): NEOPBX_CALL_TESTS_SLOW=1.
-func slowCallTests(t *testing.T) {
-	if os.Getenv("NEOPBX_CALL_TESTS_SLOW") != "1" {
-		t.Skip("takes about two minutes; NEOPBX_CALL_TESTS_SLOW=1 runs it")
-	}
-}
-
 // A calling fax machine waits for the answering one only so long: Alice
 // takes the call as a fax half a minute after she answered (or after
 // NEOPBX_TAKE_AS_FAX_AFTER, such as 50s or 60s), and the page still
 // arrives whole. The simulator's fax peer gives up 60 seconds after the
 // answer (docs/fax.md, Take as fax).
 func TestAFaxTakenHalfAMinuteAfterTheAnswerStillArrives(t *testing.T) {
-	slowCallTests(t)
 	t.Parallel()
 	after := 30 * time.Second
 	if v := os.Getenv("NEOPBX_TAKE_AS_FAX_AFTER"); v != "" {
