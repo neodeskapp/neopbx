@@ -429,6 +429,33 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (_telecomConfigured) await _configureTelecom();
   }
 
+  String _helpLineName = 'Help line';
+
+  /// What the phone's own call list shows for a call to a help line, in the
+  /// person's language ("Help line"): the call goes there without its
+  /// number (decision P86, #1403).
+  void setHelpLineName(String name) {
+    if (_disposed || name.isEmpty) return;
+    _helpLineName = name;
+  }
+
+  /// Whether [target] is a help line of [slot]'s phone system, or of any
+  /// signed-in one without [slot], in every form the server takes
+  /// (`GET /api/emergency/numbers`, `help_line_forms`).
+  bool _isHelpLine(String target, {_SystemSlot? slot}) {
+    final trimmed = target.trim();
+    if (trimmed.isEmpty) return false;
+    final keys = {EmergencyNumbers.serverKey(trimmed), EmergencyNumbers.normalize(trimmed)}..remove(null);
+    final slots = slot != null ? <_SystemSlot>[slot] : _slots.values;
+    return slots.any((s) => keys.any((k) => k!.isNotEmpty && s.helpLineForms.contains(k)));
+  }
+
+  /// A handle the system gave back that is no number: only the entry of a
+  /// call to a help line has one (iOS Recents or a car redialling it), and
+  /// it does not say which help line it was.
+  static bool _isHelpLineEntry(String handle) =>
+      EmergencyNumbers.serverKey(handle) == null && !handle.contains('@') && !RegExp(r'\d').hasMatch(handle);
+
   Future<void> setProvisionalCallerName(String name) async {
     if (_disposed || name.isEmpty || name == _provisionalCallerName) return;
     _provisionalCallerName = name;
@@ -1380,6 +1407,14 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return;
     }
 
+    // A redial from the phone's own call list of a call to a help line: the
+    // entry holds no number, so the app cannot place it (#1403).
+    if (existingTelecomCallId != null && _isHelpLineEntry(trimmed)) {
+      await _safeEndTelecom(existingTelecomCallId, tc.TelecomEndReason.failed);
+      _emitNotice(const CallNotice(kind: CallNoticeKind.helpLineRedial));
+      return;
+    }
+
     // 1. On a phone emergency numbers never go through NeoPBX: the phone's
     // own dialer takes them.
     final activeSlot = _activeSlot();
@@ -1434,18 +1469,26 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
     _clearMovedCall();
     final emergency = await _matchEmergency(target, slot: slot) != null;
+    // A call to a help line reaches the phone's own call list (and from there
+    // iCloud and the car) without its number (#1403).
+    final helpLine = _isHelpLine(target, slot: slot);
     try {
       final engineCallId = await slot.engine.dial(target, microphoneOptional: emergency);
       final key = _callKey(slot.system.id, engineCallId);
       final meta = _callMeta.putIfAbsent(key, () => _CallMeta(systemId: slot.system.id, engineCallId: engineCallId));
-      final resolved = _resolvedParties[EmergencyNumbers.normalize(target)];
+      meta.helpLine = helpLine;
+      final resolved = helpLine ? null : _resolvedParties[EmergencyNumbers.normalize(target)];
       if (resolved != null) meta.displayParty = resolved;
       final String telecomId;
       if (existingTelecomCallId != null) {
         telecomId = existingTelecomCallId;
         _bindTelecomId(key, telecomId);
         meta.telecomReported = true;
-        if (resolved != null) {
+        if (helpLine) {
+          // The system started the call with the number (a car, Siri): its
+          // entry gets the help line's handle at once.
+          unawaited(_safeUpdateHelpLine(telecomId));
+        } else if (resolved != null) {
           unawaited(_safeUpdateTelecomCall(telecomId, resolved));
         }
       } else {
@@ -1454,10 +1497,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
           await _telecom.startOutgoingCall(
             tc.OutgoingCallRequest(
               callId: telecomId,
-              handle: target,
-              displayName: resolved?.name ?? target,
+              handle: helpLine ? _helpLineName : target,
+              handleType: helpLine ? tc.TelecomHandleType.generic : tc.TelecomHandleType.phoneNumber,
+              displayName: helpLine ? _helpLineName : (resolved?.name ?? target),
               hasVideo: false,
               serverId: slot.system.id,
+              unlisted: helpLine,
             ),
           );
           meta.telecomReported = true;
@@ -1611,6 +1656,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
 
     final meta = _callMeta.putIfAbsent(key, () => _CallMeta(systemId: slot.system.id, engineCallId: snap.id));
+    // The phone system rings this phone for a click-to-call to a help line.
+    if (snap.helpLine) meta.helpLine = true;
 
     // Track remote identity changes (e.g. P-Asserted-Identity update).
     if (prev == null || prev.remote != snap.remote) {
@@ -1711,13 +1758,15 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         final party = meta.displayParty;
         unawaited(
           _safeReportIncoming(
-            tc.IncomingCallRequest(
-              callId: telecomId,
-              handle: snap.remote.number,
-              displayName: party?.name ?? snap.remote.displayName,
-              hasVideo: false,
-              serverId: slot.system.id,
-            ),
+            meta.helpLine
+                ? _helpLineIncoming(telecomId, slot)
+                : tc.IncomingCallRequest(
+                    callId: telecomId,
+                    handle: snap.remote.number,
+                    displayName: party?.name ?? snap.remote.displayName,
+                    hasVideo: false,
+                    serverId: slot.system.id,
+                  ),
           ),
         );
       }
@@ -1759,13 +1808,15 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
     unawaited(
       _safeReportIncoming(
-        tc.IncomingCallRequest(
-          callId: telecomId,
-          handle: snap.remote.number.isNotEmpty ? snap.remote.number : 'Unknown',
-          displayName: (party?.name.isNotEmpty ?? false) ? party!.name : snap.remote.number,
-          hasVideo: false,
-          serverId: slot.system.id,
-        ),
+        meta.helpLine
+            ? _helpLineIncoming(telecomId, slot)
+            : tc.IncomingCallRequest(
+                callId: telecomId,
+                handle: snap.remote.number.isNotEmpty ? snap.remote.number : 'Unknown',
+                displayName: (party?.name.isNotEmpty ?? false) ? party!.name : snap.remote.number,
+                hasVideo: false,
+                serverId: slot.system.id,
+              ),
       ),
     );
   }
@@ -2932,6 +2983,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<void> _lookupAndRefreshParty(_SystemSlot slot, String key, String number) async {
     final norm = EmergencyNumbers.normalize(number);
     if (norm.isEmpty) return;
+    // No phonebook lookup of a help line: the request would carry the number.
+    if ((_callMeta[key]?.helpLine ?? false) || _isHelpLine(number, slot: slot)) return;
     try {
       final res = await slot.connection.api.lookupPhonebookNumber(number: number);
       if (res.name.isNotEmpty) {
@@ -3064,7 +3117,38 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
+  /// A call to a help line as the phone's own call list gets it: a handle
+  /// that is no number, the name "Help line", and on Android the phone
+  /// account that logs no calls.
+  tc.IncomingCallRequest _helpLineIncoming(String telecomId, _SystemSlot slot) => tc.IncomingCallRequest(
+    callId: telecomId,
+    handle: _helpLineName,
+    handleType: tc.TelecomHandleType.generic,
+    displayName: _helpLineName,
+    hasVideo: false,
+    serverId: slot.system.id,
+    unlisted: true,
+  );
+
+  Future<void> _safeUpdateHelpLine(String telecomId) async {
+    try {
+      await _telecom.updateCall(
+        tc.CallUpdate(
+          callId: telecomId,
+          displayName: _helpLineName,
+          handle: _helpLineName,
+          handleType: tc.TelecomHandleType.generic,
+        ),
+      );
+    } on Object {
+      // Ignore on unsupported hosts.
+    }
+  }
+
   Future<void> _safeUpdateTelecomCall(String telecomId, CallParty party) async {
+    // A call to a help line keeps the handle it went to the system with.
+    final key = _telecomToKey[telecomId];
+    if (key != null && (_callMeta[key]?.helpLine ?? false)) return;
     try {
       await _telecom.updateCall(tc.CallUpdate(callId: telecomId, displayName: party.name, handle: party.number));
     } on Object {
@@ -3303,6 +3387,9 @@ class _SystemSlot {
   /// separators, mapped to the number.
   Map<String, String> emergencyForms = const <String, String>{};
 
+  /// Every form of a help line of the phone system, without separators.
+  Set<String> helpLineForms = const <String>{};
+
   void setEmergency(api.EmergencyNumbers e) {
     if (!EmergencyNumbers.listFits(e.numbers, e.forms)) {
       // None: every country's numbers count (P90).
@@ -3312,6 +3399,7 @@ class _SystemSlot {
       return;
     }
     emergencyNumbers = e.numbers;
+    helpLineForms = e.helpLineForms.toSet();
     emergencyCountry = e.country;
     emergencyForms = {
       for (final MapEntry(:key, :value) in e.forms.entries)
@@ -3335,6 +3423,10 @@ class _CallMeta {
   final String engineCallId;
   CallParty? displayParty;
   String? lineName;
+
+  /// A call to a help line: the phone's own call list gets no number of it
+  /// (#1403).
+  bool helpLine = false;
   bool telecomReported = false;
   bool telecomConnectingReported = false;
   bool endedFromTelecom = false;

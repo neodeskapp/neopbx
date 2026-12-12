@@ -172,6 +172,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callHangUp => 'Zavěsit';
 
   @override
+  String get callHelpLineRedial => 'Seznam hovorů v telefonu u linky pomoci neukládá číslo. Vytočte ho znovu v NeoPBX.';
+
+  @override
   String get callHereNow => 'Tento hovor je teď tady';
 
   @override

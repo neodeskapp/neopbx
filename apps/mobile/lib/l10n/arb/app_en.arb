@@ -227,6 +227,10 @@
   "@callHangUp": {
     "description": "Product key mobile.call.hang_up"
   },
+  "callHelpLineRedial": "The phone's call list keeps no number for a help line. Dial it again in NeoPBX.",
+  "@callHelpLineRedial": {
+    "description": "Product key mobile.call.help_line_redial"
+  },
   "callHereNow": "This call is here now",
   "@callHereNow": {
     "description": "Product key mobile.call.here_now"

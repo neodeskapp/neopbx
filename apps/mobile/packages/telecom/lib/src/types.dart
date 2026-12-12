@@ -133,6 +133,7 @@ class IncomingCallRequest {
     this.displayName,
     this.hasVideo = false,
     this.serverId,
+    this.unlisted = false,
   });
 
   final String callId;
@@ -141,6 +142,12 @@ class IncomingCallRequest {
   final String? displayName;
   final bool hasVideo;
   final String? serverId;
+
+  /// Keeps the call out of the phone's own call list. Android places it on
+  /// a phone account that logs no calls. iOS has no such switch per call:
+  /// there Recents keeps the handle, so such a call goes with a
+  /// [TelecomHandleType.generic] handle that is no number.
+  final bool unlisted;
 
   @override
   bool operator ==(Object other) {
@@ -151,12 +158,20 @@ class IncomingCallRequest {
             other.handleType == handleType &&
             other.displayName == displayName &&
             other.hasVideo == hasVideo &&
-            other.serverId == serverId;
+            other.serverId == serverId &&
+            other.unlisted == unlisted;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(callId, handle, handleType, displayName, hasVideo, serverId);
+  int get hashCode => Object.hash(
+    callId,
+    handle,
+    handleType,
+    displayName,
+    hasVideo,
+    serverId,
+    unlisted,
+  );
 }
 
 /// Parameters for starting an outgoing call in the system call manager.
@@ -169,6 +184,7 @@ class OutgoingCallRequest {
     this.displayName,
     this.hasVideo = false,
     this.serverId,
+    this.unlisted = false,
   });
 
   final String callId;
@@ -177,6 +193,12 @@ class OutgoingCallRequest {
   final String? displayName;
   final bool hasVideo;
   final String? serverId;
+
+  /// Keeps the call out of the phone's own call list. Android places it on
+  /// a phone account that logs no calls. iOS has no such switch per call:
+  /// there Recents keeps the handle, so such a call goes with a
+  /// [TelecomHandleType.generic] handle that is no number.
+  final bool unlisted;
 
   @override
   bool operator ==(Object other) {
@@ -187,12 +209,20 @@ class OutgoingCallRequest {
             other.handleType == handleType &&
             other.displayName == displayName &&
             other.hasVideo == hasVideo &&
-            other.serverId == serverId;
+            other.serverId == serverId &&
+            other.unlisted == unlisted;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(callId, handle, handleType, displayName, hasVideo, serverId);
+  int get hashCode => Object.hash(
+    callId,
+    handle,
+    handleType,
+    displayName,
+    hasVideo,
+    serverId,
+    unlisted,
+  );
 }
 
 /// Metadata update for an existing call (for example filling in caller name).

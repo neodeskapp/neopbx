@@ -113,6 +113,10 @@ abstract interface class SipCallSession {
   /// Value of `X-NeoPBX-Take` on an incoming INVITE, or null when absent.
   String? get takeCallId;
 
+  /// True when an incoming INVITE carries `X-NeoPBX-Help-Line`: a
+  /// click-to-call to a help line rings this phone.
+  bool get helpLine;
+
   /// Dialog identifiers for RFC 3891 attended transfer once dialog is confirmed.
   SipReplacesTarget? get replacesTarget;
 

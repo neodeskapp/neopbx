@@ -173,6 +173,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callHangUp => 'Kapat';
 
   @override
+  String get callHelpLineRedial =>
+      'Telefonun arama listesi yardım hattının numarasını saklamaz. Numarayı NeoPBX\'te yeniden arayın.';
+
+  @override
   String get callHereNow => 'Bu arama artık burada';
 
   @override

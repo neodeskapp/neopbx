@@ -51,6 +51,7 @@
   "callErrorSignedOut": "คุณออกจากระบบแล้ว โปรดเข้าสู่ระบบอีกครั้งเพื่อรับสาย",
   "callFindColleague": "ค้นหาเพื่อนร่วมงาน",
   "callHangUp": "วางสาย",
+  "callHelpLineRedial": "รายการโทรของโทรศัพท์ไม่เก็บหมายเลขสายด่วนช่วยเหลือ โทรอีกครั้งใน NeoPBX",
   "callHereNow": "สายนี้อยู่ที่นี่แล้ว",
   "callHoldAnswer": "พักสายแล้วรับ",
   "callIncomingFrom": "สายเรียกเข้าจาก {name}",

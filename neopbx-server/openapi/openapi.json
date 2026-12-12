@@ -72327,7 +72327,7 @@
       },
       "EmergencyNumbers": {
         "type": "object",
-        "required": ["country", "numbers", "forms"],
+        "required": ["country", "numbers", "forms", "help_line_forms"],
         "additionalProperties": false,
         "properties": {
           "country": { "type": "string", "description": "ISO 3166-1 alpha-2 code of the server's country" },
@@ -72336,6 +72336,11 @@
             "type": "object",
             "description": "Every form of an emergency number the server takes, without separators, mapped to the number it sends",
             "additionalProperties": { "type": "string" }
+          },
+          "help_line_forms": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Every form of a help line of the server's country, without separators. The phone app reports a call to one to the phone's own call list without the number."
           }
         }
       },

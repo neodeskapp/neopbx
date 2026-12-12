@@ -134,7 +134,13 @@ class _FakeMediaEngine implements ce.MediaEngine {
 }
 
 class _FakeSipSession implements ce.SipCallSession {
-  _FakeSipSession({required this.id, required this.direction, required this.remote, this.takeCallId});
+  _FakeSipSession({
+    required this.id,
+    required this.direction,
+    required this.remote,
+    this.takeCallId,
+    this.helpLine = false,
+  });
 
   @override
   final String id;
@@ -146,6 +152,8 @@ class _FakeSipSession implements ce.SipCallSession {
   String? get initialRemoteSdp => 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
   @override
   final String? takeCallId;
+  @override
+  final bool helpLine;
 
   @override
   ce.SipReplacesTarget? get replacesTarget => ce.SipReplacesTarget(callId: id, remoteTag: 'rtag', localTag: 'ltag');
@@ -324,12 +332,19 @@ class _FakeSipUa implements ce.SipUserAgent {
     return session;
   }
 
-  _FakeSipSession simulateIncoming({required String number, String displayName = '', String? id, String? takeCallId}) {
+  _FakeSipSession simulateIncoming({
+    required String number,
+    String displayName = '',
+    String? id,
+    String? takeCallId,
+    bool helpLine = false,
+  }) {
     final session = _FakeSipSession(
       id: id ?? 'in-${++_seq}',
       direction: ce.CallDirection.incoming,
       remote: ce.CallParty(number: number, displayName: displayName),
       takeCallId: takeCallId,
+      helpLine: helpLine,
     );
     sessions.add(session);
     onIncomingCall?.call(session);
@@ -390,6 +405,9 @@ class _FakeApiCaller implements ApiCaller {
 
   /// The forms GET /api/emergency/numbers lists; null for the numbers alone.
   Map<String, Object?>? emergencyForms;
+
+  /// The help-line forms GET /api/emergency/numbers lists.
+  List<String> helpLineForms = const <String>[];
 
   List<Map<String, Object?>> ownDevices = <Map<String, Object?>>[];
   List<Map<String, Object?>> ownCalls = <Map<String, Object?>>[];
@@ -472,6 +490,7 @@ class _FakeApiCaller implements ApiCaller {
         'country': emergencyCountry,
         'numbers': emergencyNumbers,
         'forms': emergencyForms ?? <String, Object?>{for (final n in emergencyNumbers) n: n},
+        'help_line_forms': helpLineForms,
       };
     }
     if (method == 'GET' && path == '/api/me/devices') {
@@ -1721,6 +1740,89 @@ void main() {
       await _pumpMicrotasks();
       expect(localUas['fernhill']!.dialedTargets, ['205']);
       expect(localTelecom.activeCalls.map((c) => c.callId).toList(), ['car-out-205']);
+    });
+
+    // A call to a help line reaches the phone's own call list (CallKit,
+    // Telecom, and from there iCloud and the car) without its number, on
+    // every path; an ordinary call keeps its number there (#1403).
+    group('calls to help lines in the phone\'s own call list (#1403)', () {
+      // Everything the app handed to the system, as text.
+      String handed() => telecom.handed
+          .map(
+            (o) => switch (o) {
+              tc.OutgoingCallRequest(:final handle, :final displayName) => '$handle $displayName',
+              tc.IncomingCallRequest(:final handle, :final displayName) => '$handle $displayName',
+              tc.CallUpdate(:final handle, :final displayName) => '$handle $displayName',
+              _ => '',
+            },
+          )
+          .join('\n');
+
+      Future<void> signIn() async {
+        callers['fernhill'] = _FakeApiCaller()
+          ..helpLineForms = const ['116123', '+49116123', '0049116123', '08001110111', '+498001110111'];
+        await sync([_system('fernhill')]);
+      }
+
+      test('placed from the app', () async {
+        await signIn();
+        service.setHelpLineName('Hilfetelefon');
+        await service.call('116 123');
+        await _pumpMicrotasks();
+        expect(uas['fernhill']!.dialedTargets, ['116123'], reason: 'the call itself goes to the number');
+        final call = telecom.activeCalls.single;
+        expect(call.handle, 'Hilfetelefon');
+        expect(call.handleType, tc.TelecomHandleType.generic);
+        expect(call.displayName, 'Hilfetelefon');
+        expect(call.unlisted, isTrue);
+        expect(handed(), isNot(contains('116')));
+        expect(
+          callers['fernhill']!.requests.where((r) => r.path == '/api/phonebook/lookup'),
+          isEmpty,
+          reason: 'a phonebook lookup would send the number',
+        );
+        service.hangUp();
+        await _pumpMicrotasks();
+
+        await service.call('+49 30 23125 100');
+        await _pumpMicrotasks();
+        final plain = telecom.activeCalls.single;
+        expect(plain.handle, '+49 30 23125 100');
+        expect(plain.unlisted, isFalse);
+      });
+
+      test('placed by the system, from a car or Siri', () async {
+        await signIn();
+        telecom.simulateSystemOutgoingCall(callId: 'car-help', handle: '0800 111 0 111');
+        await _pumpMicrotasks();
+        expect(uas['fernhill']!.dialedTargets, ['08001110111']);
+        final call = telecom.calls['car-help']!;
+        expect(call.handle, 'Help line');
+        expect(call.handleType, tc.TelecomHandleType.generic);
+        expect(call.displayName, 'Help line');
+        final updates = telecom.handed.whereType<tc.CallUpdate>().toList();
+        expect(updates, isNotEmpty);
+        expect(updates.map((u) => '${u.handle} ${u.displayName}').join(), isNot(contains('800')));
+      });
+
+      test('a click-to-call that rings this phone for one', () async {
+        await signIn();
+        uas['fernhill']!.simulateIncoming(number: '', displayName: 'Alice Example', helpLine: true);
+        await _pumpMicrotasks();
+        final call = telecom.activeCalls.single;
+        expect(call.handle, 'Help line');
+        expect(call.handleType, tc.TelecomHandleType.generic);
+        expect(call.unlisted, isTrue);
+      });
+
+      test('a redial of its entry from the phone\'s list says why it cannot be placed', () async {
+        await signIn();
+        telecom.simulateSystemOutgoingCall(callId: 'recents-help', handle: 'Help line');
+        await _pumpMicrotasks();
+        expect(uas['fernhill']!.dialedTargets, isEmpty);
+        expect(telecom.calls['recents-help']?.state, tc.FakeCallState.ended);
+        expect(notices.map((n) => n.kind), contains(CallNoticeKind.helpLineRedial));
+      });
     });
 
     test('permission denied blocks call cleanly without crashing or placing SIP INVITE', () async {
@@ -3876,6 +3978,7 @@ class _RealDpopSipServer {
         'country': 'DE',
         'numbers': ['110', '112'],
         'forms': {'110': '110', '112': '112', '0110': '110', '0112': '112'},
+        'help_line_forms': <String>[],
       });
     }
     if (req.method == 'GET' && (path == '/api/me/devices' || path == '/api/me/calls')) {

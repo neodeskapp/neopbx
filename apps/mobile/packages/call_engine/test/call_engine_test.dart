@@ -442,6 +442,31 @@ void main() {
       });
     });
 
+    test('an incoming call with X-NeoPBX-Help-Line is marked as one to a help line', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        final marked = h.server.sendIncomingInvite(
+          callId: 'in-help',
+          fromNumber: '',
+          fromName: 'Alice Example',
+          extraHeaders: const <SipHeader>[SipHeader('X-NeoPBX-Help-Line', '1')],
+        );
+        final plain = h.server.sendIncomingInvite(callId: 'in-plain', fromNumber: '201');
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(marked)!.helpLine, isTrue);
+        expect(h.engine.state.callById(plain)!.helpLine, isFalse);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
     test('incoming call stays silent while ringingIn and sends sendrecv answer on answer()',
         () {
       fakeAsync((async) {

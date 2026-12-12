@@ -15,6 +15,8 @@ data class ManagedCall(
     var isHeld: Boolean = false,
     var isMuted: Boolean = false,
     var groupWithCallId: String? = null,
+    /** Kept out of the phone's call list: on the phone account that logs no calls. */
+    val unlisted: Boolean = false,
 ) {
     fun resolvedDisplayName(fallback: String): String {
         val name = displayName?.trim()
@@ -24,6 +26,18 @@ data class ManagedCall(
         return fallback
     }
 }
+
+/**
+ * The address scheme for a handle: tel for a phone number, sip for any other handle (a generic
+ * handle that is no number, such as a help line's, or an address). Without a type, a handle with
+ * an @ is an address.
+ */
+internal fun addressScheme(handle: String, handleType: WireHandleType?): String =
+    when (handleType) {
+        WireHandleType.PHONE_NUMBER -> "tel"
+        WireHandleType.GENERIC, WireHandleType.EMAIL -> "sip"
+        null -> if (handle.contains("@")) "sip" else "tel"
+    }
 
 /** Schedules a delayed callback for unconnected-call timeouts. */
 interface CallTimeoutScheduler {
@@ -211,6 +225,7 @@ class TelecomCoordinator(
                 hasVideo = request.hasVideo,
                 serverId = request.serverId,
                 isOutgoing = false,
+                unlisted = request.unlisted == true,
             )
             calls[request.callId] = call
         }
@@ -222,6 +237,7 @@ class TelecomCoordinator(
             handleType = request.handleType,
             displayName = request.displayName,
             hasVideo = request.hasVideo,
+            unlisted = request.unlisted == true,
         )
         markTelecomBacked(request.callId, handed)
         scheduleUnconnectedTimeout(request.callId)
@@ -249,6 +265,7 @@ class TelecomCoordinator(
                 hasVideo = request.hasVideo,
                 serverId = request.serverId,
                 isOutgoing = true,
+                unlisted = request.unlisted == true,
             )
             calls[request.callId] = call
         }
@@ -266,6 +283,7 @@ class TelecomCoordinator(
             handleType = request.handleType,
             displayName = request.displayName,
             hasVideo = request.hasVideo,
+            unlisted = request.unlisted == true,
         )
         markTelecomBacked(request.callId, handed)
         scheduleUnconnectedTimeout(request.callId)
@@ -291,6 +309,7 @@ class TelecomCoordinator(
             handle = snapshot.handle,
             hasVideo = snapshot.hasVideo,
             supportsHolding = update.supportsHolding,
+            handleType = snapshot.handleType,
         )
         syncForegroundNotification(preferredCallId = snapshot.callId)
         notifyCallStateChanged(snapshot.callId, snapshot)

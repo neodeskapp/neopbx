@@ -15,8 +15,9 @@ import (
 
 // Every signed-in person reads the server's emergency numbers and the
 // forms the server takes them in, whatever their role, department or
-// company; the routes behind them stay behind route.view (#1258). The
-// answer follows the server's country.
+// company; the routes behind them stay behind route.view (#1258). With
+// them every form of a help line, for the phone's own call list (#1403).
+// The answer follows the server's country.
 func TestEveryoneReadsTheEmergencyNumbersNotTheRoutes(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
@@ -42,7 +43,11 @@ func TestEveryoneReadsTheEmergencyNumbersNotTheRoutes(t *testing.T) {
 			for _, n := range p.EmergencyPlan.Numbers {
 				numbers = append(numbers, n)
 			}
-			return map[string]any{"country": country, "numbers": numbers, "forms": forms}
+			helpLines := []any{}
+			for _, f := range slices.Sorted(maps.Keys(p.HelpLineForms())) {
+				helpLines = append(helpLines, f)
+			}
+			return map[string]any{"country": country, "numbers": numbers, "forms": forms, "help_line_forms": helpLines}
 		}
 		check := func(country, when string) {
 			t.Helper()
@@ -63,11 +68,17 @@ func TestEveryoneReadsTheEmergencyNumbersNotTheRoutes(t *testing.T) {
 		if got := ulla.do("GET", "/api/emergency/numbers", nil).data()["forms"].(map[string]any); got["#31#+49112"] != "112" || got["0110"] != "110" {
 			t.Fatalf("German forms: %v", got)
 		}
+		if got := ulla.do("GET", "/api/emergency/numbers", nil).data()["help_line_forms"].([]any); !slices.Contains(got, any("116123")) || !slices.Contains(got, any("+49116123")) || !slices.Contains(got, any("08001110111")) || slices.Contains(got, any("110")) {
+			t.Fatalf("German help lines: %v", got)
+		}
 
 		owner.do("PATCH", "/api/calling/settings", map[string]any{"country": "FR"}).want(t, 200, "a French server")
 		check("FR", "on a French server")
 		if got := udo.do("GET", "/api/emergency/numbers", nil).data()["forms"].(map[string]any); got["3651+3317"] != "17" || got["15"] != "15" {
 			t.Fatalf("French forms: %v", got)
+		}
+		if got := udo.do("GET", "/api/emergency/numbers", nil).data()["help_line_forms"].([]any); !slices.Contains(got, any("3114")) || !slices.Contains(got, any("119")) || slices.Contains(got, any("17")) {
+			t.Fatalf("French help lines: %v", got)
 		}
 
 		// Two companies read the same numbers: they share the server's

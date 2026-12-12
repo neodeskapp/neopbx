@@ -171,6 +171,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callHangUp => '통화 종료';
 
   @override
+  String get callHelpLineRedial => '휴대전화의 통화 기록에는 상담 전화 번호가 남지 않습니다. NeoPBX에서 다시 거세요.';
+
+  @override
   String get callHereNow => '이 통화는 이제 여기 있습니다';
 
   @override

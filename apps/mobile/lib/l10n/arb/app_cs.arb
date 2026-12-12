@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Byl jsi odhlášen. Přihlas se znovu, abys mohl přijímat hovory.",
   "callFindColleague": "Najít kolegu",
   "callHangUp": "Zavěsit",
+  "callHelpLineRedial": "Seznam hovorů v telefonu u linky pomoci neukládá číslo. Vytočte ho znovu v NeoPBX.",
   "callHereNow": "Tento hovor je teď tady",
   "callHoldAnswer": "Podržet a přijmout",
   "callIncomingFrom": "Příchozí hovor od {name}",

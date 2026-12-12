@@ -171,6 +171,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callHangUp => '挂断';
 
   @override
+  String get callHelpLineRedial => '手机的通话记录不会保留求助热线的号码。请在 NeoPBX 中重新拨打。';
+
+  @override
   String get callHereNow => '此通话现在在这里';
 
   @override
@@ -3643,6 +3646,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callHangUp => '掛斷';
+
+  @override
+  String get callHelpLineRedial => '手機的通話紀錄不會保留求助專線的號碼。請在 NeoPBX 中重新撥打。';
 
   @override
   String get callHereNow => '這通電話現在在這裡';

@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.telecom.PhoneAccount
+import android.telecom.TelecomManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -175,6 +177,45 @@ class TelecomInstrumentedTest {
             "Android Auto com.google.android.gms.car.application metadata missing",
             metaData!!.containsKey("com.google.android.gms.car.application"),
         )
+    }
+
+    // A call to a help line goes on the second phone account, which logs no call into the
+    // phone's call list, while the first one logs as the setting says (#1403).
+    @Test
+    fun anUnlistedCallGoesOnThePhoneAccountThatLogsNoCalls() {
+        val telecom = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+        val logs = { unlisted: Boolean ->
+            telecom.getPhoneAccount(TelecomConnectionService.phoneAccountHandle(context, unlisted))
+                ?.extras?.getBoolean(PhoneAccount.EXTRA_LOG_SELF_MANAGED_CALLS, true)
+        }
+        assertEquals("the first account logs, as includesCallsInRecents says", true, logs(false))
+        assertEquals("the second account logs nothing", false, logs(true))
+
+        for ((callId, unlisted) in listOf("inst-help" to true, "inst-plain" to false)) {
+            coordinator.reportIncomingCall(
+                WireIncomingCallRequest(
+                    callId = callId,
+                    handle = if (unlisted) "Help line" else "+493023125111",
+                    handleType = if (unlisted) WireHandleType.GENERIC else WireHandleType.PHONE_NUMBER,
+                    displayName = if (unlisted) "Help line" else "Jonas Richter",
+                    hasVideo = false,
+                    serverId = "pbx.example.org",
+                    unlisted = unlisted,
+                ),
+            )
+            val deadline = System.currentTimeMillis() + 5000L
+            while (System.currentTimeMillis() < deadline &&
+                TelecomConnectionService.connectionAccountId(callId) == null
+            ) {
+                Thread.sleep(50)
+            }
+            assertEquals(
+                "the phone account of $callId",
+                if (unlisted) TelecomConnectionService.ACCOUNT_ID_UNLISTED else TelecomConnectionService.ACCOUNT_ID,
+                TelecomConnectionService.connectionAccountId(callId),
+            )
+            coordinator.endCall(callId, WireEndReason.LOCAL_ENDED)
+        }
     }
 
     @Test

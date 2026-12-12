@@ -5996,6 +5996,7 @@
       "emergency_title": "Chiamata di emergenza",
       "find_colleague": "Cerca un collega",
       "hang_up": "Riaggancia",
+      "help_line_redial": "Il registro chiamate del telefono non conserva il numero di una linea d'aiuto. Componilo di nuovo in NeoPBX.",
       "here_now": "Questa chiamata ora è qui",
       "hold_answer": "Metti in attesa e rispondi",
       "incoming_from": "Chiamata in arrivo da {name}",

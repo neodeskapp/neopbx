@@ -5996,6 +5996,7 @@
       "emergency_title": "Notruf",
       "find_colleague": "Kollegen suchen",
       "hang_up": "Auflegen",
+      "help_line_redial": "Die Anrufliste des Telefons speichert für ein Hilfetelefon keine Nummer. Wähle sie noch einmal in NeoPBX.",
       "here_now": "Dieser Anruf ist jetzt hier",
       "hold_answer": "Halten und annehmen",
       "incoming_from": "Eingehender Anruf von {name}",

@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Du wurdest abgemeldet. Melde dich wieder an, um Anrufe anzunehmen.",
   "callFindColleague": "Kollegen suchen",
   "callHangUp": "Auflegen",
+  "callHelpLineRedial": "Die Anrufliste des Telefons speichert für ein Hilfetelefon keine Nummer. Wähle sie noch einmal in NeoPBX.",
   "callHereNow": "Dieser Anruf ist jetzt hier",
   "callHoldAnswer": "Halten und annehmen",
   "callIncomingFrom": "Eingehender Anruf von {name}",

@@ -51,6 +51,7 @@
   "callErrorSignedOut": "تم تسجيل خروجك. سجّل الدخول مرة أخرى لاستقبال المكالمات.",
   "callFindColleague": "البحث عن زميل",
   "callHangUp": "إنهاء المكالمة",
+  "callHelpLineRedial": "لا تحفظ قائمة مكالمات الهاتف رقم خط المساعدة. اطلبه مرة أخرى في NeoPBX.",
   "callHereNow": "هذه المكالمة هنا الآن",
   "callHoldAnswer": "وضع في الانتظار والرد",
   "callIncomingFrom": "مكالمة واردة من {name}",

@@ -104,22 +104,30 @@ interface TelecomPlatformPort {
     fun registerPhoneAccount(config: WireTelecomConfig)
     fun isPhoneAccountEnabled(): Boolean
 
-    /** Hands an incoming call to Telecom; false when Telecom refused it (no telecom on the device). */
+    /**
+     * Hands an incoming call to Telecom; false when Telecom refused it (no telecom on the device).
+     * An [unlisted] call goes on the phone account that logs no calls.
+     */
     fun addNewIncomingCall(
         callId: String,
         handle: String,
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
+        unlisted: Boolean = false,
     ): Boolean
 
-    /** Hands an outgoing call to Telecom; false when Telecom refused it. */
+    /**
+     * Hands an outgoing call to Telecom; false when Telecom refused it. An [unlisted] call goes
+     * on the phone account that logs no calls.
+     */
     fun placeOutgoingCall(
         callId: String,
         handle: String,
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
+        unlisted: Boolean = false,
     ): Boolean
 
     /**
@@ -136,6 +144,7 @@ interface TelecomPlatformPort {
         handle: String?,
         hasVideo: Boolean?,
         supportsHolding: Boolean? = null,
+        handleType: WireHandleType? = null,
     )
     fun markConnectionDialing(callId: String)
     fun markConnectionActive(callId: String)

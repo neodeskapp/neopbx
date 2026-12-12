@@ -126,6 +126,7 @@ enum CallNoticeKind {
   transferSent,
   transferDone,
   recordingRefused,
+  helpLineRedial,
   callEnded,
 }
 

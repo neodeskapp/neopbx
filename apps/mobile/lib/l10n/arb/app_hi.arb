@@ -51,6 +51,7 @@
   "callErrorSignedOut": "आप साइन आउट हो गए। कॉल लेने के लिए फिर से साइन इन करें।",
   "callFindColleague": "सहकर्मी खोजें",
   "callHangUp": "कॉल काटें",
+  "callHelpLineRedial": "फ़ोन की कॉल सूची में हेल्पलाइन का नंबर नहीं रखा जाता। इसे NeoPBX में फिर से डायल करें।",
   "callHereNow": "यह कॉल अब यहाँ है",
   "callHoldAnswer": "होल्ड करके जवाब दें",
   "callIncomingFrom": "{name} से आने वाली कॉल",

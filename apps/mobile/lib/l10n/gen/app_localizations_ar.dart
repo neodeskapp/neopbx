@@ -172,6 +172,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callHangUp => 'إنهاء المكالمة';
 
   @override
+  String get callHelpLineRedial => 'لا تحفظ قائمة مكالمات الهاتف رقم خط المساعدة. اطلبه مرة أخرى في NeoPBX.';
+
+  @override
   String get callHereNow => 'هذه المكالمة هنا الآن';
 
   @override

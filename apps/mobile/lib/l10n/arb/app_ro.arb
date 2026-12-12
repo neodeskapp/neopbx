@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Ai fost deconectat. Autentifică-te din nou ca să primești apeluri.",
   "callFindColleague": "Caută un coleg",
   "callHangUp": "Închide",
+  "callHelpLineRedial": "Lista de apeluri a telefonului nu păstrează numărul unei linii de ajutor. Formează-l din nou în NeoPBX.",
   "callHereNow": "Acest apel este acum aici",
   "callHoldAnswer": "Pune în așteptare și răspunde",
   "callIncomingFrom": "Apel de intrare de la {name}",

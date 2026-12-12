@@ -171,6 +171,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callHangUp => '通話終了';
 
   @override
+  String get callHelpLineRedial => '端末の通話履歴には相談窓口の番号は残りません。NeoPBX からもう一度発信してください。';
+
+  @override
   String get callHereNow => 'この通話は今ここにあります';
 
   @override

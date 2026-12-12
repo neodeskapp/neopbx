@@ -2,6 +2,7 @@ package calling
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -712,11 +713,15 @@ func (h *handlers) getEmergency(w http.ResponseWriter, r *http.Request) {
 // emergencyNumbers is what every signed-in person learns of the server's
 // emergency calls: its country, the emergency numbers of the country's
 // plan and every form in which the server takes one, mapped to the number
-// it sends (numbering.Plan.EmergencyForms, keys without separators).
+// it sends (numbering.Plan.EmergencyForms, keys without separators). And
+// every form of a help line of the plan (numbering.Plan.HelpLineForms),
+// so that the phone app hands a call to one to the phone's own call list
+// without the number (decision P86, #1403).
 type emergencyNumbers struct {
-	Country string            `json:"country"`
-	Numbers []string          `json:"numbers"`
-	Forms   map[string]string `json:"forms"`
+	Country       string            `json:"country"`
+	Numbers       []string          `json:"numbers"`
+	Forms         map[string]string `json:"forms"`
+	HelpLineForms []string          `json:"help_line_forms"`
 }
 
 // getEmergencyNumbers tells the apps which numbers the server places as
@@ -733,6 +738,9 @@ func (h *handlers) getEmergencyNumbers(w http.ResponseWriter, r *http.Request) {
 		Country: plan.Country,
 		Numbers: slices.Clone(plan.EmergencyPlan.Numbers),
 		Forms:   plan.EmergencyForms(),
+		// Sorted, so the answer is the same each time; a list also when
+		// the plan has no help lines.
+		HelpLineForms: append([]string{}, slices.Sorted(maps.Keys(plan.HelpLineForms()))...),
 	})
 }
 

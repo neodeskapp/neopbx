@@ -51,6 +51,7 @@
   "callErrorSignedOut": "你已登出。請重新登入以接聽來電。",
   "callFindColleague": "尋找同事",
   "callHangUp": "掛斷",
+  "callHelpLineRedial": "手機的通話紀錄不會保留求助專線的號碼。請在 NeoPBX 中重新撥打。",
   "callHereNow": "這通電話現在在這裡",
   "callHoldAnswer": "保留並接聽",
   "callIncomingFrom": "{name} 的來電",

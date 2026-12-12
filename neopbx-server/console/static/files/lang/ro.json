@@ -5996,6 +5996,7 @@
       "emergency_title": "Apel de urgență",
       "find_colleague": "Caută un coleg",
       "hang_up": "Închide",
+      "help_line_redial": "Lista de apeluri a telefonului nu păstrează numărul unei linii de ajutor. Formează-l din nou în NeoPBX.",
       "here_now": "Acest apel este acum aici",
       "hold_answer": "Pune în așteptare și răspunde",
       "incoming_from": "Apel de intrare de la {name}",

@@ -5996,6 +5996,7 @@
       "emergency_title": "Nødanrop",
       "find_colleague": "Finn en kollega",
       "hang_up": "Legg på",
+      "help_line_redial": "Telefonens samtalelogg lagrer ikke nummeret til en hjelpetelefon. Ring på nytt i NeoPBX.",
       "here_now": "Dette anropet er her nå",
       "hold_answer": "Parker og svar",
       "incoming_from": "Innkommende anrop fra {name}",

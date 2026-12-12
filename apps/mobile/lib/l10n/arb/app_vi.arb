@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Bạn đã bị đăng xuất. Hãy đăng nhập lại để nhận cuộc gọi.",
   "callFindColleague": "Tìm đồng nghiệp",
   "callHangUp": "Gác máy",
+  "callHelpLineRedial": "Danh sách cuộc gọi của điện thoại không lưu số của đường dây trợ giúp. Hãy gọi lại trong NeoPBX.",
   "callHereNow": "Cuộc gọi này hiện ở đây",
   "callHoldAnswer": "Giữ và trả lời",
   "callIncomingFrom": "Cuộc gọi đến từ {name}",

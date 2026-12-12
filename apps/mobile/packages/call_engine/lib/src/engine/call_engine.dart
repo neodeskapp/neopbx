@@ -1957,6 +1957,7 @@ class _ManagedCall {
       transferring: transferring,
       merged: merged,
       takeCallId: session.takeCallId,
+      helpLine: session.helpLine,
       statistics: statistics,
       microphoneMissing: microphoneMissing,
     );

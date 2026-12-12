@@ -176,6 +176,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callHangUp => 'Hívás bontása';
 
   @override
+  String get callHelpLineRedial =>
+      'A telefon hívásnaplója nem tárolja a segélyvonal számát. A számot a NeoPBX-ben lehet újra tárcsázni.';
+
+  @override
   String get callHereNow => 'Ez a hívás most itt van';
 
   @override

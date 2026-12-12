@@ -5996,6 +5996,7 @@
       "emergency_title": "Noodoproep",
       "find_colleague": "Collega zoeken",
       "hang_up": "Ophangen",
+      "help_line_redial": "De gesprekkenlijst van de telefoon bewaart geen nummer van een hulplijn. Bel het opnieuw in NeoPBX.",
       "here_now": "Dit gesprek is nu hier",
       "hold_answer": "In de wacht zetten en opnemen",
       "incoming_from": "Inkomend gesprek van {name}",

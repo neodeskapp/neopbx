@@ -177,6 +177,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callHangUp => 'Raccrocher';
 
   @override
+  String get callHelpLineRedial =>
+      'La liste d\'appels du téléphone ne garde pas le numéro d\'une ligne d\'aide. Composez-le à nouveau dans NeoPBX.';
+
+  @override
   String get callHereNow => 'Cet appel est ici maintenant';
 
   @override

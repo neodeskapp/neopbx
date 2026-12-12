@@ -62,6 +62,7 @@ class CallSnapshot {
     this.takeCallId,
     this.statistics,
     this.microphoneMissing = false,
+    this.helpLine = false,
   });
 
   final String id;
@@ -94,6 +95,11 @@ class CallSnapshot {
   /// True while a call placed with the microphone optional (an emergency
   /// number) runs without one: the other side hears nothing from here.
   final bool microphoneMissing;
+
+  /// True when the incoming INVITE carries `X-NeoPBX-Help-Line`: the phone
+  /// system rings this phone for a click-to-call to a help line, whose
+  /// number nothing may keep (decision P86).
+  final bool helpLine;
 
   bool get isEnded => state == CallState.ended;
 
@@ -129,6 +135,7 @@ class CallSnapshot {
     CallStatistics? statistics,
     bool clearStatistics = false,
     bool? microphoneMissing,
+    bool? helpLine,
   }) {
     return CallSnapshot(
       id: id ?? this.id,
@@ -148,6 +155,7 @@ class CallSnapshot {
       takeCallId: takeCallId ?? this.takeCallId,
       statistics: clearStatistics ? null : (statistics ?? this.statistics),
       microphoneMissing: microphoneMissing ?? this.microphoneMissing,
+      helpLine: helpLine ?? this.helpLine,
     );
   }
 
@@ -173,7 +181,8 @@ class CallSnapshot {
         other.merged == merged &&
         other.takeCallId == takeCallId &&
         other.statistics == statistics &&
-        other.microphoneMissing == microphoneMissing;
+        other.microphoneMissing == microphoneMissing &&
+        other.helpLine == helpLine;
   }
 
   @override
@@ -195,6 +204,7 @@ class CallSnapshot {
         takeCallId,
         statistics,
         microphoneMissing,
+        helpLine,
       );
 
   @override

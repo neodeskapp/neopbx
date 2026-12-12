@@ -174,6 +174,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callHangUp => 'Lopeta puhelu';
 
   @override
+  String get callHelpLineRedial =>
+      'Puhelimen puheluluettelo ei tallenna auttavan puhelimen numeroa. Valitse numero uudelleen NeoPBX:ssä.';
+
+  @override
   String get callHereNow => 'Tämä puhelu on nyt täällä';
 
   @override

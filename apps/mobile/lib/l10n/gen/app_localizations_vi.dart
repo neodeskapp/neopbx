@@ -173,6 +173,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callHangUp => 'Gác máy';
 
   @override
+  String get callHelpLineRedial =>
+      'Danh sách cuộc gọi của điện thoại không lưu số của đường dây trợ giúp. Hãy gọi lại trong NeoPBX.';
+
+  @override
   String get callHereNow => 'Cuộc gọi này hiện ở đây';
 
   @override

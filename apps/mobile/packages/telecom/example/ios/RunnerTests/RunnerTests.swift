@@ -487,6 +487,53 @@ struct RunnerTests {
     #expect(events.contains(.audioSessionStateChanged(active: false)))
   }
 
+  // A call to a help line reaches CallKit without its number: a generic handle and the name
+  // "Help line", which is what Recents, iCloud and the car keep. A call the system started with
+  // the number (a redial from Recents or a car) gets the same handle at once (#1403).
+  @Test func aHelpLineCallReachesCallKitWithoutItsNumber() async throws {
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    try await h.manager.startOutgoingCall(
+      WireOutgoingCallRequest(
+        callId: "help-1",
+        handle: "Help line",
+        handleType: .generic,
+        displayName: "Help line",
+        hasVideo: false,
+        serverId: "pbx.example.org",
+        unlisted: true
+      )
+    )
+    let start = try #require(h.controller.transactions.first?.actions.first as? CXStartCallAction)
+    #expect(start.handle.type == .generic)
+    #expect(start.handle.value == "Help line")
+    let update = try #require(h.provider.updatedCalls.last?.1)
+    #expect(update.remoteHandle?.type == .generic)
+    #expect(update.remoteHandle?.value == "Help line")
+    #expect(update.localizedCallerName == "Help line")
+
+    let uuid = UUID()
+    h.provider.eventDelegate?.providerPerformStartCall(
+      uuid: uuid,
+      handle: "+493023125112",
+      hasVideo: false,
+      fulfill: {},
+      fail: {}
+    )
+    let callId = uuid.uuidString.lowercased()
+    #expect(events.contains(.outgoingCallStarted(callId: callId, handle: "+493023125112", hasVideo: false)))
+    try h.manager.updateCall(
+      WireCallUpdate(callId: callId, displayName: "Help line", handle: "Help line", handleType: .generic)
+    )
+    let replaced = try #require(h.provider.updatedCalls.last)
+    #expect(replaced.0 == uuid)
+    #expect(replaced.1.remoteHandle?.type == .generic)
+    #expect(replaced.1.remoteHandle?.value == "Help line")
+    #expect(replaced.1.localizedCallerName == "Help line")
+  }
+
   @Test func proximitySensorReportsChangesAndDisablesWhenLastCallEnds() async throws {
     let h = makeHarness()
     var events: [TelecomManagerEvent] = []

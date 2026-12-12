@@ -309,6 +309,10 @@ struct WireIncomingCallRequest: Hashable, CustomStringConvertible {
   var displayName: String? = nil
   var hasVideo: Bool
   var serverId: String? = nil
+  /// Keep the call out of the phone's own call list (null: no). Android
+  /// places it on the phone account that logs no calls. iOS has no such
+  /// switch per call; there the handle is what Recents keeps.
+  var unlisted: Bool? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -319,6 +323,7 @@ struct WireIncomingCallRequest: Hashable, CustomStringConvertible {
     let displayName: String? = nilOrValue(pigeonVar_list[3])
     let hasVideo = pigeonVar_list[4] as! Bool
     let serverId: String? = nilOrValue(pigeonVar_list[5])
+    let unlisted: Bool? = nilOrValue(pigeonVar_list[6])
 
     return WireIncomingCallRequest(
       callId: callId,
@@ -326,7 +331,8 @@ struct WireIncomingCallRequest: Hashable, CustomStringConvertible {
       handleType: handleType,
       displayName: displayName,
       hasVideo: hasVideo,
-      serverId: serverId
+      serverId: serverId,
+      unlisted: unlisted
     )
   }
   func toList() -> [Any?] {
@@ -337,13 +343,14 @@ struct WireIncomingCallRequest: Hashable, CustomStringConvertible {
       displayName,
       hasVideo,
       serverId,
+      unlisted,
     ]
   }
   static func == (lhs: WireIncomingCallRequest, rhs: WireIncomingCallRequest) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.callId, rhs.callId) && MessagesPigeonInternal.deepEquals(lhs.handle, rhs.handle) && MessagesPigeonInternal.deepEquals(lhs.handleType, rhs.handleType) && MessagesPigeonInternal.deepEquals(lhs.displayName, rhs.displayName) && MessagesPigeonInternal.deepEquals(lhs.hasVideo, rhs.hasVideo) && MessagesPigeonInternal.deepEquals(lhs.serverId, rhs.serverId)
+    return MessagesPigeonInternal.deepEquals(lhs.callId, rhs.callId) && MessagesPigeonInternal.deepEquals(lhs.handle, rhs.handle) && MessagesPigeonInternal.deepEquals(lhs.handleType, rhs.handleType) && MessagesPigeonInternal.deepEquals(lhs.displayName, rhs.displayName) && MessagesPigeonInternal.deepEquals(lhs.hasVideo, rhs.hasVideo) && MessagesPigeonInternal.deepEquals(lhs.serverId, rhs.serverId) && MessagesPigeonInternal.deepEquals(lhs.unlisted, rhs.unlisted)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -354,10 +361,11 @@ struct WireIncomingCallRequest: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: displayName, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: hasVideo, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: serverId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: unlisted, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireIncomingCallRequest(callId: \(String(describing: callId)), handle: \(String(describing: handle)), handleType: \(String(describing: handleType)), displayName: \(String(describing: displayName)), hasVideo: \(String(describing: hasVideo)), serverId: \(String(describing: serverId)))"
+    return "WireIncomingCallRequest(callId: \(String(describing: callId)), handle: \(String(describing: handle)), handleType: \(String(describing: handleType)), displayName: \(String(describing: displayName)), hasVideo: \(String(describing: hasVideo)), serverId: \(String(describing: serverId)), unlisted: \(String(describing: unlisted)))"
   }
 }
 
@@ -369,6 +377,10 @@ struct WireOutgoingCallRequest: Hashable, CustomStringConvertible {
   var displayName: String? = nil
   var hasVideo: Bool
   var serverId: String? = nil
+  /// Keep the call out of the phone's own call list (null: no). Android
+  /// places it on the phone account that logs no calls. iOS has no such
+  /// switch per call; there the handle is what Recents keeps.
+  var unlisted: Bool? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -379,6 +391,7 @@ struct WireOutgoingCallRequest: Hashable, CustomStringConvertible {
     let displayName: String? = nilOrValue(pigeonVar_list[3])
     let hasVideo = pigeonVar_list[4] as! Bool
     let serverId: String? = nilOrValue(pigeonVar_list[5])
+    let unlisted: Bool? = nilOrValue(pigeonVar_list[6])
 
     return WireOutgoingCallRequest(
       callId: callId,
@@ -386,7 +399,8 @@ struct WireOutgoingCallRequest: Hashable, CustomStringConvertible {
       handleType: handleType,
       displayName: displayName,
       hasVideo: hasVideo,
-      serverId: serverId
+      serverId: serverId,
+      unlisted: unlisted
     )
   }
   func toList() -> [Any?] {
@@ -397,13 +411,14 @@ struct WireOutgoingCallRequest: Hashable, CustomStringConvertible {
       displayName,
       hasVideo,
       serverId,
+      unlisted,
     ]
   }
   static func == (lhs: WireOutgoingCallRequest, rhs: WireOutgoingCallRequest) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.callId, rhs.callId) && MessagesPigeonInternal.deepEquals(lhs.handle, rhs.handle) && MessagesPigeonInternal.deepEquals(lhs.handleType, rhs.handleType) && MessagesPigeonInternal.deepEquals(lhs.displayName, rhs.displayName) && MessagesPigeonInternal.deepEquals(lhs.hasVideo, rhs.hasVideo) && MessagesPigeonInternal.deepEquals(lhs.serverId, rhs.serverId)
+    return MessagesPigeonInternal.deepEquals(lhs.callId, rhs.callId) && MessagesPigeonInternal.deepEquals(lhs.handle, rhs.handle) && MessagesPigeonInternal.deepEquals(lhs.handleType, rhs.handleType) && MessagesPigeonInternal.deepEquals(lhs.displayName, rhs.displayName) && MessagesPigeonInternal.deepEquals(lhs.hasVideo, rhs.hasVideo) && MessagesPigeonInternal.deepEquals(lhs.serverId, rhs.serverId) && MessagesPigeonInternal.deepEquals(lhs.unlisted, rhs.unlisted)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -414,10 +429,11 @@ struct WireOutgoingCallRequest: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: displayName, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: hasVideo, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: serverId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: unlisted, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireOutgoingCallRequest(callId: \(String(describing: callId)), handle: \(String(describing: handle)), handleType: \(String(describing: handleType)), displayName: \(String(describing: displayName)), hasVideo: \(String(describing: hasVideo)), serverId: \(String(describing: serverId)))"
+    return "WireOutgoingCallRequest(callId: \(String(describing: callId)), handle: \(String(describing: handle)), handleType: \(String(describing: handleType)), displayName: \(String(describing: displayName)), hasVideo: \(String(describing: hasVideo)), serverId: \(String(describing: serverId)), unlisted: \(String(describing: unlisted)))"
   }
 }
 

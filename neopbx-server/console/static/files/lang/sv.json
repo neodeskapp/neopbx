@@ -5996,6 +5996,7 @@
       "emergency_title": "Nödsamtal",
       "find_colleague": "Hitta en kollega",
       "hang_up": "Lägg på",
+      "help_line_redial": "Telefonens samtalslista sparar inget nummer för en stödlinje. Ring igen i NeoPBX.",
       "here_now": "Det här samtalet är här nu",
       "hold_answer": "Parkera och svara",
       "incoming_from": "Inkommande samtal från {name}",

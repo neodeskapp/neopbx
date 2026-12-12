@@ -238,6 +238,7 @@ class WireIncomingCallRequest {
     this.displayName,
     required this.hasVideo,
     this.serverId,
+    this.unlisted,
   });
 
   String callId;
@@ -252,6 +253,11 @@ class WireIncomingCallRequest {
 
   String? serverId;
 
+  /// Keep the call out of the phone's own call list (null: no). Android
+  /// places it on the phone account that logs no calls. iOS has no such
+  /// switch per call; there the handle is what Recents keeps.
+  bool? unlisted;
+
   List<Object?> _toList() {
     return <Object?>[
       callId,
@@ -260,6 +266,7 @@ class WireIncomingCallRequest {
       displayName,
       hasVideo,
       serverId,
+      unlisted,
     ];
   }
 
@@ -275,6 +282,7 @@ class WireIncomingCallRequest {
       displayName: result[3] as String?,
       hasVideo: result[4]! as bool,
       serverId: result[5] as String?,
+      unlisted: result[6] as bool?,
     );
   }
 
@@ -287,7 +295,7 @@ class WireIncomingCallRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(callId, other.callId) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(displayName, other.displayName) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(serverId, other.serverId);
+    return _deepEquals(callId, other.callId) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(displayName, other.displayName) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(serverId, other.serverId) && _deepEquals(unlisted, other.unlisted);
   }
 
   @override
@@ -296,7 +304,7 @@ class WireIncomingCallRequest {
 
   @override
   String toString() {
-    return 'WireIncomingCallRequest(callId: $callId, handle: $handle, handleType: $handleType, displayName: $displayName, hasVideo: $hasVideo, serverId: $serverId)';
+    return 'WireIncomingCallRequest(callId: $callId, handle: $handle, handleType: $handleType, displayName: $displayName, hasVideo: $hasVideo, serverId: $serverId, unlisted: $unlisted)';
   }
 }
 
@@ -308,6 +316,7 @@ class WireOutgoingCallRequest {
     this.displayName,
     required this.hasVideo,
     this.serverId,
+    this.unlisted,
   });
 
   String callId;
@@ -322,6 +331,11 @@ class WireOutgoingCallRequest {
 
   String? serverId;
 
+  /// Keep the call out of the phone's own call list (null: no). Android
+  /// places it on the phone account that logs no calls. iOS has no such
+  /// switch per call; there the handle is what Recents keeps.
+  bool? unlisted;
+
   List<Object?> _toList() {
     return <Object?>[
       callId,
@@ -330,6 +344,7 @@ class WireOutgoingCallRequest {
       displayName,
       hasVideo,
       serverId,
+      unlisted,
     ];
   }
 
@@ -345,6 +360,7 @@ class WireOutgoingCallRequest {
       displayName: result[3] as String?,
       hasVideo: result[4]! as bool,
       serverId: result[5] as String?,
+      unlisted: result[6] as bool?,
     );
   }
 
@@ -357,7 +373,7 @@ class WireOutgoingCallRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(callId, other.callId) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(displayName, other.displayName) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(serverId, other.serverId);
+    return _deepEquals(callId, other.callId) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(displayName, other.displayName) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(serverId, other.serverId) && _deepEquals(unlisted, other.unlisted);
   }
 
   @override
@@ -366,7 +382,7 @@ class WireOutgoingCallRequest {
 
   @override
   String toString() {
-    return 'WireOutgoingCallRequest(callId: $callId, handle: $handle, handleType: $handleType, displayName: $displayName, hasVideo: $hasVideo, serverId: $serverId)';
+    return 'WireOutgoingCallRequest(callId: $callId, handle: $handle, handleType: $handleType, displayName: $displayName, hasVideo: $hasVideo, serverId: $serverId, unlisted: $unlisted)';
   }
 }
 

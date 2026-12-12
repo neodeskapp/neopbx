@@ -5996,6 +5996,7 @@
       "emergency_title": "Panggilan darurat",
       "find_colleague": "Cari rekan",
       "hang_up": "Tutup telepon",
+      "help_line_redial": "Daftar panggilan ponsel tidak menyimpan nomor saluran bantuan. Hubungi lagi melalui NeoPBX.",
       "here_now": "Panggilan ini sekarang di sini",
       "hold_answer": "Tahan dan jawab",
       "incoming_from": "Panggilan masuk dari {name}",

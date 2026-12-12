@@ -172,6 +172,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callHangUp => 'วางสาย';
 
   @override
+  String get callHelpLineRedial => 'รายการโทรของโทรศัพท์ไม่เก็บหมายเลขสายด่วนช่วยเหลือ โทรอีกครั้งใน NeoPBX';
+
+  @override
   String get callHereNow => 'สายนี้อยู่ที่นี่แล้ว';
 
   @override

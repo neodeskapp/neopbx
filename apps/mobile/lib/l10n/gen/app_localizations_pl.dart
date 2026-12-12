@@ -176,6 +176,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callHangUp => 'Rozłącz';
 
   @override
+  String get callHelpLineRedial =>
+      'Lista połączeń telefonu nie zapisuje numeru telefonu zaufania. Wybierz go ponownie w NeoPBX.';
+
+  @override
   String get callHereNow => 'To połączenie jest teraz tutaj';
 
   @override

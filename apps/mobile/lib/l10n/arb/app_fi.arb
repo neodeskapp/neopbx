@@ -51,6 +51,7 @@
   "callErrorSignedOut": "Sinut kirjattiin ulos. Kirjaudu uudelleen vastaanottaaksesi puheluita.",
   "callFindColleague": "Etsi kollega",
   "callHangUp": "Lopeta puhelu",
+  "callHelpLineRedial": "Puhelimen puheluluettelo ei tallenna auttavan puhelimen numeroa. Valitse numero uudelleen NeoPBX:ssä.",
   "callHereNow": "Tämä puhelu on nyt täällä",
   "callHoldAnswer": "Pito ja vastaa",
   "callIncomingFrom": "Saapuva puhelu: {name}",

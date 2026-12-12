@@ -50,6 +50,7 @@
   "callErrorSignedOut": "softphone.error.signed_out",
   "callFindColleague": "mobile.call.find_colleague",
   "callHangUp": "mobile.call.hang_up",
+  "callHelpLineRedial": "mobile.call.help_line_redial",
   "callHereNow": "mobile.call.here_now",
   "callHoldAnswer": "mobile.call.hold_answer",
   "callIncomingFrom": "mobile.call.incoming_from",

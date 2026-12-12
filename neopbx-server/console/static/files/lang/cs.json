@@ -5996,6 +5996,7 @@
       "emergency_title": "Tísňové volání",
       "find_colleague": "Najít kolegu",
       "hang_up": "Zavěsit",
+      "help_line_redial": "Seznam hovorů v telefonu u linky pomoci neukládá číslo. Vytočte ho znovu v NeoPBX.",
       "here_now": "Tento hovor je teď tady",
       "hold_answer": "Podržet a přijmout",
       "incoming_from": "Příchozí hovor od {name}",

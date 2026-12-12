@@ -5996,6 +5996,7 @@
       "emergency_title": "Cuộc gọi khẩn cấp",
       "find_colleague": "Tìm đồng nghiệp",
       "hang_up": "Gác máy",
+      "help_line_redial": "Danh sách cuộc gọi của điện thoại không lưu số của đường dây trợ giúp. Hãy gọi lại trong NeoPBX.",
       "here_now": "Cuộc gọi này hiện ở đây",
       "hold_answer": "Giữ và trả lời",
       "incoming_from": "Cuộc gọi đến từ {name}",

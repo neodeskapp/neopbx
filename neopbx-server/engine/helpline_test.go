@@ -215,6 +215,11 @@ func TestEveryWayToAHelpLineKeepsTheNumberNowhere(t *testing.T) {
 		if got := s.a1.ShownCaller(); strings.Contains(got.Number, "116111") {
 			t.Errorf("alice's phone shows %+v", got)
 		}
+		// The app on alice's phone learns it is a help line, so it hands
+		// the call to the phone's own call list without a number (#1403).
+		if got := s.a1.Variables()["PJSIP_HEADER(add,"+HelpLineHeader+")"]; got != "1" {
+			t.Errorf("alice's phone rings without %s: %q", HelpLineHeader, got)
+		}
 		s.advance(3 * time.Second)
 		if !s.a1.TalksTo(s.carrier) {
 			t.Fatal("alice does not talk to the help line")
@@ -225,6 +230,22 @@ func TestEveryWayToAHelpLineKeepsTheNumberNowhere(t *testing.T) {
 			t.Errorf("record %+v", rec)
 		}
 		s.noLeak("116111")
+		s.assertClean()
+	})
+	t.Run("click to call an ordinary number", func(t *testing.T) {
+		s := newHelpLineHarness(t, "DE")
+		s.a1.SetBehaviour(fake.Behaviour{AnswerAfter: time.Second})
+		s.carrier.SetNumber("+493023125100", fake.Behaviour{AnswerAfter: time.Second})
+		if _, err := s.eng.MakeCall(context.Background(), CallRequest{ExtensionID: "alice", DeviceID: "a1", Number: "+493023125100"}); err != nil {
+			t.Fatal(err)
+		}
+		s.settle()
+		if _, marked := s.a1.Variables()["PJSIP_HEADER(add,"+HelpLineHeader+")"]; marked {
+			t.Error("an ordinary click-to-call is marked as one to a help line")
+		}
+		s.advance(3 * time.Second)
+		s.a1.HangUp()
+		s.settle()
 		s.assertClean()
 	})
 }

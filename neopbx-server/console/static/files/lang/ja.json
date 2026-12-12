@@ -5996,6 +5996,7 @@
       "emergency_title": "緊急通報",
       "find_colleague": "同僚を検索",
       "hang_up": "通話終了",
+      "help_line_redial": "端末の通話履歴には相談窓口の番号は残りません。NeoPBX からもう一度発信してください。",
       "here_now": "この通話は今ここにあります",
       "hold_answer": "保留して応答",
       "incoming_from": "{name} からの着信",
