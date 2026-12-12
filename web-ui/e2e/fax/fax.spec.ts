@@ -2,8 +2,8 @@
  * Fax against a seeded server (.github/test-stack/up.sh): the faxes of the
  * seeded boxes in the list the web caller shares, a fax opened, read and
  * made unread again with its PDF, a failed fax sent again, a fax sent to
- * another box of the server with a cover page and arriving there, a file
- * that is no fax refused, a box
+ * another box of the server with a cover page and arriving there, several
+ * faxes picked and deleted at once, a file that is no fax refused, a box
  * made with a name only and deleted, the defaults under More, a person's
  * own box, the settings on top and under Advanced, and what a user sees.
  * Taking faxes on numbers is in listen.spec.ts. The tests change the seeded
@@ -14,6 +14,7 @@
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
+import { csrfOf } from '../stack.ts';
 import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -99,6 +100,56 @@ test.describe('fax as the owner', () => {
 		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Invoices' });
 		const arrived = page.locator('.fax-list').getByRole('button', { name: /^unread Office fax/ });
 		await expect(arrived).toContainText('2 pages');
+	});
+
+	test('several faxes are picked and deleted at once', async ({ page }) => {
+		// Two faxes from the office box to the Invoices box's internal number, which arrive at once
+		const office = (
+			(await (await page.request.get('/api/fax/boxes?limit=100')).json()) as {
+				data: { items: { id: string; name: string }[] };
+			}
+		).data.items.find((b) => b.name === 'Office fax');
+		expect(office).toBeTruthy();
+		const stamp = Date.now();
+		for (const n of [1, 2]) {
+			const res = await page.request.post('/api/faxes', {
+				headers: { 'X-CSRF-Token': await csrfOf(page.request) },
+				multipart: {
+					box_id: office!.id,
+					number: '887',
+					subject: `Pick ${stamp} ${n}`,
+					file: { name: 'page.png', mimeType: 'image/png', buffer: PNG }
+				}
+			});
+			expect(res.status(), await res.text()).toBe(201);
+		}
+		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
+		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Invoices' });
+		const list = page.locator('.fax-list');
+		const rows = [1, 2].map((n) =>
+			list.getByRole('button', { name: new RegExp(`^(unread|received) Office fax.*Pick ${stamp} ${n}`) })
+		);
+		await expect(rows[1]!).toBeVisible();
+
+		await list.getByRole('button', { name: 'Select', exact: true }).click();
+		// Picking a row ticks it and opens nothing
+		const picks = [1, 2].map((n) =>
+			list.getByRole('button', { name: new RegExp(`^Office fax.*Pick ${stamp} ${n}`) })
+		);
+		for (const r of picks) await r.click();
+		await expect(picks[0]!).toHaveAttribute('aria-pressed', 'true');
+		await expect(list.getByText('2 selected')).toBeVisible();
+		await expectNoAxeViolations(page);
+		const deleted = nextRequest(page, 'POST', /^\/api\/faxes\/delete$/);
+		await list.getByRole('button', { name: 'Delete…' }).click();
+		await confirm(page, 'Delete 2 faxes?', 'Delete');
+		expect(bodyOf(await deleted)).toEqual({ ids: [expect.any(String), expect.any(String)] });
+		await toastSays(page, '2 faxes deleted.');
+		for (const r of rows) await expect(r).toHaveCount(0);
+		// Done with picking: Select again, and the faxes stay gone after a reload
+		await expect(list.getByRole('button', { name: 'Select', exact: true })).toBeVisible();
+		await page.reload();
+		await expect(page.locator('.fax-list').getByText(`Pick ${stamp} 1`)).toHaveCount(0);
 	});
 
 	test.describe('a file that is no fax', () => {

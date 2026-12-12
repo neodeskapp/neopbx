@@ -9,7 +9,8 @@
   a wide screen the opened fax is beside the list, on a phone it takes
   the list's place with Back. fax.changed on the console's socket moves a
   live fax's meter and brings new faxes in. Send a fax opens the shared
-  sender with the boxes the server lets one send from.
+  sender with the boxes the server lets one send from. Select picks
+  several faxes the boxes' `allowed` lets one delete, to delete at once.
 
   Boxes lists the boxes with the numbers and lines whose faxes arrive in
   each (with number.view); with fax.edit a box is added and changed there.
@@ -24,7 +25,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
-	import { listDetection, listLineDetection, type FaxBox } from '#lib/api/fax.ts';
+	import { listDetection, listLineDetection, type Fax, type FaxBox } from '#lib/api/fax.ts';
 	import { allExtensions, type ExtensionChoice } from '#lib/api/ringgroups.ts';
 	import { listUsers, type User } from '#lib/api/users.ts';
 	import FaxReader from '#lib/fax/FaxReader.svelte';
@@ -42,6 +43,7 @@
 	import { entryTitle } from '#lib/shell/nav-model.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import Empty from '#lib/ui/Empty.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -122,6 +124,36 @@
 
 	const shown = $derived(store.shown);
 	const opened = $derived(store.opened);
+
+	// Picking several faxes to delete them at once, as the web caller's Fax tab does
+	let picking = $state(false);
+	let picked = $state<string[]>([]);
+	const pickable = (f: Fax) => store.allows(f, 'delete');
+	function togglePick(f: Fax) {
+		if (!pickable(f)) return;
+		picked = picked.includes(f.id) ? picked.filter((x) => x !== f.id) : [...picked, f.id];
+	}
+	function stopPicking() {
+		picking = false;
+		picked = [];
+	}
+	async function deletePicked() {
+		const n = picked.length;
+		const yes = await confirm({
+			title: tn('caller.fax.delete_many_title_one', 'caller.fax.delete_many_title_other', n),
+			message: t('caller.fax.delete_message'),
+			confirmLabel: t('caller.fax.delete'),
+			danger: true
+		});
+		if (!yes) return;
+		try {
+			const gone = await store.removeMany(picked);
+			toast.success(tn('caller.fax.deleted_many_one', 'caller.fax.deleted_many_other', gone));
+			stopPicking();
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('fax.action_failed'));
+		}
+	}
 
 	// Side by side, the newest fax that is not on its way is open from the start, unread still
 	$effect(() => {
@@ -305,14 +337,36 @@
 								/>
 							{/if}
 						</Toolbar>
+						{#if picking}
+							<div class="pick-line">
+								<span role="status"
+									>{tn('caller.fax.picked_one', 'caller.fax.picked_other', picked.length)}</span
+								>
+								<Button
+									class="fax-delete-picked"
+									variant="link"
+									icon={ICONS.delete}
+									disabled={!picked.length}
+									onclick={() => void deletePicked()}>{t('caller.fax.delete_some')}</Button
+								>
+								<Button variant="link" onclick={stopPicking}>{t('caller.fax.done')}</Button>
+							</div>
+						{:else if shown.some(pickable)}
+							<div class="pick-line">
+								<Button class="fax-pick" variant="link" onclick={() => (picking = true)}
+									>{t('caller.fax.select')}</Button
+								>
+							</div>
+						{/if}
 						<div class="rows">
 							{#each shown as f (f.id)}
 								<FaxRow
 									{store}
 									fax={f}
 									showBox={store.boxes.length > 1 && !store.box}
-									selected={wide && store.openId === f.id}
-									onclick={() => store.open(f)}
+									selected={!picking && wide && store.openId === f.id}
+									checked={picking && pickable(f) ? picked.includes(f.id) : undefined}
+									onclick={() => (picking ? togglePick(f) : store.open(f))}
 								/>
 							{:else}
 								<p class="quiet">
@@ -403,6 +457,17 @@
 		padding-inline-start: var(--space-6);
 		border-inline-start: 1px solid var(--np-line);
 		min-height: 60vh;
+	}
+	.pick-line {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--space-2);
+		min-height: 40px;
+		color: var(--text-muted);
+	}
+	.pick-line > span {
+		margin-inline-end: auto;
 	}
 	.rows {
 		border-top: 1px solid var(--np-line);
