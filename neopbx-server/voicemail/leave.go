@@ -3,6 +3,7 @@ package voicemail
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -288,7 +289,15 @@ func (a *leave) Leave(c *engine.Call) {
 
 // ForAPerson implements engine.ForAPerson: a caller who hears the
 // greeting or leaves a message calls for the box's person, so a call
-// fax detection takes from here and that brings no page is a missed call.
-func (a *leave) ForAPerson() bool {
-	return a.state == leaveGreeting || a.state == leaveRecording || a.state == leaveReview
+// fax detection takes from here and that brings no page is a missed call,
+// of the box's extension for a box of one (#1522); a shared box names
+// nobody.
+func (a *leave) ForAPerson() (bool, string) {
+	if a.state != leaveGreeting && a.state != leaveRecording && a.state != leaveReview {
+		return false, ""
+	}
+	if a.box.Kind == BoxExtension && a.box.ExtensionID != nil {
+		return true, strconv.FormatInt(*a.box.ExtensionID, 10)
+	}
+	return true, ""
 }

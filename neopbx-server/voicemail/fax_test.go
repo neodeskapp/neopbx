@@ -29,11 +29,14 @@ func TestAFaxHeardDuringAVoicemailMessageLeavesNoMessage(t *testing.T) {
 		// busy sends the number to Bob, whose phone is busy, so the box
 		// takes the call through his extension.
 		busy bool
+		// shared sends the number to a shared box Bob is a member of.
+		shared bool
 	}{
-		{"recording, a fax with pages", "3", false, "recording", false},
-		{"recording, no page", "0", true, "recording", false},
-		{"greeting, no page", "0", true, "greeting", false},
-		{"greeting after a busy phone, no page", "0", true, "greeting", true},
+		{"recording, a fax with pages", "3", false, "recording", false, false},
+		{"recording, no page", "0", true, "recording", false, false},
+		{"greeting, no page", "0", true, "greeting", false, false},
+		{"greeting after a busy phone, no page", "0", true, "greeting", true, false},
+		{"a shared box, no page", "0", true, "greeting", false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			plan, err := numbering.Get("DE")
@@ -56,6 +59,21 @@ func TestAFaxHeardDuringAVoicemailMessageLeavesNoMessage(t *testing.T) {
 			h.setSettings(func(s *Settings) { s.MinMessageSeconds = 0 })
 			bob, _ := h.extension("202", "Bob Example", "b1", fake.Behaviour{Busy: tc.busy})
 			box := h.box(bob)
+			if tc.shared {
+				var id int64
+				tx(t, h, func(tx txT) error {
+					var err error
+					id, err = CreateShared(h.ctx, tx, SharedInput{Number: "600", Name: "Support", DepartmentID: 1, Delivery: DeliveryNone}, start)
+					return err
+				})
+				shared, err := GetBox(h.ctx, h.db, id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				members := []int64{bob.id}
+				h.patch(shared, Patch{Members: &members})
+				box = shared
+			}
 			dest := engine.Ref{Kind: KindVoicemail, ID: idText(box.ID)}
 			if tc.busy {
 				dest = engine.Ref{Kind: engine.DestinationExtension, ID: idText(bob.id)}
@@ -118,9 +136,15 @@ func TestAFaxHeardDuringAVoicemailMessageLeavesNoMessage(t *testing.T) {
 				t.Fatalf("missed %v: segments %+v", tc.missed, rec.Segments)
 			}
 			// The missed call lists count it for the extension the call
-			// was for (calling.missedCallWhere).
-			if tc.busy && rec.To.ExtensionID != idText(bob.id) {
-				t.Fatalf("the call is for %q, not for Bob", rec.To.ExtensionID)
+			// was for (calling.missedCallWhere): Bob's, also when the number
+			// leads straight to his box (#1522). A fax with pages is no
+			// missed call and gets no person; a shared box names nobody.
+			wantFor := idText(bob.id)
+			if !tc.missed && !tc.busy || tc.shared {
+				wantFor = ""
+			}
+			if rec.To.ExtensionID != wantFor {
+				t.Fatalf("the call is for %q, want %q", rec.To.ExtensionID, wantFor)
 			}
 			for _, s := range rec.Segments {
 				if s.Kind == SegmentKind && s.Result == "message" {

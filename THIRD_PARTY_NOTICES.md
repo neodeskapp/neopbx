@@ -14,7 +14,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 |---|---|---|
 | github.com/coder/websocket | ISC | The server's websockets |
 | github.com/quic-go/quic-go | MIT | The tunnel of remote site gateways (neopbx-sbc) over QUIC, on the server and in the gateway |
-| golang.org/x/net | BSD-3-Clause | Part of quic-go |
+| golang.org/x/net | BSD-3-Clause | Part of quic-go; its idna package compares internationalised fax forward domains |
 | github.com/jackc/pgx/v5 | MIT | PostgreSQL |
 | github.com/jackc/pgpassfile, github.com/jackc/pgservicefile, github.com/jackc/puddle/v2 | MIT | Parts of pgx |
 | github.com/prometheus/client_golang, client_model, common, procfs | Apache-2.0 | GET /metrics |

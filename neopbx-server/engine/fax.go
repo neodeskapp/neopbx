@@ -430,6 +430,10 @@ func mergeVars(a, b map[string]string) map[string]string {
 // number is routed as if the extension dialled it, with its rights and
 // caller ID, and the far end gets the pages of File.
 type FaxSendRequest struct {
+	// CallID is the call's id when the sender chose it, so that it can
+	// store it before the call is placed; empty makes one. An id a call
+	// has already is refused.
+	CallID      string
 	ExtensionID string
 	Number      string
 	// BoxID is the fax box the fax goes out from, for the call's FaxCall;
@@ -554,8 +558,14 @@ func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	id := req.CallID
+	if id == "" {
+		id = e.cfg.NewID()
+	} else if _, used := e.calls[id]; used {
+		return "", fmt.Errorf("engine: call id %s is in use", id)
+	}
 	now := e.now()
-	c := &Call{ID: e.cfg.NewID(), e: e, state: CallRouting, timers: map[string]*timer{}, segment: -1}
+	c := &Call{ID: id, e: e, state: CallRouting, timers: map[string]*timer{}, segment: -1}
 	c.rec = CallRecord{ID: c.ID, StartedAt: now, Direction: DirectionOutbound, DepartmentID: u.DepartmentID,
 		From: Party{ExtensionID: u.ID, Extension: u.Number, Name: u.Name}, To: Party{Number: d.Number}, OutboundRuleID: d.RuleID}
 	c.precall = true

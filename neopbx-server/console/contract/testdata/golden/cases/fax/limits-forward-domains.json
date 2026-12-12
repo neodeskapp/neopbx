@@ -49,7 +49,9 @@
       "forward": "domains",
       "forward_addresses": 5,
       "forward_domains": [
-       "fernhill.example"
+       "fernhill.example",
+       "bücher.example",
+       "münchen.example"
       ],
       "max_pages": 50,
       "max_upload_bytes": 20000000,

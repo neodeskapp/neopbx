@@ -208,6 +208,18 @@ func init() {
 			Headers: forwardBearer, NoCookies: true,
 			Body: map[string]any{"forward": "domains", "forward_domains": []string{"Fernhill.Example"}},
 		},
+		// A domain in either form of an internationalised name is taken,
+		// one that is no domain is refused by name (#1541).
+		contract.Case{
+			Name: "settings-forward-domains-idn", Method: "PATCH", Path: "/api/fax/settings", Roles: contract.Roles("owner"),
+			Headers: forwardBearer, NoCookies: true,
+			Body: map[string]any{"forward": "domains", "forward_domains": []string{"Fernhill.Example", "Bücher.example.", "xn--mnchen-3ya.example"}},
+		},
+		contract.Case{
+			Name: "settings-forward-domain-invalid", Method: "PATCH", Path: "/api/fax/settings", Roles: contract.Roles("owner"),
+			Headers: forwardBearer, NoCookies: true,
+			Body: map[string]any{"forward_domains": []string{"fernhill.example", "*.fernhill.example"}},
+		},
 		contract.Case{Name: "limits-forward-domains", Path: "/api/fax/limits", Roles: contract.Roles("owner"), Volatile: []string{"data.pdf", "data.types"}},
 		contract.Case{Name: "fax-forward-other-domain", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Roles: contract.Roles("owner"),
 			Body: map[string]any{"to": []string{"orders@supplies.example"}}},

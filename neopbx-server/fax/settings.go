@@ -8,6 +8,8 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+
+	"golang.org/x/net/idna"
 )
 
 // SettingsKey is the row of server_config that holds the fax settings as
@@ -130,12 +132,8 @@ func (s Settings) Check() error {
 		s.ForwardsPerHour < 1, s.ForwardsPerHour > 1000:
 		return ErrSettingsInvalid
 	}
-	seen := map[string]bool{}
-	for _, d := range s.ForwardDomainList {
-		if !isDomain(d) || seen[d] {
-			return ErrSettingsInvalid
-		}
-		seen[d] = true
+	if BadForwardDomain(s.ForwardDomainList) != "" {
+		return ErrSettingsInvalid
 	}
 	if strings.ContainsRune(s.CoverTemplate, 0) {
 		return ErrSettingsInvalid
@@ -164,16 +162,67 @@ func isDomain(d string) bool {
 }
 
 // ForwardDomainsOf reads a list of domains as typed: trimmed, in lower
-// case, without a leading @, empty entries left out.
+// case, without a leading @ or a trailing dot, empty entries left out. A
+// domain in either form of an internationalised name (bücher.example or
+// xn--bcher-kva.example) is kept in its readable form; one that is no
+// domain stays as typed, for BadForwardDomain to name.
 func ForwardDomainsOf(in []string) []string {
 	out := []string{}
 	for _, d := range in {
-		d = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(d)), "@")
-		if d != "" {
-			out = append(out, d)
+		d = strings.TrimSuffix(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(d)), "@"), ".")
+		if d == "" {
+			continue
 		}
+		if ascii, ok := domainKey(d); ok {
+			if u, err := idna.Lookup.ToUnicode(ascii); err == nil {
+				d = u
+			}
+		}
+		out = append(out, d)
 	}
 	return out
+}
+
+// domainKey is the form two domains are compared in: the ASCII form of
+// IDNA (UTS 46 lookup, lower case, without a trailing dot), which must
+// be a domain name of at least two labels. ok is false for anything else.
+func domainKey(d string) (string, bool) {
+	ascii, err := idna.Lookup.ToASCII(strings.TrimSuffix(strings.TrimSpace(d), "."))
+	if err != nil || !isDomain(ascii) {
+		return "", false
+	}
+	return ascii, true
+}
+
+// asciiAddress is an address with its domain in the form it was checked
+// in (domainKey), so a forward goes to the domain the list allowed: a
+// mail server that reads an internationalised name another way (ß as ss
+// in IDNA 2003) would otherwise deliver it to another domain. An address
+// whose domain has no such form stays as it is.
+func asciiAddress(address string) string {
+	at := strings.LastIndexByte(address, '@')
+	if at < 0 {
+		return address
+	}
+	if key, ok := domainKey(address[at+1:]); ok {
+		return address[:at+1] + key
+	}
+	return address
+}
+
+// BadForwardDomain names the first entry of a list of forward domains
+// that is no domain name or the same domain as an earlier one (in either
+// form); "" when all are good.
+func BadForwardDomain(list []string) string {
+	seen := map[string]bool{}
+	for _, d := range list {
+		key, ok := domainKey(d)
+		if !ok || seen[key] {
+			return d
+		}
+		seen[key] = true
+	}
+	return ""
 }
 
 // ForwardAllowed reports whether a fax may be forwarded to address under
@@ -188,9 +237,14 @@ func (s Settings) ForwardAllowed(address string) bool {
 		if at < 0 {
 			return false
 		}
-		domain := strings.ToLower(address[at+1:])
+		// Both sides in the ASCII form, so a domain listed or typed in
+		// either form of an internationalised name matches (#1541).
+		domain, ok := domainKey(address[at+1:])
+		if !ok {
+			return false
+		}
 		for _, d := range s.ForwardDomainList {
-			if d == domain {
+			if key, ok := domainKey(d); ok && key == domain {
 				return true
 			}
 		}
