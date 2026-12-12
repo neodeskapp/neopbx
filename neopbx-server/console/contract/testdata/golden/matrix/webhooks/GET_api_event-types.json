@@ -577,6 +577,7 @@
            "trunk_id": ""
           }
          ],
+         "missed_as_fax": false,
          "outbound_rule_id": "",
          "outcome": "answered",
          "ring_ms": 6000,

@@ -24,9 +24,11 @@ import (
 // context, which brings it back with the argument fax-detected. The
 // engine takes the call from its application at the first of these
 // events, whatever state the call is in: the other legs stop as answered
-// elsewhere (no missed call on the phones), the application leaves (a
-// queue place is given up, a menu stops), and the fax is received into the
-// box once the channel is back.
+// elsewhere, the application leaves (a queue place is given up, a menu
+// stops), and the fax is received into the box once the channel is back.
+// When phones rang for the call and no page arrives (the detection was
+// wrong, the fax failed, the caller hung up), the call is a missed call
+// for them after all (FaxMissed, docs/fax.md).
 
 // SegmentFaxDetect is the journal segment of a call listened to for a fax
 // machine. It runs next to the call's other segments: its target is the
@@ -46,6 +48,23 @@ const (
 	FaxAnswered = "answered"
 	// FaxHungUp: the caller hung up while the call listened.
 	FaxHungUp = "hung_up"
+)
+
+// FaxMissed is the detail of a SegmentFaxDetect whose call the detection
+// took from ringing phones and that ended without a received page: for
+// the people whose phones rang it is a missed call that sounded like a
+// fax machine. The call journal counts it as missed
+// (calling.MissedAsFaxCond), and the live call says MissedAsFax when it
+// ends.
+const FaxMissed = "missed"
+
+// The prompts an answered caller of a listening number hears when nobody
+// takes the call: the first for a person, the second for every other
+// destination, and the third after either.
+const (
+	PromptPersonUnavailable = "unavailable.person"
+	PromptNobodyAvailable   = "queue.no_agents"
+	PromptTryLater          = "unavailable.try_later"
 )
 
 // SegmentTakenAsFax is the result of the talk segment a person ended with
@@ -87,7 +106,18 @@ type faxListen struct {
 	// back once the channel returned with FaxDetectedArg.
 	on, heard, back bool
 	timer           *timer
+	// diverted is set when the detection stopped phones that rang for
+	// the call; missed once such a call ended without a received page.
+	diverted, missed bool
 }
+
+// FaxDiverted reports whether fax detection took the call from phones
+// that rang for it.
+func (c *Call) FaxDiverted() bool { return c.listen != nil && c.listen.diverted }
+
+// MissedAsFax reports whether the call is a missed call for the phones
+// that rang: diverted as a fax, and ended without a received page.
+func (c *Call) MissedAsFax() bool { return c.listen != nil && c.listen.missed }
 
 // FaxCall reports whether the call became a fax: detected, taken as a fax
 // or sent to a fax box.
@@ -227,17 +257,19 @@ func (c *Call) faxHeard() {
 	}
 	c.stopListening(FaxHeard)
 	c.Logger().Info("fax machine detected")
-	c.turnIntoFax(l.leg)
+	l.diverted = c.turnIntoFax(l.leg) > 0
 	c.Enter(&faxArrival{})
 }
 
 // turnIntoFax makes c a fax call with keep as the fax machine's leg: the
 // other legs stop (ringing ones as answered elsewhere, so the phones show
-// no missed call), recording and listening in end, and nothing of the
-// call is recorded from now on.
-func (c *Call) turnIntoFax(keep *Leg) {
+// no missed call while the fax may still come), a recording stops and
+// listening in ends, and nothing of the call is recorded from now on. It
+// returns how many devices that rang it stopped.
+func (c *Call) turnIntoFax(keep *Leg) int {
 	c.markFax()
 	c.abortMove()
+	rang := 0
 	for _, l := range c.legs {
 		if l == keep || l.Gone {
 			continue
@@ -245,10 +277,34 @@ func (c *Call) turnIntoFax(keep *Leg) {
 		if l.State == LegUp {
 			c.Hangup(l, asterisk.CauseNormal, LegHungUp)
 		} else {
+			if l.Device.ID != "" {
+				rang++
+			}
 			c.Hangup(l, asterisk.CauseAnsweredElsewhere, LegAnsweredElsewhere)
 		}
 	}
 	c.pickedUp = false
+	return rang
+}
+
+// noteFaxMissed runs when a call ends, with the application it ended in:
+// a call the detection took from ringing phones is a missed call for them
+// when no page arrived.
+func (c *Call) noteFaxMissed(last Application) {
+	l := c.listen
+	if l == nil || !l.diverted || l.missed {
+		return
+	}
+	pages := 0
+	if fr, ok := last.(*FaxReceive); ok && fr.s != nil {
+		pages = fr.s.result.Pages
+	}
+	if pages > 0 {
+		return
+	}
+	l.missed = true
+	c.UpdateSpan(l.span, func(s *Segment) { s.Detail = FaxMissed })
+	c.Logger().Info("a call taken from ringing phones as a fax brought no page: a missed call")
 }
 
 // markFax makes c a fax call: its companions end (a recording that runs
@@ -304,30 +360,55 @@ func (a *faxArrival) Timer(c *Call, name string) {
 func (a *faxArrival) Leave(c *Call) {}
 
 // refusalTone ends a call that was answered only for the listening and
-// that its destination refuses: the caller hears the busy or the
-// congestion tone for refusalToneFor, as a caller of an unanswered call
-// would hear it from the network, and the call ends with its outcome and
-// cause. The listening goes on meanwhile, and the call ends no earlier
-// than the listening: a fax machine that calls a number whose voice
-// destination is busy or offline still reaches the box.
+// that its destination refuses or nobody takes: the caller hears why, as a
+// caller of an unanswered call would hear it from the network, and the
+// call ends with its outcome and cause. A busy destination plays the busy
+// tone, one that nobody answers or reaches (no answer, unavailable) the
+// announcement that nobody is available (the congestion tone when it does
+// not resolve), every other refusal the congestion tone; a tone plays for
+// refusalToneFor, an announcement to its end. Legs the application left
+// up hang up first. The listening goes on meanwhile, and the call ends no
+// earlier than the listening: a fax machine that calls a number whose
+// voice destination is busy or offline still reaches the box.
 type refusalTone struct {
 	outcome  Outcome
 	cause    asterisk.Cause
 	playback asterisk.PlaybackID
-	// played is set once the tone played for refusalToneFor.
-	played bool
+	// announcement is set when the caller hears an announcement, which
+	// ends the refusal when it finished; a tone plays for refusalToneFor.
+	// played is set once either played.
+	announcement, played bool
 }
 
-// toneForRefusal says which tone an answered caller hears for a call that
-// ends with outcome, "" for none.
-func toneForRefusal(outcome Outcome) string {
+// refusalSounds reports whether an answered caller hears something for a
+// call that ends with outcome.
+func refusalSounds(outcome Outcome) bool {
+	switch outcome {
+	case OutcomeBusy, OutcomeSelfCall, OutcomeNoAnswer, OutcomeUnavailable,
+		OutcomeNoRoute, OutcomeUnknownNumber, OutcomeFailed, OutcomeTrunksFailed:
+		return true
+	}
+	return false
+}
+
+// refusalSound is what the caller of c hears for outcome, and whether it
+// is an announcement that plays to its end rather than a tone.
+func (c *Call) refusalSound(outcome Outcome) (media []string, announcement bool) {
 	switch outcome {
 	case OutcomeBusy, OutcomeSelfCall:
-		return "tone:busy"
-	case OutcomeUnavailable, OutcomeNoRoute, OutcomeUnknownNumber, OutcomeFailed, OutcomeTrunksFailed:
-		return "tone:congestion"
+		return []string{"tone:busy"}, false
+	case OutcomeNoAnswer, OutcomeUnavailable:
+		if a := c.e.cfg.Announcements; a != nil {
+			first := PromptNobodyAvailable
+			if c.dest.Kind == DestinationExtension {
+				first = PromptPersonUnavailable
+			}
+			if m := a.Media(c, first); len(m) > 0 {
+				return append(m, a.Media(c, PromptTryLater)...), true
+			}
+		}
 	}
-	return ""
+	return []string{"tone:congestion"}, false
 }
 
 // endWithTone reports whether End should hand the call to refusalTone: a
@@ -337,7 +418,7 @@ func (c *Call) endWithTone(outcome Outcome, by EndedBy) bool {
 	if c.listen == nil || c.refusalTone || c.fax || by != EndedBySystem || !c.rec.AnsweredAt.IsZero() {
 		return false
 	}
-	if c.caller != c.listen.leg || c.caller.Gone || c.caller.left || toneForRefusal(outcome) == "" {
+	if c.caller != c.listen.leg || c.caller.Gone || c.caller.left || !refusalSounds(outcome) {
 		return false
 	}
 	_, refusing := c.app.(*refusalTone)
@@ -347,19 +428,44 @@ func (c *Call) endWithTone(outcome Outcome, by EndedBy) bool {
 func (a *refusalTone) Name() string { return "refusal_tone" }
 
 func (a *refusalTone) Enter(c *Call) {
+	// Nobody else stays in the call while the caller hears why: a phone
+	// that answered as the bridge failed, a leg that still rings.
+	for _, l := range c.legs {
+		if l == c.caller || l.Gone {
+			continue
+		}
+		result := LegCancelled
+		if l.State == LegUp {
+			result = LegHungUp
+		}
+		c.Hangup(l, asterisk.CauseNormal, result)
+	}
 	if c.bridgeAlive {
 		_ = c.LeaveBridge(c.caller)
 	}
-	id, err := c.Play(c.caller, toneForRefusal(a.outcome))
+	media, announcement := c.refusalSound(a.outcome)
+	id, err := c.Play(c.caller, media...)
 	if err != nil {
 		c.End(a.outcome, EndedBySystem, a.cause)
 		return
 	}
-	a.playback = id
+	a.playback, a.announcement = id, announcement
+	if announcement {
+		// The announcement ends the refusal when it finished; refusalLimit
+		// ends one that never does.
+		c.After("tone", refusalLimit)
+		return
+	}
 	c.After("tone", refusalToneFor)
 }
 
 func (a *refusalTone) Event(c *Call, leg *Leg, ev asterisk.Event) {
+	if f, ok := ev.(asterisk.PlaybackFinished); ok && a.announcement && f.Playback.ID == a.playback {
+		a.playback = ""
+		a.played = true
+		a.over(c)
+		return
+	}
 	if leg == c.caller && leg.Gone {
 		c.End(a.outcome, EndedByCaller, a.cause)
 	}

@@ -341,7 +341,11 @@ type Call struct {
 	Emergency           bool   `json:"emergency"`
 	// HelpLine marks a call to a help line (decision P86): ToNumber and
 	// ToName are empty, people see "Help line".
-	HelpLine        bool          `json:"help_line"`
+	HelpLine bool `json:"help_line"`
+	// MissedAsFax marks a call that fax detection took from ringing
+	// phones and that ended without a received page: a missed call for
+	// them that sounded like a fax machine (docs/fax.md).
+	MissedAsFax     bool          `json:"missed_as_fax"`
 	StartedAt       httpx.Time    `json:"started_at"`
 	AnsweredAt      *httpx.Time   `json:"answered_at"`
 	EndedAt         *httpx.Time   `json:"ended_at"`
@@ -495,22 +499,33 @@ type CallFilter struct {
 const callColumns = `c.id, c.department_id, c.direction, c.from_number, c.from_name, c.from_extension_id, c.from_device_id,
 	c.to_number, c.to_name, c.to_extension_id, c.answered_extension_id, c.answered_device_id, c.trunk_id, c.did,
 	c.outbound_rule_id, c.caller_id_received, c.caller_id_presented, c.anonymous, c.emergency, c.started_at,
-	c.answered_at, c.ended_at, c.ring_ms, c.talk_ms, c.outcome, c.ended_by, c.cause, c.help_line`
+	c.answered_at, c.ended_at, c.ring_ms, c.talk_ms, c.outcome, c.ended_by, c.cause, c.help_line,
+	CASE WHEN ` + MissedAsFaxCond + ` THEN 1 ELSE 0 END`
+
+// MissedAsFaxCond is the condition on calls c of a call that fax
+// detection took from ringing phones and that brought no page: its
+// listening segment says so (engine.FaxMissed). Such a call is a missed
+// call although the fax answered it.
+const MissedAsFaxCond = `EXISTS (SELECT 1 FROM call_segments mf WHERE mf.call_id = c.id AND mf.kind = 'fax_detect' AND mf.detail = 'missed')`
+
+// missedCond is the condition on calls c of a missed call: ended without
+// an answer (no feature code, no call to oneself), or missed as a fax.
+const missedCond = `((c.answered_at IS NULL AND c.ended_at IS NOT NULL AND c.outcome NOT IN ('', 'answered', 'feature', 'nothing_to_pick_up', 'pickup_refused', 'self_call')) OR ` + MissedAsFaxCond + `)`
 
 func scanCall(s interface{ Scan(...any) error }) (Call, error) {
 	var c Call
 	var dept int64
-	var anon, emerg, help int
+	var anon, emerg, help, missedFax int
 	var answered, ended httpx.Time
 	err := s.Scan(&c.ID, &dept, &c.Direction, &c.FromNumber, &c.FromName, &c.FromExtensionID, &c.FromDeviceID,
 		&c.ToNumber, &c.ToName, &c.ToExtensionID, &c.AnsweredExtensionID, &c.AnsweredDeviceID, &c.TrunkID, &c.DID,
 		&c.OutboundRuleID, &c.CallerIDReceived, &c.CallerIDPresented, &anon, &emerg, &c.StartedAt, &answered, &ended,
-		&c.RingMS, &c.TalkMS, &c.Outcome, &c.EndedBy, &c.Cause, &help)
+		&c.RingMS, &c.TalkMS, &c.Outcome, &c.EndedBy, &c.Cause, &help, &missedFax)
 	c.DepartmentID = idText(dept)
 	if dept == 0 {
 		c.DepartmentID = ""
 	}
-	c.Anonymous, c.Emergency, c.HelpLine = anon == 1, emerg == 1, help == 1
+	c.Anonymous, c.Emergency, c.HelpLine, c.MissedAsFax = anon == 1, emerg == 1, help == 1, missedFax == 1
 	if !answered.IsZero() {
 		c.AnsweredAt = &answered
 	}
@@ -579,7 +594,7 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 		add(qCond, qArgs...)
 	}
 	if f.Missed {
-		add(`c.answered_at IS NULL AND c.ended_at IS NOT NULL AND c.outcome NOT IN ('', 'answered', 'feature', 'nothing_to_pick_up', 'pickup_refused', 'self_call')`)
+		add(missedCond)
 	}
 	if f.Recorded {
 		recCond, recArgs := f.RecordingScope.SQL("r.department_id")
