@@ -15,6 +15,7 @@ import { ApiError } from '#lib/api/client.ts';
 import {
 	cancelFax,
 	deleteFax,
+	deleteFaxes,
 	getFax,
 	getLimits,
 	listBoxes,
@@ -331,6 +332,22 @@ export class FaxStore {
 		this.replace({ ...f, read_at: null });
 		if (this.openId === f.id) this.openId = null;
 		this.replace(await markUnread(f.id));
+	}
+
+	/** Deletes several faxes at once (POST /api/faxes/delete); the answer says how many went */
+	async removeMany(ids: readonly string[]): Promise<number> {
+		const before = this.items;
+		// A lookup for this call only: nothing draws from it
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const gone = new Set(ids);
+		this.items = this.items.filter((x) => !gone.has(x.id));
+		if (this.openId && gone.has(this.openId)) this.openId = null;
+		try {
+			return (await deleteFaxes([...ids])).deleted;
+		} catch (err) {
+			this.items = before;
+			throw err;
+		}
 	}
 
 	async remove(f: Fax): Promise<void> {
