@@ -256,6 +256,7 @@ func stageOf(f Fax) string {
 func (s *Service) notify(ctx context.Context, f Fax, hook string) {
 	f = s.Overlay(f)
 	s.Notify(ctx, liveEventOf(f, hook), f)
+	s.pushEnd(ctx, f, hook)
 	if hook != "" {
 		s.o.Bus.Publish(events.Event{Type: BusType, Data: map[string]string{"type": hook, "fax_id": idText(f.ID),
 			"department_id": idText(f.DepartmentID)}, Payload: Event{Type: hook, Fax: f}})

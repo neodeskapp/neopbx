@@ -112,6 +112,9 @@ type Service struct {
 	// counts the faxes people forward by mail (forward.go).
 	pages    pageState
 	forwards forwardState
+
+	// push wakes phones at the end of a fax (push.go).
+	push atomic.Pointer[PushFunc]
 }
 
 type senderBox struct{ s Sender }
