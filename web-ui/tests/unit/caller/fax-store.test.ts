@@ -42,7 +42,7 @@ function fax(over: Partial<Fax>): Fax {
 		attempts: 0,
 		max_attempts: 3,
 		next_attempt_at: null,
-		sent_by: null,
+		sent_by: '5',
 		read_at: null,
 		created_at: '2026-12-11T10:00:00.000Z',
 		started_at: null,
@@ -73,6 +73,12 @@ describe('what the fax store offers', () => {
 		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'new_to')).toBe(false);
 		// nor sends a failed fax again: the server would queue it and fail it for want of an extension
 		expect(store.allows(fax({ direction: 'out', status: 'failed', error: 'busy' }), 'retry')).toBe(false);
+		// A fax whose sender is gone is not offered again: the server refuses it up front (#1530)
+		store.canSend = true;
+		expect(
+			store.allows(fax({ direction: 'out', status: 'failed', error: 'busy', sent_by: null }), 'retry')
+		).toBe(false);
+		expect(store.allows(fax({ direction: 'out', status: 'cancelled', sent_by: null }), 'retry')).toBe(false);
 	});
 
 	test("asks the box's allowed together with the state, and the state alone without it", () => {
