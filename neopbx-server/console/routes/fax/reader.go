@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -40,9 +41,9 @@ func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
 		return
 	}
-	data, err := h.s.PagePicture(r.Context(), f, n, width)
+	data, err := h.s.PagePicture(r.Context(), f, n, width, holderOf(r))
 	if err != nil {
-		if err == fax.ErrPagesBusy {
+		if err == fax.ErrPagesBusy || err == fax.ErrPagesYours {
 			w.Header().Set("Retry-After", "5")
 		}
 		fail(w, r, "draw page", err)
@@ -57,6 +58,19 @@ func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(data)
 	}
+}
+
+// holderOf names who asks for page pictures and previews, which each
+// draw one at a time: the API token, else the account.
+func holderOf(r *http.Request) string {
+	p := authn.From(r)
+	if p == nil {
+		return ""
+	}
+	if p.Token != nil {
+		return "token:" + p.Token.ID
+	}
+	return "account:" + strconv.FormatInt(p.Account.ID, 10)
 }
 
 // mineOnly reads ?mine=true, which leaves out what fax.view and fax.edit
@@ -116,10 +130,10 @@ func (h *handlers) preview(w http.ResponseWriter, r *http.Request) {
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
 		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
-	pics, err := h.s.Preview(r.Context(), in, width)
+	pics, err := h.s.Preview(r.Context(), in, width, holderOf(r))
 	if err != nil {
 		switch err {
-		case fax.ErrPagesBusy:
+		case fax.ErrPagesBusy, fax.ErrPagesYours:
 			w.Header().Set("Retry-After", "5")
 		case fax.ErrBusy:
 			w.Header().Set("Retry-After", "10")
@@ -184,8 +198,14 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 	sent, wait, err := h.s.Forward(r.Context(), fax.ForwardInput{Fax: f, AccountID: p.Account.ID, By: p.Account.DisplayName(),
 		To: in.To, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage())})
 	if err != nil {
-		if err == fax.ErrForwardLimited {
+		switch err {
+		case fax.ErrForwardLimited:
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.999))))
+		case fax.ErrForwardDomain:
+			// The refusal names the domains, so the person knows where it may go
+			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_domain",
+				kit.Vars{"domains": strings.Join(h.s.Settings().ForwardDomainList, ", ")}), "fax_forward_domain")
+			return
 		}
 		fail(w, r, "forward fax", err)
 		return
