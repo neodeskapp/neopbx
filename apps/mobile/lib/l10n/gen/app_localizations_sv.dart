@@ -2749,6 +2749,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsSignInAgain => 'Logga in igen';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Utloggad. Den sparade inloggningen kunde ännu inte tas bort från den här enheten. NeoPBX försöker igen.';
+
+  @override
   String get settingsSignOutPhone => 'Logga ut från den här telefonen';
 
   @override

@@ -913,6 +913,19 @@ Who else can use the install key and the session on the same computer:
   refresh, not on the timer (#1190). A refresh waits at most five seconds for the store in all, and an unlock
   prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
   opens, the next start has only the spent token, and the person signs in again.
+- **Writes and deletes of a sign-in** (`PhoneSystemsRepository`, #1191): each phone system has one
+  queue of keyring writes and deletes, run in the order they came, so a write that waits for the
+  unlock prompt can't land after the sign-out, and a sign-out's delete can't land after the next
+  sign-in. Each phone system also knows the session it is signed in with here: a sign-in sets it, a
+  sign-out ends it. A renewed pair of a session that ended is not stored, and a sign-out, a refused
+  refresh or a cleanup for one session leaves a newer sign-in to the same system alone (its tokens,
+  install key and data). A sign-in that waited for the keyring goes into the list of phone systems
+  as it is when it lands. Sign out is done once the keyring deleted the item. When the keyring
+  refuses the delete (a dismissed unlock prompt), the system is signed out all the same, Settings
+  says at the system that the saved sign-in could not be deleted yet, and the app tries again when
+  the keyring is unlocked: after 30 seconds, doubling up to ten minutes, and at the next start
+  (`phone_systems.pending_deletes`), unless a new sign-in stored its own pair since. An install key
+  made for a sign-in the person left meanwhile is deleted once it exists.
 - **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
   has no phone dialer and no mobile network that knows where it is
   (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
