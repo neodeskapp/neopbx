@@ -42,16 +42,9 @@
 				</li>
 			{/each}
 		</ol>
-	{:else if !send.problem}
-		<p class="quiet">
-			{t(
-				send.previewing
-					? 'caller.fax.preview_loading'
-					: send.number
-						? 'caller.fax.preview_empty'
-						: 'caller.fax.preview_to'
-			)}
-		</p>
+	{:else if send.previewing && !send.problem}
+		<!-- Empty, the preview says nothing: the fields beside it say what comes; only the wait for pages is told -->
+		<p class="quiet">{t('caller.fax.preview_loading')}</p>
 	{/if}
 </section>
 

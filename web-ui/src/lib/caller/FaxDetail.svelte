@@ -259,6 +259,10 @@
 		gap: var(--np-space-1);
 		margin-inline-start: calc(var(--np-space-4) * -1);
 	}
+	/* A filled first button (Send again) keeps to the column: only text buttons reach into it */
+	.actions:has(> :global(.np-btn.primary:first-child)) {
+		margin-inline-start: 0;
+	}
 	.apart {
 		margin-inline-start: auto;
 	}
