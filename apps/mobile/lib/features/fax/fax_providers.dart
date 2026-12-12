@@ -20,6 +20,9 @@ final faxRepositoryProvider = Provider<FaxRepository?>((ref) {
   return ServerFaxRepository(connection);
 });
 
+/// The time the fax list's dates are seen from (tests fix it).
+final faxClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// The account has fax: a NeoPBX system the person is signed in to.
 final faxAvailableProvider = Provider<bool>((ref) => ref.watch(faxRepositoryProvider) != null);
 

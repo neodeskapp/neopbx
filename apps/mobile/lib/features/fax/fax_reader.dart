@@ -25,7 +25,8 @@ final faxPageImageProvider = FutureProvider.autoDispose.family<Uint8List, (Strin
   final repo = ref.watch(faxRepositoryProvider);
   if (repo == null) throw const ApiException(ApiFailure.refused, status: 404);
   final link = ref.keepAlive();
-  Timer(const Duration(minutes: 2), link.close);
+  final forget = Timer(const Duration(minutes: 2), link.close);
+  ref.onDispose(forget.cancel);
   return repo.pageImage(key.$1, key.$2, width: key.$3);
 });
 
@@ -64,7 +65,11 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    // After the first frame: opening marks the fax read, which changes the
+    // list the reader is built from.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_load());
+    });
   }
 
   @override
@@ -238,12 +243,7 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
     final name = faxPartyName(l10n, f);
     final count = f.hasDocument ? (f.pages > 0 ? f.pages : (f.incoming ? f.pagesDone : 0)) : 0;
     final when = intl.DateFormat.yMMMd(l10n.localeName).add_Hm().format(toDisplayTime(f.createdAt));
-    final facts = [
-      if (f.incoming) l10n.faxReceived else l10n.faxSent,
-      when,
-      if (f.boxName.isNotEmpty) f.boxName,
-      if (f.pages > 0) faxPagesText(l10n, f.pages),
-    ].join(', ');
+    final facts = [when, if (f.boxName.isNotEmpty) f.boxName, if (f.pages > 0) faxPagesText(l10n, f.pages)].join(', ');
 
     final head = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(widget.embedded ? NeoSpace.s5 : NeoSpace.s2, NeoSpace.s2, NeoSpace.s4, 0),
@@ -273,8 +273,27 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
                 ),
                 if (f.remoteName.isNotEmpty && f.remoteNumber.isNotEmpty)
                   Text(formatNumber(f.remoteNumber), style: NeoText.body.copyWith(color: c.ink2)),
-                Text(facts, style: NeoText.body.copyWith(color: c.ink2)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(top: 2, end: NeoSpace.s1),
+                      child: Icon(f.incoming ? NeoIcons.incoming : NeoIcons.outgoing, size: 18, color: c.ink2),
+                    ),
+                    Expanded(
+                      child: Text(facts, style: NeoText.body.copyWith(color: c.ink2)),
+                    ),
+                  ],
+                ),
               ],
+            ),
+          ),
+          Builder(
+            builder: (anchor) => NeoIconButton(
+              key: const ValueKey('fax-more'),
+              icon: NeoIcons.more,
+              label: l10n.faxMore(name),
+              onPressed: () => unawaited(_more(f, anchor)),
             ),
           ),
         ],
@@ -340,14 +359,6 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
             icon: FaxIcons.share,
             onPressed: () => unawaited(_pdf(f, share: true)),
           ),
-        Builder(
-          builder: (anchor) => NeoIconButton(
-            key: const ValueKey('fax-more'),
-            icon: NeoIcons.more,
-            label: l10n.faxMore(name),
-            onPressed: () => unawaited(_more(f, anchor)),
-          ),
-        ),
       ],
     );
 
@@ -539,7 +550,13 @@ class _PageViewer extends StatelessWidget {
       maxScale: 5,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s3),
-        child: _PageImage(faxId: faxId, page: i + 1, of: count, width: width, fit: BoxFit.contain),
+        child: Center(
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(border: Border.all(color: context.neo.line)),
+            child: _PageImage(faxId: faxId, page: i + 1, of: count, width: width, fit: BoxFit.contain),
+          ),
+        ),
       ),
     ),
   );

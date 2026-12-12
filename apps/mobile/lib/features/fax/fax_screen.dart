@@ -98,6 +98,7 @@ class _FaxScreenState extends ConsumerState<FaxScreen> {
           onBox: (id) => unawaited(controller.selectBox(id)),
           onRefresh: controller.refresh,
           onMore: controller.loadMore,
+          clock: ref.watch(faxClockProvider),
         );
         if (!wide) return list;
         return Row(
@@ -143,8 +144,11 @@ class _FaxList extends StatelessWidget {
     required this.onBox,
     required this.onRefresh,
     required this.onMore,
+    required this.clock,
     this.selectedId,
   });
+
+  final DateTime Function() clock;
 
   final FaxState data;
   final List<FaxItem> visible;
@@ -160,7 +164,7 @@ class _FaxList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
-    final now = DateTime.now();
+    final now = clock();
     final head = Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s2, NeoSpace.s3, NeoSpace.s2),
       child: Column(
@@ -226,14 +230,10 @@ class _FaxList extends StatelessWidget {
           if (n.metrics.extentAfter < 400) unawaited(onMore());
           return false;
         },
-        child: ListView.separated(
+        child: ListView.builder(
           key: const ValueKey('fax-list'),
           physics: const AlwaysScrollableScrollPhysics(),
           itemCount: visible.length + (data.loadingMore ? 1 : 0),
-          separatorBuilder: (_, _) => const Padding(
-            padding: EdgeInsetsDirectional.only(start: NeoSpace.s5),
-            child: Hairline(),
-          ),
           itemBuilder: (context, i) {
             if (i >= visible.length) {
               return Padding(

@@ -59,7 +59,7 @@ class FaxProgressLine extends StatelessWidget {
             maxLines: large ? 4 : 2,
             overflow: TextOverflow.ellipsis,
           ),
-          if (fax.live)
+          if (fax.live && share != null)
             Padding(
               padding: const EdgeInsets.only(top: NeoSpace.s1 + 2),
               child: _Meter(share: share),
@@ -70,8 +70,8 @@ class FaxProgressLine extends StatelessWidget {
   }
 }
 
-/// A 2 px line: how far the pages are, or a calm full line in ink 3 while
-/// nothing moves (waiting, a retry).
+/// A 2 px line: how far the call and its pages are. None while nothing
+/// moves (waiting, a retry).
 class _Meter extends StatelessWidget {
   const _Meter({required this.share});
 

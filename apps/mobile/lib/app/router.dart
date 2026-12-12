@@ -53,6 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(refresh.dispose);
   final config = ref.read(appConfigProvider);
   final router = GoRouter(
+    navigatorKey: _rootNavigator,
     initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -108,6 +109,13 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+/// The app's navigator over the tabs: pages that take the whole phone.
+final _rootNavigator = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// On a phone an opened fax and the sender take the whole screen (the page
+/// as large as it can be); in the desktop column they stay in it.
+GlobalKey<NavigatorState>? get _faxPages => isDesktopPlatform ? null : _rootNavigator;
+
 Widget _tabScreen(HomeTab tab) => switch (tab) {
   HomeTab.team => const TeamScreen(),
   HomeTab.contacts => const ContactsScreen(),
@@ -157,11 +165,13 @@ List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
   HomeTab.fax => [
     GoRoute(
       path: 'new',
+      parentNavigatorKey: _faxPages,
       builder: (context, state) =>
           FaxSenderScreen(number: state.uri.queryParameters['to'] ?? '', name: state.uri.queryParameters['name'] ?? ''),
     ),
     GoRoute(
       path: ':id',
+      parentNavigatorKey: _faxPages,
       builder: (context, state) => FaxReader(faxId: Uri.decodeComponent(state.pathParameters['id']!)),
     ),
   ],

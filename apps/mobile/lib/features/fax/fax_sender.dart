@@ -108,8 +108,12 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
   void initState() {
     super.initState();
     if (widget.name.isNotEmpty && widget.number.isNotEmpty) _contact = FaxContact(widget.name, widget.number);
-    _seed = ref.read(faxSenderSeedProvider.notifier).take();
+    _seed = ref.read(faxSenderSeedProvider);
     if (_seed != null) _docs.addAll(_seed!.documents);
+    // Taken once, after the first frame (no provider changes while building).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_seed != null) ref.read(faxSenderSeedProvider.notifier).take();
+    });
     _schedule(Duration.zero);
   }
 
