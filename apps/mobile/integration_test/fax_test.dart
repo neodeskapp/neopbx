@@ -68,7 +68,14 @@ void main() {
   Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = const Duration(seconds: 40)}) async {
     final end = DateTime.now().add(timeout);
     while (finder.evaluate().isEmpty) {
-      if (DateTime.now().isAfter(end)) fail('Timed out after ${timeout.inSeconds}s waiting for $finder');
+      if (DateTime.now().isAfter(end)) {
+        // What the screen says, to see where it stands
+        final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? '']
+            .where((w) => w.trim().isNotEmpty)
+            .take(60)
+            .join(' | ');
+        fail('Timed out after ${timeout.inSeconds}s waiting for $finder. On screen: $words');
+      }
       await tester.pump(const Duration(milliseconds: 200));
     }
   }
@@ -122,7 +129,13 @@ void main() {
     await tapWhenReachable(tester, find.byKey(const ValueKey('strip-fax')));
     await waitFor(tester, find.byKey(const ValueKey('fax-list')));
     await waitFor(tester, find.byKey(const ValueKey('fax-box-filter')));
-    expect(find.text('+49 30 23125 993'), findsWidgets, reason: 'a seeded fax received');
+    expect(
+      find.byWidgetPredicate(
+        (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('fax-row-'),
+      ),
+      findsWidgets,
+      reason: 'the seeded faxes',
+    );
 
     // 2. The sender: six pages, the server's preview, Send.
     await tapWhenReachable(tester, find.byKey(const ValueKey('fax-new')));

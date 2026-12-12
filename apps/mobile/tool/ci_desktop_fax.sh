@@ -13,17 +13,18 @@ repo_root="$(cd "$(dirname "$0")/../../.." && pwd)"
 stack="desktop-app-fax"
 cd "$repo_root"
 
-STACK_SESSION_LIMIT=off .github/test-stack/up.sh start "$stack" "$bin" \
+up="$repo_root/.github/test-stack/up.sh"
+STACK_SESSION_LIMIT=off "$up" start "$stack" "$bin" \
   NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on
-trap '.github/test-stack/up.sh logs "$stack" | grep -v "^\[seed\]" | tail -n 40 || true; .github/test-stack/up.sh stop "$stack" || true' EXIT
-url="$(.github/test-stack/up.sh url "$stack")"
-password="$(cat "$(.github/test-stack/up.sh secrets "$stack")/e2e_password")"
+trap '"$up" logs "$stack" | grep -v "^\[seed\]" | tail -n 40 || true; "$up" stop "$stack" || true' EXIT
+url="$("$up" url "$stack")"
+password="$(cat "$("$up" secrets "$stack")/e2e_password")"
 if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::$password"; fi
 
 # The seed's main line is off: a fax to an outside number needs a line,
 # which the owner turns on as an admin would.
 jar="$(mktemp)"
-trap '.github/test-stack/up.sh logs "$stack" | grep -v "^\[seed\]" | tail -n 40 || true; .github/test-stack/up.sh stop "$stack" || true; rm -f "$jar"' EXIT
+trap '"$up" logs "$stack" | grep -v "^\[seed\]" | tail -n 40 || true; "$up" stop "$stack" || true; rm -f "$jar"' EXIT
 csrf() { curl -sf -c "$jar" -b "$jar" "$url/api/auth/state" | python3 -c 'import json,sys;print(json.load(sys.stdin)["data"]["csrf_token"])'; }
 token="$(csrf)"
 python3 -c 'import json,sys;print(json.dumps({"username":"e2e_owner","password":sys.argv[1]}))' "$password" |
