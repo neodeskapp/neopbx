@@ -182,7 +182,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get callFaxTaken => 'Faxet går till din faxbox.';
+  String get callFaxTaken => 'Faxet går till din faxlåda.';
 
   @override
   String get callFindColleague => 'Hitta en kollega';
@@ -1900,7 +1900,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxApiRecipientHelpLine => 'Fax skickas aldrig till stödlinjer. Ring numret i stället.';
 
   @override
-  String get faxApiRecipientInternal => 'Det här interna numret är ingen faxbox. Ange ett faxnummer.';
+  String get faxApiRecipientInternal => 'Det här interna numret är ingen faxlåda. Ange ett faxnummer.';
 
   @override
   String get faxApiRecipientOwnBox => 'Det är boxens eget nummer. Ange mottagarens faxnummer.';
@@ -1932,7 +1932,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxDeleteAsk => 'Ta bort…';
 
   @override
-  String get faxDeleteMessage => 'Faxet tas bort för alla som läser den här faxboxen.';
+  String get faxDeleteMessage => 'Faxet tas bort för alla som läser den här faxlådan.';
 
   @override
   String faxDeleteTitle(String name) {
@@ -2093,10 +2093,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxNewTo => 'Nytt fax till det här numret';
 
   @override
-  String get faxNoBoxText => 'Be en administratör om en faxbox.';
+  String get faxNoBoxText => 'Be en administratör om en faxlåda.';
 
   @override
-  String get faxNoBoxTitle => 'Ingen faxbox';
+  String get faxNoBoxTitle => 'Ingen faxlåda';
 
   @override
   String get faxNoCamera => 'Enheten har ingen kamera att skanna med.';
