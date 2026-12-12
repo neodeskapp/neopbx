@@ -266,8 +266,12 @@ The same holds for a call the detection takes from a voicemail box while the cal
 greeting or leaves a message (`engine.ForAPerson`): the message is discarded
 ([below](#fax-calls-are-not-recorded)), and when no page began the call is a missed call. It counts
 for the extension the call was for, so the box's person sees it when the call came to the box from
-their extension (busy, not answered, forwarded). A number whose destination is the box, or a shared
-box, names no extension, and such a call shows only in the call log (#1522).
+their extension (busy, not answered, forwarded). A call that had no person as its target (a number
+whose destination is the person's box, also through a call flow or a voice menu) becomes the
+missed call of the box's extension: `ForAPerson` names it, and the engine makes it the call's target
+(`to_extension_id`) when the call ends missed. A shared box names nobody: its members get no missed
+call, as the members of a ring group or a queue get none for a call nobody answered; such a call
+shows in the call log with `missed_as_fax`.
 
 A fax whose first page began is no missed call, also when that page broke off or later pages
 failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).

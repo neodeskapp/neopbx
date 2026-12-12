@@ -109,6 +109,10 @@ type faxListen struct {
 	// diverted is set when the detection stopped phones that rang for
 	// the call; missed once such a call ended without a received page.
 	diverted, missed bool
+	// forExtension is the extension of the person an application held
+	// the call for (ForAPerson), whose missed call it is when the call
+	// had no person as its target.
+	forExtension string
 }
 
 // FaxDiverted reports whether fax detection took the call from phones
@@ -259,7 +263,7 @@ func (c *Call) faxHeard() {
 	c.Logger().Info("fax machine detected")
 	forPerson := false
 	if p, ok := c.app.(ForAPerson); ok {
-		forPerson = p.ForAPerson()
+		forPerson, l.forExtension = p.ForAPerson()
 	}
 	l.diverted = c.turnIntoFax(l.leg, l.box) > 0 || forPerson
 	c.Enter(&faxArrival{})
@@ -268,9 +272,13 @@ func (c *Call) faxHeard() {
 // ForAPerson is an application that holds a call for a person, who would
 // miss it if fax detection took it wrongly: voicemail taking a message. A
 // call the detection takes from it counts as taken from ringing phones:
-// missed when no page arrives (FaxMissed).
+// missed when no page arrives (FaxMissed). The extension names whose
+// missed call it is: a call that had no person as its target (a number
+// that leads straight to a voicemail box) gets it as its target, so it
+// shows in that person's missed calls (#1522). "" names nobody (a shared
+// box).
 type ForAPerson interface {
-	ForAPerson() bool
+	ForAPerson() (forPerson bool, extensionID string)
 }
 
 // discardAgain is how long after DiscardRecording the engine removes the
@@ -358,6 +366,28 @@ func (c *Call) noteFaxMissed(last Application) {
 	l.missed = true
 	c.UpdateSpan(l.span, func(s *Segment) { s.Detail = FaxMissed })
 	c.Logger().Info("a call taken from ringing phones as a fax brought no page: a missed call")
+	c.missedFor(l.forExtension)
+}
+
+// missedFor makes a missed call that had no person as its target the
+// missed call of the extension's person: the journal counts a missed call
+// for its target (to_extension_id). A call with a target keeps it; that
+// person missed it already.
+func (c *Call) missedFor(extensionID string) {
+	if extensionID == "" || c.rec.To.ExtensionID != "" {
+		return
+	}
+	ctx, cancel := c.e.command()
+	defer cancel()
+	u, err := c.Directory().Extension(ctx, extensionID)
+	if err != nil {
+		c.Logger().Warn("the person of a missed fax call", "extension", extensionID, "err", err)
+		return
+	}
+	c.rec.To.ExtensionID, c.rec.To.Extension = u.ID, u.Number
+	if c.rec.To.Name == "" {
+		c.rec.To.Name = u.Name
+	}
 }
 
 // faxArrival waits for the caller's channel to come back from the "fax"
