@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
@@ -329,6 +330,29 @@ func TestFaxPreviewRefusesWhatSendingWouldAndStoresNothing(t *testing.T) {
 		sent := w.tina.faxForm("/api/faxes", map[string]string{"box_id": w.salesBox, "number": "03023125950"}, faxPNG(), faxPNG(), faxPNG()).want(t, 201, "three files").data()
 		if sent["pages"] != float64(3) {
 			t.Errorf("three files sent as %v pages", sent["pages"])
+		}
+	})
+}
+
+// In multi-company mode another company's numbers answer like a number
+// this one does not know: its extension the same as its fax box, so the
+// refusal tells nothing about what the other company has.
+func TestFaxRefusalsKeepOtherCompaniesNumbersHidden(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		w := newFaxWorld(t, s)
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []struct{ number, code string }{
+			{"887", "fax_recipient_invalid"}, // ben's box, of the other company
+			{"201", "fax_recipient_invalid"}, // ben's extension, of the other company
+			{"401", "fax_recipient_internal"},
+		} {
+			a := w.tina.faxForm("/api/faxes/preview", map[string]string{"box_id": w.salesBox, "number": c.number}, faxPNG())
+			if a.status != 422 || a.code() != c.code {
+				t.Errorf("preview to %s: %d %s, want %s", c.number, a.status, a.raw, c.code)
+			}
 		}
 	})
 }

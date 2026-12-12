@@ -154,20 +154,28 @@ func pdfOf(pages []*document.Page, title string) ([]byte, error) {
 
 // internalBox finds the fax box an internal number belongs to.
 func internalBox(ctx context.Context, q store.Querier, number string) (Box, bool, error) {
+	b, internal, _, err := internalNumber(ctx, q, number)
+	return b, internal, err
+}
+
+// internalNumber finds the fax box an internal number belongs to, and the
+// department of any internal number: one of an extension, a group or a
+// queue answers ErrRecipientInternal with its department.
+func internalNumber(ctx context.Context, q store.Querier, number string) (Box, bool, int64, error) {
 	var kind string
-	var owner int64
-	err := q.QueryRow(ctx, `SELECT kind, owner_id FROM numbers WHERE number = ?`, number).Scan(&kind, &owner)
+	var owner, department int64
+	err := q.QueryRow(ctx, `SELECT kind, owner_id, department_id FROM numbers WHERE number = ?`, number).Scan(&kind, &owner, &department)
 	if isNoRows(err) {
-		return Box{}, false, nil
+		return Box{}, false, 0, nil
 	}
 	if err != nil {
-		return Box{}, false, err
+		return Box{}, false, 0, err
 	}
 	if kind != NumberKind {
-		return Box{}, false, ErrRecipientInternal
+		return Box{}, false, department, ErrRecipientInternal
 	}
 	b, err := GetBox(ctx, q, owner)
-	return b, err == nil, err
+	return b, err == nil, department, err
 }
 
 // prepared is a fax to send after its checks: the number to dial, the
@@ -203,16 +211,20 @@ func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
 		// nowhere (decision P86).
 		return prepared{}, ErrRecipientHelpLine
 	}
-	target, internal, err := internalBox(ctx, s.o.DB, number)
-	if err != nil {
+	target, internal, department, err := internalNumber(ctx, s.o.DB, number)
+	if err != nil && !errors.Is(err, ErrRecipientInternal) {
 		return prepared{}, err
 	}
 	if internal && target.ID == in.Box.ID {
 		return prepared{}, ErrRecipientOwnBox
 	}
-	// In multi-company mode another company's box is a number this one
-	// does not know (#493).
-	if internal && target.DepartmentID != in.Box.DepartmentID {
+	// In multi-company mode another company's numbers are numbers this one
+	// does not know (#493): its boxes, and its extensions, groups and
+	// queues, which would otherwise answer differently.
+	if internal {
+		department = target.DepartmentID
+	}
+	if (internal || err != nil) && department != in.Box.DepartmentID {
 		multi, err := access.MultiCompany(ctx, s.o.DB)
 		if err != nil {
 			return prepared{}, err
@@ -220,6 +232,9 @@ func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
 		if multi {
 			return prepared{}, ErrRecipientInvalid
 		}
+	}
+	if err != nil {
+		return prepared{}, err
 	}
 	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
 	if err != nil && !internal {
