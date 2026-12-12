@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Locks opening the app with Windows Hello, Touch ID or the computer's password. Incoming calls and notifications still appear.",
       "app_lock_unavailable": "Set up Windows Hello or Touch ID on this computer first.",
+      "call_page_answered": "When I answer",
+      "call_page_ringing": "When it rings",
       "dock": "Dock",
       "dock_main_screen": "Main screen",
       "dock_screen": "Screen {number}",

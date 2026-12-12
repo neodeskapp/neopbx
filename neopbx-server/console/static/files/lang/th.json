@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "ล็อกการเปิดแอปด้วย Windows Hello, Touch ID หรือรหัสผ่านของคอมพิวเตอร์ สายเรียกเข้าและการแจ้งเตือนยังแสดงอยู่",
       "app_lock_unavailable": "ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน",
+      "call_page_answered": "เมื่อฉันรับสาย",
+      "call_page_ringing": "เมื่อมีเสียงเรียกเข้า",
       "dock": "ยึด",
       "dock_main_screen": "จอหลัก",
       "dock_screen": "จอ {number}",

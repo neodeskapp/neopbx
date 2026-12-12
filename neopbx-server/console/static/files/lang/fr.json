@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Verrouille l'ouverture de l'app avec Windows Hello, Touch ID ou le mot de passe de l'ordinateur. Les appels entrants et les notifications s'affichent toujours.",
       "app_lock_unavailable": "Configurez d'abord Windows Hello ou Touch ID sur cet ordinateur.",
+      "call_page_answered": "Quand je réponds",
+      "call_page_ringing": "Quand ça sonne",
       "dock": "Ancrer",
       "dock_main_screen": "Écran principal",
       "dock_screen": "Écran {number}",

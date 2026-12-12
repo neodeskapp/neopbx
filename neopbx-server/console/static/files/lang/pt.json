@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Bloqueia a abertura da app com Windows Hello, Touch ID ou a palavra-passe do computador. As chamadas recebidas e as notificações continuam a aparecer.",
       "app_lock_unavailable": "Configure primeiro o Windows Hello ou o Touch ID neste computador.",
+      "call_page_answered": "Quando atendo",
+      "call_page_ringing": "Quando toca",
       "dock": "Ancorar",
       "dock_main_screen": "Ecrã principal",
       "dock_screen": "Ecrã {number}",

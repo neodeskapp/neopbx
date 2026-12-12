@@ -1027,7 +1027,8 @@ Who else can use the install key and the session on the same computer:
     "server": "https://pbx.example.com",
     "start_at_sign_in": true,
     "open_phone_links": true,
-    "shortcuts": { "show": "Ctrl+Shift+Space", "call_selection": "", "answer": "Ctrl+Shift+A", "hang_up": "" }
+    "shortcuts": { "show": "Ctrl+Shift+Space", "call_selection": "", "answer": "Ctrl+Shift+A", "hang_up": "" },
+    "call_page": { "url": "https://crm.example.com/search?number={number}", "when": "ringing" }
   }
   ```
 
@@ -1065,6 +1066,14 @@ Who else can use the install key and the session on the same computer:
   diagnostics carry its code (`file_owner`, `file_writable`, `file_link`, `file_too_large`,
   `not_json`, ...). For the owner on Windows: `icacls "%ProgramData%\NeoPBX" /setowner
   *S-1-5-32-544 /T`.
+- **The page for incoming calls** (`callPageProvider`, `lib/features/desktop/call_page.dart`): a
+  web address with `{number}` (Settings, or `call_page` in the policy file), such as a search in a
+  customer system, opens in the default browser once per incoming call, when it rings or when it
+  is answered, as set. Only https (http only to this computer), `{number}` once, and the page must
+  stay on the address's own site whatever the number holds (#528).
+- **Awake during calls** (`keepAwakeWhileCallingProvider`): while a call rings or runs the computer
+  does not go to sleep: `SetThreadExecutionState` on Windows, an IOKit power assertion on macOS,
+  systemd-logind's sleep and idle inhibitor on Linux.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

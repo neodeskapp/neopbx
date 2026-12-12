@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "Khóa việc mở ứng dụng bằng Windows Hello, Touch ID hoặc mật khẩu máy tính. Cuộc gọi đến và thông báo vẫn hiện.",
       "app_lock_unavailable": "Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.",
+      "call_page_answered": "Khi tôi trả lời",
+      "call_page_ringing": "Khi đổ chuông",
       "dock": "Gắn",
       "dock_main_screen": "Màn hình chính",
       "dock_screen": "Màn hình {number}",

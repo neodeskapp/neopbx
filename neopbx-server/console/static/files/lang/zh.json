@@ -6342,6 +6342,8 @@
     "desktop": {
       "app_lock_hint": "使用 Windows Hello、Touch ID 或电脑密码锁定应用的打开。来电和通知仍会显示。",
       "app_lock_unavailable": "请先在此电脑上设置 Windows Hello 或 Touch ID。",
+      "call_page_answered": "我接听时",
+      "call_page_ringing": "响铃时",
       "dock": "停靠",
       "dock_main_screen": "主屏幕",
       "dock_screen": "屏幕 {number}",
