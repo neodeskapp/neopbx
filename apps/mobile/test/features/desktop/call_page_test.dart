@@ -94,7 +94,7 @@ void main() {
         overrides: [
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
-          policyReaderProvider.overrideWithValue(() async => null),
+          policyReaderProvider.overrideWithValue(() async => PolicyFile.none),
           callStateSourceProvider.overrideWithValue(calls),
           callPageOpenerProvider.overrideWithValue((url) async {
             opened.add(url);
@@ -189,7 +189,7 @@ void main() {
         desktopIntegrationProvider.overrideWithValue(
           DesktopIntegration(platform: TargetPlatform.android, environment: const {}),
         ),
-        policyReaderProvider.overrideWithValue(() async => null),
+        policyReaderProvider.overrideWithValue(() async => PolicyFile.none),
       ],
     );
     container.read(stripProvider.notifier).show(StripSection.settings);
