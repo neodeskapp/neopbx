@@ -505,6 +505,8 @@ class _FakeApiCaller implements ApiCaller {
               'mail_to': <Object?>[],
               'mail_members': false,
               'member_ids': <Object?>[],
+              'automatic': true,
+              'user_id': null,
               'unread': 0,
               'created_at': '2026-12-01T00:00:00.000Z',
               'updated_at': '2026-12-01T00:00:00.000Z',
@@ -2204,8 +2206,10 @@ void main() {
         ),
       ];
       service.handleLiveMessage('fernhill', LiveMessage('call.fax', now, const {'type': 'call.fax'}));
-      await _pumpMicrotasks();
-      await _pumpMicrotasks();
+      // The box's name comes with a request of its own.
+      for (var i = 0; i < 50 && (service.current?.fax?.boxName ?? '').isEmpty; i++) {
+        await _pumpMicrotasks();
+      }
       final fax = service.current?.fax;
       expect(fax, isNotNull);
       expect(fax!.incoming, isTrue);
