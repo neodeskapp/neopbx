@@ -12,6 +12,7 @@ import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_samples.dart';
 import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/desktop/shortcuts/global_shortcuts.dart';
 import 'package:neopbx/features/desktop/shortcuts/hotkey.dart';
 import 'package:neopbx/features/desktop/shortcuts/shortcut_settings.dart';
@@ -132,6 +133,7 @@ void main() {
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
           globalShortcutsProvider.overrideWithValue(shortcuts),
+          policyReaderProvider.overrideWithValue(() async => PolicyFile.none),
           callStateSourceProvider.overrideWithValue(calls),
           callStarterProvider.overrideWithValue(starter),
           desktopWindowProvider.overrideWithValue(window),
@@ -258,6 +260,7 @@ void main() {
             preferencesProvider.overrideWithValue(prefs),
             secretStoreProvider.overrideWithValue(MemorySecretStore()),
             globalShortcutsProvider.overrideWithValue(shortcuts),
+            policyReaderProvider.overrideWithValue(() async => PolicyFile.none),
           ],
           child: MaterialApp(
             debugShowCheckedModeBanner: false,

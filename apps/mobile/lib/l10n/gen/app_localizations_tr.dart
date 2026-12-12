@@ -1584,6 +1584,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopPolicyNote => 'Yöneticiniz bu bilgisayar için bu ayarların bazılarını belirledi.';
 
   @override
+  String get desktopPolicyReasonJson => 'dosya geçerli bir JSON değil';
+
+  @override
+  String get desktopPolicyReasonLink => 'dosya bir bağlantı';
+
+  @override
+  String get desktopPolicyReasonOther => 'denetlenemedi';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sahibi bir yönetici değil';
+
+  @override
+  String get desktopPolicyReasonSize => 'dosya çok büyük';
+
+  @override
+  String get desktopPolicyReasonWritable => 'başka hesaplar dosyayı veya klasörünü değiştirebilir';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Bir ilke dosyası bulundu ancak kullanılmıyor: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Yöneticiniz belirledi';
 
   @override

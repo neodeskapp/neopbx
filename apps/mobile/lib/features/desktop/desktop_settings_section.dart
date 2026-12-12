@@ -26,7 +26,9 @@ class DesktopSettingsSection extends ConsumerWidget {
     final controller = ref.read(desktopSettingsProvider.notifier);
     final mode = ref.watch(dockCapabilitiesProvider).value?.mode;
     final policy = ref.watch(desktopPolicyProvider).value ?? DesktopPolicy.none;
-    final presetHost = presetServerHost(ref.watch(presetServerProvider).value);
+    // The administrator's server only: a flag of the start is not theirs.
+    final preset = ref.watch(presetServerProvider).value;
+    final presetHost = preset?.source == PresetSource.policy ? serverHostText(preset!.server) : null;
     // One sentence where the system does not give the strip all it wants.
     final note = switch (mode) {
       DockMode.window => l10n.desktopStripNoDock,
@@ -43,6 +45,22 @@ class DesktopSettingsSection extends ConsumerWidget {
             key: const ValueKey('desktop-policy-note'),
             padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
             child: Text(l10n.desktopPolicyNote, style: NeoText.caption.copyWith(color: context.neo.ink2)),
+          ),
+        if (policy.refusedReason case final reason?)
+          Padding(
+            key: const ValueKey('desktop-policy-refused'),
+            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+            child: Text(
+              l10n.desktopPolicyRefused(switch (reason) {
+                'file_owner' => l10n.desktopPolicyReasonOwner,
+                'file_writable' || 'file_access_list' => l10n.desktopPolicyReasonWritable,
+                'file_link' => l10n.desktopPolicyReasonLink,
+                'file_too_large' => l10n.desktopPolicyReasonSize,
+                'not_json' || 'not_object' || 'file_not_utf8' => l10n.desktopPolicyReasonJson,
+                _ => l10n.desktopPolicyReasonOther,
+              }),
+              style: NeoText.caption.copyWith(color: context.neo.ink2),
+            ),
           ),
         if (presetHost != null)
           Padding(

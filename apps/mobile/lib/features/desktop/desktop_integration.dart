@@ -101,7 +101,11 @@ class DesktopIntegration {
         if (on) {
           await _check(_run('reg', ['add', _runKey, '/v', 'NeoPBX', '/t', 'REG_SZ', '/d', '"$_exe" --hidden', '/f']));
         } else {
-          await _run('reg', ['delete', _runKey, '/v', 'NeoPBX', '/f']);
+          final r = await _run('reg', ['delete', _runKey, '/v', 'NeoPBX', '/f']);
+          // Not there is fine; there and not deleted is not.
+          if (r.exitCode != 0 && await autostartEnabled()) {
+            throw const FileSystemException('the start at sign-in could not be removed');
+          }
         }
       case TargetPlatform.macOS:
         final f = macLaunchAgent;

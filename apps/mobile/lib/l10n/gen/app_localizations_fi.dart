@@ -1585,6 +1585,29 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopPolicyNote => 'Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.';
 
   @override
+  String get desktopPolicyReasonJson => 'tiedosto ei ole kelvollista JSONia';
+
+  @override
+  String get desktopPolicyReasonLink => 'tiedosto on linkki';
+
+  @override
+  String get desktopPolicyReasonOther => 'sitä ei voitu tarkistaa';
+
+  @override
+  String get desktopPolicyReasonOwner => 'sen omistaja ei ole ylläpitäjä';
+
+  @override
+  String get desktopPolicyReasonSize => 'tiedosto on liian suuri';
+
+  @override
+  String get desktopPolicyReasonWritable => 'muut tilit voivat muuttaa tiedostoa tai sen kansiota';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Käytäntötiedosto löytyi, mutta sitä ei käytetä: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Ylläpitäjäsi asettama';
 
   @override

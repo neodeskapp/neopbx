@@ -1590,6 +1590,29 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopPolicyNote => 'Administrator ustawił część tych ustawień dla tego komputera.';
 
   @override
+  String get desktopPolicyReasonJson => 'plik nie jest poprawnym JSON-em';
+
+  @override
+  String get desktopPolicyReasonLink => 'plik jest dowiązaniem';
+
+  @override
+  String get desktopPolicyReasonOther => 'nie udało się go sprawdzić';
+
+  @override
+  String get desktopPolicyReasonOwner => 'jego właściciel nie jest administratorem';
+
+  @override
+  String get desktopPolicyReasonSize => 'plik jest za duży';
+
+  @override
+  String get desktopPolicyReasonWritable => 'inne konta mogą zmienić plik lub jego folder';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Znaleziono plik zasad, ale nie jest używany: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Ustawione przez administratora';
 
   @override

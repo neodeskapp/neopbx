@@ -1585,6 +1585,29 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopPolicyNote => 'आपके व्यवस्थापक ने इस कंप्यूटर के लिए इनमें से कुछ सेटिंग सेट की हैं।';
 
   @override
+  String get desktopPolicyReasonJson => 'फ़ाइल मान्य JSON नहीं है';
+
+  @override
+  String get desktopPolicyReasonLink => 'फ़ाइल एक लिंक है';
+
+  @override
+  String get desktopPolicyReasonOther => 'इसकी जाँच नहीं हो सकी';
+
+  @override
+  String get desktopPolicyReasonOwner => 'इसका स्वामी व्यवस्थापक नहीं है';
+
+  @override
+  String get desktopPolicyReasonSize => 'फ़ाइल बहुत बड़ी है';
+
+  @override
+  String get desktopPolicyReasonWritable => 'अन्य खाते फ़ाइल या उसका फ़ोल्डर बदल सकते हैं';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'एक नीति फ़ाइल मिली, लेकिन उसका उपयोग नहीं होता: $reason।';
+  }
+
+  @override
   String get desktopPolicySet => 'आपके व्यवस्थापक ने सेट किया';
 
   @override

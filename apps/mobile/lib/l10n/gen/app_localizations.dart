@@ -2959,6 +2959,48 @@ abstract class AppLocalizations {
   /// **'Your administrator set some of these settings for this computer.'**
   String get desktopPolicyNote;
 
+  /// Product key mobile.desktop.policy_reason_json
+  ///
+  /// In en, this message translates to:
+  /// **'the file is not valid JSON'**
+  String get desktopPolicyReasonJson;
+
+  /// Product key mobile.desktop.policy_reason_link
+  ///
+  /// In en, this message translates to:
+  /// **'the file is a link'**
+  String get desktopPolicyReasonLink;
+
+  /// Product key mobile.desktop.policy_reason_other
+  ///
+  /// In en, this message translates to:
+  /// **'it could not be checked'**
+  String get desktopPolicyReasonOther;
+
+  /// Product key mobile.desktop.policy_reason_owner
+  ///
+  /// In en, this message translates to:
+  /// **'its owner is not an administrator'**
+  String get desktopPolicyReasonOwner;
+
+  /// Product key mobile.desktop.policy_reason_size
+  ///
+  /// In en, this message translates to:
+  /// **'the file is too large'**
+  String get desktopPolicyReasonSize;
+
+  /// Product key mobile.desktop.policy_reason_writable
+  ///
+  /// In en, this message translates to:
+  /// **'other accounts can change the file or its folder'**
+  String get desktopPolicyReasonWritable;
+
+  /// Product key mobile.desktop.policy_refused
+  ///
+  /// In en, this message translates to:
+  /// **'A policy file was found but is not used: {reason}.'**
+  String desktopPolicyRefused(String reason);
+
   /// Product key mobile.desktop.policy_set
   ///
   /// In en, this message translates to:

@@ -142,9 +142,13 @@ class HotkeySettings extends AsyncNotifier<Map<ShortcutAction, Hotkey>> {
     if (key == null) {
       next.remove(action);
     } else {
-      for (final other in next.entries.where((e) => e.value == key && e.key != action).toList()) {
-        next.remove(other.key);
-        await prefs.setString(_prefKey(other.key), 'none');
+      // One shortcut, one action, also among the person's own keys that a
+      // policy covers now: they come back when it goes.
+      for (final other in ShortcutAction.values.where((a) => a != action)) {
+        final saved = await prefs.getString(_prefKey(other));
+        final personal = saved == null ? defaultHotkeys[other] : Hotkey.parse(saved);
+        if (personal == key) await prefs.setString(_prefKey(other), 'none');
+        if (next[other] == key && !fixed.containsKey(other)) next.remove(other);
       }
       next[action] = key;
     }

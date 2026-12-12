@@ -1589,6 +1589,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopPolicyNote => 'O administrador definiu algumas destas definições para este computador.';
 
   @override
+  String get desktopPolicyReasonJson => 'o ficheiro não é JSON válido';
+
+  @override
+  String get desktopPolicyReasonLink => 'o ficheiro é uma ligação';
+
+  @override
+  String get desktopPolicyReasonOther => 'não foi possível verificá-lo';
+
+  @override
+  String get desktopPolicyReasonOwner => 'o proprietário não é um administrador';
+
+  @override
+  String get desktopPolicyReasonSize => 'o ficheiro é demasiado grande';
+
+  @override
+  String get desktopPolicyReasonWritable => 'outras contas podem alterar o ficheiro ou a sua pasta';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Foi encontrado um ficheiro de política, mas não é usado: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Definido pelo administrador';
 
   @override

@@ -1587,6 +1587,29 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopPolicyNote => 'Din administratör har ställt in några av inställningarna för den här datorn.';
 
   @override
+  String get desktopPolicyReasonJson => 'filen är inte giltig JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'filen är en länk';
+
+  @override
+  String get desktopPolicyReasonOther => 'den kunde inte kontrolleras';
+
+  @override
+  String get desktopPolicyReasonOwner => 'ägaren är inte administratör';
+
+  @override
+  String get desktopPolicyReasonSize => 'filen är för stor';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andra konton kan ändra filen eller dess mapp';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'En policyfil hittades men används inte: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Inställt av din administratör';
 
   @override

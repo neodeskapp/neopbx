@@ -9,14 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/app/router.dart';
+import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/platform/desktop_links.dart';
-import 'package:neopbx/core/platform/desktop_platform.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/desktop/shortcuts/global_shortcuts.dart';
 import 'package:neopbx/features/desktop/shortcuts/hotkey.dart';
+import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../support/harness.dart';
 
@@ -67,7 +68,11 @@ void main() {
       final p = DesktopPolicy.parse(
         '{"shortcuts": {"answer": "Ctrl+Shift+A", "hang_up": "ctrl+shift+a", "show": "Ctrl+Alt+N"}}',
       );
-      expect(p.shortcuts, {ShortcutAction.show: const Hotkey(ctrl: true, alt: true, key: 'N')});
+      expect(p.shortcuts, {
+        ShortcutAction.show: const Hotkey(ctrl: true, alt: true, key: 'N'),
+        ShortcutAction.answer: null,
+        ShortcutAction.hangUp: null,
+      }, reason: 'locked to none');
       expect(p.problems, unorderedEquals(['shortcut_twice:answer', 'shortcut_twice:hang_up']));
     });
 
@@ -96,21 +101,29 @@ void main() {
       await home.delete(recursive: true);
     });
 
-    ProviderContainer start(String? policy) {
+    ProviderContainer start(
+      String? policy, {
+      String? startServer,
+      DesktopIntegration? integration,
+      GlobalShortcuts? shortcuts,
+    }) {
       final c = ProviderContainer(
         overrides: [
+          desktopLinksProvider.overrideWithValue(_Links(const Stream.empty(), server: startServer)),
+          if (shortcuts != null) globalShortcutsProvider.overrideWithValue(shortcuts),
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
           policyReaderProvider.overrideWithValue(
             () async => policy == null ? PolicyFile.none : PolicyFile.text(policy),
           ),
           desktopIntegrationProvider.overrideWithValue(
-            DesktopIntegration(
-              platform: TargetPlatform.linux,
-              environment: {'HOME': home.path},
-              executable: '/opt/NeoPBX/neopbx',
-              run: (_, _) async => (exitCode: 0, stdout: ''),
-            ),
+            integration ??
+                DesktopIntegration(
+                  platform: TargetPlatform.linux,
+                  environment: {'HOME': home.path},
+                  executable: '/opt/NeoPBX/neopbx',
+                  run: (_, _) async => (exitCode: 0, stdout: ''),
+                ),
           ),
         ],
       );
@@ -167,11 +180,93 @@ void main() {
       );
     });
 
-    test('the preset server: the file\'s, else --server=', () async {
-      final c = start('{"server": "https://pbx.example.com"}');
-      expect(await c.read(presetServerProvider.future), 'https://pbx.example.com');
+    test('the preset server: the file\'s, else --server=, and which of them', () async {
+      final both = start('{"server": "https://pbx.example.com"}', startServer: 'https://cli.example.com');
+      expect(await both.read(presetServerProvider.future), (
+        server: 'https://pbx.example.com',
+        source: PresetSource.policy,
+      ));
+      final cli = start(null, startServer: 'https://cli.example.com');
+      expect(await cli.read(presetServerProvider.future), (
+        server: 'https://cli.example.com',
+        source: PresetSource.commandLine,
+      ));
       final none = start(null);
       expect(await none.read(presetServerProvider.future), isNull);
+    });
+
+    test(
+      'a restore of start at sign-in that fails is tried again; an unknown first state is not taken for off',
+      () async {
+        final integration = _Integration()..enabled = false;
+        final fixed = start('{"start_at_sign_in": true}', integration: integration);
+        expect((await fixed.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+        expect(await prefs.getString(autostartBeforePolicyKey), 'false');
+        fixed.dispose();
+
+        // The system will not take it back the first time.
+        integration.failSet = true;
+        final first = start(null, integration: integration);
+        await first.read(desktopSettingsProvider.future);
+        expect(integration.enabled, isTrue);
+        expect(await prefs.getString(autostartBeforePolicyKey), 'false', reason: 'kept for the next start');
+        first.dispose();
+
+        // It says it did, but has not.
+        integration
+          ..failSet = false
+          ..ignoreSet = true;
+        final second = start(null, integration: integration);
+        await second.read(desktopSettingsProvider.future);
+        expect(await prefs.getString(autostartBeforePolicyKey), 'false', reason: 'not back yet');
+        second.dispose();
+
+        integration.ignoreSet = false;
+        final third = start(null, integration: integration);
+        expect((await third.read(desktopSettingsProvider.future)).startAtSignIn, isFalse);
+        expect(integration.enabled, isFalse);
+        expect(await prefs.getString(autostartBeforePolicyKey), isNull);
+        third.dispose();
+
+        // The system could not say what it had: kept as unknown, then left.
+        final unknown = _Integration()..failRead = true;
+        final u1 = start('{"start_at_sign_in": true}', integration: unknown);
+        await u1.read(desktopSettingsProvider.future);
+        expect(await prefs.getString(autostartBeforePolicyKey), 'unknown');
+        u1.dispose();
+        unknown.failRead = false;
+        final u2 = start(null, integration: unknown);
+        await u2.read(desktopSettingsProvider.future);
+        expect(unknown.enabled, isTrue, reason: 'not turned off on a guess');
+        expect(await prefs.getString(autostartBeforePolicyKey), isNull);
+      },
+    );
+
+    test('two managed actions with the same keys get none, and none goes to the system', () async {
+      final shortcuts = _Shortcuts();
+      final c = start('{"shortcuts": {"answer": "Ctrl+Shift+Q", "hang_up": "Ctrl+Shift+Q"}}', shortcuts: shortcuts);
+      c.listen(shortcutsProvider, (_, _) {});
+      await c.read(hotkeySettingsProvider.future);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final registered = shortcuts.registered.last;
+      expect(registered.containsKey(ShortcutAction.answer), isFalse, reason: 'not Answer\'s own default either');
+      expect(registered.containsKey(ShortcutAction.hangUp), isFalse);
+      expect(registered[ShortcutAction.show], defaultHotkeys[ShortcutAction.show]);
+    });
+
+    test('keys the person gives one action leave the action a policy covers now, for when it goes', () async {
+      await prefs.setString('desktop.shortcut.answer', 'Ctrl+Alt+A');
+      final fixed = start('{"shortcuts": {"answer": "Ctrl+Shift+E"}}');
+      await fixed.read(hotkeySettingsProvider.future);
+      await fixed
+          .read(hotkeySettingsProvider.notifier)
+          .set(ShortcutAction.show, const Hotkey(ctrl: true, alt: true, key: 'A'));
+      fixed.dispose();
+
+      final gone = start(null);
+      final keys = await gone.read(hotkeySettingsProvider.future);
+      expect(keys[ShortcutAction.show], const Hotkey(ctrl: true, alt: true, key: 'A'));
+      expect(keys.containsKey(ShortcutAction.answer), isFalse, reason: 'one shortcut, one action');
     });
 
     test('with the policy gone, start at sign-in is the person\'s own again', () async {
@@ -238,40 +333,94 @@ void main() {
     });
   });
 
-  testWidgets('on the first start the sign-in takes the administrator\'s server without asking', (tester) async {
-    await pumpApp(
+  for (final (name, flag) in [('the administrator\'s file', false), ('a flag of the start', true)]) {
+    testWidgets('the sign-in with a preset server from $name: the field, and the line only for the file', (
       tester,
-      systems: const [],
-      size: const Size(416, 760),
-      overrides: [
-        policyReaderProvider.overrideWithValue(() async => const PolicyFile.text('{"server": "pbx.example.com"}')),
-      ],
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    final field = tester.widget<EditableText>(
-      find.descendant(of: find.byKey(const ValueKey('address')), matching: find.byType(EditableText)),
-    );
-    expect(field.controller.text, 'pbx.example.com');
-  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+    ) async {
+      final flow = _Discovers();
+      await pumpApp(
+        tester,
+        systems: const [],
+        size: const Size(416, 760),
+        overrides: [
+          signInProvider.overrideWith(() => flow),
+          policyReaderProvider.overrideWithValue(
+            () async => flag ? PolicyFile.none : const PolicyFile.text('{"server": "pbx.fernhill-it.de"}'),
+          ),
+          if (flag) desktopLinksProvider.overrideWithValue(_Links(const Stream.empty(), server: 'pbx.fernhill-it.de')),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(flow.asked, ['pbx.fernhill-it.de'], reason: 'checked without asking');
+      // The server answered: the password form.
+      expect(find.byKey(const ValueKey('password')), findsOneWidget);
+      final line = find.text('Your administrator set this server: \u2066pbx.fernhill-it.de\u2069');
+      expect(line, flag ? findsNothing : findsOneWidget);
+      // The second factor for the same server.
+      flow.second();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('code')), findsOneWidget);
+      expect(line, flag ? findsNothing : findsOneWidget);
+    }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+  }
 
-  testWidgets('the sign-in says the administrator set the server, before and while it asks for the password', (
-    tester,
-  ) async {
-    await pumpApp(
+  test('the host as the person reads it', () {
+    expect(serverHostText('pbx.example.com'), '\u2066pbx.example.com\u2069');
+    expect(serverHostText('https://pbx.example.com:443'), '\u2066pbx.example.com\u2069');
+    expect(serverHostText('https://pbx.example.com:8443'), '\u2066pbx.example.com:8443\u2069');
+    expect(serverHostText('https://[2001:db8::1]:8443'), '\u2066[2001:db8::1]:8443\u2069');
+    expect(serverHostText('https://[2001:db8::1]'), '\u20662001:db8::1\u2069');
+    expect(serverHostText(null), isNull);
+  });
+
+  for (final (code, words) in [
+    ('file_owner', 'its owner is not an administrator'),
+    ('file_writable', 'other accounts can change the file or its folder'),
+    ('file_access_list', 'other accounts can change the file or its folder'),
+    ('file_link', 'the file is a link'),
+    ('file_too_large', 'the file is too large'),
+    ('not_json', 'the file is not valid JSON'),
+    ('file_timeout', 'it could not be checked'),
+  ]) {
+    testWidgets('Settings say a policy file is not used, and why: $code', (tester) async {
+      final container = await pumpApp(
+        tester,
+        overrides: [
+          policyReaderProvider.overrideWithValue(
+            () async => code == 'not_json' ? const PolicyFile.text('{') : PolicyFile.refused(code),
+          ),
+        ],
+      );
+      container.read(routerProvider).go('/settings');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('desktop-policy-refused')), 300);
+      expect(find.text('A policy file was found but is not used: $words.'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  }
+
+  testWidgets('Settings say nothing of a policy file when there is none', (tester) async {
+    final container = await pumpApp(
       tester,
-      systems: const [],
-      size: const Size(416, 760),
-      overrides: [
-        policyReaderProvider.overrideWithValue(() async => const PolicyFile.text('{"server": "pbx.fernhill-it.de"}')),
-      ],
+      overrides: [policyReaderProvider.overrideWithValue(() async => PolicyFile.none)],
     );
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Your administrator set this server: pbx.fernhill-it.de'), findsOneWidget);
+    container.read(routerProvider).go('/settings');
     await tester.pumpAndSettle();
-    if (find.byKey(const ValueKey('password')).evaluate().isNotEmpty) {
-      expect(find.byKey(const ValueKey('preset-server')), findsOneWidget, reason: 'beside the password form');
+    expect(find.byKey(const ValueKey('desktop-policy-refused')), findsNothing);
+    expect(find.textContaining('policy file'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  test('macOS access lists: deny entries and no list are fine, a grant to change is not', () {
+    expect(macAccessListProblem(const []), isNull);
+    expect(macAccessListProblem(const [' 0: group:everyone deny delete']), isNull);
+    expect(macAccessListProblem(const [' 0: group:admin allow write,delete,chown']), isNull);
+    expect(macAccessListProblem(const [' 0: user:root allow writesecurity']), isNull);
+    expect(macAccessListProblem(const [' 0: user:clara allow read,readattr']), isNull);
+    for (final grant in ['write', 'append', 'delete', 'delete_child', 'chown', 'writesecurity']) {
+      expect(macAccessListProblem([' 0: user:clara allow read,$grant']), 'file_access_list', reason: grant);
     }
-  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+    expect(macAccessListProblem(const [' 1: group:staff inherited allow add_file,delete_child']), 'file_access_list');
+    expect(macAccessListProblem(const ['something else']), 'file_access_list', reason: 'what it cannot read');
+  });
 
   testWidgets('Settings say the administrator set the server', (tester) async {
     final container = await pumpApp(
@@ -285,7 +434,7 @@ void main() {
     container.read(routerProvider).go('/settings');
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('desktop-preset-server')), 300);
-    expect(find.text('Your administrator set this server: pbx.fernhill-it.de:8443'), findsOneWidget);
+    expect(find.text('Your administrator set this server: \u2066pbx.fernhill-it.de:8443\u2069'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   for (final (name, policy, sheet) in [
@@ -319,7 +468,7 @@ void main() {
       uid = int.parse('${(await Process.run('id', ['-u'])).stdout}'.trim());
     });
     tearDown(() async {
-      await Process.run('chmod', ['-R', 'u+w', dir.path]);
+      await Process.run('chmod', ['-R', 'u+rwx', dir.path]);
       await dir.delete(recursive: true);
     });
 
@@ -383,17 +532,58 @@ void main() {
       expect((await read(path)).problem, 'file_too_large');
     });
 
-    test('a check that does not end in time: not read', () async {
+    test('a file that grows after its size was checked is not read', () async {
+      final path = await place('{"server": "pbx.example.com"}');
+      final r = await read(
+        path,
+        afterCheck: () async => File(path).writeAsStringSync('x' * (maxPolicyBytes + 10), mode: FileMode.append),
+      );
+      expect(r.problem, 'file_too_large');
+    });
+
+    test('a lookup that does not end in time is ended: not read', () async {
       final path = await place('{}');
+      final watch = Stopwatch()..start();
       final r = await readPolicyFile(
         path,
         platform: TargetPlatform.linux,
         trustedFrom: dir.path,
         trustedUid: uid,
-        deadline: const Duration(milliseconds: 200),
-        run: (_, _) => Completer<({int exitCode, String stdout})>().future,
+        deadline: const Duration(milliseconds: 300),
+        stall: const Duration(seconds: 20),
       );
       expect(r.problem, 'file_timeout');
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('a folder that cannot be looked into is not taken for no file', () async {
+      final path = await place('{}');
+      expect(
+        await readPolicyFile(
+          '${dir.path}/etc/neopbx/none.json',
+          platform: TargetPlatform.linux,
+          trustedFrom: dir.path,
+          trustedUid: uid,
+        ),
+        same(PolicyFile.none),
+      );
+      await Process.run('chmod', ['000', '${dir.path}/etc/neopbx']);
+      final r = await readPolicyFile(path, platform: TargetPlatform.linux, trustedFrom: dir.path, trustedUid: uid);
+      expect(r.problem, 'file_unreadable');
+    });
+
+    test('a German or Japanese locale does not change the check', () async {
+      final path = await place('{"server": "pbx.example.com"}');
+      for (final locale in ['de_DE.UTF-8', 'ja_JP.UTF-8']) {
+        final r = await readPolicyFile(
+          path,
+          platform: TargetPlatform.linux,
+          trustedFrom: dir.path,
+          trustedUid: uid,
+          environment: {'LANG': locale, 'LC_ALL': locale, 'LANGUAGE': locale.split('_').first},
+        );
+        expect(r.text, '{"server": "pbx.example.com"}', reason: locale);
+      }
     });
 
     test('the app reads the file through the check: one the group may write sets nothing', () async {
@@ -420,9 +610,9 @@ void main() {
     });
 
     test('Windows: what the check answers', () async {
-      ProgramRunner answering(String out, {int code = 0}) =>
-          (_, _) async => (exitCode: code, stdout: out);
-      Future<PolicyFile> win(ProgramRunner run) =>
+      PolicyRunner answering(String out, {int code = 0}) =>
+          (_, _) async => (exitCode: code, stdout: out, stderr: '');
+      Future<PolicyFile> win(PolicyRunner run) =>
           readPolicyFile(r'C:\ProgramData\NeoPBX\policy.json', platform: TargetPlatform.windows, run: run);
       final ok = base64.encode(utf8.encode('{"server":"pbx.example.com"}'));
       expect(await win(answering('NONE\r\n')), same(PolicyFile.none));
@@ -437,7 +627,9 @@ void main() {
 }
 
 class _Links implements DesktopLinks {
-  _Links(this.links);
+  _Links(this.links, {this.server});
+
+  final String? server;
 
   @override
   final Stream<String> links;
@@ -449,5 +641,65 @@ class _Links implements DesktopLinks {
   Future<bool> startedHidden() async => false;
 
   @override
-  Future<String?> startServer() async => null;
+  Future<String?> startServer() async => server;
+}
+
+/// The system's start at sign-in, as a fake that can fail or not follow.
+class _Integration implements DesktopIntegration {
+  bool enabled = false;
+  bool failSet = false;
+  bool ignoreSet = false;
+  bool failRead = false;
+
+  @override
+  Future<bool> autostartEnabled() async {
+    if (failRead) throw const FileSystemException('no answer');
+    return enabled;
+  }
+
+  @override
+  Future<void> setAutostart(bool on) async {
+    if (failSet) throw const FileSystemException('refused');
+    if (!ignoreSet) enabled = on;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Shortcuts that record what goes to the system.
+class _Shortcuts implements GlobalShortcuts {
+  final registered = <Map<ShortcutAction, Hotkey>>[];
+
+  @override
+  Future<bool> supported() async => true;
+
+  @override
+  Future<Set<ShortcutAction>> register(Map<ShortcutAction, Hotkey> keys) async {
+    registered.add(keys);
+    return const {};
+  }
+
+  @override
+  Stream<ShortcutAction> get pressed => const Stream.empty();
+
+  @override
+  Future<String?> selection() async => null;
+}
+
+/// A sign-in whose server answers: the password form, then the second
+/// factor.
+class _Discovers extends SignInFlow {
+  final asked = <String>[];
+
+  @override
+  SignInState build() => const SignInState();
+
+  @override
+  Future<void> checkAddress(String text) async {
+    asked.add(text);
+    state = SignInState(step: SignInStep.password, address: ServerAddress.parse(text).$1);
+  }
+
+  void second() => state = SignInState(step: SignInStep.secondFactor, address: state.address);
 }

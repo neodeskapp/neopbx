@@ -1583,6 +1583,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopPolicyNote => 'Quản trị viên của bạn đã đặt một số cài đặt này cho máy tính này.';
 
   @override
+  String get desktopPolicyReasonJson => 'tệp không phải JSON hợp lệ';
+
+  @override
+  String get desktopPolicyReasonLink => 'tệp là một liên kết';
+
+  @override
+  String get desktopPolicyReasonOther => 'không thể kiểm tra';
+
+  @override
+  String get desktopPolicyReasonOwner => 'chủ sở hữu không phải quản trị viên';
+
+  @override
+  String get desktopPolicyReasonSize => 'tệp quá lớn';
+
+  @override
+  String get desktopPolicyReasonWritable => 'tài khoản khác có thể thay đổi tệp hoặc thư mục của nó';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Đã tìm thấy tệp chính sách nhưng không được dùng: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Do quản trị viên của bạn đặt';
 
   @override

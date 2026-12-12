@@ -1581,6 +1581,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopPolicyNote => 'حدّد المسؤول بعض هذه الإعدادات لهذا الكمبيوتر.';
 
   @override
+  String get desktopPolicyReasonJson => 'الملف ليس JSON صالحًا';
+
+  @override
+  String get desktopPolicyReasonLink => 'الملف رابط';
+
+  @override
+  String get desktopPolicyReasonOther => 'تعذّر فحصه';
+
+  @override
+  String get desktopPolicyReasonOwner => 'مالكه ليس مسؤولًا';
+
+  @override
+  String get desktopPolicyReasonSize => 'الملف كبير جدًا';
+
+  @override
+  String get desktopPolicyReasonWritable => 'يمكن لحسابات أخرى تغيير الملف أو مجلده';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'عُثر على ملف سياسة لكنه غير مستخدم: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'حدّده المسؤول';
 
   @override

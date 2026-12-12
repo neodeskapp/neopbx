@@ -1583,6 +1583,29 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopPolicyNote => 'Správce nastavil některá z těchto nastavení pro tento počítač.';
 
   @override
+  String get desktopPolicyReasonJson => 'soubor není platný JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'soubor je odkaz';
+
+  @override
+  String get desktopPolicyReasonOther => 'nepodařilo se ho ověřit';
+
+  @override
+  String get desktopPolicyReasonOwner => 'jeho vlastník není správce';
+
+  @override
+  String get desktopPolicyReasonSize => 'soubor je příliš velký';
+
+  @override
+  String get desktopPolicyReasonWritable => 'jiné účty mohou soubor nebo jeho složku změnit';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Byl nalezen soubor zásad, ale nepoužívá se: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Nastavil správce';
 
   @override

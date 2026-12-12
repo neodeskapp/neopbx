@@ -1590,6 +1590,29 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopPolicyNote => 'Je beheerder heeft een deel van deze instellingen voor deze computer vastgelegd.';
 
   @override
+  String get desktopPolicyReasonJson => 'het bestand is geen geldige JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'het bestand is een koppeling';
+
+  @override
+  String get desktopPolicyReasonOther => 'het kon niet worden gecontroleerd';
+
+  @override
+  String get desktopPolicyReasonOwner => 'de eigenaar is geen beheerder';
+
+  @override
+  String get desktopPolicyReasonSize => 'het bestand is te groot';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andere accounts kunnen het bestand of de map wijzigen';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Er is een beleidsbestand gevonden, maar het wordt niet gebruikt: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Ingesteld door je beheerder';
 
   @override

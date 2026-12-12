@@ -139,27 +139,42 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
       1600,
     );
     var start = false;
+    var known = true;
     try {
       start = await integration.autostartEnabled();
     } on Object {
-      // The system did not answer: shown as off.
+      // The system did not answer: shown as off, and not taken for a choice.
+      known = false;
     }
     // What the administrator fixed wins, and the system follows it. The
     // person's own choice is kept and comes back with the policy gone.
     final policy = await ref.watch(desktopPolicyProvider.future);
     final fixedStart = policy.startAtSignIn;
     final before = await prefs.getString(autostartBeforePolicyKey);
-    final wanted = fixedStart ?? (before == null ? null : before == 'true');
-    if (fixedStart != null && before == null) await prefs.setString(autostartBeforePolicyKey, '$start');
-    if (wanted != null && wanted != start) {
+    if (fixedStart != null) {
+      if (before == null) await prefs.setString(autostartBeforePolicyKey, known ? '$start' : 'unknown');
+      if (fixedStart != start) {
+        try {
+          await integration.setAutostart(fixedStart);
+          start = fixedStart;
+        } on Object {
+          // Shown as the system has it.
+        }
+      }
+    } else if (before == 'unknown') {
+      await prefs.remove(autostartBeforePolicyKey);
+    } else if (before != null) {
+      final wanted = before == 'true';
       try {
-        await integration.setAutostart(wanted);
-        start = wanted;
+        if (wanted != start) await integration.setAutostart(wanted);
+        start = await integration.autostartEnabled();
+        // Kept until the system says it is back: tried again at the next
+        // start otherwise.
+        if (start == wanted) await prefs.remove(autostartBeforePolicyKey);
       } on Object {
-        // Shown as the system has it.
+        // Kept: tried again at the next start.
       }
     }
-    if (fixedStart == null && before != null) await prefs.remove(autostartBeforePolicyKey);
     return DesktopSettings(
       openPhoneLinks: policy.openPhoneLinks ?? open,
       startAtSignIn: start,

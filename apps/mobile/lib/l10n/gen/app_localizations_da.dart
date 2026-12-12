@@ -1584,6 +1584,29 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopPolicyNote => 'Din administrator har fastsat nogle af disse indstillinger for denne computer.';
 
   @override
+  String get desktopPolicyReasonJson => 'filen er ikke gyldig JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'filen er et link';
+
+  @override
+  String get desktopPolicyReasonOther => 'den kunne ikke kontrolleres';
+
+  @override
+  String get desktopPolicyReasonOwner => 'dens ejer er ikke administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'filen er for stor';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andre konti kan ændre filen eller dens mappe';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Der blev fundet en politikfil, men den bruges ikke: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Fastsat af din administrator';
 
   @override

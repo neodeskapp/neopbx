@@ -1585,6 +1585,29 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopPolicyNote => 'Адміністратор задав деякі з цих налаштувань для цього комп\'ютера.';
 
   @override
+  String get desktopPolicyReasonJson => 'файл не є коректним JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'файл є посиланням';
+
+  @override
+  String get desktopPolicyReasonOther => 'його не вдалося перевірити';
+
+  @override
+  String get desktopPolicyReasonOwner => 'його власник не адміністратор';
+
+  @override
+  String get desktopPolicyReasonSize => 'файл завеликий';
+
+  @override
+  String get desktopPolicyReasonWritable => 'інші облікові записи можуть змінити файл або його папку';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Знайдено файл політики, але він не використовується: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Встановлено адміністратором';
 
   @override

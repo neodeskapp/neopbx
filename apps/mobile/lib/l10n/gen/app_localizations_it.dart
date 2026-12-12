@@ -1589,6 +1589,29 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopPolicyNote => 'L\'amministratore ha impostato alcune di queste impostazioni per questo computer.';
 
   @override
+  String get desktopPolicyReasonJson => 'il file non è un JSON valido';
+
+  @override
+  String get desktopPolicyReasonLink => 'il file è un collegamento';
+
+  @override
+  String get desktopPolicyReasonOther => 'non è stato possibile verificarlo';
+
+  @override
+  String get desktopPolicyReasonOwner => 'il proprietario non è un amministratore';
+
+  @override
+  String get desktopPolicyReasonSize => 'il file è troppo grande';
+
+  @override
+  String get desktopPolicyReasonWritable => 'altri account possono modificare il file o la sua cartella';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'È stato trovato un file di criteri, ma non viene usato: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Impostato dall\'amministratore';
 
   @override

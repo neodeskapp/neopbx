@@ -1583,6 +1583,29 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopPolicyNote => 'Administratoren din har satt noen av disse innstillingene for denne datamaskinen.';
 
   @override
+  String get desktopPolicyReasonJson => 'filen er ikke gyldig JSON';
+
+  @override
+  String get desktopPolicyReasonLink => 'filen er en lenke';
+
+  @override
+  String get desktopPolicyReasonOther => 'den kunne ikke kontrolleres';
+
+  @override
+  String get desktopPolicyReasonOwner => 'eieren er ikke administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'filen er for stor';
+
+  @override
+  String get desktopPolicyReasonWritable => 'andre kontoer kan endre filen eller mappen';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'Det ble funnet en policyfil, men den brukes ikke: $reason.';
+  }
+
+  @override
   String get desktopPolicySet => 'Satt av administratoren din';
 
   @override
