@@ -102,7 +102,14 @@ void main() {
     final (container, window, _) = await _pump(tester);
     window.close();
     await _settle(tester);
-    expect(find.text(l10n.desktopTrayCloseText), findsOneWidget);
+    expect(find.byKey(const ValueKey('tray-close')), findsOneWidget);
+    // The question and its two answers, nothing that repeats the question.
+    final words = find.descendant(of: find.byKey(const ValueKey('tray-close')), matching: find.byType(Text));
+    expect(words.evaluate().map((e) => (e.widget as Text).data).toList(), [
+      l10n.desktopKeepInTray,
+      l10n.desktopTrayKeepRunning,
+      l10n.desktopTrayQuit,
+    ]);
     expect(window.events, isEmpty, reason: 'nothing happens before the person answers');
 
     await tester.tap(find.byKey(const ValueKey('tray-close-keep')));

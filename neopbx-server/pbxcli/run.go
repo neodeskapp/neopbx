@@ -26,6 +26,8 @@ type options struct {
 	// limit, offset and all page through a list.
 	limit, offset int
 	all           bool
+	// follow watches a record until it ended (Command.Follow).
+	follow bool
 	// flags are the command's own flags as given: name to values.
 	flags map[string][]string
 	// fromStdin are the secret flags to read from standard input
@@ -58,7 +60,7 @@ var globalValue = map[string]string{
 // globalBool are the flags every command has that are switches.
 var globalBool = map[string]string{
 	"json": "json", "insecure": "insecure", "allow-http": "allow-http", "verbose": "verbose", "v": "verbose",
-	"yes": "yes", "y": "yes", "help": "help", "h": "help", "version": "version", "all": "all",
+	"yes": "yes", "y": "yes", "help": "help", "h": "help", "version": "version", "all": "all", "follow": "follow",
 }
 
 // usageError is a mistake in the command line: exit 2.
@@ -175,6 +177,8 @@ func parseOptions(args []string, cmd *Command) (*options, error) {
 				o.version = on
 			case "all":
 				o.all = on
+			case "follow":
+				o.follow = on
 			}
 			continue
 		}

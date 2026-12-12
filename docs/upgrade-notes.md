@@ -3,6 +3,31 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## A fax shows how far it got, and fax calls count as faxes (migration 0064)
+
+A fax now has a stage (waiting, dialling, connected, sending page 3 of 7, waiting for the next try,
+done, failed, cancelled) in the API, the console's live events, webhooks and `neopbx fax show
+--follow`, and it can be cancelled mid-page ([fax.md](fax.md#progress)). Nothing needs doing; what
+changes:
+
+- The manager user `neopbx-security` that NeoPBX writes into `manager.conf` may now send the actions
+  of the class `call` (`write = call`, it was `none`), which the server needs to read a running
+  fax's page. The next configuration write after the update makes the change; with
+  `NEOPBX_ASTERISK_AMI_PORT=0` faxes still run and show their stages, but no page while they run.
+- A fax's `error` is one of a fixed list. Faxes from before keep the codes they had (`hung_up`,
+  `barred`, ...); new ones say `line_dropped` or `number_not_allowed` with Asterisk's word in `detail`. A fax
+  to a number that is no fax machine (`not_a_fax`) or that the outbound rules refuse is no longer
+  tried again.
+- Migration 0064 adds `pages_done` to the faxes: the pages that went out. Faxes sent or received
+  before get their page count there.
+- Calls that became faxes count in the call reports' new column `faxes` and no longer as answered
+  or missed calls, ring or talk times, a person's calls or queue visits; the line reports count
+  them as before. The live calls, the call log and a person's own calls say `kind: fax` with the
+  box. Reports of earlier periods change too, since faxes are found by their journal segment: a fax
+  received or sent before the update moves from the voice figures to `faxes`. A fax sent before the
+  update that never connected (busy, no answer) has no such segment and still counts as a voice
+  call.
+
 ## Calls to help lines keep no number (migration 0058)
 
 Calls to help lines of the server's country (116 123, the TelefonSeelsorge, the Swiss 143 and the

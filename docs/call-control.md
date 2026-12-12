@@ -130,7 +130,9 @@ reads the state again.
         "trunk_id": ""
       }
     ],
-    "held_by": null
+    "held_by": null,
+    "kind": "",
+    "fax": null
   }
 }
 ```
@@ -178,7 +180,9 @@ reads the state again.
       "outcome": "",
       "ended_by": "",
       "parties": [],
-      "held_by": null
+      "held_by": null,
+      "kind": "",
+      "fax": null
     }
   }
 }

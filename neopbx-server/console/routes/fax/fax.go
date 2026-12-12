@@ -480,12 +480,16 @@ func (h *handlers) listFaxes(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "list faxes", err)
 		return
 	}
-	kit.OK(w, r, kit.Page[fax.Fax]{Items: items, Total: total, Limit: limit, Offset: offset})
+	kit.OK(w, r, kit.Page[fax.Fax]{Items: h.s.OverlayAll(items), Total: total, Limit: limit, Offset: offset})
 }
 
 // fax reads a fax whose box the request may see.
 func (h *handlers) fax(w http.ResponseWriter, r *http.Request, id int64) (fax.Fax, fax.Box, bool) {
 	f, err := fax.GetFax(r.Context(), h.d.Store, id)
+	if err == nil && f.Status == fax.StatusConnecting {
+		// Nobody sees a fax received before its first page began.
+		err = fax.ErrFaxNotFound
+	}
 	if err != nil {
 		fail(w, r, "read fax", err)
 		return f, fax.Box{}, false
@@ -521,7 +525,7 @@ func (h *handlers) pathFax(w http.ResponseWriter, r *http.Request) (fax.Fax, fax
 
 func (h *handlers) getFax(w http.ResponseWriter, r *http.Request) {
 	if f, _, ok := h.pathFax(w, r); ok {
-		kit.OK(w, r, f)
+		kit.OK(w, r, h.s.Overlay(f))
 	}
 }
 
@@ -667,7 +671,7 @@ func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read fax", err)
 		return
 	}
-	kit.OK(w, r, got)
+	kit.OK(w, r, h.s.Overlay(got))
 }
 
 // sendsOwnBoxes reports whether the request may send from the boxes its

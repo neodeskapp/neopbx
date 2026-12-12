@@ -1694,9 +1694,6 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Дзвінки лунають, навіть коли вікно закрите.';
-
-  @override
   String get desktopTrayInCall => 'У розмові';
 
   @override

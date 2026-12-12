@@ -224,6 +224,16 @@ func init() {
 		contract.Case{Name: "forward-token-revoke", Method: "DELETE", Path: "/api/tokens/{forward_token_id}", Roles: contract.Roles("owner")},
 		contract.Case{Name: "fax-retry-received", Method: "POST", Path: "/api/faxes/{fax_in}/retry"},
 		contract.Case{Name: "fax-cancel-sent", Method: "POST", Path: "/api/faxes/{fax_out}/cancel"},
+		// A fax to an outside number waits in the queue (Asterisk is off):
+		// it shows its stage, is cancelled, sent again and cancelled again.
+		contract.Case{Name: "send-outside", Method: "POST", Path: "/api/faxes", Multipart: form("030 23125950", true),
+			Capture: map[string]string{"fax_queued": "data.id"}},
+		contract.Case{Name: "fax-queued-read", Path: "/api/faxes/{fax_queued}"},
+		contract.Case{Name: "fax-cancel-queued", Method: "POST", Path: "/api/faxes/{fax_queued}/cancel"},
+		contract.Case{Name: "fax-retry-cancelled", Method: "POST", Path: "/api/faxes/{fax_queued}/retry"},
+		contract.Case{Name: "fax-cancel-again", Method: "POST", Path: "/api/faxes/{fax_queued}/cancel"},
+		contract.Case{Name: "fax-queued-delete", Method: "DELETE", Path: "/api/faxes/{fax_queued}"},
+		contract.Case{Name: "fax-queued-left", Method: "DELETE", Path: "/api/faxes/{fax_queued}", As: owner},
 		contract.Case{Name: "fax-delete", Method: "DELETE", Path: "/api/faxes/{fax_in}"},
 		contract.Case{Name: "faxes-delete", Method: "POST", Path: "/api/faxes/delete", Body: map[string]any{"ids": []string{"{fax_out}"}}},
 		contract.Case{Name: "faxes-delete-empty", Method: "POST", Path: "/api/faxes/delete", Body: map[string]any{"ids": []string{}}, Roles: contract.Roles("owner")},

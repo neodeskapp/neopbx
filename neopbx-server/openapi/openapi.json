@@ -49065,7 +49065,7 @@
           "fax"
         ],
         "summary": "Cancel a fax",
-        "description": "Only a fax that waits in the queue. 409 `fax_not_cancellable`.",
+        "description": "Stops a fax before its last page is out: one in the queue at once, one whose call runs (dialling, negotiating, mid-page) by hanging the call up. It ends cancelled with the pages that went out before (pages_done), and is not tried again; send again (retry) sends it whole. The answer waits up to 8 seconds for the call to end. 409 `fax_not_cancellable` for a fax that ended.",
         "security": [
           {
             "session": []
@@ -70454,6 +70454,25 @@
             ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "fax"
+            ],
+            "description": "fax for a call that became a fax (received, detected, taken as a fax, sent from a fax box), voice for every other call."
+          },
+          "fax": {
+            "description": "Set for a fax call, null for a voice call.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CallFax"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "description": "A live call of yours as your devices show it."
@@ -73605,6 +73624,18 @@
           "menu_name": {
             "type": "string",
             "description": "Display name of the voice menu the call passed through when visible to the caller; omitted otherwise."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "fax"
+            ],
+            "description": "fax for a call that became a fax (received, detected, taken as a fax, sent from a fax box), voice for every other call."
+          },
+          "fax_box_id": {
+            "type": "string",
+            "description": "The fax box of a fax call, empty for a voice call."
           }
         },
         "description": "A call of the journal. Legs and segments come with a single call."
@@ -73630,6 +73661,68 @@
           "device_id": { "type": "string" },
           "number": { "type": "string" },
           "trunk_id": { "type": "string" }
+        }
+      },
+      "CallFax": {
+        "type": "object",
+        "description": "The fax of a fax call: which box, which way and how far the fax got (docs/fax.md).",
+        "required": [
+          "box_id",
+          "direction",
+          "stage",
+          "page",
+          "pages_done",
+          "page_count",
+          "rate_bps",
+          "t38"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "box_id": {
+            "type": "string",
+            "description": "The fax box the fax goes into or comes from."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "dialling",
+              "connected",
+              "transferring",
+              "ended"
+            ],
+            "description": "dialling: a sent fax's call rings. connected: answered, the machines negotiate. transferring: pages go over. ended: the call's fax ended."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The page going over now, 1 for the first; 0 before the first and once the fax ended."
+          },
+          "pages_done": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The pages that went over whole."
+          },
+          "page_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The pages of a sent fax; 0 for a received one, whose count is known only when it ended."
+          },
+          "rate_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The speed the machines agreed on, 0 before they did."
+          },
+          "t38": {
+            "type": "boolean",
+            "description": "Set once the fax runs over T.38."
+          }
         }
       },
       "LiveCall": {
@@ -73757,6 +73850,25 @@
           "ended_by": {
             "type": "string",
             "description": "caller, callee or system once the call ended, empty while it is up."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "fax"
+            ],
+            "description": "fax for a call that became a fax (received, detected, taken as a fax, sent from a fax box), voice for every other call."
+          },
+          "fax": {
+            "description": "Set for a fax call, null for a voice call.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CallFax"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -82640,6 +82752,7 @@
               "queues",
               "route_points",
               "voicemail",
+              "fax",
               "accounts",
               "security",
               "audit",
@@ -84577,7 +84690,8 @@
             "type": "string"
           },
           "pages": {
-            "type": "integer"
+            "type": "integer",
+            "description": "The fax's page count: the pages of a sent fax's document, the pages a received fax brought (while it runs, those that arrived whole)."
           },
           "rate_bps": {
             "type": "integer",
@@ -84593,7 +84707,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Why the fax failed or arrived incomplete, as a code: busy, no_answer, unavailable, trunks_failed, no_route, barred, blocked, refused, unknown_number, fax_failed, hung_up, timeout, incomplete, no_pages, too_large, no_extension, recipient_invalid, cancelled, failed. Empty when it went well."
+            "description": "Why the fax failed, arrived incomplete or waits for a retry, from a fixed list: busy, no_answer, unavailable, trunks_failed, number_not_allowed and number_unreachable (the sender's rules refuse the number, no line reaches it; the same words as the refusals fax_number_not_allowed and fax_number_unreachable before a fax is queued), recipient_emergency, recipient_internal, recipient_invalid, no_extension, not_a_fax (the number answered, but no fax machine), negotiation_failed, line_dropped (the line dropped at page pages_done + 1), transmission_failed, document_error, timeout, interrupted (the server restarted while the fax ran and its call ended meanwhile), fax_failed (anything else Asterisk reported; detail has its word), and for a received fax incomplete, no_pages, too_large. Faxes from before this list may carry no_route, barred, blocked, refused, unknown_number, hung_up, cancelled or failed. Empty when it went well."
           },
           "detail": {
             "type": "string",
@@ -84666,6 +84780,31 @@
             ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null while it has not happened."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "retry_wait",
+              "dialling",
+              "connected",
+              "sending",
+              "receiving",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "description": "How far the fax got, the same in the API, the live events (fax.changed), the webhooks and the CLI (docs/fax.md, Progress). queued: waits for its first try or was sent again by hand. retry_wait: a try failed for error; the next is at next_attempt_at, try attempts+1 of max_attempts. dialling: its call rings. connected: answered, the machines negotiate. sending, receiving: page goes over now. done: sent or received whole. failed: error says why. cancelled: a person stopped it, pages_done went out before."
+          },
+          "pages_done": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The pages that went over the line whole: while it runs, and for a fax that failed or was cancelled the pages that went out before."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The page going over now, 1 for the first; 0 when none does. A sent fax's page never goes past pages."
           }
         },
         "description": "A fax received or sent."
@@ -91934,6 +92073,25 @@
           },
           "may_park": {
             "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "fax"
+            ],
+            "description": "fax for a call that became a fax (received, detected, taken as a fax, sent from a fax box), voice for every other call."
+          },
+          "fax": {
+            "description": "Set for a fax call, null for a voice call.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CallFax"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "description": "An active call on the supervisor live board."

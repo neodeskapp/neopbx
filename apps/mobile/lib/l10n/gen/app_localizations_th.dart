@@ -1686,9 +1686,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'สายเรียกเข้ายังดังแม้ปิดหน้าต่างแล้ว';
-
-  @override
   String get desktopTrayInCall => 'อยู่ในสาย';
 
   @override

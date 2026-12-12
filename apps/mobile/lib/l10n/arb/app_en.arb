@@ -2459,10 +2459,6 @@
       }
     }
   },
-  "desktopTrayCloseText": "Calls still ring while the window is closed.",
-  "@desktopTrayCloseText": {
-    "description": "Product key mobile.desktop.tray_close_text"
-  },
   "desktopTrayInCall": "In a call",
   "@desktopTrayInCall": {
     "description": "Product key desktop.tray_in_call"
