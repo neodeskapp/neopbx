@@ -37,6 +37,7 @@ func init() {
 	admins := contract.Roles("signed-out", "manager", "system_admin")
 	admin := contract.Roles("system_admin")
 	bearer := map[string]string{"Authorization": "Bearer {secret:fax_token}"}
+	forwardBearer := map[string]string{"Authorization": "Bearer {secret:forward_token}"}
 	png := faxPage()
 	form := func(number string, withFile bool) []contract.Part {
 		parts := []contract.Part{
@@ -193,6 +194,34 @@ func init() {
 		contract.Case{Name: "fax-forward-too-many", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Roles: contract.Roles("owner"),
 			Body:    map[string]any{"to": []string{"a@fernhill.example", "b@fernhill.example", "c@fernhill.example", "d@fernhill.example", "e@fernhill.example", "f@fernhill.example"}},
 			BadBody: "six addresses, one more than a forward takes, which the server refuses"},
+		// Where a fax may be forwarded is a setting (decision P109): only
+		// listed domains refuses another, off refuses every forward. The
+		// settings change with a token, which needs no step-up.
+		contract.Case{
+			Name: "forward-token", Method: "POST", Path: "/api/tokens", Roles: contract.Roles("owner"),
+			Body:          map[string]any{"name": "Fax forwarding script", "permissions": []string{"server.config"}},
+			Capture:       map[string]string{"forward_token_id": "data.item.id"},
+			CaptureSecret: map[string]string{"forward_token": "data.token"},
+		},
+		contract.Case{
+			Name: "settings-forward-domains", Method: "PATCH", Path: "/api/fax/settings", Roles: contract.Roles("owner"),
+			Headers: forwardBearer, NoCookies: true,
+			Body: map[string]any{"forward": "domains", "forward_domains": []string{"Fernhill.Example"}},
+		},
+		contract.Case{Name: "limits-forward-domains", Path: "/api/fax/limits", Roles: contract.Roles("owner"), Volatile: []string{"data.pdf", "data.types"}},
+		contract.Case{Name: "fax-forward-other-domain", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Roles: contract.Roles("owner"),
+			Body: map[string]any{"to": []string{"orders@supplies.example"}}},
+		contract.Case{
+			Name: "settings-forward-off", Method: "PATCH", Path: "/api/fax/settings", Roles: contract.Roles("owner"),
+			Headers: forwardBearer, NoCookies: true, Body: map[string]any{"forward": "off"},
+		},
+		contract.Case{Name: "fax-forward-off", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Roles: contract.Roles("owner"),
+			Body: map[string]any{"to": []string{"accounting@fernhill.example"}}},
+		contract.Case{
+			Name: "settings-forward-back", Method: "PATCH", Path: "/api/fax/settings", Roles: contract.Roles("owner"),
+			Headers: forwardBearer, NoCookies: true, Body: map[string]any{"forward": "any", "forward_domains": []string{}},
+		},
+		contract.Case{Name: "forward-token-revoke", Method: "DELETE", Path: "/api/tokens/{forward_token_id}", Roles: contract.Roles("owner")},
 		contract.Case{Name: "fax-retry-received", Method: "POST", Path: "/api/faxes/{fax_in}/retry"},
 		contract.Case{Name: "fax-cancel-sent", Method: "POST", Path: "/api/faxes/{fax_out}/cancel"},
 		// A fax to an outside number waits in the queue (Asterisk is off):

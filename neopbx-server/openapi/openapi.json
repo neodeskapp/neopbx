@@ -48244,7 +48244,7 @@
           "fax"
         ],
         "summary": "Preview a fax",
-        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 640 when left out, drawn at the next of the steps 160, 320, 640 and 1200), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. Without `box_id` the pages are those of the sender's own box, as sending makes them. It asks what sending asks of the box and refuses what sending would, before anything is dialled; nothing is stored or queued. Only two previews are made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with Retry-After; a file that waits too long for its turn to become fax pages answers 503 `fax_busy`, as sending does. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
+        "description": "Takes the same form as sending a fax, plus `width` (120 to 1728 pixels, 640 when left out, drawn at the next of the steps 160, 320, 640 and 1200), and answers the pages as the recipient gets them, cover page included, as PNG pictures in data URLs. Without `box_id` the pages are those of the sender's own box, as sending makes them. It asks what sending asks of the box and refuses what sending would, before anything is dialled; nothing is stored or queued. Only two previews are made at once on the server, and one per account with all its sessions and API tokens; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with Retry-After, or 429 `fax_pages_yours` when the same account's other preview kept it waiting; a file that waits too long for its turn to become fax pages answers 503 `fax_busy`, as sending does. 400 `fax_form_invalid`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist). The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48668,7 +48668,7 @@
           "fax"
         ],
         "summary": "A page of a fax as a picture",
-        "description": "One page of the fax's document as a PNG, drawn by poppler-utils in the server's limited child process and kept in a small cache. The width is drawn at the next of the steps 160, 320, 640, 1200 and 1728. Looking at a page does not mark the fax read (GET /api/faxes/{id}/document and POST /api/faxes/{id}/read do). Who may read the fax may see its pages. 400 `filter_invalid` for a width outside 120 to 1728; 404 `fax_no_document` for a page the fax does not have; 422 `fax_pdf_unsupported` on a server without poppler-utils; 503 `fax_pages_busy` with Retry-After when the server draws as many pages as it may for 20 seconds.",
+        "description": "One page of the fax's document as a PNG, drawn by poppler-utils in the server's limited child process and kept in a small cache. The width is drawn at the next of the steps 160, 320, 640, 1200 and 1728. Looking at a page does not mark the fax read (GET /api/faxes/{id}/document and POST /api/faxes/{id}/read do). Who may read the fax may see its pages. 400 `filter_invalid` for a width outside 120 to 1728; 404 `fax_no_document` for a page the fax does not have; 422 `fax_pdf_unsupported` on a server without poppler-utils; 503 `fax_pages_busy` with Retry-After when the server draws as many pages as it may for 20 seconds. Each account draws one page at a time, with all its sessions and API tokens, so no one holds all turns; 429 `fax_pages_yours` with Retry-After when its other page kept it waiting for 20 seconds.",
         "security": [
           {
             "session": []
@@ -48881,7 +48881,7 @@
           "fax"
         ],
         "summary": "Forward a fax by mail",
-        "description": "Mails the fax as PDF to the addresses in `to`: 1 to 5 plain addresses, any address. Who may read the fax may forward it; an API token needs fax.send as well, since the document leaves the system. A session signed in as someone else gets 403 `not_while_impersonating`, since the mail names the person. A person forwards at most 20 faxes an hour. The mail names the person and carries the PDF; a fax larger than 10 MiB does not go by mail. Each forward is in the audit log with its addresses. 404 `fax_no_document` for a fax without pages; 409 `mail_not_configured` without mail settings; 413 `fax_forward_too_large`; 422 `fax_forward_invalid`; 429 `fax_forward_limited` with Retry-After.",
+        "description": "Mails the fax as PDF to the addresses in `to`: 1 to the setting `forward_addresses` (5 by default) plain addresses, where the setting `forward` lets it go: any address, only addresses of `forward_domains`, or none. Who may read the fax may forward it; an API token needs fax.send as well, since the document leaves the system. A session signed in as someone else gets 403 `not_while_impersonating`, since the mail names the person; 403 `fax_forward_off` while forwarding is off. A person forwards at most `forwards_per_hour` faxes an hour (20 by default), counted in the database. The mail names the person and carries the PDF; a fax larger than 10 MiB does not go by mail. Each forward is in the audit log with its addresses. 404 `fax_no_document` for a fax without pages; 409 `mail_not_configured` without mail settings; 413 `fax_forward_too_large`; 422 `fax_forward_invalid`, `fax_forward_domain` (naming the domains) for an address outside `forward_domains`; 429 `fax_forward_limited` with Retry-After.",
         "security": [
           {
             "session": []
@@ -50394,7 +50394,37 @@
                       "off"
                     ],
                     "description": "Which newly entered numbers listen for fax machines from the start."
-                  }
+                  },
+                  "forward": {
+                      "type": "string",
+                      "enum": [
+                        "any",
+                        "domains",
+                        "off"
+                      ],
+                      "description": "Where a fax may be forwarded by mail (POST /api/faxes/{id}/forward): any address, only addresses of `forward_domains`, or not at all. `any` by default."
+                    },
+                  "forward_domains": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 253
+                      },
+                      "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them exactly. Kept in lower case without a leading @."
+                    },
+                  "forward_addresses": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20,
+                      "description": "How many addresses one forward goes to. 5 by default."
+                    },
+                  "forwards_per_hour": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000,
+                      "description": "How many faxes a person forwards in an hour, counted in the database; more answer 429 `fax_forward_limited`. 20 by default."
+                    }
                 }
               }
             }
@@ -85117,7 +85147,11 @@
           "detect_seconds",
           "max_faxes_per_10_minutes",
           "cover_template",
-          "detect_new_numbers"
+          "detect_new_numbers",
+          "forward",
+          "forward_domains",
+          "forward_addresses",
+          "forwards_per_hour"
         ],
         "additionalProperties": false,
         "properties": {
@@ -85218,7 +85252,37 @@
               "off"
             ],
             "description": "Which newly entered numbers listen for fax machines from the start: every one, only one that leads straight to a person, or none. Numbers entered before are never changed by it."
-          }
+          },
+          "forward": {
+              "type": "string",
+              "enum": [
+                "any",
+                "domains",
+                "off"
+              ],
+              "description": "Where a fax may be forwarded by mail (POST /api/faxes/{id}/forward): any address, only addresses of `forward_domains`, or not at all. `any` by default."
+            },
+          "forward_domains": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "maxLength": 253
+              },
+              "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them exactly. Kept in lower case without a leading @."
+            },
+          "forward_addresses": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "How many addresses one forward goes to. 5 by default."
+            },
+          "forwards_per_hour": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "How many faxes a person forwards in an hour, counted in the database; more answer 429 `fax_forward_limited`. 20 by default."
+            }
         },
         "description": "The fax settings of the server."
       },
@@ -85229,7 +85293,10 @@
           "max_pages",
           "pdf",
           "types",
-          "cover_placeholders"
+          "cover_placeholders",
+          "forward",
+          "forward_domains",
+          "forward_addresses"
         ],
         "additionalProperties": false,
         "properties": {
@@ -85255,9 +85322,29 @@
             "items": {
               "type": "string"
             }
+          },
+          "forward": {
+            "type": "string",
+            "enum": [
+              "any",
+              "domains",
+              "off"
+            ],
+            "description": "Where a fax may be forwarded by mail, as the fax settings say, so a page offers forwarding only where it works."
+          },
+          "forward_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The domains a fax may be forwarded to with `domains`."
+          },
+          "forward_addresses": {
+            "type": "integer",
+            "description": "How many addresses one forward goes to."
           }
         },
-        "description": "What a file to send may be."
+        "description": "What a file to send may be, and where a fax may be forwarded."
       },
       "MeetingRights": {
         "type": "object",
