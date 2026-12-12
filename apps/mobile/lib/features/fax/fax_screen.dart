@@ -178,7 +178,8 @@ class _FaxList extends StatelessWidget {
                 child: NeoTextField(
                   key: const ValueKey('fax-search'),
                   label: l10n.faxSearch,
-                  hint: l10n.faxSearchPlaceholder,
+                  // Short enough beside New fax on the smallest phone
+                  hint: l10n.faxSearch,
                   icon: NeoIcons.search,
                   controller: search,
                   onChanged: onSearch,

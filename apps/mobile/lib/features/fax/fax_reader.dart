@@ -244,6 +244,8 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
     final when = intl.DateFormat.yMMMd(l10n.localeName).add_Hm().format(toDisplayTime(f.createdAt));
     final facts = [when, if (f.boxName.isNotEmpty) f.boxName, if (f.pages > 0) faxPagesText(l10n, f.pages)].join(', ');
 
+    // One left edge for everything under the back key: the name's
+    final edge = widget.embedded ? NeoSpace.s5 : NeoSpace.s2 + NeoSize.touch + NeoSpace.s2;
     final head = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(widget.embedded ? NeoSpace.s5 : NeoSpace.s2, NeoSpace.s2, NeoSpace.s4, 0),
       child: Row(
@@ -292,9 +294,11 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
     final live = progress.isEmpty
         ? null
         : Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(widget.embedded ? NeoSpace.s5 : 64, NeoSpace.s2, NeoSpace.s3, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(edge, NeoSpace.s2, NeoSpace.s3, 0),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              // Stop fax and Send again on the line of the words, not of the meter
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Expanded(child: FaxProgressLine(fax: f, large: true)),
                 if (f.cancellable)
@@ -316,7 +320,7 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
 
     // Who and when, under where it stands: what runs comes first.
     final details = Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(widget.embedded ? NeoSpace.s5 : 64, NeoSpace.s2, NeoSpace.s5, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(edge, NeoSpace.s2, NeoSpace.s5, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -399,10 +403,19 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
                   style: NeoText.body.copyWith(color: c.ink2),
                 ),
               );
+              // The pages take the height of a page at this width, so the
+              // page number sits under the page, not at the foot of the room
+              final pageHeight = (box.maxWidth - 2 * NeoSpace.s3) * 1.414 + 2 * NeoSpace.s3;
               if (!strip || count < 2) {
                 return Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    Expanded(child: pages),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: pageHeight),
+                        child: pages,
+                      ),
+                    ),
                     label,
                   ],
                 );
@@ -465,8 +478,9 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
                           ?live,
                           details,
                           Padding(
-                            padding: const EdgeInsetsDirectional.fromSTEB(
-                              NeoSpace.s3,
+                            // The first key's icon on the edge: a text key pads its icon by s3
+                            padding: EdgeInsetsDirectional.fromSTEB(
+                              edge - NeoSpace.s3,
                               NeoSpace.s2,
                               NeoSpace.s3,
                               NeoSpace.s2,
@@ -582,7 +596,9 @@ class _PageViewer extends StatelessWidget {
       maxScale: 5,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s3),
-        child: Center(
+        // The page starts under the header, not in the middle of the room
+        child: Align(
+          alignment: Alignment.topCenter,
           child: DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(border: Border.all(color: context.neo.line)),
