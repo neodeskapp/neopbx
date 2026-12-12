@@ -627,7 +627,6 @@
 					{#snippet control(f)}{@render number('max_faxes_per_10_minutes', 1, 1000, f)}{/snippet}
 				</SettingRow>
 			</SettingsGroup>
-
 		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
