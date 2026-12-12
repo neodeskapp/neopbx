@@ -69,14 +69,25 @@
 	const moveNote = $derived(movedTo ? null : moveStatus(currentMove, (id) => caller.deviceName(id)));
 	const moveBusy = $derived(currentMove?.take === false && currentMove.state === 'ringing');
 
-	// The live call data does not say yet that a call is a fax (#1451): until it
-	// does, no call is drawn as one, and Take as fax is offered on answered
-	// calls from outside to a person who reads a fax box
+	// A call the phone system knows as a fax (kind fax, call.fax) is drawn as one:
+	// the box, the direction, the page; Take as fax is for answered voice calls from outside
 	const fromOutside = $derived(
 		!!current &&
 			!!current.remote.number &&
 			!caller.colleagues.some((x) => sameNumber(x.number, current.remote.number))
 	);
+	const ownCall = $derived(current ? caller.ownCallOf(current) : null);
+	const faxView = $derived.by(() => {
+		const fx = ownCall?.kind === 'fax' ? ownCall.fax : null;
+		if (!fx) return null;
+		const box = callerFax.boxes.find((b) => b.id === fx.box_id);
+		return {
+			direction: fx.direction,
+			box: box ? callerFax.boxName(box) : '',
+			page: fx.page > 0 ? fx.page : null,
+			pages: fx.page_count
+		};
+	});
 	let takingFax = $state(false);
 
 	async function takeFax() {
@@ -93,7 +104,7 @@
 	}
 
 	const features = $derived<CallFeatures>({
-		takeFax: !!current?.answered_at && fromOutside && callerFax.hasOwnBox,
+		takeFax: !!current?.answered_at && fromOutside && callerFax.hasOwnBox && !faxView,
 		record: caller.profile?.features.record ?? false,
 		join: caller.profile?.features.merge ?? false,
 		noise: null,
@@ -149,6 +160,7 @@
 		call={{
 			...callView(named(current), ctx),
 			movedTo,
+			fax: faxView,
 			...(conference
 				? { name: conferenceName(conference.parties, (n, f) => caller.nameOf(n, f)), meta: '' }
 				: {})

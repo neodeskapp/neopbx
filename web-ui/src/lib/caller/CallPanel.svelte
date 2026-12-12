@@ -145,11 +145,19 @@
 		<h2 class="name">{call.name}</h2>
 		{#if call.fax}
 			<p class="meta">
-				{t(call.fax.direction === 'in' ? 'caller.call.fax_in' : 'caller.call.fax_out', { box: call.fax.box })}
+				{call.fax.box
+					? t(call.fax.direction === 'in' ? 'caller.call.fax_in' : 'caller.call.fax_out', {
+							box: call.fax.box
+						})
+					: t(call.fax.direction === 'in' ? 'caller.fax.received' : 'caller.fax.sent')}
 			</p>
 		{:else if call.meta}<p class="meta">{call.meta}</p>{/if}
 		{#if call.fax && call.fax.page !== null}
-			<p class="time">{t('caller.call.fax_page', { page: call.fax.page })}</p>
+			<p class="time">
+				{call.fax.pages
+					? t('fax.progress.page_of', { page: call.fax.page, pages: call.fax.pages })
+					: t('fax.progress.page', { page: call.fax.page })}
+			</p>
 		{:else if reconnecting}
 			<p class="time quiet">
 				{t('caller.call.reconnecting', { seconds: formatNumber(call.reconnectingSeconds) })}

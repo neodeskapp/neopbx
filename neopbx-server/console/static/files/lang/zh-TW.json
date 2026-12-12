@@ -1712,7 +1712,6 @@
       "escape_again": "再按一次 Escape 掛斷",
       "fax_in": "來電傳真，{box}",
       "fax_out": "外撥傳真，{box}",
-      "fax_page": "第 {page} 頁",
       "fax_taken": "傳真將進入你的傳真箱。",
       "good_connection": "連線良好",
       "hangup": "掛斷",
