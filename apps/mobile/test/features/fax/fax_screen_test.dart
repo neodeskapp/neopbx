@@ -34,6 +34,7 @@ void main() {
     FakeFaxFiles? files,
     FakeFaxScanner? scanner,
     List<Override> overrides = const [],
+    Duration emergencyLookup = Duration.zero,
   }) async {
     final live = StreamController<LiveMessage>.broadcast();
     addTearDown(live.close);
@@ -45,7 +46,11 @@ void main() {
       overrides: [
         faxClockProvider.overrideWithValue(() => faxNow),
         liveEventMessagesProvider.overrideWith((ref) => live.stream),
-        emergencyNumberProvider.overrideWithValue((n) async => n.trim() == _emergency ? _emergency : null),
+        emergencyNumberProvider.overrideWithValue((n) async {
+          // The phone's country comes from the platform: a real wait.
+          if (emergencyLookup > Duration.zero) await Future<void>.delayed(emergencyLookup);
+          return n.trim() == _emergency ? _emergency : null;
+        }),
         ...overrides,
       ],
     );
@@ -174,6 +179,24 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Sending page 4 of 7, 14.4 kbit/s'), findsOneWidget);
+    });
+
+    testWidgets('a fax of a box the person does not read themselves stays out of the list', (tester) async {
+      final repo = await sampleRepository(tester);
+      final (_, live) = await pump(tester, repo: repo);
+      await openFax(tester);
+      // fax.view reaches the box, so the socket says so and the fax reads;
+      // the list is of the person's own boxes (mine=true).
+      repo.faxes.add(sampleFax('61', name: 'Kanzlei Vogt', ago: Duration.zero, boxId: '9', boxName: 'Front desk'));
+      live.add(
+        LiveMessage('fax.changed', faxNow, {
+          'type': 'fax.changed',
+          'fax': {'id': '61', 'event': 'received', 'status': 'received', 'stage': 'done', 'box_id': '9'},
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(rowOrder(tester), isNot(contains('61')));
+      expect(find.text('Kanzlei Vogt'), findsNothing);
     });
   });
 
@@ -356,6 +379,21 @@ void main() {
         expect(repo.sent, isEmpty);
       });
     }
+
+    testWidgets('a double tap on Send sends one fax', (tester) async {
+      final repo = await sampleRepository(tester);
+      final files = FakeFaxFiles()..nextFiles = [doc('Angebot.pdf', repo)];
+      await pump(tester, repo: repo, files: files, emergencyLookup: const Duration(milliseconds: 50));
+      await openSender(tester);
+      await tester.enterText(find.byKey(const ValueKey('fax-to')), '030 23125950');
+      await tester.tap(find.byKey(const ValueKey('fax-add-files')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-send')));
+      await tester.tap(find.byKey(const ValueKey('fax-send')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(repo.sent, hasLength(1));
+    });
 
     testWidgets('an emergency number is refused here and never dialled', (tester) async {
       final repo = await sampleRepository(tester);

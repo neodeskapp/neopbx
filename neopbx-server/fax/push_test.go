@@ -115,3 +115,28 @@ func TestAReceivedFaxWakesTheReadersOfItsBox(t *testing.T) {
 		}
 	})
 }
+
+// A fax in a person's own box wakes that person only: a front desk with
+// fax.view in the department reads no colleague's own box (decision P107)
+// and gets no notice of it.
+func TestAFaxInAPersonsOwnBoxWakesOnlyThatPerson(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		log := &pushLog{}
+		f.s.SetPush(log.fn)
+		jana, b := f.sender()
+		rita := f.account("rita", "rita@fernhill.example", f.main)
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE memberships SET role = 'receptionist' WHERE account_id = ?`, rita)
+			return err
+		})
+		got, err := GetFax(f.ctx, db, f.receivedFax(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.s.notify(f.ctx, got, EventReceived)
+		if woke := log.of(got.ID); len(woke) != 1 || !slices.Equal(woke[0], []int64{jana}) {
+			t.Fatalf("a fax in Jana's own box woke %v, want Jana %d only (not the front desk %d)", woke, jana, rita)
+		}
+	})
+}

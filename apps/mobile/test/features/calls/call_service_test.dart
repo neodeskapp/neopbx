@@ -2158,9 +2158,29 @@ void main() {
       expect(service.current?.phase, CallPhase.active);
       expect(service.current?.takeFaxAllowed, isTrue);
       expect(service.current?.fax, isNull);
+      // A second press while the first request runs asks nothing more.
+      service.takeAsFax();
       service.takeAsFax();
       await _pumpMicrotasks();
-      expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/calls/srv-fax-1/fax'), isTrue);
+      expect(api.requests.where((r) => r.method == 'POST' && r.path == '/api/calls/srv-fax-1/fax'), hasLength(1));
+    });
+
+    test('Take as fax is not offered on a call on hold', () async {
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..ownCalls = [ownCall(id: 'srv-fax-4', number: '201')];
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+      await service.call('201');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      service.handleLiveMessage('fernhill', LiveMessage('call.answered', now, const {'type': 'call.answered'}));
+      await _pumpMicrotasks();
+      expect(service.current?.takeFaxAllowed, isTrue);
+      service.setHeld(true);
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.held);
+      expect(service.current?.takeFaxAllowed, isFalse);
     });
 
     test('Take as fax is not offered for a colleague', () async {
