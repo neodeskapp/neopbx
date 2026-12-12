@@ -6242,7 +6242,6 @@
       "strip_search": "Nom ou numéro",
       "tray_call": "Appeler {name}",
       "tray_call_from": "Appeler depuis {system}",
-      "tray_close_text": "Les appels sonnent toujours quand la fenêtre est fermée.",
       "tray_keep_running": "Continuer",
       "voicemail_mic_denied": "NeoPBX a besoin du micro pour enregistrer une annonce. Autorisez le micro pour NeoPBX dans les réglages de l'ordinateur, puis réessayez."
     },

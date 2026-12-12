@@ -1698,9 +1698,6 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Apelurile sună și când fereastra este închisă.';
-
-  @override
   String get desktopTrayInCall => 'În apel';
 
   @override
