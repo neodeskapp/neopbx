@@ -870,6 +870,7 @@
   "signInPasskey": "Aanmelden met een passkey",
   "signInPasskeyFailed": "Aanmelden met de passkey is niet gelukt.",
   "signInPasskeyNone": "Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.",
+  "signInPresetServer": "Je beheerder heeft deze server ingesteld: {host}",
   "signInProvider": "Aanmelden met {name}",
   "signInProviderFailed": "De aanmelding via {name} is niet afgerond.",
   "signInProviderUnsupported": "Deze telefooncentrale kan de app nog niet aanmelden via {name}. Meld je aan met je wachtwoord of vraag het je beheerder.",

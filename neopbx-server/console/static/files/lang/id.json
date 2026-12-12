@@ -6451,6 +6451,7 @@
       "no_methods": "Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.",
       "other_address": "Gunakan alamat lain",
       "passkey_none": "Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.",
+      "preset_server": "Administrator Anda menetapkan server ini: {host}",
       "provider": "Masuk dengan {name}",
       "provider_failed": "Proses masuk melalui {name} tidak selesai.",
       "provider_unsupported": "Sistem telepon ini belum dapat memasukkan aplikasi melalui {name}. Masuk dengan kata sandi Anda, atau tanyakan administrator.",

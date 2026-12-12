@@ -2843,6 +2843,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInPasskeyNone => '이 휴대폰에서 이 전화 시스템의 패스키를 찾을 수 없습니다.';
 
   @override
+  String signInPresetServer(String host) {
+    return '관리자가 이 서버를 지정했습니다: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return '$name(으)로 로그인';
   }

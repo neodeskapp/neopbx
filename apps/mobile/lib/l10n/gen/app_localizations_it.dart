@@ -2900,6 +2900,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signInPasskeyNone => 'Nessuna passkey per questo centralino trovata su questo telefono.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'L\'amministratore ha impostato questo server: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Accedi con $name';
   }

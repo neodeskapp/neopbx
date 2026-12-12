@@ -870,6 +870,7 @@
   "signInPasskey": "Mit Passkey anmelden",
   "signInPasskeyFailed": "Die Anmeldung mit dem Passkey hat nicht funktioniert.",
   "signInPasskeyNone": "Auf diesem Telefon wurde kein Passkey für diese Telefonanlage gefunden.",
+  "signInPresetServer": "Deine Administration hat diesen Server festgelegt: {host}",
   "signInProvider": "Mit {name} anmelden",
   "signInProviderFailed": "Die Anmeldung über {name} wurde nicht abgeschlossen.",
   "signInProviderUnsupported": "Diese Telefonanlage kann die App noch nicht über {name} anmelden. Melde dich mit deinem Passwort an oder frag deinen Administrator.",

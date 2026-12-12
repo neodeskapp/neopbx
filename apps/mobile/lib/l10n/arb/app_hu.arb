@@ -870,6 +870,7 @@
   "signInPasskey": "Bejelentkezés jelkulccsal",
   "signInPasskeyFailed": "A bejelentkezés a jelkulccsal nem sikerült.",
   "signInPasskeyNone": "Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.",
+  "signInPresetServer": "Ezt a kiszolgálót a rendszergazda állította be: {host}",
   "signInProvider": "Bejelentkezés ezzel: {name}",
   "signInProviderFailed": "A bejelentkezés ezen keresztül nem fejeződött be: {name}.",
   "signInProviderUnsupported": "Ez a telefonrendszer még nem tudja beléptetni az alkalmazást ezen keresztül: {name}. Jelentkezz be a jelszavaddal, vagy kérdezd a rendszergazdát.",

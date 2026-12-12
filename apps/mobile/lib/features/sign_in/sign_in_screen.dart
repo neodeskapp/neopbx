@@ -63,8 +63,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     if (server == null || !mounted || _address.text.isNotEmpty) return;
     if (ref.read(signInProvider).step != SignInStep.address) return;
     _address.text = server;
+    setState(() => _presetHost = presetServerHost(server));
     await ref.read(signInProvider.notifier).checkAddress(server);
   }
+
+  /// The administrator's server, said before and while the password is
+  /// asked for it.
+  String? _presetHost;
 
   @override
   void dispose() {
@@ -145,6 +150,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ? null
         : phoneSystemSignedOutReason(l10n, s.signedOutReason);
 
+    final preset = _presetHost;
+    Widget presetLine() => Padding(
+      padding: const EdgeInsets.only(top: NeoSpace.s3),
+      child: Text(
+        l10n.signInPresetServer(preset!),
+        key: const ValueKey('preset-server'),
+        style: NeoText.body.copyWith(color: context.neo.ink2),
+      ),
+    );
+
     final List<Widget> body;
     switch (s.step) {
       case SignInStep.address || SignInStep.done:
@@ -161,6 +176,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         );
         body = [
           PageTitle(l10n.systemsAdd),
+          if (preset != null) presetLine(),
           const SizedBox(height: NeoSpace.s5),
           if (scan) ...[
             NeoButton(
@@ -408,6 +424,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         body = [
           // The title names the address; the server's version is in Settings, About.
           PageTitle(l10n.signInTitle(address.display)),
+          if (preset != null && preset == address.display) presetLine(),
           if (signedOutNotice != null && problem == null) ...[
             const SizedBox(height: NeoSpace.s3),
             NoticeBox(text: signedOutNotice, icon: NeoIcons.problem),

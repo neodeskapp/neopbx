@@ -2894,6 +2894,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Administrator Anda menetapkan server ini: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Masuk dengan $name';
   }

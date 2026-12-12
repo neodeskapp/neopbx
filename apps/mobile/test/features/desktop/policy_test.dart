@@ -1,10 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/app/router.dart';
+import 'package:neopbx/core/platform/desktop_links.dart';
 import 'package:neopbx/core/platform/desktop_platform.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
@@ -40,11 +45,30 @@ void main() {
       expect(p.server, isNull, reason: 'only https');
       expect(p.startAtSignIn, isNull);
       expect(p.shortcuts, isEmpty);
-      expect(p.problems, hasLength(5));
+      expect(
+        p.problems,
+        unorderedEquals([
+          'server_not_https',
+          'unknown_key:shortcuts.mute',
+          'shortcut_invalid:show',
+          'unknown_key:colour',
+          'not_true_or_false:start_at_sign_in',
+        ]),
+        reason: 'codes, not the file\'s text',
+      );
       expect(p.locksSomething, isFalse);
-      expect(DesktopPolicy.parse('not json').problems.single, startsWith('not JSON'));
+      expect(DesktopPolicy.parse('not json').problems.single, 'not_json');
+      expect(DesktopPolicy.parse('{"a b\\n\\"c": 1}').problems.single, 'unknown_key:?');
       expect(DesktopPolicy.parse('pbx.example.com').problems, isNotEmpty);
       expect(DesktopPolicy.parse('{"server": "pbx.example.com"}').server, 'pbx.example.com');
+    });
+
+    test('the same keys for two actions go to neither', () {
+      final p = DesktopPolicy.parse(
+        '{"shortcuts": {"answer": "Ctrl+Shift+A", "hang_up": "ctrl+shift+a", "show": "Ctrl+Alt+N"}}',
+      );
+      expect(p.shortcuts, {ShortcutAction.show: const Hotkey(ctrl: true, alt: true, key: 'N')});
+      expect(p.problems, unorderedEquals(['shortcut_twice:answer', 'shortcut_twice:hang_up']));
     });
 
     test('the file is machine-wide', () {
@@ -77,7 +101,9 @@ void main() {
         overrides: [
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(MemorySecretStore()),
-          policyReaderProvider.overrideWithValue(() async => policy),
+          policyReaderProvider.overrideWithValue(
+            () async => policy == null ? PolicyFile.none : PolicyFile.text(policy),
+          ),
           desktopIntegrationProvider.overrideWithValue(
             DesktopIntegration(
               platform: TargetPlatform.linux,
@@ -147,6 +173,69 @@ void main() {
       final none = start(null);
       expect(await none.read(presetServerProvider.future), isNull);
     });
+
+    test('with the policy gone, start at sign-in is the person\'s own again', () async {
+      final entry = File('${home.path}/.config/autostart/org.neopbx.app.desktop');
+      final fixed = start('{"start_at_sign_in": true}');
+      expect((await fixed.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+      expect(entry.existsSync(), isTrue, reason: 'the policy turned it on');
+      fixed.dispose();
+
+      final gone = start(null);
+      expect((await gone.read(desktopSettingsProvider.future)).startAtSignIn, isFalse, reason: 'it was off before');
+      expect(entry.existsSync(), isFalse);
+      expect(await prefs.getString(autostartBeforePolicyKey), isNull);
+
+      // On before the policy turned it off: on again after.
+      await gone.read(desktopSettingsProvider.notifier).setStartAtSignIn(true);
+      gone.dispose();
+      final off = start('{"start_at_sign_in": false}');
+      expect((await off.read(desktopSettingsProvider.future)).startAtSignIn, isFalse);
+      expect(entry.existsSync(), isFalse);
+      off.dispose();
+      final back = start(null);
+      expect((await back.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+      expect(entry.existsSync(), isTrue);
+    });
+
+    test('with the policy gone, phone links and shortcuts are the person\'s own again', () async {
+      final fixed = start('{"open_phone_links": false, "shortcuts": {"answer": "Ctrl+Shift+E", "show": ""}}');
+      expect((await fixed.read(desktopSettingsProvider.future)).openPhoneLinks, isFalse);
+      expect(
+        (await fixed.read(hotkeySettingsProvider.future))[ShortcutAction.answer],
+        defaultHotkeys[ShortcutAction.hangUp],
+      );
+      fixed.dispose();
+
+      final gone = start(null);
+      expect((await gone.read(desktopSettingsProvider.future)).openPhoneLinks, isTrue);
+      expect(await gone.read(hotkeySettingsProvider.future), defaultHotkeys);
+    });
+
+    test('macOS: phone links off hands the ones this app has to another program', () async {
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('org.neopbx.app/desktop_links');
+      TestWidgetsFlutterBinding.ensureInitialized();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+      );
+      final mac = DesktopIntegration(
+        platform: TargetPlatform.macOS,
+        environment: const {},
+        executable: '/Applications/NeoPBX.app/Contents/MacOS/NeoPBX',
+      );
+      await mac.registerLinks(phoneLinks: false);
+      await mac.registerLinks(phoneLinks: true);
+      expect(calls[0].arguments, {'schemes': appLinkSchemes, 'release': phoneLinkSchemes});
+      expect(calls[1].arguments, {
+        'schemes': [...appLinkSchemes, ...phoneLinkSchemes],
+        'release': const <String>[],
+      });
+    });
   });
 
   testWidgets('on the first start the sign-in takes the administrator\'s server without asking', (tester) async {
@@ -154,7 +243,9 @@ void main() {
       tester,
       systems: const [],
       size: const Size(416, 760),
-      overrides: [policyReaderProvider.overrideWithValue(() async => '{"server": "pbx.example.com"}')],
+      overrides: [
+        policyReaderProvider.overrideWithValue(() async => const PolicyFile.text('{"server": "pbx.example.com"}')),
+      ],
     );
     await tester.pump(const Duration(milliseconds: 500));
     final field = tester.widget<EditableText>(
@@ -163,73 +254,200 @@ void main() {
     expect(field.controller.text, 'pbx.example.com');
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
-  group('only a file an administrator put there is read', () {
-    ProgramRunner answering(String stdout, {int exitCode = 0, List<String>? ran}) => (program, args) async {
-      ran?.add('$program ${args.join(' ')}');
-      return (exitCode: exitCode, stdout: stdout);
-    };
+  testWidgets('the sign-in says the administrator set the server, before and while it asks for the password', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      systems: const [],
+      size: const Size(416, 760),
+      overrides: [
+        policyReaderProvider.overrideWithValue(() async => const PolicyFile.text('{"server": "pbx.fernhill-it.de"}')),
+      ],
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Your administrator set this server: pbx.fernhill-it.de'), findsOneWidget);
+    await tester.pumpAndSettle();
+    if (find.byKey(const ValueKey('password')).evaluate().isNotEmpty) {
+      expect(find.byKey(const ValueKey('preset-server')), findsOneWidget, reason: 'beside the password form');
+    }
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
-    test('Windows: owned by Administrators, SYSTEM or TrustedInstaller', () async {
-      final ran = <String>[];
-      for (final sid in ['S-1-5-32-544', 'S-1-5-18']) {
-        expect(
-          await policyFileTrusted(
-            r'C:\ProgramData\NeoPBX\policy.json',
-            platform: TargetPlatform.windows,
-            run: answering('$sid\r\n', ran: ran),
-          ),
-          isTrue,
-        );
-      }
-      expect(ran.first, contains('GetOwner([System.Security.Principal.SecurityIdentifier])'));
-      // A person's own account (any S-1-5-21-...) made the file: not read.
-      expect(
-        await policyFileTrusted(
-          r'C:\ProgramData\NeoPBX\policy.json',
-          platform: TargetPlatform.windows,
-          run: answering('S-1-5-21-1-2-3-1001'),
+  testWidgets('Settings say the administrator set the server', (tester) async {
+    final container = await pumpApp(
+      tester,
+      overrides: [
+        policyReaderProvider.overrideWithValue(
+          () async => const PolicyFile.text('{"server": "https://pbx.fernhill-it.de:8443"}'),
         ),
-        isFalse,
+      ],
+    );
+    container.read(routerProvider).go('/settings');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('desktop-preset-server')), 300);
+    expect(find.text('Your administrator set this server: pbx.fernhill-it.de:8443'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  for (final (name, policy, sheet) in [
+    ('a phone link with phone links off is not taken', '{"open_phone_links": false}', false),
+    ('a phone link with phone links on is asked about', '{}', true),
+  ]) {
+    testWidgets(name, (tester) async {
+      final links = StreamController<String>.broadcast();
+      addTearDown(links.close);
+      await pumpApp(
+        tester,
+        overrides: [
+          policyReaderProvider.overrideWithValue(() async => PolicyFile.text(policy)),
+          desktopLinksProvider.overrideWithValue(_Links(links.stream)),
+        ],
       );
-      expect(
-        await policyFileTrusted(r'C:\x', platform: TargetPlatform.windows, run: answering('', exitCode: 1)),
-        isFalse,
-      );
+      await tester.pumpAndSettle();
+      links.add('tel:+493023125417');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('phone-link-sheet')), sheet ? findsOneWidget : findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  }
+
+  group('the file is read only when an administrator put it there and nobody else can change it', () {
+    late Directory dir;
+    late int uid;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('neopbx-policy-file');
+      await Process.run('chmod', ['755', dir.path]);
+      uid = int.parse('${(await Process.run('id', ['-u'])).stdout}'.trim());
+    });
+    tearDown(() async {
+      await Process.run('chmod', ['-R', 'u+w', dir.path]);
+      await dir.delete(recursive: true);
     });
 
-    test('Linux and macOS: root owns it and only root may write it', () async {
-      FileStat Function(String) mode(int bits) =>
-          (_) => _Stat(bits);
-      for (final p in [TargetPlatform.linux, TargetPlatform.macOS]) {
-        expect(
-          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('0\n'), stat: mode(0x1A4)),
-          isTrue,
-        );
-        expect(
-          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('1000\n'), stat: mode(0x1A4)),
-          isFalse,
-        );
-        // rw-rw-r--: the group may write it.
-        expect(
-          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('0\n'), stat: mode(0x1B4)),
-          isFalse,
-        );
-        // rw-rw-rw-
-        expect(
-          await policyFileTrusted('/etc/neopbx/policy.json', platform: p, run: answering('0\n'), stat: mode(0x1B6)),
-          isFalse,
-        );
-      }
+    /// `etc/neopbx/policy.json` under the temp folder, folders 755 and the
+    /// file 644, as root would leave them.
+    Future<String> place(String text, {String fileMode = '644', String folderMode = '755'}) async {
+      final folder = Directory('${dir.path}/etc/neopbx')..createSync(recursive: true);
+      final file = File('${folder.path}/policy.json')..writeAsStringSync(text);
+      await Process.run('chmod', [folderMode, '${dir.path}/etc', folder.path]);
+      await Process.run('chmod', [fileMode, file.path]);
+      return file.path;
+    }
+
+    Future<PolicyFile> read(String path, {int? owner, Future<void> Function()? afterCheck}) => readPolicyFile(
+      path,
+      platform: TargetPlatform.linux,
+      trustedFrom: dir.path,
+      trustedUid: owner ?? uid,
+      afterCheck: afterCheck,
+    );
+
+    test('a file and folders only their owner may write are read', () async {
+      final path = await place('{"server": "pbx.example.com"}');
+      expect((await read(path)).text, '{"server": "pbx.example.com"}');
+      expect(await read('${dir.path}/etc/neopbx/none.json'), same(PolicyFile.none));
     });
-  });
+
+    test('another owner, a file or folder the group or others may write: not read', () async {
+      final path = await place('{}');
+      expect((await read(path, owner: uid + 1)).problem, 'file_owner');
+      await place('{}', fileMode: '664');
+      expect((await read(path)).problem, 'file_writable');
+      await place('{}', fileMode: '646');
+      expect((await read(path)).problem, 'file_writable');
+      await place('{}', folderMode: '775');
+      expect((await read(path)).problem, 'file_writable', reason: 'a folder above it');
+    });
+
+    test('a link to a file, or a folder that is a link: not read', () async {
+      final real = await place('{"server": "pbx.example.com"}');
+      final linked = '${dir.path}/etc/neopbx/linked.json';
+      Link(linked).createSync(real);
+      expect((await read(linked)).problem, 'file_link');
+      Directory('${dir.path}/other').createSync();
+      await Process.run('chmod', ['755', '${dir.path}/other']);
+      Link('${dir.path}/other/neopbx').createSync('${dir.path}/etc/neopbx');
+      expect((await read('${dir.path}/other/neopbx/policy.json')).problem, 'file_link');
+    });
+
+    test('a file swapped after the check is not read', () async {
+      final path = await place('{"server": "pbx.example.com"}');
+      final other = File('${dir.path}/etc/neopbx/other.json')..writeAsStringSync('{"server": "other.example.com"}');
+      await Process.run('chmod', ['644', other.path]);
+      final r = await read(path, afterCheck: () async => other.renameSync(path));
+      expect(r.problem, 'file_changed');
+      expect(r.text, isNull);
+    });
+
+    test('a file too large is not read', () async {
+      final path = await place('{"x": "${'a' * maxPolicyBytes}"}');
+      expect((await read(path)).problem, 'file_too_large');
+    });
+
+    test('a check that does not end in time: not read', () async {
+      final path = await place('{}');
+      final r = await readPolicyFile(
+        path,
+        platform: TargetPlatform.linux,
+        trustedFrom: dir.path,
+        trustedUid: uid,
+        deadline: const Duration(milliseconds: 200),
+        run: (_, _) => Completer<({int exitCode, String stdout})>().future,
+      );
+      expect(r.problem, 'file_timeout');
+    });
+
+    test('the app reads the file through the check: one the group may write sets nothing', () async {
+      final path = await place('{"start_at_sign_in": true, "server": "pbx.example.com"}', fileMode: '664');
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      ProviderContainer at() {
+        final c = ProviderContainer(
+          overrides: [policyLocationProvider.overrideWithValue((path: path, trustedFrom: dir.path, trustedUid: uid))],
+        );
+        addTearDown(c.dispose);
+        return c;
+      }
+
+      final refused = await at().read(desktopPolicyProvider.future);
+      expect(refused.server, isNull);
+      expect(refused.startAtSignIn, isNull);
+      expect(refused.problems, ['file_writable']);
+
+      await Process.run('chmod', ['644', path]);
+      final read = await at().read(desktopPolicyProvider.future);
+      expect(read.server, 'pbx.example.com');
+      expect(read.startAtSignIn, isTrue);
+    });
+
+    test('Windows: what the check answers', () async {
+      ProgramRunner answering(String out, {int code = 0}) =>
+          (_, _) async => (exitCode: code, stdout: out);
+      Future<PolicyFile> win(ProgramRunner run) =>
+          readPolicyFile(r'C:\ProgramData\NeoPBX\policy.json', platform: TargetPlatform.windows, run: run);
+      final ok = base64.encode(utf8.encode('{"server":"pbx.example.com"}'));
+      expect(await win(answering('NONE\r\n')), same(PolicyFile.none));
+      expect((await win(answering('OK $ok\r\n'))).text, '{"server":"pbx.example.com"}');
+      expect((await win(answering('REFUSED file_writable\r\n'))).problem, 'file_writable');
+      expect((await win(answering('REFUSED <script>\r\n'))).problem, 'file_unreadable');
+      expect((await win(answering('', code: 1))).problem, 'file_unreadable');
+      final huge = base64.encode(List.filled(maxPolicyBytes + 1, 32));
+      expect((await win(answering('OK $huge'))).problem, 'file_too_large');
+    });
+  }, skip: Platform.isWindows);
 }
 
-class _Stat implements FileStat {
-  _Stat(this.mode);
+class _Links implements DesktopLinks {
+  _Links(this.links);
 
   @override
-  final int mode;
+  final Stream<String> links;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => null;
+  Future<List<String>> takeInitialLinks() async => const [];
+
+  @override
+  Future<bool> startedHidden() async => false;
+
+  @override
+  Future<String?> startServer() async => null;
 }

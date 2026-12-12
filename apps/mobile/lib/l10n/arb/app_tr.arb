@@ -870,6 +870,7 @@
   "signInPasskey": "Geçiş anahtarıyla oturum aç",
   "signInPasskeyFailed": "Geçiş anahtarıyla oturum açma çalışmadı.",
   "signInPasskeyNone": "Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.",
+  "signInPresetServer": "Bu sunucuyu yöneticiniz belirledi: {host}",
   "signInProvider": "{name} ile oturum aç",
   "signInProviderFailed": "{name} ile oturum açma tamamlanmadı.",
   "signInProviderUnsupported": "Bu telefon sistemi uygulamada henüz {name} ile oturum açamıyor. Parolanla oturum aç veya yöneticine sor.",

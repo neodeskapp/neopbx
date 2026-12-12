@@ -6451,6 +6451,7 @@
       "no_methods": "Telefonsystemet tilbyr ingen måte å logge inn fra denne appen.",
       "other_address": "Bruk en annen adresse",
       "passkey_none": "Ingen passnøkkel for dette telefonsystemet ble funnet på denne telefonen.",
+      "preset_server": "Administratoren din har valgt denne serveren: {host}",
       "provider": "Logg inn med {name}",
       "provider_failed": "Påloggingen via {name} ble ikke fullført.",
       "provider_unsupported": "Dette telefonsystemet kan ennå ikke logge appen inn via {name}. Logg inn med passordet ditt, eller spør administratoren din.",

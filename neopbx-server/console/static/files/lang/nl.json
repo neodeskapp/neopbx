@@ -6451,6 +6451,7 @@
       "no_methods": "Deze telefooncentrale biedt geen manier om met deze app aan te melden.",
       "other_address": "Ander adres gebruiken",
       "passkey_none": "Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.",
+      "preset_server": "Je beheerder heeft deze server ingesteld: {host}",
       "provider": "Aanmelden met {name}",
       "provider_failed": "De aanmelding via {name} is niet afgerond.",
       "provider_unsupported": "Deze telefooncentrale kan de app nog niet aanmelden via {name}. Meld je aan met je wachtwoord of vraag het je beheerder.",

@@ -2884,6 +2884,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInPasskeyNone => 'इस फ़ोन पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'आपके व्यवस्थापक ने यह सर्वर तय किया है: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return '$name से साइन इन करें';
   }

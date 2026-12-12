@@ -31,6 +31,7 @@ import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/desktop/shortcuts/global_shortcuts.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/desktop/tray/tray_providers.dart';
@@ -325,6 +326,40 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(container.read(desktopSettingsProvider).value?.keepInTray, isTrue);
       await pumpWhileWaiting(tester, container.read(desktopWindowProvider).show());
+    }
+
+    // The policy file on a real Windows: in ProgramData with the access it
+    // gets there by default anyone may add files to its folder, so it is not
+    // read; with the folder an administrator's alone it is (#1476).
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final programData = Platform.environment['ProgramData'] ?? r'C:\ProgramData';
+      final folder = Directory('$programData\\NeoPBX');
+      final existed = folder.existsSync();
+      expect(existed, isFalse, reason: 'the runner has no policy of its own');
+      folder.createSync();
+      addTearDown(() => folder.deleteSync(recursive: true));
+      File('${folder.path}\\policy.json').writeAsStringSync('{"open_phone_links": false}');
+      Future<PolicyFile> readIt() =>
+          pumpWhileWaiting(tester, readPolicyFile('${folder.path}\\policy.json', platform: TargetPlatform.windows));
+      final open = await readIt();
+      debugPrint('desktop smoke: the policy file with ProgramData\'s access: ${open.problem}');
+      expect(open.problem, 'file_writable');
+      final locked = await pumpWhileWaiting(
+        tester,
+        Process.run('icacls', [
+          folder.path,
+          '/inheritance:r',
+          '/grant:r',
+          '*S-1-5-32-544:(OI)(CI)F',
+          '*S-1-5-18:(OI)(CI)F',
+          '*S-1-5-32-545:(OI)(CI)RX',
+        ]),
+      );
+      expect(locked.exitCode, 0, reason: '${locked.stdout}');
+      final read = await readIt();
+      expect(read.problem, isNull);
+      expect(read.text, '{"open_phone_links": false}');
+      debugPrint('desktop smoke: the policy file in a folder only administrators may change was read');
     }
 
     // The rest needs no phone system: stop the call service now, so that a

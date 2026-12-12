@@ -2884,6 +2884,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInPasskeyNone => 'V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Správce nastavil tento server: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Přihlásit se přes $name';
   }

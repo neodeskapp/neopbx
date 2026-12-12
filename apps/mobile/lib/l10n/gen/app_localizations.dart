@@ -5359,6 +5359,12 @@ abstract class AppLocalizations {
   /// **'No passkey for this phone system was found on this phone.'**
   String get signInPasskeyNone;
 
+  /// Product key mobile.sign_in.preset_server
+  ///
+  /// In en, this message translates to:
+  /// **'Your administrator set this server: {host}'**
+  String signInPresetServer(String host);
+
   /// Product key mobile.sign_in.provider
   ///
   /// In en, this message translates to:

@@ -869,6 +869,7 @@
   "signInPasskey": "auth.passkey_sign_in",
   "signInPasskeyFailed": "auth.passkey_failed",
   "signInPasskeyNone": "mobile.sign_in.passkey_none",
+  "signInPresetServer": "mobile.sign_in.preset_server",
   "signInProvider": "mobile.sign_in.provider",
   "signInProviderFailed": "mobile.sign_in.provider_failed",
   "signInProviderUnsupported": "mobile.sign_in.provider_unsupported",

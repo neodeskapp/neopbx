@@ -870,6 +870,7 @@
   "signInPasskey": "تسجيل الدخول بمفتاح مرور",
   "signInPasskeyFailed": "لم ينجح تسجيل الدخول بمفتاح المرور.",
   "signInPasskeyNone": "لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الهاتف.",
+  "signInPresetServer": "حدّد المسؤول هذا الخادم: {host}",
   "signInProvider": "تسجيل الدخول عبر {name}",
   "signInProviderFailed": "لم يكتمل تسجيل الدخول عبر {name}.",
   "signInProviderUnsupported": "لا يستطيع نظام الهاتف هذا بعد تسجيل دخول التطبيق عبر {name}. سجّل الدخول بكلمة المرور أو اسأل مسؤولك.",

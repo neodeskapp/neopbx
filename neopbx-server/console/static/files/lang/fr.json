@@ -6451,6 +6451,7 @@
       "no_methods": "Ce standard ne propose aucun moyen de connexion pour cette application.",
       "other_address": "Utiliser une autre adresse",
       "passkey_none": "Aucune clé d’accès pour ce standard n’a été trouvée sur ce téléphone.",
+      "preset_server": "Votre administrateur a défini ce serveur : {host}",
       "provider": "Se connecter avec {name}",
       "provider_failed": "La connexion via {name} n’est pas allée au bout.",
       "provider_unsupported": "Ce standard ne peut pas encore connecter l’application via {name}. Connectez-vous avec votre mot de passe ou demandez à votre administrateur.",

@@ -870,6 +870,7 @@
   "signInPasskey": "Se connecter avec une clé d'accès",
   "signInPasskeyFailed": "La connexion avec la clé d'accès n'a pas fonctionné.",
   "signInPasskeyNone": "Aucune clé d’accès pour ce standard n’a été trouvée sur ce téléphone.",
+  "signInPresetServer": "Votre administrateur a défini ce serveur : {host}",
   "signInProvider": "Se connecter avec {name}",
   "signInProviderFailed": "La connexion via {name} n’est pas allée au bout.",
   "signInProviderUnsupported": "Ce standard ne peut pas encore connecter l’application via {name}. Connectez-vous avec votre mot de passe ou demandez à votre administrateur.",

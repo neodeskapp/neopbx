@@ -870,6 +870,7 @@
   "signInPasskey": "用通行金鑰登入",
   "signInPasskeyFailed": "用通行金鑰登入未成功。",
   "signInPasskeyNone": "此手機上找不到此電話系統的通行金鑰。",
+  "signInPresetServer": "管理員已設定此伺服器：{host}",
   "signInProvider": "使用 {name} 登入",
   "signInProviderFailed": "透過 {name} 的登入沒有完成。",
   "signInProviderUnsupported": "這個電話系統目前無法透過 {name} 讓 App 登入。請用密碼登入，或詢問你的管理員。",

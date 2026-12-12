@@ -2900,6 +2900,11 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInPasskeyNone => 'Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Administratorul a setat acest server: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Conectează-te cu $name';
   }

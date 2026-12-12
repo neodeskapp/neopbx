@@ -2889,6 +2889,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInPasskeyNone => 'Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Bu sunucuyu yöneticiniz belirledi: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return '$name ile oturum aç';
   }

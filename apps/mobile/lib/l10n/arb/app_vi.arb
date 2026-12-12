@@ -870,6 +870,7 @@
   "signInPasskey": "Đăng nhập bằng khóa truy cập",
   "signInPasskeyFailed": "Đăng nhập bằng khóa truy cập không thành công.",
   "signInPasskeyNone": "Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.",
+  "signInPresetServer": "Quản trị viên của bạn đã đặt máy chủ này: {host}",
   "signInProvider": "Đăng nhập bằng {name}",
   "signInProviderFailed": "Đăng nhập qua {name} chưa hoàn tất.",
   "signInProviderUnsupported": "Hệ thống điện thoại này chưa thể đăng nhập ứng dụng qua {name}. Hãy đăng nhập bằng mật khẩu hoặc hỏi quản trị viên.",

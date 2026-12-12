@@ -2842,6 +2842,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInPasskeyNone => 'この電話システム用のパスキーがこの端末に見つかりませんでした。';
 
   @override
+  String signInPresetServer(String host) {
+    return 'このサーバーは管理者が設定しました: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return '$name でサインイン';
   }

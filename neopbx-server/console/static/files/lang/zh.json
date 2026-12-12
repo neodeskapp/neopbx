@@ -6451,6 +6451,7 @@
       "no_methods": "此电话系统未提供适用于此应用的登录方式。",
       "other_address": "使用其他地址",
       "passkey_none": "此手机上未找到此电话系统的通行密钥。",
+      "preset_server": "管理员已设置此服务器：{host}",
       "provider": "使用 {name} 登录",
       "provider_failed": "通过 {name} 的登录没有完成。",
       "provider_unsupported": "此电话系统暂时无法通过 {name} 让应用登录。请使用密码登录，或询问你的管理员。",

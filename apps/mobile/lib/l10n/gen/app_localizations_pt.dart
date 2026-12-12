@@ -2902,6 +2902,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get signInPasskeyNone => 'Não foi encontrada nenhuma chave de acesso para esta central neste telefone.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'O administrador definiu este servidor: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Iniciar sessão com $name';
   }

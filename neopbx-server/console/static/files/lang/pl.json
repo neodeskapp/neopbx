@@ -6451,6 +6451,7 @@
       "no_methods": "Ta centrala nie udostępnia żadnego sposobu logowania dla tej aplikacji.",
       "other_address": "Użyj innego adresu",
       "passkey_none": "Na tym telefonie nie znaleziono klucza dostępu dla tej centrali.",
+      "preset_server": "Administrator ustawił ten serwer: {host}",
       "provider": "Zaloguj się przez {name}",
       "provider_failed": "Logowanie przez {name} nie zostało dokończone.",
       "provider_unsupported": "Ta centrala nie może jeszcze zalogować aplikacji przez {name}. Zaloguj się hasłem albo zapytaj administratora.",

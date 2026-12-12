@@ -870,6 +870,7 @@
   "signInPasskey": "Logga in med en nyckel",
   "signInPasskeyFailed": "Inloggningen med nyckeln fungerade inte.",
   "signInPasskeyNone": "Ingen nyckel för det här telefonsystemet hittades på den här telefonen.",
+  "signInPresetServer": "Din administratör har valt den här servern: {host}",
   "signInProvider": "Logga in med {name}",
   "signInProviderFailed": "Inloggningen via {name} slutfördes inte.",
   "signInProviderUnsupported": "Det här telefonsystemet kan ännu inte logga in appen via {name}. Logga in med ditt lösenord eller fråga din administratör.",

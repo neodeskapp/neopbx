@@ -2910,6 +2910,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInPasskeyNone => 'Aucune clé d’accès pour ce standard n’a été trouvée sur ce téléphone.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Votre administrateur a défini ce serveur : $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Se connecter avec $name';
   }

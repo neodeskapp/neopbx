@@ -2887,6 +2887,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInPasskeyNone => 'Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Quản trị viên của bạn đã đặt máy chủ này: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Đăng nhập bằng $name';
   }

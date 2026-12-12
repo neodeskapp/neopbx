@@ -6451,6 +6451,7 @@
       "no_methods": "Diese Telefonanlage bietet keine Anmeldeart für diese App an.",
       "other_address": "Andere Adresse verwenden",
       "passkey_none": "Auf diesem Telefon wurde kein Passkey für diese Telefonanlage gefunden.",
+      "preset_server": "Deine Administration hat diesen Server festgelegt: {host}",
       "provider": "Mit {name} anmelden",
       "provider_failed": "Die Anmeldung über {name} wurde nicht abgeschlossen.",
       "provider_unsupported": "Diese Telefonanlage kann die App noch nicht über {name} anmelden. Melde dich mit deinem Passwort an oder frag deinen Administrator.",

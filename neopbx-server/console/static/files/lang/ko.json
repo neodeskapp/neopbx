@@ -6451,6 +6451,7 @@
       "no_methods": "이 전화 시스템은 이 앱으로 로그인할 방법을 제공하지 않습니다.",
       "other_address": "다른 주소 사용",
       "passkey_none": "이 휴대폰에서 이 전화 시스템의 패스키를 찾을 수 없습니다.",
+      "preset_server": "관리자가 이 서버를 지정했습니다: {host}",
       "provider": "{name}(으)로 로그인",
       "provider_failed": "{name}을(를) 통한 로그인이 끝나지 않았습니다.",
       "provider_unsupported": "이 전화 시스템은 아직 {name}을(를) 통해 앱에 로그인할 수 없습니다. 비밀번호로 로그인하거나 관리자에게 문의하세요.",

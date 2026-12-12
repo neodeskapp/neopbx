@@ -503,6 +503,16 @@ final class DesktopLinksPlugin: NSObject, FlutterPlugin {
       for scheme in schemes {
         LSSetDefaultHandlerForURLScheme(scheme as CFString, id as CFString)
       }
+      // Schemes this app gives back: when it is their handler, the first
+      // other program that takes them becomes it.
+      for scheme in map["release"] as? [String] ?? [] {
+        let current = LSCopyDefaultHandlerForURLScheme(scheme as CFString)?.takeRetainedValue() as String?
+        guard current?.lowercased() == id.lowercased() else { continue }
+        let all = LSCopyAllHandlersForURLScheme(scheme as CFString)?.takeRetainedValue() as? [String] ?? []
+        if let other = all.first(where: { $0.lowercased() != id.lowercased() }) {
+          LSSetDefaultHandlerForURLScheme(scheme as CFString, other as CFString)
+        }
+      }
       result(nil)
     default:
       result(FlutterMethodNotImplemented)

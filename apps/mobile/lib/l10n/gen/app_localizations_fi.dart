@@ -2892,6 +2892,11 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInPasskeyNone => 'Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Ylläpitäjäsi on asettanut tämän palvelimen: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Kirjaudu palvelulla $name';
   }

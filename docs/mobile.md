@@ -1032,15 +1032,34 @@ Who else can use the install key and the session on the same computer:
   ```
 
   Every key is optional. `server` (https only) is set up on the first start without asking, as
-  `--server=https://pbx.example.com` on the command line does. The other keys are fixed: Settings
-  shows them disabled, says the administrator set them, and start at sign-in follows the file at
-  every start. An empty shortcut means none; keys the file gives one action leave the person's
-  other action. What the app does not understand it leaves out and lists in the diagnostics.
-  The file is read only when an administrator put it there: on Windows its owner is
-  Administrators, SYSTEM or TrustedInstaller (anyone may make a folder in ProgramData, so a file a
-  person made would otherwise preset another person's server); on Linux and macOS root owns it
-  and neither its group nor others may write it. Any other file is left out and named in the
-  diagnostics.
+  `--server=https://pbx.example.com` on the command line does; the sign-in screen says "Your
+  administrator set this server" with the host, before and while it asks for the password, and
+  Settings says it too. The other keys are fixed: Settings shows them disabled, says the
+  administrator set them, and start at sign-in follows the file at every start. An empty shortcut
+  means none; keys the file gives one action leave the person's other action, and keys it gives
+  two actions go to neither. With the file gone, the person's own choices come back: start at
+  sign-in as it was before the file (kept in `desktop.autostart_before_policy`), phone links and
+  shortcuts as set. With phone links off, a link the system still hands over is not taken, and
+  on macOS the phone links this app has go to another program that takes them. What the app does
+  not understand it leaves out and names by a code (`unknown_key:colour`, `shortcut_twice:answer`)
+  in the diagnostics.
+
+  The file is read only when an administrator put it there and nobody else can change it
+  (`readPolicyFile`); otherwise there is no policy and the diagnostics name why (`file_owner`,
+  `file_writable`, `file_link`, `file_changed`, `file_too_large`, `file_timeout`). Linux and
+  macOS: no link anywhere in the path, the file and every folder above it belong to root,
+  neither group nor others may write them and none has an access list; the bytes read are those
+  of the file checked. Windows: the app opens the file so that nobody may write, delete or rename
+  it while it is open, checks the file and every folder up to ProgramData (no junction or other
+  reparse point, the owner is Administrators, SYSTEM or TrustedInstaller, nobody else may write,
+  delete, rename or change their access), and reads the bytes through that handle. A folder made
+  in ProgramData inherits the right of every user to add files, so an administrator locks it:
+
+  ```
+  icacls "%ProgramData%\NeoPBX" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX
+  ```
+
+  A file over 64 KiB, or a check that takes more than five seconds, is not used either.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

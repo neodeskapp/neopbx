@@ -4107,6 +4107,15 @@
   "@signInPasskeyNone": {
     "description": "Product key mobile.sign_in.passkey_none"
   },
+  "signInPresetServer": "Your administrator set this server: {host}",
+  "@signInPresetServer": {
+    "description": "Product key mobile.sign_in.preset_server",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "signInProvider": "Sign in with {name}",
   "@signInProvider": {
     "description": "Product key mobile.sign_in.provider",

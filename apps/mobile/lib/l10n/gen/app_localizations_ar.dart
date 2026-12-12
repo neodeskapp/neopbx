@@ -2874,6 +2874,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الهاتف.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'حدّد المسؤول هذا الخادم: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'تسجيل الدخول عبر $name';
   }

@@ -6451,6 +6451,7 @@
       "no_methods": "Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.",
       "other_address": "Použít jinou adresu",
       "passkey_none": "V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.",
+      "preset_server": "Správce nastavil tento server: {host}",
       "provider": "Přihlásit se přes {name}",
       "provider_failed": "Přihlášení přes {name} nebylo dokončeno.",
       "provider_unsupported": "Tato ústředna zatím nemůže přihlásit aplikaci přes {name}. Přihlas se heslem nebo se zeptej správce.",

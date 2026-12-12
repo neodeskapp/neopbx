@@ -870,6 +870,7 @@
   "signInPasskey": "पासकी से साइन इन करें",
   "signInPasskeyFailed": "पासकी से साइन इन नहीं हो पाया।",
   "signInPasskeyNone": "इस फ़ोन पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली.",
+  "signInPresetServer": "आपके व्यवस्थापक ने यह सर्वर तय किया है: {host}",
   "signInProvider": "{name} से साइन इन करें",
   "signInProviderFailed": "{name} से साइन इन पूरा नहीं हुआ.",
   "signInProviderUnsupported": "यह फ़ोन सिस्टम अभी {name} से ऐप में साइन इन नहीं करा सकता. अपने पासवर्ड से साइन इन करें या अपने व्यवस्थापक से पूछें.",

@@ -2893,6 +2893,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get signInPasskeyNone => 'Ingen nyckel för det här telefonsystemet hittades på den här telefonen.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Din administratör har valt den här servern: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Logga in med $name';
   }

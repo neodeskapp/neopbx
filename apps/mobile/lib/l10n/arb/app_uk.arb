@@ -870,6 +870,7 @@
   "signInPasskey": "Увійти з ключем доступу",
   "signInPasskeyFailed": "Вхід за ключем доступу не вдався.",
   "signInPasskeyNone": "На цьому телефоні не знайдено ключа доступу для цієї телефонної системи.",
+  "signInPresetServer": "Адміністратор задав цей сервер: {host}",
   "signInProvider": "Увійти через {name}",
   "signInProviderFailed": "Вхід через {name} не завершився.",
   "signInProviderUnsupported": "Ця телефонна система ще не може впустити застосунок через {name}. Увійди з паролем або звернися до адміністратора.",

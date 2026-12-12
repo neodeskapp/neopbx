@@ -870,6 +870,7 @@
   "signInPasskey": "Logg inn med en tilgangsnøkkel",
   "signInPasskeyFailed": "Innloggingen med tilgangsnøkkelen virket ikke.",
   "signInPasskeyNone": "Ingen passnøkkel for dette telefonsystemet ble funnet på denne telefonen.",
+  "signInPresetServer": "Administratoren din har valgt denne serveren: {host}",
   "signInProvider": "Logg inn med {name}",
   "signInProviderFailed": "Påloggingen via {name} ble ikke fullført.",
   "signInProviderUnsupported": "Dette telefonsystemet kan ennå ikke logge appen inn via {name}. Logg inn med passordet ditt, eller spør administratoren din.",

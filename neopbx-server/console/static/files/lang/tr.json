@@ -6451,6 +6451,7 @@
       "no_methods": "Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.",
       "other_address": "Başka bir adres kullan",
       "passkey_none": "Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.",
+      "preset_server": "Bu sunucuyu yöneticiniz belirledi: {host}",
       "provider": "{name} ile oturum aç",
       "provider_failed": "{name} ile oturum açma tamamlanmadı.",
       "provider_unsupported": "Bu telefon sistemi uygulamada henüz {name} ile oturum açamıyor. Parolanla oturum aç veya yöneticine sor.",

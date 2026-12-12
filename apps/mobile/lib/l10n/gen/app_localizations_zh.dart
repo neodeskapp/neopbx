@@ -2842,6 +2842,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInPasskeyNone => '此手机上未找到此电话系统的通行密钥。';
 
   @override
+  String signInPresetServer(String host) {
+    return '管理员已设置此服务器：$host';
+  }
+
+  @override
   String signInProvider(String name) {
     return '使用 $name 登录';
   }
@@ -6415,6 +6420,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInPasskeyNone => '此手機上找不到此電話系統的通行金鑰。';
+
+  @override
+  String signInPresetServer(String host) {
+    return '管理員已設定此伺服器：$host';
+  }
 
   @override
   String signInProvider(String name) {

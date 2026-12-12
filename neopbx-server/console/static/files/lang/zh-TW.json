@@ -6451,6 +6451,7 @@
       "no_methods": "這個電話系統未提供適用於此 App 的登入方式。",
       "other_address": "使用其他位址",
       "passkey_none": "此手機上找不到此電話系統的通行金鑰。",
+      "preset_server": "管理員已設定此伺服器：{host}",
       "provider": "使用 {name} 登入",
       "provider_failed": "透過 {name} 的登入沒有完成。",
       "provider_unsupported": "這個電話系統目前無法透過 {name} 讓 App 登入。請用密碼登入，或詢問你的管理員。",

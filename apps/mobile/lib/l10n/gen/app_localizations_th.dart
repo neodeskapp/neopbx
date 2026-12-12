@@ -2868,6 +2868,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้';
 
   @override
+  String signInPresetServer(String host) {
+    return 'ผู้ดูแลระบบของคุณกำหนดเซิร์ฟเวอร์นี้: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'เข้าสู่ระบบด้วย $name';
   }

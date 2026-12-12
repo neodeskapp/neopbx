@@ -2890,6 +2890,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInPasskeyNone => 'На цьому телефоні не знайдено ключа доступу для цієї телефонної системи.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Адміністратор задав цей сервер: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Увійти через $name';
   }

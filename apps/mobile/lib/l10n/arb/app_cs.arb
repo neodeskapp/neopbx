@@ -870,6 +870,7 @@
   "signInPasskey": "Přihlásit se přístupovým klíčem",
   "signInPasskeyFailed": "Přihlášení přístupovým klíčem nefungovalo.",
   "signInPasskeyNone": "V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.",
+  "signInPresetServer": "Správce nastavil tento server: {host}",
   "signInProvider": "Přihlásit se přes {name}",
   "signInProviderFailed": "Přihlášení přes {name} nebylo dokončeno.",
   "signInProviderUnsupported": "Tato ústředna zatím nemůže přihlásit aplikaci přes {name}. Přihlas se heslem nebo se zeptej správce.",

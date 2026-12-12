@@ -870,6 +870,7 @@
   "signInPasskey": "パスキーでサインイン",
   "signInPasskeyFailed": "パスキーでのサインインに失敗しました。",
   "signInPasskeyNone": "この電話システム用のパスキーがこの端末に見つかりませんでした。",
+  "signInPresetServer": "このサーバーは管理者が設定しました: {host}",
   "signInProvider": "{name} でサインイン",
   "signInProviderFailed": "{name} でのサインインが完了しませんでした。",
   "signInProviderUnsupported": "この電話システムは、まだ {name} でアプリにサインインできません。パスワードでサインインするか、管理者に問い合わせてください。",

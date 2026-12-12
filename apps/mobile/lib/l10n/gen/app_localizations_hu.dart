@@ -2899,6 +2899,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signInPasskeyNone => 'Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Ezt a kiszolgálót a rendszergazda állította be: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Bejelentkezés ezzel: $name';
   }

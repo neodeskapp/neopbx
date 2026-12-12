@@ -103,6 +103,10 @@ const _dockKey = 'desktop.dock';
 const _dockScreenKey = 'desktop.dock_screen';
 const _keepInTrayKey = 'desktop.keep_in_tray';
 
+/// The person's own start at sign-in from before a policy fixed it, put
+/// back when the policy goes.
+const autostartBeforePolicyKey = 'desktop.autostart_before_policy';
+
 /// Set once the person was told at their first close that the app keeps
 /// running in the tray.
 const trayCloseToldKey = 'desktop.tray_close_told';
@@ -140,17 +144,22 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     } on Object {
       // The system did not answer: shown as off.
     }
-    // What the administrator fixed wins, and the system follows it.
+    // What the administrator fixed wins, and the system follows it. The
+    // person's own choice is kept and comes back with the policy gone.
     final policy = await ref.watch(desktopPolicyProvider.future);
     final fixedStart = policy.startAtSignIn;
-    if (fixedStart != null && fixedStart != start) {
+    final before = await prefs.getString(autostartBeforePolicyKey);
+    final wanted = fixedStart ?? (before == null ? null : before == 'true');
+    if (fixedStart != null && before == null) await prefs.setString(autostartBeforePolicyKey, '$start');
+    if (wanted != null && wanted != start) {
       try {
-        await integration.setAutostart(fixedStart);
-        start = fixedStart;
+        await integration.setAutostart(wanted);
+        start = wanted;
       } on Object {
         // Shown as the system has it.
       }
     }
+    if (fixedStart == null && before != null) await prefs.remove(autostartBeforePolicyKey);
     return DesktopSettings(
       openPhoneLinks: policy.openPhoneLinks ?? open,
       startAtSignIn: start,

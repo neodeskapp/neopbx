@@ -870,6 +870,7 @@
   "signInPasskey": "Conectează-te cu o cheie de acces",
   "signInPasskeyFailed": "Conectarea cu cheia de acces nu a funcționat.",
   "signInPasskeyNone": "Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.",
+  "signInPresetServer": "Administratorul a setat acest server: {host}",
   "signInProvider": "Conectează-te cu {name}",
   "signInProviderFailed": "Conectarea prin {name} nu s-a încheiat.",
   "signInProviderUnsupported": "Această centrală nu poate încă conecta aplicația prin {name}. Conectează-te cu parola sau întreabă administratorul.",

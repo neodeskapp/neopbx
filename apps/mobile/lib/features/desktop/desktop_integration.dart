@@ -152,7 +152,12 @@ class DesktopIntegration {
         }
       case TargetPlatform.macOS:
         try {
-          await _mac.invokeMethod<void>('setDefaultHandler', {'schemes': schemes});
+          // Phone links off: the ones this app has go to another program
+          // that takes them (macOS has no "none").
+          await _mac.invokeMethod<void>('setDefaultHandler', {
+            'schemes': schemes,
+            'release': phoneLinks ? const <String>[] : phoneLinkSchemes,
+          });
         } on MissingPluginException {
           // Tests and hosts without the runner's channel.
         }

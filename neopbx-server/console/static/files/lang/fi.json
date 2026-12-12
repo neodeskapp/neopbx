@@ -6451,6 +6451,7 @@
       "no_methods": "Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.",
       "other_address": "Käytä toista osoitetta",
       "passkey_none": "Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.",
+      "preset_server": "Ylläpitäjäsi on asettanut tämän palvelimen: {host}",
       "provider": "Kirjaudu palvelulla {name}",
       "provider_failed": "Kirjautuminen palvelun {name} kautta ei päättynyt.",
       "provider_unsupported": "Tämä puhelinjärjestelmä ei vielä voi kirjata sovellusta sisään palvelun {name} kautta. Kirjaudu salasanallasi tai kysy ylläpitäjältäsi.",

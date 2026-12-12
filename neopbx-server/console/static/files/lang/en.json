@@ -6451,6 +6451,7 @@
       "no_methods": "This phone system offers no way for this app to sign in.",
       "other_address": "Use another address",
       "passkey_none": "No passkey for this phone system was found on this phone.",
+      "preset_server": "Your administrator set this server: {host}",
       "provider": "Sign in with {name}",
       "provider_failed": "The sign-in through {name} did not finish.",
       "provider_unsupported": "This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.",

@@ -26,6 +26,7 @@ class DesktopSettingsSection extends ConsumerWidget {
     final controller = ref.read(desktopSettingsProvider.notifier);
     final mode = ref.watch(dockCapabilitiesProvider).value?.mode;
     final policy = ref.watch(desktopPolicyProvider).value ?? DesktopPolicy.none;
+    final presetHost = presetServerHost(ref.watch(presetServerProvider).value);
     // One sentence where the system does not give the strip all it wants.
     final note = switch (mode) {
       DockMode.window => l10n.desktopStripNoDock,
@@ -42,6 +43,12 @@ class DesktopSettingsSection extends ConsumerWidget {
             key: const ValueKey('desktop-policy-note'),
             padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
             child: Text(l10n.desktopPolicyNote, style: NeoText.caption.copyWith(color: context.neo.ink2)),
+          ),
+        if (presetHost != null)
+          Padding(
+            key: const ValueKey('desktop-preset-server'),
+            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+            child: Text(l10n.signInPresetServer(presetHost), style: NeoText.caption.copyWith(color: context.neo.ink2)),
           ),
         GroupLabel(l10n.desktopStartTitle),
         const Hairline(),

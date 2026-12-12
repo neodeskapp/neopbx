@@ -870,6 +870,7 @@
   "signInPasskey": "Kirjaudu pääsyavaimella",
   "signInPasskeyFailed": "Kirjautuminen pääsyavaimella ei onnistunut.",
   "signInPasskeyNone": "Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.",
+  "signInPresetServer": "Ylläpitäjäsi on asettanut tämän palvelimen: {host}",
   "signInProvider": "Kirjaudu palvelulla {name}",
   "signInProviderFailed": "Kirjautuminen palvelun {name} kautta ei päättynyt.",
   "signInProviderUnsupported": "Tämä puhelinjärjestelmä ei vielä voi kirjata sovellusta sisään palvelun {name} kautta. Kirjaudu salasanallasi tai kysy ylläpitäjältäsi.",

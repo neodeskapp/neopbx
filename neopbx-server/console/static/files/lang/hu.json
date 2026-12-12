@@ -6451,6 +6451,7 @@
       "no_methods": "Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.",
       "other_address": "Másik cím használata",
       "passkey_none": "Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.",
+      "preset_server": "Ezt a kiszolgálót a rendszergazda állította be: {host}",
       "provider": "Bejelentkezés ezzel: {name}",
       "provider_failed": "A bejelentkezés ezen keresztül nem fejeződött be: {name}.",
       "provider_unsupported": "Ez a telefonrendszer még nem tudja beléptetni az alkalmazást ezen keresztül: {name}. Jelentkezz be a jelszavaddal, vagy kérdezd a rendszergazdát.",

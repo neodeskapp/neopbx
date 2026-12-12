@@ -6451,6 +6451,7 @@
       "no_methods": "Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.",
       "other_address": "Dùng địa chỉ khác",
       "passkey_none": "Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.",
+      "preset_server": "Quản trị viên của bạn đã đặt máy chủ này: {host}",
       "provider": "Đăng nhập bằng {name}",
       "provider_failed": "Đăng nhập qua {name} chưa hoàn tất.",
       "provider_unsupported": "Hệ thống điện thoại này chưa thể đăng nhập ứng dụng qua {name}. Hãy đăng nhập bằng mật khẩu hoặc hỏi quản trị viên.",

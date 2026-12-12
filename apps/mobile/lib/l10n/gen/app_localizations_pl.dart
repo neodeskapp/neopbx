@@ -2896,6 +2896,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get signInPasskeyNone => 'Na tym telefonie nie znaleziono klucza dostępu dla tej centrali.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Administrator ustawił ten serwer: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Zaloguj się przez $name';
   }

@@ -6451,6 +6451,7 @@
       "no_methods": "Această centrală nu oferă nicio metodă de conectare pentru această aplicație.",
       "other_address": "Folosește altă adresă",
       "passkey_none": "Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.",
+      "preset_server": "Administratorul a setat acest server: {host}",
       "provider": "Conectează-te cu {name}",
       "provider_failed": "Conectarea prin {name} nu s-a încheiat.",
       "provider_unsupported": "Această centrală nu poate încă conecta aplicația prin {name}. Conectează-te cu parola sau întreabă administratorul.",

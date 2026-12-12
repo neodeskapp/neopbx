@@ -2888,6 +2888,11 @@ class AppLocalizationsNb extends AppLocalizations {
   String get signInPasskeyNone => 'Ingen passnøkkel for dette telefonsystemet ble funnet på denne telefonen.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Administratoren din har valgt denne serveren: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Logg inn med $name';
   }

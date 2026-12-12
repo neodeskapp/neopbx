@@ -6451,6 +6451,7 @@
       "no_methods": "Questo centralino non offre alcun modo per accedere da questa app.",
       "other_address": "Usa un altro indirizzo",
       "passkey_none": "Nessuna passkey per questo centralino trovata su questo telefono.",
+      "preset_server": "L'amministratore ha impostato questo server: {host}",
       "provider": "Accedi con {name}",
       "provider_failed": "L’accesso tramite {name} non si è concluso.",
       "provider_unsupported": "Questo centralino non può ancora far accedere l’app tramite {name}. Accedi con la password o chiedi al tuo amministratore.",

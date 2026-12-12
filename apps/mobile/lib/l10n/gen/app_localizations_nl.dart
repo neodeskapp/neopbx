@@ -2898,6 +2898,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInPasskeyNone => 'Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.';
 
   @override
+  String signInPresetServer(String host) {
+    return 'Je beheerder heeft deze server ingesteld: $host';
+  }
+
+  @override
   String signInProvider(String name) {
     return 'Aanmelden met $name';
   }

@@ -54,6 +54,9 @@ class _NeoPbxAppState extends ConsumerState<NeoPbxApp> {
       case SignInReturnLink(:final uri):
         ref.read(desktopBrowserSignInProvider).complete(uri);
       case final PhoneLink link:
+        // Phone links off (the person's choice or the administrator's): a
+        // link the system still hands over is not taken.
+        if (!(await ref.read(desktopSettingsProvider.future)).openPhoneLinks) return;
         // The phone systems load first, so a link that started the app
         // finds the one that is signed in.
         await ref.read(phoneSystemsProvider.future);
