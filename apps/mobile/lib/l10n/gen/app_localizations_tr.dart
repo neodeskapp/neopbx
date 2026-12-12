@@ -1524,6 +1524,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopDockWhereText => 'Bu ekranın iki yanında da başka monitörler başlıyor. Bir ekran ve bir kenar seç.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Devam etmeden önce bu telefon sistemine güvendiğinden emin ol. Bu bilgisayar, kodu oluşturan hesapla oturum açacak.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Bu bilgisayarda bu telefon sisteminde zaten $account oturum açmış durumda. Devam edersen bu oturum değiştirilir.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Gelen arama';
 
   @override
@@ -1547,6 +1556,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopLinkTitle => 'Telefon bağlantısından ara';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX\'in arama yapmak ve almak için mikrofona ihtiyacı var. Bilgisayarın ayarlarında NeoPBX için mikrofona izin ver, sonra geri gel.';
+
+  @override
+  String get desktopMoveBack => 'Bu bilgisayara geri taşı';
+
+  @override
   String get desktopNameOnComputer => 'Bu bilgisayardaki ad';
 
   @override
@@ -1557,6 +1573,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Sistem ayarlarını aç';
+
+  @override
+  String get desktopPasskeyNone => 'Bu bilgisayarda bu telefon sistemi için geçiş anahtarı bulunamadı.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line hattında';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Bu bilgisayarı artık kullanamazsan her kod seni bir kez oturum açtırır. Onları güvenli bir yerde sakla. Onları yalnızca şimdi görüyorsun.';
 
   @override
   String get desktopRemoveFromComputer => 'Bu bilgisayardan kaldır';
@@ -1573,6 +1601,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Bu bilgisayar';
+
+  @override
+  String get desktopSetupPasskey => 'Bu bilgisayarda geçiş anahtarı kullan';
 
   @override
   String get desktopShortcutCallSelection => 'Seçili numarayı ara';
@@ -1683,6 +1714,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'NeoPBX\'i göster';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX\'in karşılama mesajı kaydetmek için mikrofona ihtiyacı var. Bilgisayarın ayarlarında NeoPBX için mikrofona izin ver, sonra tekrar dene.';
 
   @override
   String dialCallAgain(String name, String number) {
