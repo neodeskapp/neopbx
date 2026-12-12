@@ -373,6 +373,8 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
   }
 
   static String _kindText(AppLocalizations l10n, RecentCallItem call) {
+    if (call.missedAsFax) return l10n.recentMissedAsFax;
+    if (call.fax) return l10n.tabsFax;
     final base = switch (call.kind) {
       RecentCallKind.missed => l10n.recentMissed,
       RecentCallKind.incoming => l10n.recentIncoming,
