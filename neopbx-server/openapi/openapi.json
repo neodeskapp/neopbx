@@ -48996,7 +48996,7 @@
           "fax"
         ],
         "summary": "Send a fax again",
-        "description": "A fax sent that failed or was cancelled goes into the queue again with a fresh set of tries, while its pages are kept. 409 `fax_not_retryable`.",
+        "description": "A fax sent that failed or was cancelled goes into the queue again with a fresh set of tries, while its pages are kept. It is refused before anything is queued when its sender could not send it: 409 `fax_no_extension` to the sender without an extension, `fax_sender_left` to anyone else when the sender has no extension, is disabled or may no longer send from the box. 409 `fax_not_retryable`.",
         "security": [
           {
             "session": []

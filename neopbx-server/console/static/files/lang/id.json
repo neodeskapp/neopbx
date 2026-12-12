@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Nomor internal ini bukan kotak faks. Masukkan nomor faks.",
     "fax_recipient_invalid": "Faks dikirim ke nomor luar atau ke kotak faks lain di server ini, tidak pernah ke nomor darurat.",
     "fax_recipient_own_box": "Ini nomor kotak itu sendiri. Masukkan nomor faks penerima.",
+    "fax_sender_left": "Orang yang mengirim faks ini tidak bisa lagi mengirimnya: sekarang ia tidak punya ekstensi, atau tidak boleh lagi mengirim dari kotaknya.",
     "fax_settings_invalid": "Beberapa pengaturan faks berada di luar rentang.",
     "fax_station_id_invalid": "ID stasiun menerima paling banyak 20 angka, tanda plus, dan spasi.",
     "fax_upload_corrupt": "File tidak dapat dibaca.",

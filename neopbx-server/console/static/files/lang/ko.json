@@ -480,6 +480,7 @@
     "fax_recipient_internal": "이 내선 번호는 팩스함이 아닙니다. 팩스 번호를 입력하세요.",
     "fax_recipient_invalid": "팩스는 외부 번호나 이 서버의 다른 팩스함으로 가며, 긴급 번호로는 가지 않습니다.",
     "fax_recipient_own_box": "이 번호는 팩스함 자신의 번호입니다. 받는 사람의 팩스 번호를 입력하세요.",
+    "fax_sender_left": "이 팩스를 보낸 사람이 더 이상 보낼 수 없습니다. 지금 내선이 없거나 그 팩스함에서 더 이상 보낼 수 없습니다.",
     "fax_settings_invalid": "일부 팩스 설정이 범위를 벗어났습니다.",
     "fax_station_id_invalid": "스테이션 ID에는 숫자, 더하기 기호, 공백을 20자까지 쓸 수 있습니다.",
     "fax_upload_corrupt": "파일을 읽을 수 없습니다.",

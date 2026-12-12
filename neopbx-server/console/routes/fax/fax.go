@@ -889,7 +889,7 @@ func (h *handlers) retry(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	got, err := h.s.Retry(r.Context(), f, func(tx *store.Tx) error {
+	got, err := h.s.Retry(r.Context(), f, accountID(r), func(tx *store.Tx) error {
 		return audit(r, tx, auditlog.Entry{Action: "fax.retried", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
 			Details: map[string]any{"box": f.BoxName, "to": f.RemoteNumber}})
 	})

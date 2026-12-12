@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Ten numer wewnętrzny nie jest skrzynką faksową. Wpisz numer faksu.",
     "fax_recipient_invalid": "Faksy idą na numery zewnętrzne albo do innej skrzynki faksowej na tym serwerze, nigdy na numery alarmowe.",
     "fax_recipient_own_box": "To numer tej skrzynki. Wpisz numer faksu odbiorcy.",
+    "fax_sender_left": "Osoba, która wysłała ten faks, nie może już go wysłać: nie ma teraz numeru wewnętrznego albo nie może już wysyłać z jego skrzynki.",
     "fax_settings_invalid": "Niektóre ustawienia faksu są poza zakresem.",
     "fax_station_id_invalid": "Identyfikator stacji przyjmuje najwyżej 20 cyfr, plusów i spacji.",
     "fax_upload_corrupt": "Nie udało się odczytać pliku.",

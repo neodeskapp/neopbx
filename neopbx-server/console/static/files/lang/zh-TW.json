@@ -480,6 +480,7 @@
     "fax_recipient_internal": "這個內部號碼不是傳真箱。請輸入傳真號碼。",
     "fax_recipient_invalid": "傳真只會送往外部號碼或此伺服器的其他傳真箱，絕不會送往緊急號碼。",
     "fax_recipient_own_box": "這是該傳真箱自己的號碼。請輸入收件人的傳真號碼。",
+    "fax_sender_left": "傳送此傳真的人已無法再傳送：他現在沒有分機，或已無權從其傳真箱傳送。",
     "fax_settings_invalid": "部分傳真設定超出範圍。",
     "fax_station_id_invalid": "站台 ID 最多 20 個數字、加號和空格。",
     "fax_upload_corrupt": "無法讀取檔案。",

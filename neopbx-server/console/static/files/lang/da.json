@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Dette interne nummer er ikke en faxboks. Skriv et faxnummer.",
     "fax_recipient_invalid": "Faxer går til eksterne numre eller til en anden faxboks på denne server, aldrig til nødnumre.",
     "fax_recipient_own_box": "Det er boksens eget nummer. Skriv modtagerens faxnummer.",
+    "fax_sender_left": "Den person, der sendte denne fax, kan ikke længere sende den: personen har intet lokalnummer nu eller må ikke længere sende fra dens boks.",
     "fax_settings_invalid": "Nogle faxindstillinger er uden for intervallet.",
     "fax_station_id_invalid": "Stations-id tager højst 20 cifre, plustegn og mellemrum.",
     "fax_upload_corrupt": "Filen kunne ikke læses.",

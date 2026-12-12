@@ -495,7 +495,7 @@ func TestABusyFaxIsTriedAgainThenGivenUp(t *testing.T) {
 			t.Fatalf("report %+v", mails)
 		}
 		// A retry gives it a new set of tries.
-		got, err = f.s.Retry(f.ctx, got, func(tx *store.Tx) error { return nil })
+		got, err = f.s.Retry(f.ctx, got, *got.SentBy, func(tx *store.Tx) error { return nil })
 		if err != nil || got.Status != StatusQueued || got.MaxAttempts != 4 {
 			t.Fatalf("retry %+v %v", got, err)
 		}

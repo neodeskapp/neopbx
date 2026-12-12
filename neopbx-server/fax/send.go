@@ -505,6 +505,36 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 	}
 }
 
+// senderCanSend checks what start checks of a fax's sender before a try:
+// they may still send from the box and have an extension.
+func (s *Service) senderCanSend(ctx context.Context, f Fax, by int64) error {
+	refuse := ErrSenderLeft
+	if f.SentBy != nil && *f.SentBy == by {
+		refuse = ErrNoExtension
+	}
+	if f.SentBy == nil {
+		return refuse
+	}
+	b, err := GetBox(ctx, s.o.DB, f.BoxID)
+	if err != nil {
+		return err
+	}
+	may, err := MaySendFrom(ctx, s.o.DB, *f.SentBy, b)
+	if err != nil {
+		return err
+	}
+	if !may {
+		return ErrSenderLeft
+	}
+	if _, err := senderExtension(ctx, s.o.DB, *f.SentBy); err != nil {
+		if errors.Is(err, ErrNoExtension) {
+			return refuse
+		}
+		return err
+	}
+	return nil
+}
+
 // MaySendFrom reports whether an account may still send from a box: it
 // is active, and it reads the box itself or, for a department or shared
 // box, holds fax.send with fax.view or fax.edit in the box's department.
@@ -719,10 +749,17 @@ func (s *Service) stopCall(ctx context.Context, sender Sender, id int64) {
 }
 
 // Retry queues a fax that failed or was cancelled again, with a fresh set
-// of tries, while its pages are still there.
-func (s *Service) Retry(ctx context.Context, f Fax, audit func(tx *store.Tx) error) (Fax, error) {
+// of tries, while its pages are still there. by is who asks. A fax whose
+// sender could not send it at the start of the next try is refused here
+// instead (#1530): the sender without an extension gets ErrNoExtension,
+// anyone else ErrSenderLeft, as the queue would fail it with no_extension
+// or sender_left.
+func (s *Service) Retry(ctx context.Context, f Fax, by int64, audit func(tx *store.Tx) error) (Fax, error) {
 	if f.Direction != DirectionOut || (f.Status != StatusFailed && f.Status != StatusCancelled) {
 		return Fax{}, ErrNotRetryable
+	}
+	if err := s.senderCanSend(ctx, f, by); err != nil {
+		return Fax{}, err
 	}
 	dir := s.folder(f.file)
 	if dir == "" {

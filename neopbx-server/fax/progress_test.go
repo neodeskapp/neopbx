@@ -287,7 +287,7 @@ func TestCancellingAFaxMidPageKeepsItsPagesAndStartsNoRetry(t *testing.T) {
 			t.Fatalf("hooks %v", hooks)
 		}
 		// Send again goes out again.
-		again, err := f.s.Retry(f.ctx, got, func(tx *store.Tx) error { return nil })
+		again, err := f.s.Retry(f.ctx, got, *got.SentBy, func(tx *store.Tx) error { return nil })
 		if err != nil || again.Stage != StageQueued || again.PagesDone != 0 {
 			t.Fatalf("send again %+v %v", again, err)
 		}

@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Este número interno não é uma caixa de fax. Digite um número de fax.",
     "fax_recipient_invalid": "Os faxes vão para números externos ou para outra caixa de fax deste servidor, nunca para números de emergência.",
     "fax_recipient_own_box": "Este é o número da própria caixa. Digite o número de fax do destinatário.",
+    "fax_sender_left": "A pessoa que enviou este fax não pode mais enviá-lo: agora não tem ramal ou não pode mais enviar da caixa dele.",
     "fax_settings_invalid": "Algumas configurações de fax estão fora do intervalo.",
     "fax_station_id_invalid": "O ID da estação aceita até 20 dígitos, sinais de mais e espaços.",
     "fax_upload_corrupt": "Não foi possível ler o arquivo.",

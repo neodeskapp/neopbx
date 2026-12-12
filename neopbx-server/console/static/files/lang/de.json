@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Diese interne Nummer ist keine Faxbox. Gib eine Faxnummer ein.",
     "fax_recipient_invalid": "Faxe gehen an Nummern draußen oder an ein anderes Faxpostfach dieses Servers, nie an Notrufnummern.",
     "fax_recipient_own_box": "Das ist die eigene Nummer der Faxbox. Gib die Faxnummer des Empfängers ein.",
+    "fax_sender_left": "Die Person, die dieses Fax gesendet hat, kann es nicht mehr senden, weil die Person jetzt keine Nebenstelle hat oder aus dieser Box nicht mehr senden darf.",
     "fax_settings_invalid": "Einige Faxeinstellungen liegen außerhalb des erlaubten Bereichs.",
     "fax_station_id_invalid": "Die Stationskennung nimmt höchstens 20 Ziffern, Pluszeichen und Leerzeichen.",
     "fax_upload_corrupt": "Die Datei lässt sich nicht lesen.",

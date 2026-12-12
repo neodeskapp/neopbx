@@ -480,6 +480,7 @@
     "fax_recipient_internal": "This internal number is not a fax box. Enter a fax number.",
     "fax_recipient_invalid": "Faxes go to outside numbers or to another fax box of this server, never to emergency numbers.",
     "fax_recipient_own_box": "This is the box's own number. Enter the recipient's fax number.",
+    "fax_sender_left": "The person who sent this fax can no longer send it: they have no extension now, or may no longer send from its box.",
     "fax_settings_invalid": "Some fax settings are out of range.",
     "fax_station_id_invalid": "The station ID takes up to 20 digits, plus signs and spaces.",
     "fax_upload_corrupt": "The file could not be read.",

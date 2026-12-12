@@ -217,11 +217,15 @@ var (
 	ErrUploadCorrupt     = problem(http.StatusUnprocessableEntity, "fax_upload_corrupt")
 	ErrPDFUnsupported    = problem(http.StatusUnprocessableEntity, "fax_pdf_unsupported")
 	ErrNoExtension       = problem(http.StatusConflict, "fax_no_extension")
-	ErrNotRetryable      = problem(http.StatusConflict, "fax_not_retryable")
-	ErrNotCancellable    = problem(http.StatusConflict, "fax_not_cancellable")
-	ErrSettingsInvalid   = problem(http.StatusUnprocessableEntity, "fax_settings_invalid")
-	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
-	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
+	// ErrSenderLeft refuses sending a fax again whose sender can no
+	// longer send it (no extension, disabled, lost the box), when someone
+	// else asks; the sender themselves gets ErrNoExtension.
+	ErrSenderLeft      = problem(http.StatusConflict, "fax_sender_left")
+	ErrNotRetryable    = problem(http.StatusConflict, "fax_not_retryable")
+	ErrNotCancellable  = problem(http.StatusConflict, "fax_not_cancellable")
+	ErrSettingsInvalid = problem(http.StatusUnprocessableEntity, "fax_settings_invalid")
+	ErrNoDocument      = problem(http.StatusNotFound, "fax_no_document")
+	ErrBoxInUse        = problem(http.StatusConflict, "fax_box_in_use")
 	// ErrBoxAutomatic refuses deleting a box the server made for a person
 	// or a department, or giving it to someone else.
 	ErrBoxAutomatic = problem(http.StatusConflict, "fax_box_automatic")

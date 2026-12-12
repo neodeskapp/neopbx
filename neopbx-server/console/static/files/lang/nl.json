@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Dit interne nummer is geen faxbox. Vul een faxnummer in.",
     "fax_recipient_invalid": "Faxen gaan naar externe nummers of naar een andere faxbox van deze server, nooit naar alarmnummers.",
     "fax_recipient_own_box": "Dit is het eigen nummer van de faxbox. Vul het faxnummer van de ontvanger in.",
+    "fax_sender_left": "De persoon die deze fax heeft verstuurd, kan hem niet meer versturen: die heeft nu geen toestel of mag niet meer vanuit de box versturen.",
     "fax_settings_invalid": "Sommige faxinstellingen vallen buiten het bereik.",
     "fax_station_id_invalid": "De station-ID neemt hoogstens 20 cijfers, plustekens en spaties.",
     "fax_upload_corrupt": "Het bestand kon niet worden gelezen.",

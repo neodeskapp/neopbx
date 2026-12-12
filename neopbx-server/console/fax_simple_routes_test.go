@@ -586,3 +586,38 @@ func TestAPersonKeepsTheirBoxWithoutAnExtension(t *testing.T) {
 		}
 	})
 }
+
+// Send again is refused before anything is queued when the fax's sender
+// has no extension (#1530), for the sender with a session or a token and
+// for someone with fax.edit.
+func TestARetryWithoutAnExtensionIsRefused(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		owner.do("POST", "/api/roles", map[string]any{"key": "scripting_user", "name": "Scripting user", "base_role": "user",
+			"permissions": []string{"token.create", "fax.view", "fax.send"}}).want(t, 201, "a user who makes API tokens")
+		ben := s.addUser(owner, "ben", main, "scripting_user")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		b := s.login("ben", "ben-password", "192.0.2.61")
+		script := s.client("192.0.2.62")
+		script.bearer = b.do("POST", "/api/tokens", map[string]any{"name": "laptop", "permissions": []string{"fax.view", "fax.send"}}).
+			want(t, 201, "ben's token").data()["token"].(string)
+		id := b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "send").data()["id"].(string)
+		b.do("POST", "/api/faxes/"+id+"/cancel", nil).want(t, 200, "cancel")
+		owner.do("PATCH", "/api/extensions/"+ext, map[string]any{"account_id": ""}).want(t, 200, "ben loses his extension")
+		for _, c := range []struct {
+			name string
+			who  *client
+			code string
+		}{{"ben", b, "fax_no_extension"}, {"ben's token", script, "fax_no_extension"}, {"the owner", owner, "fax_sender_left"}} {
+			if a := c.who.do("POST", "/api/faxes/"+id+"/retry", nil); a.status != 409 || a.code() != c.code {
+				t.Errorf("%s sends ben's fax again: %d %s", c.name, a.status, a.raw)
+			}
+		}
+		if got := b.do("GET", "/api/faxes/"+id, nil).want(t, 200, "the fax").data(); got["status"] != "cancelled" {
+			t.Errorf("the fax is %v", got["status"])
+		}
+	})
+}

@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Acest număr intern nu este o cutie de fax. Introdu un număr de fax.",
     "fax_recipient_invalid": "Faxurile merg la numere externe sau la altă căsuță de fax de pe acest server, niciodată la numere de urgență.",
     "fax_recipient_own_box": "Acesta este numărul cutiei înseși. Introdu numărul de fax al destinatarului.",
+    "fax_sender_left": "Persoana care a trimis acest fax nu îl mai poate trimite: nu are acum interior sau nu mai poate trimite din căsuța lui.",
     "fax_settings_invalid": "Unele setări de fax sunt în afara intervalului.",
     "fax_station_id_invalid": "ID-ul stației acceptă cel mult 20 de cifre, semne plus și spații.",
     "fax_upload_corrupt": "Fișierul nu a putut fi citit.",

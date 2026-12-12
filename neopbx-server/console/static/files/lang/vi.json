@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Số nội bộ này không phải hộp fax. Nhập một số fax.",
     "fax_recipient_invalid": "Fax đi tới số bên ngoài hoặc tới hộp fax khác trên máy chủ này, không bao giờ tới số khẩn cấp.",
     "fax_recipient_own_box": "Đây là số của chính hộp fax. Nhập số fax của người nhận.",
+    "fax_sender_left": "Người đã gửi fax này không thể gửi lại: hiện họ không có máy lẻ, hoặc không còn được gửi từ hộp của nó.",
     "fax_settings_invalid": "Một số cài đặt fax nằm ngoài phạm vi.",
     "fax_station_id_invalid": "Mã trạm nhận tối đa 20 chữ số, dấu cộng và khoảng trắng.",
     "fax_upload_corrupt": "Không đọc được tệp.",

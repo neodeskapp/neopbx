@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Ez a belső szám nem faxfiók. Adj meg egy faxszámot.",
     "fax_recipient_invalid": "A faxok külső számokra vagy e szerver másik faxdobozába mennek, segélyhívó számra soha.",
     "fax_recipient_own_box": "Ez a fiók saját száma. Add meg a címzett faxszámát.",
+    "fax_sender_left": "Aki ezt a faxot küldte, már nem küldheti el: most nincs melléke, vagy már nem küldhet a fiókjából.",
     "fax_settings_invalid": "Néhány faxbeállítás a tartományon kívül esik.",
     "fax_station_id_invalid": "Az állomásazonosító legfeljebb 20 számjegyet, pluszjelet és szóközt fogad el.",
     "fax_upload_corrupt": "A fájlt nem sikerült beolvasni.",

@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Det här interna numret är ingen faxbox. Ange ett faxnummer.",
     "fax_recipient_invalid": "Fax går till externa nummer eller till en annan faxlåda på den här servern, aldrig till nödnummer.",
     "fax_recipient_own_box": "Det är boxens eget nummer. Ange mottagarens faxnummer.",
+    "fax_sender_left": "Personen som skickade faxet kan inte längre skicka det: personen har ingen anknytning nu eller får inte längre skicka från dess låda.",
     "fax_settings_invalid": "Vissa faxinställningar ligger utanför intervallet.",
     "fax_station_id_invalid": "Stations-id tar högst 20 siffror, plustecken och mellanslag.",
     "fax_upload_corrupt": "Filen kunde inte läsas.",

@@ -480,6 +480,7 @@
     "fax_recipient_internal": "Ce numéro interne n'est pas une boîte de fax. Saisissez un numéro de fax.",
     "fax_recipient_invalid": "Les fax vont vers des numéros extérieurs ou vers une autre boîte de fax de ce serveur, jamais vers des numéros d'urgence.",
     "fax_recipient_own_box": "C'est le numéro de la boîte elle-même. Saisissez le numéro de fax du destinataire.",
+    "fax_sender_left": "La personne qui a envoyé ce fax ne peut plus l'envoyer : elle n'a plus de poste ou ne peut plus envoyer depuis sa boîte.",
     "fax_settings_invalid": "Certains réglages de fax sont hors limites.",
     "fax_station_id_invalid": "L'identifiant de poste prend au plus 20 chiffres, signes plus et espaces.",
     "fax_upload_corrupt": "Le fichier n'a pas pu être lu.",
