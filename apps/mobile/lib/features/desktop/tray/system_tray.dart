@@ -278,10 +278,14 @@ class _Menu extends DBusObject {
       // An underscore marks the access key in dbusmenu; a name's own is doubled.
       'label': DBusString(item.label.replaceAll('_', '__')),
       'enabled': DBusBoolean(item.enabled),
-      if (item.checked || _inGroup(item)) ...{
+      if (item.id == TrayAction.dock) ...{
+        'toggle-type': const DBusString('checkmark'),
+        'toggle-state': DBusInt32(item.checked ? 1 : 0),
+      } else if (item.checked || _inGroup(item)) ...{
         'toggle-type': const DBusString('radio'),
         'toggle-state': DBusInt32(item.checked ? 1 : 0),
       },
+      if (item.keys.isNotEmpty) 'shortcut': dbusMenuShortcut(item.keys),
     };
   }
 
@@ -370,4 +374,21 @@ class _Menu extends DBusObject {
     final item = _items[id - 1];
     if (!item.separator && item.enabled) _onClick(item.id);
   }
+}
+
+/// A shortcut as dbusmenu shows it beside a row: "Ctrl+Shift+Space" is
+/// [["Control", "Shift", "space"]] (modifier names, then the key's X name).
+DBusArray dbusMenuShortcut(String keys) {
+  final parts = keys.split('+');
+  String name(String p) => switch (p) {
+    'Ctrl' => 'Control',
+    'Super' || 'Cmd' => 'Super',
+    'Option' => 'Alt',
+    'Space' => 'space',
+    _ when p.length == 1 => p.toLowerCase(),
+    _ => p,
+  };
+  return DBusArray(DBusSignature('as'), [
+    DBusArray.string([for (final p in parts) name(p)]),
+  ]);
 }

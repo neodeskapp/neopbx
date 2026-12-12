@@ -1580,6 +1580,35 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopSessionsThisComputer => 'Este ordenador';
 
   @override
+  String get desktopShortcutCallSelection => 'Llamar al número seleccionado';
+
+  @override
+  String get desktopShortcutCopy => 'Copia un número en cualquier programa y pulsa el atajo.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Este atajo no funciona. Usa una tecla modificadora como Ctrl, Alt o Mayús con una tecla, por ejemplo Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Ninguna';
+
+  @override
+  String get desktopShortcutPress => 'Pulsa las teclas, o Retroceso para ninguna';
+
+  @override
+  String get desktopShortcutSelect => 'Selecciona un número en cualquier programa y pulsa el atajo.';
+
+  @override
+  String get desktopShortcutTaken => 'Otro programa usa este atajo. Elige otro.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Este escritorio no deja a las apps tener atajos mientras otro programa está delante.';
+
+  @override
+  String get desktopShortcutsTitle => 'Teclado';
+
+  @override
   String get desktopSignOutComputer => 'Cerrar sesión en este ordenador';
 
   @override

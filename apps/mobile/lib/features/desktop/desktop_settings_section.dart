@@ -7,6 +7,7 @@ import '../../core/platform/desktop_window.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import 'desktop_providers.dart';
+import 'shortcuts/shortcut_settings.dart';
 import 'strip/strip_state.dart';
 import 'tray/tray_providers.dart';
 import 'window/window_layout.dart';
@@ -59,6 +60,7 @@ class DesktopSettingsSection extends ConsumerWidget {
           switchValue: settings.openPhoneLinks,
           onPressed: () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
         ),
+        const ShortcutSettings(),
         // Docking only where the system can do it right (P87: off by default).
         if (docks) ...[
           GroupLabel(l10n.desktopStripEdge),

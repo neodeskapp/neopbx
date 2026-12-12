@@ -193,6 +193,9 @@ void main() {
     final links = tester.getRect(find.byKey(const ValueKey('desktop-open-links')));
     final edgeGroup = tester.getRect(find.text(l10n.desktopStripEdge));
     expect(links.bottom, lessThanOrEqualTo(edgeGroup.top));
+    // The keyboard group, where shown, comes after the links, not between.
+    final keyboard = find.text(l10n.desktopShortcutsTitle);
+    if (keyboard.evaluate().isNotEmpty) expect(links.bottom, lessThanOrEqualTo(tester.getRect(keyboard).top));
   }, variant: _desktop);
 
   testWidgets('Dock to the screen edge in the tray menu docks at a free edge, and undocks', (tester) async {

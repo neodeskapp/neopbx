@@ -11,6 +11,7 @@ import '../../core/platform/desktop_window.dart';
 import 'call_notifications.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
+import 'shortcuts/global_shortcuts.dart';
 import 'strip/strip_state.dart';
 import 'tray/tray_providers.dart';
 import 'window/window_place.dart';
@@ -231,6 +232,7 @@ void startDesktopIntegration(ProviderContainer container) {
   // Listened, not read: the window's place is kept while the app runs.
   container.listen(windowKeeperProvider, (_, _) {});
   container.listen(trayProvider, (_, _) {});
+  container.listen(shortcutsProvider, (_, _) {});
   if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }
