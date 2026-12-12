@@ -1828,6 +1828,7 @@
       "note": "Anteckning på försättsbladet",
       "note_placeholder": "En anteckning till mottagaren",
       "page": "Sida {page}",
+      "page_failed": "Den här sidan kunde inte visas.",
       "page_fit": "Hela sidan",
       "page_of": "Sida {page} av {pages}",
       "page_zoom": "Zooma in",

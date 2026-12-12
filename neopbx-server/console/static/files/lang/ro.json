@@ -1828,6 +1828,7 @@
       "note": "Notă pe copertă",
       "note_placeholder": "O notă pentru destinatar",
       "page": "Pagina {page}",
+      "page_failed": "Această pagină nu a putut fi afișată.",
       "page_fit": "Pagina întreagă",
       "page_of": "Pagina {page} din {pages}",
       "page_zoom": "Mărește",

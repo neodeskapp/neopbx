@@ -1828,6 +1828,7 @@
       "note": "Note on the cover page",
       "note_placeholder": "A note for the recipient",
       "page": "Page {page}",
+      "page_failed": "This page could not be shown.",
       "page_fit": "Whole page",
       "page_of": "Page {page} of {pages}",
       "page_zoom": "Zoom in",

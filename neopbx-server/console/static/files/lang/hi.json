@@ -1828,6 +1828,7 @@
       "note": "कवर पेज पर नोट",
       "note_placeholder": "पाने वाले के लिए एक नोट",
       "page": "पेज {page}",
+      "page_failed": "यह पेज दिखाया नहीं जा सका।",
       "page_fit": "पूरा पेज",
       "page_of": "पेज {page}/{pages}",
       "page_zoom": "ज़ूम इन करें",

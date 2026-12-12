@@ -1828,6 +1828,7 @@
       "note": "ملاحظة على صفحة الغلاف",
       "note_placeholder": "ملاحظة للمستلم",
       "page": "الصفحة {page}",
+      "page_failed": "تعذر عرض هذه الصفحة.",
       "page_fit": "الصفحة كاملة",
       "page_of": "الصفحة {page} من {pages}",
       "page_zoom": "تكبير",

@@ -1828,6 +1828,7 @@
       "note": "Notitie op het voorblad",
       "note_placeholder": "Een notitie voor de ontvanger",
       "page": "Pagina {page}",
+      "page_failed": "Deze pagina kon niet worden getoond.",
       "page_fit": "Hele pagina",
       "page_of": "Pagina {page} van {pages}",
       "page_zoom": "Inzoomen",

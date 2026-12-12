@@ -1828,6 +1828,7 @@
       "note": "Nota sulla copertina",
       "note_placeholder": "Una nota per il destinatario",
       "page": "Pagina {page}",
+      "page_failed": "Non è stato possibile mostrare questa pagina.",
       "page_fit": "Pagina intera",
       "page_of": "Pagina {page} di {pages}",
       "page_zoom": "Ingrandisci",

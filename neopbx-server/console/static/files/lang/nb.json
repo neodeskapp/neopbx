@@ -1828,6 +1828,7 @@
       "note": "Notat på forsiden",
       "note_placeholder": "Et notat til mottakeren",
       "page": "Side {page}",
+      "page_failed": "Denne siden kunne ikke vises.",
       "page_fit": "Hele siden",
       "page_of": "Side {page} av {pages}",
       "page_zoom": "Zoom inn",

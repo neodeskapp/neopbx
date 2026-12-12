@@ -1828,6 +1828,7 @@
       "note": "Notatka na stronie tytułowej",
       "note_placeholder": "Notatka dla odbiorcy",
       "page": "Strona {page}",
+      "page_failed": "Nie udało się wyświetlić tej strony.",
       "page_fit": "Cała strona",
       "page_of": "Strona {page} z {pages}",
       "page_zoom": "Powiększ",

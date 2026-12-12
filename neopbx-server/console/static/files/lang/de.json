@@ -1828,6 +1828,7 @@
       "note": "Notiz auf dem Deckblatt",
       "note_placeholder": "Eine Notiz für den Empfänger",
       "page": "Seite {page}",
+      "page_failed": "Diese Seite konnte nicht angezeigt werden.",
       "page_fit": "Ganze Seite",
       "page_of": "Seite {page} von {pages}",
       "page_zoom": "Vergrößern",

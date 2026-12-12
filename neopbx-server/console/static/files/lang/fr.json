@@ -1828,6 +1828,7 @@
       "note": "Note sur la page de garde",
       "note_placeholder": "Une note pour le destinataire",
       "page": "Page {page}",
+      "page_failed": "Cette page n'a pas pu être affichée.",
       "page_fit": "Page entière",
       "page_of": "Page {page} sur {pages}",
       "page_zoom": "Agrandir",

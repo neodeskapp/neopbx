@@ -1828,6 +1828,7 @@
       "note": "Poznámka na titulní straně",
       "note_placeholder": "Poznámka pro příjemce",
       "page": "Stránka {page}",
+      "page_failed": "Tuto stránku se nepodařilo zobrazit.",
       "page_fit": "Celá stránka",
       "page_of": "Stránka {page} z {pages}",
       "page_zoom": "Přiblížit",

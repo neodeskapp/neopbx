@@ -1828,6 +1828,7 @@
       "note": "Kapak sayfasındaki not",
       "note_placeholder": "Alıcıya bir not",
       "page": "Sayfa {page}",
+      "page_failed": "Bu sayfa gösterilemedi.",
       "page_fit": "Tüm sayfa",
       "page_of": "Sayfa {page}/{pages}",
       "page_zoom": "Yakınlaştır",

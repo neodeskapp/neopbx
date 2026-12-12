@@ -1828,6 +1828,7 @@
       "note": "Catatan di halaman sampul",
       "note_placeholder": "Catatan untuk penerima",
       "page": "Halaman {page}",
+      "page_failed": "Halaman ini tidak dapat ditampilkan.",
       "page_fit": "Seluruh halaman",
       "page_of": "Halaman {page} dari {pages}",
       "page_zoom": "Perbesar",

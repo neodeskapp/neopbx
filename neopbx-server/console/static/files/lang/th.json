@@ -1828,6 +1828,7 @@
       "note": "บันทึกบนหน้าปก",
       "note_placeholder": "บันทึกถึงผู้รับ",
       "page": "หน้า {page}",
+      "page_failed": "ไม่สามารถแสดงหน้านี้ได้",
       "page_fit": "ทั้งหน้า",
       "page_of": "หน้า {page} จาก {pages}",
       "page_zoom": "ขยาย",

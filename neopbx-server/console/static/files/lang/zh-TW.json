@@ -1828,6 +1828,7 @@
       "note": "封面頁備註",
       "note_placeholder": "給收件人的備註",
       "page": "第 {page} 頁",
+      "page_failed": "無法顯示此頁面。",
       "page_fit": "整頁",
       "page_of": "第 {page} 頁，共 {pages} 頁",
       "page_zoom": "放大",

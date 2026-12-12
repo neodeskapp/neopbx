@@ -1828,6 +1828,7 @@
       "note": "Ghi chú trên trang bìa",
       "note_placeholder": "Ghi chú cho người nhận",
       "page": "Trang {page}",
+      "page_failed": "Không thể hiển thị trang này.",
       "page_fit": "Cả trang",
       "page_of": "Trang {page}/{pages}",
       "page_zoom": "Phóng to",

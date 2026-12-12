@@ -1828,6 +1828,7 @@
       "note": "Megjegyzés a fedőlapon",
       "note_placeholder": "Megjegyzés a címzettnek",
       "page": "{page}. oldal",
+      "page_failed": "Ezt az oldalt nem sikerült megjeleníteni.",
       "page_fit": "Teljes oldal",
       "page_of": "{page}. oldal / {pages}",
       "page_zoom": "Nagyítás",

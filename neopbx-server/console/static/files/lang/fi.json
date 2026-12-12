@@ -1828,6 +1828,7 @@
       "note": "Huomautus saatesivulla",
       "note_placeholder": "Huomautus vastaanottajalle",
       "page": "Sivu {page}",
+      "page_failed": "Tätä sivua ei voitu näyttää.",
       "page_fit": "Koko sivu",
       "page_of": "Sivu {page}/{pages}",
       "page_zoom": "Lähennä",

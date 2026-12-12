@@ -340,6 +340,77 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		}
 	});
 
+	test.describe('on a busy server', () => {
+		// One pattern: an array here would be read as a value and its options
+		test.use({
+			allowProblems: /\/ws\/sip|WebSocket connection|http 429: GET .*\/api\/faxes\/\d+\/pages\/|status of 429/
+		});
+
+		test('a long fax paged through fast ends with every page in view drawn (#1540)', async ({ page }) => {
+			test.setTimeout(120_000);
+			const subject = `Caller long ${Date.now()}`;
+			const form = new FormData();
+			form.append('box_id', own.a);
+			form.append('number', '882');
+			form.append('subject', subject);
+			for (let i = 1; i <= 20; i++) form.append('file', new Blob([PNG], { type: 'image/png' }), `p${i}.png`);
+			const sent = await page.request.post('/api/faxes', {
+				headers: { 'X-CSRF-Token': await csrfOf(page.request) },
+				multipart: form
+			});
+			expect(sent.status(), await sent.text()).toBe(201);
+			await receivedWith(page.request, subject);
+			const limits = (await (await page.request.get('/api/fax/limits')).json()) as { data: { pdf: boolean } };
+			test.skip(!limits.data.pdf, 'this server draws no pages');
+
+			// A busy spell: for three seconds from the first picture asked, the person's turn is taken (429, Retry-After)
+			let busyUntil = 0;
+			await page.route('**/api/faxes/*/pages/*', async (route) => {
+				busyUntil ||= Date.now() + 3000;
+				if (Date.now() >= busyUntil) return route.continue();
+				await route.fulfill({
+					status: 429,
+					headers: { 'Retry-After': '1' },
+					json: {
+						success: false,
+						error: 'Your earlier pages are still being drawn.',
+						code: 'fax_pages_yours'
+					}
+				});
+			});
+
+			await open(page, '/phone/fax', 'Fax');
+			await receivedRow(page, subject).click();
+			const reader = page.getByRole('region', { name: 'Page 1 of 20' });
+			await expect(reader).toBeVisible();
+			await reader.focus();
+			// Faster than the server draws: each page in view asks, then leaves the line
+			for (let i = 0; i < 19; i++) await page.keyboard.press('PageDown');
+			const last = page.getByRole('region', { name: 'Page 20 of 20' });
+			await expect(last.getByRole('img', { name: 'Page 20 of 20' })).toBeVisible({ timeout: 60_000 });
+			// Every page of the strip that is in view ends drawn, none failed
+			await expect
+				.poll(
+					() =>
+						page.evaluate(() => {
+							const strip = document.querySelector('.np-fax-reader .strip');
+							if (!strip) return 'no strip';
+							const box = strip.getBoundingClientRect();
+							const shown = [...strip.querySelectorAll<HTMLElement>('.np-page')].filter((p) => {
+								const r = p.getBoundingClientRect();
+								return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+							});
+							if (!shown.length) return 'nothing in view';
+							const blank = shown.filter((p) => !p.querySelector('img')).length;
+							const failed = document.querySelectorAll('.np-page.failed').length;
+							return `${blank} blank, ${failed} failed`;
+						}),
+					{ timeout: 60_000 }
+				)
+				.toBe('0 blank, 0 failed');
+		});
+	});
+
 	test('picks several faxes and deletes them at once', async ({ page }) => {
 		const stamp = Date.now();
 		for (const n of [1, 2]) await sendByAPI(page.request, own.a, '882', `Caller pick ${stamp} ${n}`);

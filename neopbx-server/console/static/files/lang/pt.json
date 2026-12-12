@@ -1828,6 +1828,7 @@
       "note": "Nota na folha de rosto",
       "note_placeholder": "Uma nota para o destinatário",
       "page": "Página {page}",
+      "page_failed": "Não foi possível mostrar esta página.",
       "page_fit": "Página inteira",
       "page_of": "Página {page} de {pages}",
       "page_zoom": "Ampliar",

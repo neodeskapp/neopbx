@@ -1828,6 +1828,7 @@
       "note": "표지 메모",
       "note_placeholder": "받는 사람에게 남길 메모",
       "page": "{page}페이지",
+      "page_failed": "이 페이지를 표시할 수 없습니다.",
       "page_fit": "전체 페이지",
       "page_of": "{pages}페이지 중 {page}페이지",
       "page_zoom": "확대",
