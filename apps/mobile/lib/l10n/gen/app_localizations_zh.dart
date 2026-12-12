@@ -1677,9 +1677,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => '关闭窗口后来电仍会响铃。';
-
-  @override
   String get desktopTrayInCall => '通话中';
 
   @override
@@ -5244,9 +5241,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String desktopTrayCallFrom(String system) {
     return '透過 $system 撥打';
   }
-
-  @override
-  String get desktopTrayCloseText => '關閉視窗後來電仍會響鈴。';
 
   @override
   String get desktopTrayInCall => '通話中';

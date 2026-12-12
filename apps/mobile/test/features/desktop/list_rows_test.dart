@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/app/router.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
 import 'package:neopbx/features/contacts/contacts_providers.dart';
@@ -10,8 +11,11 @@ import 'package:neopbx/features/contacts/contacts_repository.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/dialpad/dial_screen.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
+import 'package:neopbx/features/shell/home_shell.dart';
 import 'package:neopbx/features/team/team_providers.dart';
 import 'package:neopbx/features/team/team_repository.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
@@ -20,7 +24,7 @@ import 'package:neopbx/l10n/gen/app_localizations.dart';
 
 import '../../support/harness.dart';
 
-/// Every list of the desktop app at the window's smallest width
+/// Every list of the desktop app, and its dial pad, at the window's smallest width
 /// (`windowMinimumSize`), in every
 /// language: no row runs over, and a phone number is whole or not there.
 /// After the third preview the German Recent list at 125 % showed
@@ -124,6 +128,30 @@ void main() {
         // A row that runs over its room is reported as an exception.
         expect(tester.takeException(), isNull, reason: '${section.name} runs over');
       }
+      // The dial pad, the desktop's start page: one field on a computer (the
+      // column's, no "Name or number" again under it), nothing cut off, and a
+      // long number typed on the pad whole.
+      container.read(stripProvider.notifier).show(StripSection.recent);
+      await _settle(tester);
+      container.read(routerProvider).go(HomeTab.dial.path);
+      await _settle(tester);
+      expect(find.byType(DialScreen), findsOneWidget);
+      expect(find.text(lookupAppLocalizations(locale).dialPlaceholder), findsNothing);
+      for (final d in '4930231259991234'.split('')) {
+        container.read(dialProvider.notifier).key(d);
+      }
+      await _settle(tester);
+      final dial = _cutNumbers(tester, view, seen['dial'] = []);
+      for (final element in find.byType(RichText).evaluate()) {
+        final p = element.renderObject;
+        if (p is RenderParagraph && p.attached && p.hasSize && p.didExceedMaxLines) {
+          dial.add('"${p.text.toPlainText()}" is cut off');
+        }
+      }
+      expect(dial, isEmpty, reason: 'dial pad: ${dial.join('; ')}');
+      expect(seen['dial'], isNotEmpty, reason: 'the typed number is on screen');
+      expect(tester.takeException(), isNull, reason: 'the dial pad runs over');
+
       // The check saw numbers; a list that drops every number passes it
       // only at a large text size.
       if (scale == 1.0) {

@@ -1694,9 +1694,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Panggilan tetap berdering saat jendela tertutup.';
-
-  @override
   String get desktopTrayInCall => 'Dalam panggilan';
 
   @override

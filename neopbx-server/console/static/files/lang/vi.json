@@ -6242,7 +6242,6 @@
       "strip_search": "Tên hoặc số",
       "tray_call": "Gọi {name}",
       "tray_call_from": "Gọi từ {system}",
-      "tray_close_text": "Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.",
       "tray_keep_running": "Tiếp tục chạy",
       "voicemail_mic_denied": "NeoPBX cần micrô để ghi lời chào. Cho phép micrô cho NeoPBX trong cài đặt của máy tính, rồi thử lại."
     },

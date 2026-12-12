@@ -6242,7 +6242,6 @@
       "strip_search": "Name or number",
       "tray_call": "Call {name}",
       "tray_call_from": "Call from {system}",
-      "tray_close_text": "Calls still ring while the window is closed.",
       "tray_keep_running": "Keep running",
       "voicemail_mic_denied": "NeoPBX needs the microphone to record a greeting. Allow the microphone for NeoPBX in the computer's settings, then try again."
     },

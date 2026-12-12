@@ -6242,7 +6242,6 @@
       "strip_search": "Navn eller nummer",
       "tray_call": "Ring {name}",
       "tray_call_from": "Ring fra {system}",
-      "tray_close_text": "Anrop ringer fortsatt mens vinduet er lukket.",
       "tray_keep_running": "Fortsett",
       "voicemail_mic_denied": "NeoPBX trenger mikrofonen for å spille inn en hilsen. Tillat mikrofonen for NeoPBX i datamaskinens innstillinger, og prøv igjen."
     },
