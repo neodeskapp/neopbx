@@ -868,6 +868,10 @@ Who else can use the install key and the session on the same computer:
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
   file below it.
+- What a computer does not have is not offered there (#1194): no push, so no first-run step and
+  no Settings page for calls while the app is closed (the app in the tray takes them); no address
+  book the app reads or writes, so Contacts is the phonebook alone and a call in Recent has no
+  "Add to contacts".
 - **One app per session, and links.** A second start hands its command line to the running app
   and ends: on Windows over `WM_COPYDATA` to the window, guarded by the mutex
   `Local\org.neopbx.app` (`windows/runner/single_instance.cpp`); on Linux through GApplication's

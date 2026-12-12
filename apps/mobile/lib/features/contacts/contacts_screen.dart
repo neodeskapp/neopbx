@@ -123,15 +123,18 @@ class _ContactsListPane extends ConsumerWidget {
             (state.phoneContacts.isNotEmpty || state.query.isNotEmpty));
 
     final content = <Widget>[
-      FilterChips<ContactsSection>(
-        values: ContactsSection.values,
-        selected: state.section,
-        labelOf: (s) => switch (s) {
-          ContactsSection.phonebook => l10n.contactsPhonebook,
-          ContactsSection.phone => l10n.contactsOnPhone,
-        },
-        onChanged: (s) => unawaited(notifier.setSection(s)),
-      ),
+      // A computer has no address book the app reads: the phonebook alone,
+      // without a choice of one (#1194).
+      if (!isDesktopPlatform)
+        FilterChips<ContactsSection>(
+          values: ContactsSection.values,
+          selected: state.section,
+          labelOf: (s) => switch (s) {
+            ContactsSection.phonebook => l10n.contactsPhonebook,
+            ContactsSection.phone => l10n.contactsOnPhone,
+          },
+          onChanged: (s) => unawaited(notifier.setSection(s)),
+        ),
       if (showSearch) ...[
         const SizedBox(height: NeoSpace.s2),
         NeoTextField(
