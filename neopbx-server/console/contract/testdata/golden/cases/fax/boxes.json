@@ -77,7 +77,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": true,
@@ -95,7 +96,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,
@@ -113,7 +115,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -125,7 +126,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -146,65 +146,12 @@
         "mail_members": true,
         "mail_to": [],
         "member_ids": [],
-        "name": "Clara Fernhill",
-        "number": "",
-        "station_id": "",
-        "unread": 0,
-        "updated_at": "<time>"
-       },
-       {
-        "automatic": true,
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": "<id>",
-        "fax_number": "",
-        "header": "",
-        "id": "<id>",
-        "kind": "user",
-        "mail_members": true,
-        "mail_to": [],
-        "member_ids": [],
-        "name": "Jonas Weber",
-        "number": "",
-        "station_id": "",
-        "unread": 0,
-        "updated_at": "<time>"
-       },
-       {
-        "automatic": true,
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": "<id>",
-        "fax_number": "",
-        "header": "",
-        "id": "<id>",
-        "kind": "user",
-        "mail_members": true,
-        "mail_to": [],
-        "member_ids": [],
         "name": "Lea Brandt",
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
-       },
-       {
-        "automatic": true,
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": "<id>",
-        "fax_number": "",
-        "header": "",
-        "id": "<id>",
-        "kind": "user",
-        "mail_members": true,
-        "mail_to": [],
-        "member_ids": [],
-        "name": "Lukas Meyer",
-        "number": "",
-        "station_id": "",
-        "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": true,
@@ -224,12 +171,13 @@
         "number": "888",
         "station_id": "",
         "unread": 1,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 5
+      "total": 2
      },
      "success": true
     }
@@ -277,7 +225,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        },
        {
         "automatic": true,
@@ -295,7 +244,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        }
       ],
       "limit": 5,
@@ -350,7 +300,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": true,
@@ -368,7 +319,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": false,
@@ -389,7 +341,8 @@
         "number": "887",
         "station_id": "",
         "unread": 1,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        },
        {
         "automatic": true,
@@ -407,7 +360,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": true,
@@ -425,7 +379,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,
@@ -481,7 +436,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        },
        {
         "automatic": true,
@@ -499,7 +455,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": true,
@@ -517,7 +474,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": true,
@@ -535,7 +493,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
        },
        {
         "automatic": false,
@@ -555,7 +514,8 @@
         "number": "889",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,

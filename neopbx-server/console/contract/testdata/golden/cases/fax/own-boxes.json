@@ -54,7 +54,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 1,
@@ -108,7 +109,8 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 1,
