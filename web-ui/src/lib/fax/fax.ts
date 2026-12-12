@@ -1,97 +1,9 @@
 /**
- * The fax page's logic without DOM: the view in the address, the word and
- * tone of a fax's state, the text of an error code, what a file input
- * takes. Unit tested in tests/unit/fax.
+ * Words of faxes and boxes without DOM: the text of an error code, who
+ * reads a box, mail addresses as typed. The list, the reader and the
+ * sender of the console and the web caller share faxes.ts, store.svelte.ts
+ * and send.svelte.ts. Unit tested in tests/unit/fax.
  */
-
-import type { Fax, FaxBox, FaxLimits } from '#lib/api/fax.ts';
-
-export const FAX_TABS = ['received', 'sent', 'boxes'] as const;
-export type FaxTab = (typeof FAX_TABS)[number];
-
-export interface FaxView {
-	tab: FaxTab;
-	/** A box id, '' for all boxes one sees */
-	box: string;
-	/** A status of the tab, '' for all */
-	status: string;
-	unread: boolean;
-	page: number;
-}
-
-const RECEIVED_STATUSES = ['received', 'receiving', 'failed'];
-const SENT_STATUSES = ['queued', 'sending', 'sent', 'failed', 'cancelled'];
-
-/** The statuses a tab filters by, in the order the filter lists them */
-export function tabStatuses(tab: FaxTab): readonly string[] {
-	return tab === 'sent' ? SENT_STATUSES : tab === 'received' ? RECEIVED_STATUSES : [];
-}
-
-/** The view from the address: ?tab=&box=&status=&unread=1&page= */
-export function faxViewFromParams(params: Pick<URLSearchParams, 'get'>): FaxView {
-	const raw = params.get('tab') ?? '';
-	const tab: FaxTab = (FAX_TABS as readonly string[]).includes(raw) ? (raw as FaxTab) : 'received';
-	const status = params.get('status') ?? '';
-	return {
-		tab,
-		box: /^\d+$/.test(params.get('box') ?? '') ? (params.get('box') as string) : '',
-		status: tabStatuses(tab).includes(status) ? status : '',
-		unread: tab === 'received' && params.get('unread') === '1',
-		page: Math.max(1, Math.floor(Number(params.get('page'))) || 1)
-	};
-}
-
-/** The address of a view; defaults are left out */
-export function faxViewQuery(view: FaxView): string {
-	const parts: string[] = [];
-	if (view.tab !== 'received') parts.push(`tab=${view.tab}`);
-	if (view.box) parts.push(`box=${view.box}`);
-	if (view.status) parts.push(`status=${view.status}`);
-	if (view.unread) parts.push('unread=1');
-	if (view.page > 1) parts.push(`page=${view.page}`);
-	return parts.length ? `?${parts.join('&')}` : '';
-}
-
-export type Tone = 'good' | 'waiting' | 'neutral' | 'warning' | 'danger';
-
-/** The text keys of the states, named literally for the language check */
-export const STATUS_KEY = {
-	receiving: 'fax.status_receiving',
-	received: 'fax.status_received',
-	unread: 'fax.status_unread',
-	incomplete: 'fax.status_incomplete',
-	queued: 'fax.status_queued',
-	retrying: 'fax.status_retrying',
-	sending: 'fax.status_sending',
-	sent: 'fax.status_sent',
-	failed: 'fax.status_failed',
-	cancelled: 'fax.status_cancelled'
-} as const;
-
-/** How a fax's state reads: the word and its tone */
-export function faxState(f: Fax): { key: string; tone: Tone } {
-	switch (f.status) {
-		case 'received':
-			if (f.error) return { key: STATUS_KEY.incomplete, tone: 'warning' };
-			return f.read_at
-				? { key: STATUS_KEY.received, tone: 'neutral' }
-				: { key: STATUS_KEY.unread, tone: 'good' };
-		case 'receiving':
-			return { key: STATUS_KEY.receiving, tone: 'waiting' };
-		case 'queued':
-			return f.attempts > 0
-				? { key: STATUS_KEY.retrying, tone: 'warning' }
-				: { key: STATUS_KEY.queued, tone: 'waiting' };
-		case 'sending':
-			return { key: STATUS_KEY.sending, tone: 'waiting' };
-		case 'sent':
-			return { key: STATUS_KEY.sent, tone: 'good' };
-		case 'cancelled':
-			return { key: STATUS_KEY.cancelled, tone: 'neutral' };
-		default:
-			return { key: STATUS_KEY.failed, tone: 'danger' };
-	}
-}
 
 /** The text keys of the error codes (fax.Fax.error), named literally */
 export const ERROR_KEY: Readonly<Record<string, string>> = {
@@ -136,59 +48,10 @@ export const KIND_HINT_KEY = {
 	shared: 'fax.kind_shared_hint'
 } as const;
 
-/** A sent fax that failed or was cancelled can go again */
-export function canRetry(f: Fax): boolean {
-	return f.direction === 'out' && (f.status === 'failed' || f.status === 'cancelled');
-}
-
-/** A fax waiting in the queue can be cancelled */
-export function canCancel(f: Fax): boolean {
-	return f.direction === 'out' && f.status === 'queued';
-}
-
-/** Received and sent faxes can be deleted, unless they are on their way */
-export function canDelete(f: Fax): boolean {
-	return f.status !== 'sending' && f.status !== 'receiving';
-}
-
-const MIME: Readonly<Record<string, string>> = {
-	pdf: 'application/pdf,.pdf',
-	png: 'image/png,.png',
-	jpeg: 'image/jpeg,.jpg,.jpeg',
-	gif: 'image/gif,.gif',
-	webp: 'image/webp,.webp',
-	bmp: 'image/bmp,.bmp',
-	tiff: 'image/tiff,.tif,.tiff'
-};
-
-/** The accept attribute of the file input: the types the server takes */
-export function fileAccept(limits: FaxLimits | null): string {
-	const types = limits?.types ?? ['pdf', 'png', 'jpeg'];
-	return types
-		.map((k) => MIME[k])
-		.filter(Boolean)
-		.join(',');
-}
-
-/** Why a picked file cannot go, as a text key; '' when it may */
-export function fileProblem(file: File | null, limits: FaxLimits | null): string {
-	if (!file || !limits) return '';
-	if (file.size > limits.max_upload_bytes) return 'fax.file_too_large';
-	if (file.size === 0) return 'fax.file_empty';
-	const isPDF = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-	if (isPDF && !limits.pdf) return 'fax.file_pdf_unsupported';
-	return '';
-}
-
 /** Mail addresses from a text: one per line or separated by commas */
 export function mailList(text: string): string[] {
 	return text
 		.split(/[\n,;]+/)
 		.map((s) => s.trim())
 		.filter(Boolean);
-}
-
-/** The boxes one may send from, by name */
-export function sendableBoxes(boxes: FaxBox[]): FaxBox[] {
-	return [...boxes].sort((a, b) => a.name.localeCompare(b.name));
 }
