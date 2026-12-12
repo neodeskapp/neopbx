@@ -53,7 +53,29 @@ type Settings struct {
 	// machines from the start: DetectAll, DetectDirect or DetectOff.
 	// Numbers entered before are never changed by it.
 	DetectNewNumbers string `json:"detect_new_numbers"`
+	// Forward says where a fax may be forwarded by mail (decision P109):
+	// ForwardAny, ForwardDomains (only to addresses of ForwardDomainList)
+	// or ForwardOff.
+	Forward string `json:"forward"`
+	// ForwardDomainList are the domains a fax may be forwarded to with
+	// ForwardDomains, in lower case; an address's domain must be one of
+	// them exactly.
+	ForwardDomainList []string `json:"forward_domains"`
+	// ForwardAddresses is how many addresses one forward goes to.
+	ForwardAddresses int `json:"forward_addresses"`
+	// ForwardsPerHour is how many forwards a person makes in an hour.
+	ForwardsPerHour int `json:"forwards_per_hour"`
 }
+
+// The values of Forward: to any address, only to listed domains, never.
+const (
+	ForwardAny     = "any"
+	ForwardDomains = "domains"
+	ForwardOff     = "off"
+)
+
+// MaxForwardDomains is how many domains ForwardDomainList holds.
+const MaxForwardDomains = 50
 
 // The values of DetectNewNumbers: every new number, only a number that
 // leads straight to a person, none.
@@ -74,6 +96,7 @@ func DefaultSettings() Settings {
 		ECM: true, MinRateBPS: 2400, MaxRateBPS: 14400, T38: true, AdapterT38: true, Resolution: "fine",
 		RetentionDays: 365, MaxUploadBytes: 20_000_000, MaxPages: 50, Attempts: 3, RetryMinutes: 5, DetectSeconds: 5, MaxFaxesPer10Minutes: 30,
 		DetectNewNumbers: DefaultDetectNewNumbers,
+		Forward:          ForwardAny, ForwardDomainList: []string{}, ForwardAddresses: 5, ForwardsPerHour: 20,
 	}
 }
 
@@ -99,13 +122,80 @@ func (s Settings) Check() error {
 		s.DetectSeconds < 2, s.DetectSeconds > 15,
 		s.MaxFaxesPer10Minutes < 1, s.MaxFaxesPer10Minutes > 1000,
 		len(s.CoverTemplate) > maxCoverTemplate,
-		s.DetectNewNumbers != DetectAll && s.DetectNewNumbers != DetectDirect && s.DetectNewNumbers != DetectOff:
+		s.DetectNewNumbers != DetectAll && s.DetectNewNumbers != DetectDirect && s.DetectNewNumbers != DetectOff,
+		s.Forward != ForwardAny && s.Forward != ForwardDomains && s.Forward != ForwardOff,
+		s.Forward == ForwardDomains && len(s.ForwardDomainList) == 0,
+		len(s.ForwardDomainList) > MaxForwardDomains,
+		s.ForwardAddresses < 1, s.ForwardAddresses > 20,
+		s.ForwardsPerHour < 1, s.ForwardsPerHour > 1000:
 		return ErrSettingsInvalid
+	}
+	seen := map[string]bool{}
+	for _, d := range s.ForwardDomainList {
+		if !isDomain(d) || seen[d] {
+			return ErrSettingsInvalid
+		}
+		seen[d] = true
 	}
 	if strings.ContainsRune(s.CoverTemplate, 0) {
 		return ErrSettingsInvalid
 	}
 	return nil
+}
+
+// isDomain reports whether d is a domain name in lower case with at least
+// two labels: letters, digits and hyphens, no label starting or ending
+// with a hyphen.
+func isDomain(d string) bool {
+	if len(d) > 253 || !strings.Contains(d, ".") {
+		return false
+	}
+	for _, label := range strings.Split(d, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, c := range label {
+			if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ForwardDomainsOf reads a list of domains as typed: trimmed, in lower
+// case, without a leading @, empty entries left out.
+func ForwardDomainsOf(in []string) []string {
+	out := []string{}
+	for _, d := range in {
+		d = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(d)), "@")
+		if d != "" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// ForwardAllowed reports whether a fax may be forwarded to address under
+// the settings: always with ForwardAny, never with ForwardOff, and with
+// ForwardDomains when the address's domain is one of the list exactly.
+func (s Settings) ForwardAllowed(address string) bool {
+	switch s.Forward {
+	case ForwardAny:
+		return true
+	case ForwardDomains:
+		at := strings.LastIndexByte(address, '@')
+		if at < 0 {
+			return false
+		}
+		domain := strings.ToLower(address[at+1:])
+		for _, d := range s.ForwardDomainList {
+			if d == domain {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // YRes is the vertical resolution of pages sent.
@@ -135,6 +225,9 @@ func LoadSettings(ctx context.Context, q store.Querier) (Settings, error) {
 	s.DetectNewNumbers = DetectOff
 	saved := s
 	if json.Unmarshal([]byte(raw), &saved) == nil && saved.Check() == nil {
+		if saved.ForwardDomainList == nil {
+			saved.ForwardDomainList = []string{}
+		}
 		return saved, nil
 	}
 	return s, nil

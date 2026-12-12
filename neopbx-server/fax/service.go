@@ -122,10 +122,8 @@ type Service struct {
 	sendsMu    sync.Mutex
 	sends      map[int64][]time.Time
 
-	// pages draws page pictures and previews (pages.go); forwards
-	// counts the faxes people forward by mail (forward.go).
-	pages    pageState
-	forwards forwardState
+	// pages draws page pictures and previews (pages.go).
+	pages pageState
 }
 
 type senderBox struct{ s Sender }
@@ -799,7 +797,8 @@ func (s *Service) Returned(file string, r engine.FaxResult) {
 }
 
 // sweep ends faxes in receipt that no call will finish, deletes faxes past
-// retention, and removes files no fax names.
+// retention and the forward counts of hours that are over, and removes
+// files no fax names.
 func (s *Service) sweep(ctx context.Context) {
 	now := s.now()
 	stale, err := folders(ctx, s.o.DB, `SELECT file FROM faxes WHERE status IN ('receiving', 'connecting') AND started_at < ?`, store.TimeValue(now.Add(-2*time.Hour)))
@@ -807,6 +806,9 @@ func (s *Service) sweep(ctx context.Context) {
 		for _, token := range stale {
 			s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "INTERRUPTED"}})
 		}
+	}
+	if err := forgetForwards(ctx, s.o.DB, now); err != nil {
+		logging.Logf("fax", "WARN: forget forward counts: %v", err)
 	}
 	set := s.Settings()
 	if set.RetentionDays > 0 {
