@@ -167,6 +167,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callErrorSignedOut => 'Du har loggats ut. Logga in igen för att ta emot samtal.';
 
   @override
+  String callFaxIn(String box) {
+    return 'Inkommande fax, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'Utgående fax, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'Sida $page';
+  }
+
+  @override
+  String get callFaxTaken => 'Faxet går till din faxbox.';
+
+  @override
   String get callFindColleague => 'Hitta en kollega';
 
   @override
@@ -187,6 +205,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String callIncomingOn(String line) {
     return 'Inkommande på $line';
   }
+
+  @override
+  String get callIsFax => 'Det här samtalet är ett fax. Du kan bara avsluta det.';
 
   @override
   String get callJoin => 'Slå ihop';
@@ -274,6 +295,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get callNoise => 'Brusreducering';
+
+  @override
+  String get callNotFaxable => 'Bara ett samtal utifrån kan tas emot som fax.';
 
   @override
   String callNowOn(String device) {
@@ -399,6 +423,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'Parkerat, ljud av';
+
+  @override
+  String get callTakeFax => 'Ta emot som fax';
 
   @override
   String get callTonesSent => 'Skickade toner';
@@ -1694,6 +1721,542 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorTryAgain => 'Försök igen';
 
   @override
+  String get faxActionFailed => 'Det fungerade inte. Försök igen.';
+
+  @override
+  String get faxAddFiles => 'Lägg till en PDF eller bilder';
+
+  @override
+  String get faxAddMore => 'Lägg till fler';
+
+  @override
+  String get faxAllBoxes => 'Alla';
+
+  @override
+  String get faxAnswer => 'Svara med fax';
+
+  @override
+  String get faxApiForwardInvalid => 'Ange 1 till 5 vanliga e-postadresser.';
+
+  @override
+  String get faxApiForwardLimited => 'Du har vidarebefordrat 20 fax den senaste timmen. Försök igen senare.';
+
+  @override
+  String get faxApiForwardTooLarge =>
+      'Faxet är större än 10 MiB och kan inte skickas med e-post. Ladda ner PDF:en och dela den på annat sätt.';
+
+  @override
+  String get faxApiNoExtension => 'Du behöver en anknytning för att skicka fax.';
+
+  @override
+  String get faxApiNotCancellable => 'Bara ett fax som väntar i kön kan avbrytas.';
+
+  @override
+  String get faxApiNotRetryable =>
+      'Bara ett skickat fax som misslyckades eller avbröts kan skickas igen, och bara så länge sidorna sparas.';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'Din anknytning får inte ringa det här numret, så det kan inte heller få ett fax från dig. Fråga en administratör.';
+
+  @override
+  String get faxApiNumberUnreachable =>
+      'Ingen linje når det här numret. Kontrollera numret eller fråga en administratör.';
+
+  @override
+  String get faxApiOwnBoxMissing => 'Du har ingen egen faxlåda. En administratör kan lägga till en under Fax.';
+
+  @override
+  String get faxApiPagesBusy => 'Servern ritar många faxsidor just nu. Försök igen om några sekunder.';
+
+  @override
+  String get faxApiPdfUnsupported =>
+      'Den här servern kan inte läsa pdf-filer. Skicka en bild eller be en administratör installera poppler-utils.';
+
+  @override
+  String get faxApiRecipientEmergency => 'Fax skickas aldrig till nödnummer. Ring numret i stället.';
+
+  @override
+  String get faxApiRecipientHelpLine => 'Fax skickas aldrig till stödlinjer. Ring numret i stället.';
+
+  @override
+  String get faxApiRecipientInternal => 'Det här interna numret är ingen faxbox. Ange ett faxnummer.';
+
+  @override
+  String get faxApiRecipientInvalid =>
+      'Fax går till externa nummer eller till en annan faxlåda på den här servern, aldrig till nödnummer.';
+
+  @override
+  String get faxApiRecipientOwnBox => 'Det är boxens eget nummer. Ange mottagarens faxnummer.';
+
+  @override
+  String faxArrivedOne(String count, String name) {
+    return 'Fax från $name, $count sida';
+  }
+
+  @override
+  String faxArrivedOther(String count, String name) {
+    return 'Fax från $name, $count sidor';
+  }
+
+  @override
+  String get faxArrivedTitle => 'Fax har kommit';
+
+  @override
+  String get faxBack => 'Tillbaka till fax';
+
+  @override
+  String get faxBoxes => 'Faxboxar';
+
+  @override
+  String get faxCall => 'Ring';
+
+  @override
+  String get faxCancel => 'Avbryt';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'Faxet till $name skickas inte. Sidor som redan gått iväg stannar hos mottagaren.';
+  }
+
+  @override
+  String get faxCancelTitle => 'Stoppa det här faxet?';
+
+  @override
+  String get faxCancelled => 'Faxet stoppades.';
+
+  @override
+  String get faxContacts => 'Kontakter med faxnummer';
+
+  @override
+  String get faxCover => 'Försättsblad';
+
+  @override
+  String get faxDelete => 'Ta bort';
+
+  @override
+  String get faxDeleteAsk => 'Ta bort…';
+
+  @override
+  String get faxDeleteMessage => 'Faxet tas bort för alla som läser den här faxboxen.';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'Ta bort faxet med $name?';
+  }
+
+  @override
+  String get faxDeleted => 'Faxet togs bort.';
+
+  @override
+  String get faxDocuments => 'Dokument';
+
+  @override
+  String get faxDownload => 'PDF';
+
+  @override
+  String get faxDownloadPdf => 'Ladda ner som PDF';
+
+  @override
+  String get faxDrop => 'Släpp för att lägga till';
+
+  @override
+  String get faxErrorBarred => 'Den här anknytningen får inte ringa numret.';
+
+  @override
+  String get faxErrorBlocked => 'Numret är spärrat.';
+
+  @override
+  String get faxErrorBusy => 'Linjen var upptagen.';
+
+  @override
+  String get faxErrorCancelled => 'Faxet avbröts.';
+
+  @override
+  String get faxErrorDocumentError => 'Faxdokumentet kunde inte läsas.';
+
+  @override
+  String get faxErrorFailed => 'Faxet misslyckades.';
+
+  @override
+  String get faxErrorFaxFailed => 'Faxapparaterna kunde inte slutföra faxet.';
+
+  @override
+  String get faxErrorHungUp => 'Motparten lade på under faxet.';
+
+  @override
+  String get faxErrorIncomplete => 'Alla sidor kom inte fram.';
+
+  @override
+  String get faxErrorInterrupted => 'Servern startades om medan faxet pågick.';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'Linjen bröts vid sida $page.';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'Faxen kunde inte komma överens om hur de skulle skicka.';
+
+  @override
+  String get faxErrorNoAnswer => 'Ingen svarade.';
+
+  @override
+  String get faxErrorNoExtension => 'Avsändaren har ingen anknytning.';
+
+  @override
+  String get faxErrorNoPages => 'Ingen sida kom fram.';
+
+  @override
+  String get faxErrorNoRoute => 'Ingen utgående regel täcker det här numret.';
+
+  @override
+  String get faxErrorNotAFax => 'Numret svarade inte som en fax.';
+
+  @override
+  String get faxErrorRecipientInvalid => 'Fax kan inte gå till det här numret.';
+
+  @override
+  String get faxErrorRefused => 'Samtal till det här numret avvisas.';
+
+  @override
+  String get faxErrorTimeout => 'Faxet tog för lång tid.';
+
+  @override
+  String get faxErrorTooLarge => 'Faxet var för stort att spara.';
+
+  @override
+  String get faxErrorTransmissionFailed => 'Sidorna gick inte fram felfritt.';
+
+  @override
+  String get faxErrorTrunksFailed => 'Ingen trunk kunde ta samtalet.';
+
+  @override
+  String get faxErrorUnavailable => 'Numret gick inte att nå.';
+
+  @override
+  String get faxErrorUnknownNumber => 'Numret finns inte.';
+
+  @override
+  String faxFileDown(String name) {
+    return 'Flytta ned $name';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'Ta bort $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'Flytta upp $name';
+  }
+
+  @override
+  String get faxFiles => 'Filer';
+
+  @override
+  String get faxForward => 'Vidarebefordra med e-post…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'Endast adresser hos $domains.';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'namn@example.com';
+
+  @override
+  String get faxForwardSend => 'Vidarebefordra';
+
+  @override
+  String get faxForwardTitle => 'Vidarebefordra med e-post';
+
+  @override
+  String get faxForwardTo => 'Till';
+
+  @override
+  String get faxForwardedOne => 'Faxet skickas med e-post.';
+
+  @override
+  String faxForwardedOther(String count) {
+    return 'Faxet skickas med e-post till $count adresser.';
+  }
+
+  @override
+  String get faxFrom => 'Från';
+
+  @override
+  String get faxLoadFailed => 'Faxen kunde inte hämtas.';
+
+  @override
+  String get faxMarkUnread => 'Markera som oläst';
+
+  @override
+  String faxMore(String name) {
+    return 'Mer för faxet med $name';
+  }
+
+  @override
+  String get faxMoreShort => 'Mer';
+
+  @override
+  String get faxMyBox => 'Personlig';
+
+  @override
+  String get faxNew => 'Nytt fax';
+
+  @override
+  String get faxNewTo => 'Nytt fax till det här numret';
+
+  @override
+  String get faxNoBoxText => 'Be en administratör om en faxbox.';
+
+  @override
+  String get faxNoBoxTitle => 'Ingen faxbox';
+
+  @override
+  String get faxNoCamera => 'Enheten har ingen kamera att skanna med.';
+
+  @override
+  String get faxNoPictures => 'Servern kan inte visa sidorna. Ladda ner PDF:en för att läsa faxet.';
+
+  @override
+  String get faxNone => 'Inga fax än.';
+
+  @override
+  String get faxNoneFound => 'Inget fax matchar.';
+
+  @override
+  String get faxNote => 'Anteckning på försättsbladet';
+
+  @override
+  String get faxNotePlaceholder => 'En anteckning till mottagaren';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'Faxet till $name skickades inte. $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'Faxet till $name har skickats.';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'Sida $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'Sida $page av $pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count sida';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count sidor';
+  }
+
+  @override
+  String get faxPagesStrip => 'Sidor';
+
+  @override
+  String get faxPhotos => 'Bilder';
+
+  @override
+  String get faxPreview => 'Sidorna som mottagaren får dem';
+
+  @override
+  String get faxPreviewEmpty => 'Lägg till ett dokument eller försättsbladet för att se sidorna.';
+
+  @override
+  String get faxPreviewLoading => 'Förbereder sidorna';
+
+  @override
+  String get faxPreviewTo => 'Skriv ett faxnummer eller ett namn för att börja.';
+
+  @override
+  String get faxProgressConnected => 'Ansluten';
+
+  @override
+  String get faxProgressDialling => 'Ringer upp';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'Inte skickat. $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'Inte mottaget. $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'Tar emot sida $page, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressReceivingOf(String page, String pages, String speed) {
+    return 'Tar emot sida $page av $pages, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason, försöker igen $time ($attempt av $attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'Skickar sida $page av $pages, $speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => 'Väntar på att skickas';
+
+  @override
+  String get faxReasonBusy => 'Upptaget';
+
+  @override
+  String get faxReasonFailed => 'Misslyckades';
+
+  @override
+  String get faxReasonFaxFailed => 'Faxapparaterna förstod inte varandra';
+
+  @override
+  String get faxReasonHungUp => 'Andra sidan lade på';
+
+  @override
+  String get faxReasonNoAnswer => 'Inget svar';
+
+  @override
+  String get faxReasonTimeout => 'Tog för lång tid';
+
+  @override
+  String get faxReasonTrunksFailed => 'Ingen ledig linje';
+
+  @override
+  String get faxReasonUnavailable => 'Går inte att nå';
+
+  @override
+  String get faxReceived => 'mottaget';
+
+  @override
+  String get faxRefuseCorrupt => 'En fil går inte att läsa. Öppna den, spara den som PDF och lägg till den igen.';
+
+  @override
+  String get faxRefuseFailed => 'Faxet går inte att förbereda. Försök igen om en stund.';
+
+  @override
+  String get faxRefuseNoExtension => 'Du behöver en anknytning för att skicka fax. Be en administratör om en.';
+
+  @override
+  String get faxRefuseNumber => 'Det här är inget faxnummer. Kontrollera det och skriv det igen.';
+
+  @override
+  String get faxRefusePdf =>
+      'Servern kan inte läsa PDF-filer. Lägg till sidorna som bilder eller be en administratör installera poppler-utils.';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'Filerna är större än $size. Ta bort några eller skanna dem med lägre upplösning.';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'Ett fax har högst $pages sidor. Ta bort sidor eller skicka två fax.';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'Filen är varken en PDF eller en bild. Spara den som PDF och lägg till den igen.';
+
+  @override
+  String get faxRetried => 'Faxet skickas igen.';
+
+  @override
+  String get faxScan => 'Skanna';
+
+  @override
+  String get faxScanAgain => 'Ta om';
+
+  @override
+  String get faxScanCrop => 'Dra hörnen till sidans kanter.';
+
+  @override
+  String faxScanName(String page) {
+    return 'Skanning $page';
+  }
+
+  @override
+  String get faxScanUse => 'Använd sidan';
+
+  @override
+  String get faxSearch => 'Sök fax';
+
+  @override
+  String get faxSearchPlaceholder => 'Namn, nummer eller ämne';
+
+  @override
+  String get faxSend => 'Skicka fax';
+
+  @override
+  String get faxSendAgain => 'Skicka igen';
+
+  @override
+  String get faxSendNow => 'Skicka';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'Skicka $count sida';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'Skicka $count sidor';
+  }
+
+  @override
+  String get faxSent => 'skickat';
+
+  @override
+  String get faxShare => 'Dela PDF';
+
+  @override
+  String get faxStatusCancelled => 'Avbrutet';
+
+  @override
+  String get faxStop => 'Stoppa faxet';
+
+  @override
+  String get faxSwitch => 'Röstbrevlåda eller fax';
+
+  @override
+  String faxTabNew(String count) {
+    return 'Röstbrevlåda och fax, $count nya';
+  }
+
+  @override
+  String get faxTo => 'Till';
+
+  @override
+  String get faxToChange => 'Välj en annan mottagare';
+
+  @override
+  String get faxToPlaceholder => 'Faxnummer eller namn';
+
+  @override
+  String get faxUnknownNumber => 'Okänt nummer';
+
+  @override
+  String get faxUnread => 'oläst';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: alla som ringer';
   }
@@ -2064,6 +2627,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pushEndedOffline => 'Samtalet avslutades medan den här telefonen var offline.';
 
   @override
+  String get pushNewFax => 'Nytt fax';
+
+  @override
   String get pushNewVoicemail => 'Nytt röstmeddelande';
 
   @override
@@ -2228,6 +2794,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recentMissed => 'Missat';
+
+  @override
+  String get recentMissedAsFax => 'Missat samtal, lät som en faxmaskin';
 
   @override
   String get recentNoExtension => 'Ditt konto har ingen anknytning ännu.';
@@ -2489,6 +3058,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Inkommande samtal';
+
+  @override
+  String get settingsNotifyFax => 'Fax';
 
   @override
   String get settingsNotifyHidePreview => 'Dölj avsändare och meddelandetext';
@@ -3040,6 +3612,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get tabsContacts => 'Kontakter';
+
+  @override
+  String get tabsFax => 'Fax';
 
   @override
   String get tabsRecent => 'Senaste';

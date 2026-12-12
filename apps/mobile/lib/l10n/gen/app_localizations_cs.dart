@@ -166,6 +166,24 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callErrorSignedOut => 'Byl jsi odhlášen. Přihlas se znovu, abys mohl přijímat hovory.';
 
   @override
+  String callFaxIn(String box) {
+    return 'Příchozí fax, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'Odchozí fax, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'Stránka $page';
+  }
+
+  @override
+  String get callFaxTaken => 'Fax půjde do tvé faxové schránky.';
+
+  @override
   String get callFindColleague => 'Najít kolegu';
 
   @override
@@ -186,6 +204,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String callIncomingOn(String line) {
     return 'Příchozí na $line';
   }
+
+  @override
+  String get callIsFax => 'Tento hovor je fax. Můžeš ho jen ukončit.';
 
   @override
   String get callJoin => 'Spojit';
@@ -273,6 +294,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callNoise => 'Potlačení šumu';
+
+  @override
+  String get callNotFaxable => 'Jako fax lze přijmout jen hovor zvenčí.';
 
   @override
   String callNowOn(String device) {
@@ -398,6 +422,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'Přidrženo, ztlumeno';
+
+  @override
+  String get callTakeFax => 'Přijmout jako fax';
 
   @override
   String get callTonesSent => 'Odeslané tóny';
@@ -1690,6 +1717,541 @@ class AppLocalizationsCs extends AppLocalizations {
   String get errorTryAgain => 'Zkusit znovu';
 
   @override
+  String get faxActionFailed => 'To se nepovedlo. Zkus to znovu.';
+
+  @override
+  String get faxAddFiles => 'Přidat PDF nebo obrázky';
+
+  @override
+  String get faxAddMore => 'Přidat další';
+
+  @override
+  String get faxAllBoxes => 'Všechny';
+
+  @override
+  String get faxAnswer => 'Odpovědět faxem';
+
+  @override
+  String get faxApiForwardInvalid => 'Zadej 1 až 5 prostých e-mailových adres.';
+
+  @override
+  String get faxApiForwardLimited => 'Za poslední hodinu jsi přeposlal(a) 20 faxů. Zkus to později.';
+
+  @override
+  String get faxApiForwardTooLarge =>
+      'Tento fax má přes 10 MiB a e-mailem odejít nemůže. Stáhni PDF a sdílej ho jinak.';
+
+  @override
+  String get faxApiNoExtension => 'K odesílání faxů potřebuješ linku.';
+
+  @override
+  String get faxApiNotCancellable => 'Zrušit lze jen fax čekající ve frontě.';
+
+  @override
+  String get faxApiNotRetryable =>
+      'Znovu lze odeslat jen odeslaný fax, který selhal nebo byl zrušen, a jen dokud jsou jeho strany uložené.';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'Tvoje linka na toto číslo volat nesmí, takže od tebe nemůže dostat ani fax. Zeptej se správce.';
+
+  @override
+  String get faxApiNumberUnreachable => 'Na toto číslo nevede žádná linka. Zkontroluj číslo nebo se zeptej správce.';
+
+  @override
+  String get faxApiOwnBoxMissing => 'Nemáš vlastní faxovou schránku. Správce ji může přidat v části Fax.';
+
+  @override
+  String get faxApiPagesBusy => 'Server právě kreslí mnoho stránek faxů. Zkus to znovu za pár sekund.';
+
+  @override
+  String get faxApiPdfUnsupported =>
+      'Tento server neumí číst soubory PDF. Pošli obrázek nebo požádej správce o instalaci poppler-utils.';
+
+  @override
+  String get faxApiRecipientEmergency => 'Faxy nikdy nejdou na tísňová čísla. Raději na číslo zavolej.';
+
+  @override
+  String get faxApiRecipientHelpLine => 'Faxy nikdy nejdou na linky pomoci. Raději na číslo zavolej.';
+
+  @override
+  String get faxApiRecipientInternal => 'Toto interní číslo není faxová schránka. Zadej faxové číslo.';
+
+  @override
+  String get faxApiRecipientInvalid =>
+      'Faxy jdou na externí čísla nebo do jiné faxové schránky tohoto serveru, nikdy na tísňová čísla.';
+
+  @override
+  String get faxApiRecipientOwnBox => 'To je vlastní číslo schránky. Zadej faxové číslo příjemce.';
+
+  @override
+  String faxArrivedOne(String count, String name) {
+    return 'Fax od $name, $count stránka';
+  }
+
+  @override
+  String faxArrivedOther(String count, String name) {
+    return 'Fax od $name, stránky: $count';
+  }
+
+  @override
+  String get faxArrivedTitle => 'Přišel fax';
+
+  @override
+  String get faxBack => 'Zpět na faxy';
+
+  @override
+  String get faxBoxes => 'Faxové schránky';
+
+  @override
+  String get faxCall => 'Zavolat';
+
+  @override
+  String get faxCancel => 'Zrušit';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'Fax pro $name se neodešle. Stránky, které už odešly, zůstanou u příjemce.';
+  }
+
+  @override
+  String get faxCancelTitle => 'Zastavit tento fax?';
+
+  @override
+  String get faxCancelled => 'Fax byl zastaven.';
+
+  @override
+  String get faxContacts => 'Kontakty s faxovým číslem';
+
+  @override
+  String get faxCover => 'Titulní strana';
+
+  @override
+  String get faxDelete => 'Smazat';
+
+  @override
+  String get faxDeleteAsk => 'Smazat…';
+
+  @override
+  String get faxDeleteMessage => 'Fax zmizí všem, kdo tuto schránku čtou.';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'Smazat fax s $name?';
+  }
+
+  @override
+  String get faxDeleted => 'Fax byl smazán.';
+
+  @override
+  String get faxDocuments => 'Dokumenty';
+
+  @override
+  String get faxDownload => 'PDF';
+
+  @override
+  String get faxDownloadPdf => 'Stáhnout jako PDF';
+
+  @override
+  String get faxDrop => 'Pusť pro přidání';
+
+  @override
+  String get faxErrorBarred => 'Tato linka nesmí volat na toto číslo.';
+
+  @override
+  String get faxErrorBlocked => 'Číslo je blokované.';
+
+  @override
+  String get faxErrorBusy => 'Linka byla obsazená.';
+
+  @override
+  String get faxErrorCancelled => 'Fax byl zrušen.';
+
+  @override
+  String get faxErrorDocumentError => 'Dokument faxu nešlo přečíst.';
+
+  @override
+  String get faxErrorFailed => 'Fax selhal.';
+
+  @override
+  String get faxErrorFaxFailed => 'Faxy nedokázaly přenos dokončit.';
+
+  @override
+  String get faxErrorHungUp => 'Druhá strana během faxu zavěsila.';
+
+  @override
+  String get faxErrorIncomplete => 'Nedorazily všechny strany.';
+
+  @override
+  String get faxErrorInterrupted => 'Server se během faxu restartoval.';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'Spojení se přerušilo na straně $page.';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'Faxy se nedohodly, jak odesílat.';
+
+  @override
+  String get faxErrorNoAnswer => 'Nikdo to nevzal.';
+
+  @override
+  String get faxErrorNoExtension => 'Odesílatel nemá linku.';
+
+  @override
+  String get faxErrorNoPages => 'Nedorazila žádná strana.';
+
+  @override
+  String get faxErrorNoRoute => 'Žádné odchozí pravidlo nepokrývá toto číslo.';
+
+  @override
+  String get faxErrorNotAFax => 'Na čísle neodpověděl fax.';
+
+  @override
+  String get faxErrorRecipientInvalid => 'Faxy nemohou jít na toto číslo.';
+
+  @override
+  String get faxErrorRefused => 'Hovory na toto číslo se odmítají.';
+
+  @override
+  String get faxErrorTimeout => 'Fax trval příliš dlouho.';
+
+  @override
+  String get faxErrorTooLarge => 'Fax byl příliš velký na uložení.';
+
+  @override
+  String get faxErrorTransmissionFailed => 'Strany neprošly bez chyb.';
+
+  @override
+  String get faxErrorTrunksFailed => 'Žádný trunk nemohl hovor přijmout.';
+
+  @override
+  String get faxErrorUnavailable => 'Číslo nebylo dostupné.';
+
+  @override
+  String get faxErrorUnknownNumber => 'Číslo neexistuje.';
+
+  @override
+  String faxFileDown(String name) {
+    return 'Posunout $name dolů';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'Odebrat $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'Posunout $name nahoru';
+  }
+
+  @override
+  String get faxFiles => 'Soubory';
+
+  @override
+  String get faxForward => 'Přeposlat e-mailem…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'Jen adresy v doménách $domains.';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'jmeno@example.com';
+
+  @override
+  String get faxForwardSend => 'Přeposlat';
+
+  @override
+  String get faxForwardTitle => 'Přeposlat e-mailem';
+
+  @override
+  String get faxForwardTo => 'Komu';
+
+  @override
+  String get faxForwardedOne => 'Fax odchází e-mailem.';
+
+  @override
+  String faxForwardedOther(String count) {
+    return 'Fax odchází e-mailem na adresy: $count.';
+  }
+
+  @override
+  String get faxFrom => 'Od';
+
+  @override
+  String get faxLoadFailed => 'Faxy se nepodařilo načíst.';
+
+  @override
+  String get faxMarkUnread => 'Označit jako nepřečtené';
+
+  @override
+  String faxMore(String name) {
+    return 'Další pro fax s $name';
+  }
+
+  @override
+  String get faxMoreShort => 'Další';
+
+  @override
+  String get faxMyBox => 'Osobní';
+
+  @override
+  String get faxNew => 'Nový fax';
+
+  @override
+  String get faxNewTo => 'Nový fax na toto číslo';
+
+  @override
+  String get faxNoBoxText => 'Požádej správce o faxovou schránku.';
+
+  @override
+  String get faxNoBoxTitle => 'Žádná faxová schránka';
+
+  @override
+  String get faxNoCamera => 'Toto zařízení nemá fotoaparát ke skenování.';
+
+  @override
+  String get faxNoPictures => 'Tento server neumí zobrazit stránky. Stáhni PDF a přečti si fax.';
+
+  @override
+  String get faxNone => 'Zatím žádné faxy.';
+
+  @override
+  String get faxNoneFound => 'Žádný fax neodpovídá.';
+
+  @override
+  String get faxNote => 'Poznámka na titulní straně';
+
+  @override
+  String get faxNotePlaceholder => 'Poznámka pro příjemce';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'Fax pro $name nebyl odeslán. $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'Fax pro $name byl odeslán.';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'Stránka $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'Stránka $page z $pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count stránka';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return 'Stránky: $count';
+  }
+
+  @override
+  String get faxPagesStrip => 'Stránky';
+
+  @override
+  String get faxPhotos => 'Fotky';
+
+  @override
+  String get faxPreview => 'Stránky tak, jak je dostane příjemce';
+
+  @override
+  String get faxPreviewEmpty => 'Přidej dokument nebo titulní stranu a uvidíš stránky.';
+
+  @override
+  String get faxPreviewLoading => 'Připravují se stránky';
+
+  @override
+  String get faxPreviewTo => 'Začni zadáním faxového čísla nebo jména.';
+
+  @override
+  String get faxProgressConnected => 'Spojeno';
+
+  @override
+  String get faxProgressDialling => 'Vytáčí';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'Neodesláno. $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'Nepřijato. $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'Přijímá stránku $page, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressReceivingOf(String page, String pages, String speed) {
+    return 'Přijímá stránku $page z $pages, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason, další pokus v $time ($attempt z $attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'Odesílá stránku $page z $pages, $speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => 'Čeká na odeslání';
+
+  @override
+  String get faxReasonBusy => 'Obsazeno';
+
+  @override
+  String get faxReasonFailed => 'Nezdařilo se';
+
+  @override
+  String get faxReasonFaxFailed => 'Faxy se nedorozuměly';
+
+  @override
+  String get faxReasonHungUp => 'Druhá strana zavěsila';
+
+  @override
+  String get faxReasonNoAnswer => 'Bez odpovědi';
+
+  @override
+  String get faxReasonTimeout => 'Trvalo příliš dlouho';
+
+  @override
+  String get faxReasonTrunksFailed => 'Žádná volná linka';
+
+  @override
+  String get faxReasonUnavailable => 'Nedostupné';
+
+  @override
+  String get faxReceived => 'přijatý';
+
+  @override
+  String get faxRefuseCorrupt => 'Soubor nejde přečíst. Otevři ho, ulož znovu jako PDF a přidej znovu.';
+
+  @override
+  String get faxRefuseFailed => 'Fax teď nejde připravit. Zkus to za chvíli.';
+
+  @override
+  String get faxRefuseNoExtension => 'K odesílání faxů potřebuješ linku. Požádej o ni správce.';
+
+  @override
+  String get faxRefuseNumber => 'Tohle není faxové číslo. Zkontroluj ho a zadej znovu.';
+
+  @override
+  String get faxRefusePdf =>
+      'Tento server nečte PDF. Přidej stránky jako obrázky nebo požádej správce o instalaci poppler-utils.';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'Soubory jsou větší než $size. Některé vynech nebo je naskenuj v nižším rozlišení.';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'Fax má nejvýš $pages stránek. Vynech stránky nebo pošli dva faxy.';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'Tento soubor není PDF ani obrázek. Ulož ho jako PDF a přidej znovu.';
+
+  @override
+  String get faxRetried => 'Fax se odesílá znovu.';
+
+  @override
+  String get faxScan => 'Skenovat';
+
+  @override
+  String get faxScanAgain => 'Vyfotit znovu';
+
+  @override
+  String get faxScanCrop => 'Přetáhni rohy k okrajům stránky.';
+
+  @override
+  String faxScanName(String page) {
+    return 'Sken $page';
+  }
+
+  @override
+  String get faxScanUse => 'Použít stránku';
+
+  @override
+  String get faxSearch => 'Hledat faxy';
+
+  @override
+  String get faxSearchPlaceholder => 'Jméno, číslo nebo předmět';
+
+  @override
+  String get faxSend => 'Odeslat fax';
+
+  @override
+  String get faxSendAgain => 'Odeslat znovu';
+
+  @override
+  String get faxSendNow => 'Odeslat';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'Odeslat $count stránku';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'Odeslat stránky: $count';
+  }
+
+  @override
+  String get faxSent => 'odeslaný';
+
+  @override
+  String get faxShare => 'Sdílet PDF';
+
+  @override
+  String get faxStatusCancelled => 'Zrušený';
+
+  @override
+  String get faxStop => 'Zastavit fax';
+
+  @override
+  String get faxSwitch => 'Hlasová schránka nebo fax';
+
+  @override
+  String faxTabNew(String count) {
+    return 'Hlasová schránka a fax, nové: $count';
+  }
+
+  @override
+  String get faxTo => 'Komu';
+
+  @override
+  String get faxToChange => 'Vybrat jiného příjemce';
+
+  @override
+  String get faxToPlaceholder => 'Faxové číslo nebo jméno';
+
+  @override
+  String get faxUnknownNumber => 'Neznámé číslo';
+
+  @override
+  String get faxUnread => 'nepřečtený';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: všichni volající';
   }
@@ -2059,6 +2621,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get pushEndedOffline => 'Hovor skončil, když byl tento telefon offline.';
 
   @override
+  String get pushNewFax => 'Nový fax';
+
+  @override
   String get pushNewVoicemail => 'Nová hlasová zpráva';
 
   @override
@@ -2224,6 +2789,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get recentMissed => 'Zmeškaný';
+
+  @override
+  String get recentMissedAsFax => 'Zmeškaný hovor, zněl jako fax';
 
   @override
   String get recentNoExtension => 'Váš účet zatím nemá klapku.';
@@ -2484,6 +3052,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Příchozí hovory';
+
+  @override
+  String get settingsNotifyFax => 'Faxy';
 
   @override
   String get settingsNotifyHidePreview => 'Skrýt odesílatele a text zprávy';
@@ -3031,6 +3602,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tabsContacts => 'Kontakty';
+
+  @override
+  String get tabsFax => 'Fax';
 
   @override
   String get tabsRecent => 'Nedávné';

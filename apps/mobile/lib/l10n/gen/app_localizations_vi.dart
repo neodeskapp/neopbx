@@ -167,6 +167,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callErrorSignedOut => 'Bạn đã bị đăng xuất. Hãy đăng nhập lại để nhận cuộc gọi.';
 
   @override
+  String callFaxIn(String box) {
+    return 'Fax đến, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'Fax đi, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'Trang $page';
+  }
+
+  @override
+  String get callFaxTaken => 'Fax sẽ vào hộp fax của bạn.';
+
+  @override
   String get callFindColleague => 'Tìm đồng nghiệp';
 
   @override
@@ -187,6 +205,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String callIncomingOn(String line) {
     return 'Gọi đến trên $line';
   }
+
+  @override
+  String get callIsFax => 'Cuộc gọi này là fax. Bạn chỉ có thể kết thúc nó.';
 
   @override
   String get callJoin => 'Gộp';
@@ -274,6 +295,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get callNoise => 'Khử tiếng ồn';
+
+  @override
+  String get callNotFaxable => 'Chỉ cuộc gọi từ bên ngoài mới có thể nhận dưới dạng fax.';
 
   @override
   String callNowOn(String device) {
@@ -398,6 +422,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'Đang giữ máy, đã tắt tiếng';
+
+  @override
+  String get callTakeFax => 'Nhận thành fax';
 
   @override
   String get callTonesSent => 'Âm đã gửi';
@@ -1690,6 +1717,541 @@ class AppLocalizationsVi extends AppLocalizations {
   String get errorTryAgain => 'Thử lại';
 
   @override
+  String get faxActionFailed => 'Không thành công. Hãy thử lại.';
+
+  @override
+  String get faxAddFiles => 'Thêm PDF hoặc ảnh';
+
+  @override
+  String get faxAddMore => 'Thêm nữa';
+
+  @override
+  String get faxAllBoxes => 'Tất cả';
+
+  @override
+  String get faxAnswer => 'Trả lời bằng fax';
+
+  @override
+  String get faxApiForwardInvalid => 'Nhập từ 1 đến 5 địa chỉ email thường.';
+
+  @override
+  String get faxApiForwardLimited => 'Bạn đã chuyển tiếp 20 fax trong giờ qua. Hãy thử lại sau.';
+
+  @override
+  String get faxApiForwardTooLarge =>
+      'Fax này lớn hơn 10 MiB và không thể gửi qua email. Hãy tải PDF và chia sẻ theo cách khác.';
+
+  @override
+  String get faxApiNoExtension => 'Bạn cần một máy nhánh để gửi fax.';
+
+  @override
+  String get faxApiNotCancellable => 'Chỉ có thể hủy bản fax đang chờ trong hàng đợi.';
+
+  @override
+  String get faxApiNotRetryable =>
+      'Chỉ bản fax đã gửi bị lỗi hoặc bị hủy mới được gửi lại, và chỉ khi các trang của nó còn được lưu.';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'Số máy lẻ của bạn không được gọi số này, nên số này cũng không thể nhận fax từ bạn. Hãy hỏi quản trị viên.';
+
+  @override
+  String get faxApiNumberUnreachable => 'Không có đường dây nào tới số này. Kiểm tra lại số hoặc hỏi quản trị viên.';
+
+  @override
+  String get faxApiOwnBoxMissing => 'Bạn chưa có hộp fax riêng. Quản trị viên có thể thêm trong mục Fax.';
+
+  @override
+  String get faxApiPagesBusy => 'Máy chủ đang vẽ nhiều trang fax. Hãy thử lại sau vài giây.';
+
+  @override
+  String get faxApiPdfUnsupported =>
+      'Máy chủ này không đọc được tệp PDF. Hãy gửi hình ảnh hoặc nhờ quản trị viên cài poppler-utils.';
+
+  @override
+  String get faxApiRecipientEmergency => 'Fax không bao giờ gửi tới số khẩn cấp. Hãy gọi số đó.';
+
+  @override
+  String get faxApiRecipientHelpLine => 'Fax không bao giờ gửi tới đường dây hỗ trợ. Hãy gọi số đó.';
+
+  @override
+  String get faxApiRecipientInternal => 'Số nội bộ này không phải hộp fax. Nhập một số fax.';
+
+  @override
+  String get faxApiRecipientInvalid =>
+      'Fax đi tới số bên ngoài hoặc tới hộp fax khác trên máy chủ này, không bao giờ tới số khẩn cấp.';
+
+  @override
+  String get faxApiRecipientOwnBox => 'Đây là số của chính hộp fax. Nhập số fax của người nhận.';
+
+  @override
+  String faxArrivedOne(String count, String name) {
+    return 'Fax từ $name, $count trang';
+  }
+
+  @override
+  String faxArrivedOther(String count, String name) {
+    return 'Fax từ $name, $count trang';
+  }
+
+  @override
+  String get faxArrivedTitle => 'Có fax mới';
+
+  @override
+  String get faxBack => 'Quay lại fax';
+
+  @override
+  String get faxBoxes => 'Hộp fax';
+
+  @override
+  String get faxCall => 'Gọi';
+
+  @override
+  String get faxCancel => 'Hủy';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'Fax tới $name sẽ không được gửi. Các trang đã đi vẫn ở bên nhận.';
+  }
+
+  @override
+  String get faxCancelTitle => 'Dừng fax này?';
+
+  @override
+  String get faxCancelled => 'Đã dừng fax.';
+
+  @override
+  String get faxContacts => 'Danh bạ có số fax';
+
+  @override
+  String get faxCover => 'Trang bìa';
+
+  @override
+  String get faxDelete => 'Xóa';
+
+  @override
+  String get faxDeleteAsk => 'Xóa…';
+
+  @override
+  String get faxDeleteMessage => 'Fax bị xóa với mọi người đọc hộp này.';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'Xóa fax với $name?';
+  }
+
+  @override
+  String get faxDeleted => 'Đã xóa fax.';
+
+  @override
+  String get faxDocuments => 'Tài liệu';
+
+  @override
+  String get faxDownload => 'PDF';
+
+  @override
+  String get faxDownloadPdf => 'Tải xuống PDF';
+
+  @override
+  String get faxDrop => 'Thả để thêm';
+
+  @override
+  String get faxErrorBarred => 'Máy nhánh này không được phép gọi số đó.';
+
+  @override
+  String get faxErrorBlocked => 'Số đã bị chặn.';
+
+  @override
+  String get faxErrorBusy => 'Đường dây bận.';
+
+  @override
+  String get faxErrorCancelled => 'Bản fax đã bị hủy.';
+
+  @override
+  String get faxErrorDocumentError => 'Không đọc được tài liệu fax.';
+
+  @override
+  String get faxErrorFailed => 'Bản fax bị lỗi.';
+
+  @override
+  String get faxErrorFaxFailed => 'Các máy fax không thể hoàn tất bản fax.';
+
+  @override
+  String get faxErrorHungUp => 'Bên kia đã gác máy trong khi fax.';
+
+  @override
+  String get faxErrorIncomplete => 'Không phải tất cả các trang đều đến.';
+
+  @override
+  String get faxErrorInterrupted => 'Máy chủ khởi động lại khi fax đang chạy.';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'Đường dây bị ngắt ở trang $page.';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'Các máy fax không thống nhất được cách gửi.';
+
+  @override
+  String get faxErrorNoAnswer => 'Không ai trả lời.';
+
+  @override
+  String get faxErrorNoExtension => 'Người gửi không có máy nhánh.';
+
+  @override
+  String get faxErrorNoPages => 'Không có trang nào đến.';
+
+  @override
+  String get faxErrorNoRoute => 'Không có quy tắc gọi đi nào áp dụng cho số này.';
+
+  @override
+  String get faxErrorNotAFax => 'Số này không trả lời như một máy fax.';
+
+  @override
+  String get faxErrorRecipientInvalid => 'Không thể gửi fax tới số này.';
+
+  @override
+  String get faxErrorRefused => 'Các cuộc gọi tới số này bị từ chối.';
+
+  @override
+  String get faxErrorTimeout => 'Bản fax mất quá nhiều thời gian.';
+
+  @override
+  String get faxErrorTooLarge => 'Bản fax quá lớn để lưu.';
+
+  @override
+  String get faxErrorTransmissionFailed => 'Các trang không truyền qua được trọn vẹn.';
+
+  @override
+  String get faxErrorTrunksFailed => 'Không trunk nào nhận được cuộc gọi.';
+
+  @override
+  String get faxErrorUnavailable => 'Không liên lạc được số này.';
+
+  @override
+  String get faxErrorUnknownNumber => 'Số không tồn tại.';
+
+  @override
+  String faxFileDown(String name) {
+    return 'Chuyển $name xuống';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'Bỏ $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'Đưa $name lên';
+  }
+
+  @override
+  String get faxFiles => 'Tệp';
+
+  @override
+  String get faxForward => 'Chuyển tiếp qua email…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'Chỉ địa chỉ thuộc $domains.';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'ten@example.com';
+
+  @override
+  String get faxForwardSend => 'Chuyển tiếp';
+
+  @override
+  String get faxForwardTitle => 'Chuyển tiếp qua email';
+
+  @override
+  String get faxForwardTo => 'Tới';
+
+  @override
+  String get faxForwardedOne => 'Fax được gửi qua email.';
+
+  @override
+  String faxForwardedOther(String count) {
+    return 'Fax được gửi qua email tới $count địa chỉ.';
+  }
+
+  @override
+  String get faxFrom => 'Từ';
+
+  @override
+  String get faxLoadFailed => 'Không tải được fax.';
+
+  @override
+  String get faxMarkUnread => 'Đánh dấu chưa đọc';
+
+  @override
+  String faxMore(String name) {
+    return 'Thêm cho fax với $name';
+  }
+
+  @override
+  String get faxMoreShort => 'Thêm';
+
+  @override
+  String get faxMyBox => 'Cá nhân';
+
+  @override
+  String get faxNew => 'Fax mới';
+
+  @override
+  String get faxNewTo => 'Fax mới tới số này';
+
+  @override
+  String get faxNoBoxText => 'Hãy xin quản trị viên một hộp fax.';
+
+  @override
+  String get faxNoBoxTitle => 'Chưa có hộp fax';
+
+  @override
+  String get faxNoCamera => 'Thiết bị này không có camera để quét.';
+
+  @override
+  String get faxNoPictures => 'Máy chủ này không hiển thị được các trang. Tải PDF xuống để đọc fax.';
+
+  @override
+  String get faxNone => 'Chưa có fax nào.';
+
+  @override
+  String get faxNoneFound => 'Không có fax phù hợp.';
+
+  @override
+  String get faxNote => 'Ghi chú trên trang bìa';
+
+  @override
+  String get faxNotePlaceholder => 'Ghi chú cho người nhận';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'Fax gửi $name chưa được gửi. $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'Fax gửi $name đã đi.';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'Trang $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'Trang $page/$pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count trang';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count trang';
+  }
+
+  @override
+  String get faxPagesStrip => 'Các trang';
+
+  @override
+  String get faxPhotos => 'Ảnh';
+
+  @override
+  String get faxPreview => 'Các trang như người nhận sẽ thấy';
+
+  @override
+  String get faxPreviewEmpty => 'Thêm tài liệu hoặc trang bìa để xem các trang.';
+
+  @override
+  String get faxPreviewLoading => 'Đang chuẩn bị các trang';
+
+  @override
+  String get faxPreviewTo => 'Nhập số fax hoặc tên để bắt đầu.';
+
+  @override
+  String get faxProgressConnected => 'Đã kết nối';
+
+  @override
+  String get faxProgressDialling => 'Đang quay số';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'Chưa gửi được. $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'Chưa nhận được. $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'Đang nhận trang $page, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressReceivingOf(String page, String pages, String speed) {
+    return 'Đang nhận trang $page/$pages, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason, thử lại lúc $time ($attempt/$attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'Đang gửi trang $page/$pages, $speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => 'Đang chờ gửi';
+
+  @override
+  String get faxReasonBusy => 'Bận';
+
+  @override
+  String get faxReasonFailed => 'Thất bại';
+
+  @override
+  String get faxReasonFaxFailed => 'Các máy fax không hiểu nhau';
+
+  @override
+  String get faxReasonHungUp => 'Bên kia đã gác máy';
+
+  @override
+  String get faxReasonNoAnswer => 'Không trả lời';
+
+  @override
+  String get faxReasonTimeout => 'Quá lâu';
+
+  @override
+  String get faxReasonTrunksFailed => 'Không còn đường dây trống';
+
+  @override
+  String get faxReasonUnavailable => 'Không liên lạc được';
+
+  @override
+  String get faxReceived => 'đã nhận';
+
+  @override
+  String get faxRefuseCorrupt => 'Không đọc được một tệp. Mở tệp, lưu lại thành PDF rồi thêm lại.';
+
+  @override
+  String get faxRefuseFailed => 'Không chuẩn bị được fax. Thử lại sau giây lát.';
+
+  @override
+  String get faxRefuseNoExtension => 'Bạn cần một số máy lẻ để gửi fax. Hãy xin quản trị viên.';
+
+  @override
+  String get faxRefuseNumber => 'Đây không phải số fax. Kiểm tra và nhập lại.';
+
+  @override
+  String get faxRefusePdf =>
+      'Máy chủ này không đọc được PDF. Thêm các trang dưới dạng ảnh hoặc nhờ quản trị viên cài poppler-utils.';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'Các tệp lớn hơn $size. Bỏ bớt hoặc quét với độ phân giải thấp hơn.';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'Một fax có tối đa $pages trang. Bỏ bớt trang hoặc gửi hai fax.';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'Tệp này không phải PDF hay ảnh. Lưu thành PDF rồi thêm lại.';
+
+  @override
+  String get faxRetried => 'Fax đang được gửi lại.';
+
+  @override
+  String get faxScan => 'Quét';
+
+  @override
+  String get faxScanAgain => 'Chụp lại';
+
+  @override
+  String get faxScanCrop => 'Kéo các góc đến mép trang.';
+
+  @override
+  String faxScanName(String page) {
+    return 'Bản quét $page';
+  }
+
+  @override
+  String get faxScanUse => 'Dùng trang';
+
+  @override
+  String get faxSearch => 'Tìm fax';
+
+  @override
+  String get faxSearchPlaceholder => 'Tên, số hoặc chủ đề';
+
+  @override
+  String get faxSend => 'Gửi fax';
+
+  @override
+  String get faxSendAgain => 'Gửi lại';
+
+  @override
+  String get faxSendNow => 'Gửi';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'Gửi $count trang';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'Gửi $count trang';
+  }
+
+  @override
+  String get faxSent => 'đã gửi';
+
+  @override
+  String get faxShare => 'Chia sẻ PDF';
+
+  @override
+  String get faxStatusCancelled => 'Đã hủy';
+
+  @override
+  String get faxStop => 'Dừng fax';
+
+  @override
+  String get faxSwitch => 'Thư thoại hoặc fax';
+
+  @override
+  String faxTabNew(String count) {
+    return 'Thư thoại và fax, $count mới';
+  }
+
+  @override
+  String get faxTo => 'Tới';
+
+  @override
+  String get faxToChange => 'Chọn người nhận khác';
+
+  @override
+  String get faxToPlaceholder => 'Số fax hoặc tên';
+
+  @override
+  String get faxUnknownNumber => 'Số không xác định';
+
+  @override
+  String get faxUnread => 'chưa đọc';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: tất cả người gọi';
   }
@@ -2062,6 +2624,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pushEndedOffline => 'Cuộc gọi đã kết thúc khi điện thoại này ngoại tuyến.';
 
   @override
+  String get pushNewFax => 'Fax mới';
+
+  @override
   String get pushNewVoicemail => 'Thư thoại mới';
 
   @override
@@ -2226,6 +2791,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recentMissed => 'Gọi nhỡ';
+
+  @override
+  String get recentMissedAsFax => 'Cuộc gọi nhỡ, nghe như máy fax';
 
   @override
   String get recentNoExtension => 'Tài khoản của bạn chưa có số máy lẻ.';
@@ -2488,6 +3056,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Cuộc gọi đến';
+
+  @override
+  String get settingsNotifyFax => 'Fax';
 
   @override
   String get settingsNotifyHidePreview => 'Ẩn người gửi và nội dung tin nhắn';
@@ -3034,6 +3605,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tabsContacts => 'Liên hệ';
+
+  @override
+  String get tabsFax => 'Fax';
 
   @override
   String get tabsRecent => 'Gần đây';

@@ -219,6 +219,37 @@
   "@callErrorSignedOut": {
     "description": "Product key softphone.error.signed_out"
   },
+  "callFaxIn": "Incoming fax, {box}",
+  "@callFaxIn": {
+    "description": "Product key caller.call.fax_in",
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "callFaxOut": "Outgoing fax, {box}",
+  "@callFaxOut": {
+    "description": "Product key caller.call.fax_out",
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "callFaxPage": "Page {page}",
+  "@callFaxPage": {
+    "description": "Product key caller.call.fax_page",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "callFaxTaken": "The fax goes to your fax box.",
+  "@callFaxTaken": {
+    "description": "Product key caller.call.fax_taken"
+  },
   "callFindColleague": "Find a colleague",
   "@callFindColleague": {
     "description": "Product key mobile.call.find_colleague"
@@ -252,6 +283,10 @@
         "type": "String"
       }
     }
+  },
+  "callIsFax": "This call is a fax. You can only end it.",
+  "@callIsFax": {
+    "description": "Product key api_errors.call_is_fax"
   },
   "callJoin": "Join",
   "@callJoin": {
@@ -383,6 +418,10 @@
   "callNoise": "Noise suppression",
   "@callNoise": {
     "description": "Product key mobile.call.noise"
+  },
+  "callNotFaxable": "Only a call from outside can be taken as a fax.",
+  "@callNotFaxable": {
+    "description": "Product key api_errors.call_not_faxable"
   },
   "callNowOn": "Now on {device}",
   "@callNowOn": {
@@ -563,6 +602,10 @@
   "callSystemOnHoldMuted": "On hold, muted",
   "@callSystemOnHoldMuted": {
     "description": "Product key mobile.call.system_on_hold_muted"
+  },
+  "callTakeFax": "Take as fax",
+  "@callTakeFax": {
+    "description": "Product key caller.call.take_fax"
   },
   "callTonesSent": "Tones sent",
   "@callTonesSent": {
@@ -2466,6 +2509,815 @@
   "@errorTryAgain": {
     "description": "Product key errors.try_again"
   },
+  "faxActionFailed": "That did not work. Try again.",
+  "@faxActionFailed": {
+    "description": "Product key fax.action_failed"
+  },
+  "faxAddFiles": "Add a PDF or pictures",
+  "@faxAddFiles": {
+    "description": "Product key caller.fax.add_files"
+  },
+  "faxAddMore": "Add more",
+  "@faxAddMore": {
+    "description": "Product key caller.fax.add_more"
+  },
+  "faxAllBoxes": "All",
+  "@faxAllBoxes": {
+    "description": "Product key caller.fax.all_boxes"
+  },
+  "faxAnswer": "Answer by fax",
+  "@faxAnswer": {
+    "description": "Product key caller.fax.answer"
+  },
+  "faxApiForwardInvalid": "Enter 1 to 5 plain email addresses.",
+  "@faxApiForwardInvalid": {
+    "description": "Product key api_errors.fax_forward_invalid"
+  },
+  "faxApiForwardLimited": "You forwarded 20 faxes in the last hour. Try again later.",
+  "@faxApiForwardLimited": {
+    "description": "Product key api_errors.fax_forward_limited"
+  },
+  "faxApiForwardTooLarge": "This fax is larger than 10 MiB and cannot go by mail. Download the PDF and share it another way.",
+  "@faxApiForwardTooLarge": {
+    "description": "Product key api_errors.fax_forward_too_large"
+  },
+  "faxApiNoExtension": "You need an extension to send faxes.",
+  "@faxApiNoExtension": {
+    "description": "Product key api_errors.fax_no_extension"
+  },
+  "faxApiNotCancellable": "Only a fax that waits in the queue can be cancelled.",
+  "@faxApiNotCancellable": {
+    "description": "Product key api_errors.fax_not_cancellable"
+  },
+  "faxApiNotRetryable": "Only a sent fax that failed or was cancelled can go again, and only while its pages are kept.",
+  "@faxApiNotRetryable": {
+    "description": "Product key api_errors.fax_not_retryable"
+  },
+  "faxApiNumberNotAllowed": "Your extension may not call this number, so it cannot get a fax from you. Ask an administrator.",
+  "@faxApiNumberNotAllowed": {
+    "description": "Product key api_errors.fax_number_not_allowed"
+  },
+  "faxApiNumberUnreachable": "No line reaches this number. Check the number, or ask an administrator.",
+  "@faxApiNumberUnreachable": {
+    "description": "Product key api_errors.fax_number_unreachable"
+  },
+  "faxApiOwnBoxMissing": "You have no fax box of your own. An admin can add one under Fax.",
+  "@faxApiOwnBoxMissing": {
+    "description": "Product key api_errors.fax_own_box_missing"
+  },
+  "faxApiPagesBusy": "The server is drawing many fax pages right now. Try again in a few seconds.",
+  "@faxApiPagesBusy": {
+    "description": "Product key api_errors.fax_pages_busy"
+  },
+  "faxApiPdfUnsupported": "This server cannot read PDF files. Send an image, or ask an admin to install poppler-utils.",
+  "@faxApiPdfUnsupported": {
+    "description": "Product key api_errors.fax_pdf_unsupported"
+  },
+  "faxApiRecipientEmergency": "Faxes never go to emergency numbers. Call the number instead.",
+  "@faxApiRecipientEmergency": {
+    "description": "Product key api_errors.fax_recipient_emergency"
+  },
+  "faxApiRecipientHelpLine": "Faxes never go to help lines. Call the number instead.",
+  "@faxApiRecipientHelpLine": {
+    "description": "Product key api_errors.fax_recipient_help_line"
+  },
+  "faxApiRecipientInternal": "This internal number is not a fax box. Enter a fax number.",
+  "@faxApiRecipientInternal": {
+    "description": "Product key api_errors.fax_recipient_internal"
+  },
+  "faxApiRecipientInvalid": "Faxes go to outside numbers or to another fax box of this server, never to emergency numbers.",
+  "@faxApiRecipientInvalid": {
+    "description": "Product key api_errors.fax_recipient_invalid"
+  },
+  "faxApiRecipientOwnBox": "This is the box's own number. Enter the recipient's fax number.",
+  "@faxApiRecipientOwnBox": {
+    "description": "Product key api_errors.fax_recipient_own_box"
+  },
+  "faxArrivedOne": "Fax from {name}, {count} page",
+  "@faxArrivedOne": {
+    "description": "Product key caller.fax.arrived_one",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxArrivedOther": "Fax from {name}, {count} pages",
+  "@faxArrivedOther": {
+    "description": "Product key caller.fax.arrived_other",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxArrivedTitle": "Fax arrived",
+  "@faxArrivedTitle": {
+    "description": "Product key caller.fax.arrived_title"
+  },
+  "faxBack": "Back to faxes",
+  "@faxBack": {
+    "description": "Product key caller.fax.back"
+  },
+  "faxBoxes": "Fax boxes",
+  "@faxBoxes": {
+    "description": "Product key caller.fax.boxes"
+  },
+  "faxCall": "Call",
+  "@faxCall": {
+    "description": "Product key caller.fax.call"
+  },
+  "faxCancel": "Cancel",
+  "@faxCancel": {
+    "description": "Product key caller.fax.cancel"
+  },
+  "faxCancelMessage": "The fax to {name} is not sent. Pages that went out stay with the recipient.",
+  "@faxCancelMessage": {
+    "description": "Product key caller.fax.cancel_message",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxCancelTitle": "Stop this fax?",
+  "@faxCancelTitle": {
+    "description": "Product key caller.fax.cancel_title"
+  },
+  "faxCancelled": "The fax was stopped.",
+  "@faxCancelled": {
+    "description": "Product key caller.fax.cancelled"
+  },
+  "faxContacts": "Contacts with a fax number",
+  "@faxContacts": {
+    "description": "Product key caller.fax.contacts"
+  },
+  "faxCover": "Cover page",
+  "@faxCover": {
+    "description": "Product key caller.fax.cover"
+  },
+  "faxDelete": "Delete",
+  "@faxDelete": {
+    "description": "Product key caller.fax.delete"
+  },
+  "faxDeleteAsk": "Delete…",
+  "@faxDeleteAsk": {
+    "description": "Product key caller.fax.delete_ask"
+  },
+  "faxDeleteMessage": "The fax is removed for everyone who reads this box.",
+  "@faxDeleteMessage": {
+    "description": "Product key caller.fax.delete_message"
+  },
+  "faxDeleteTitle": "Delete the fax with {name}?",
+  "@faxDeleteTitle": {
+    "description": "Product key caller.fax.delete_title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxDeleted": "The fax was deleted.",
+  "@faxDeleted": {
+    "description": "Product key caller.fax.deleted"
+  },
+  "faxDocuments": "Documents",
+  "@faxDocuments": {
+    "description": "Product key caller.fax.documents"
+  },
+  "faxDownload": "PDF",
+  "@faxDownload": {
+    "description": "Product key caller.fax.download"
+  },
+  "faxDownloadPdf": "Download as PDF",
+  "@faxDownloadPdf": {
+    "description": "Product key caller.fax.download_pdf"
+  },
+  "faxDrop": "Drop to add",
+  "@faxDrop": {
+    "description": "Product key caller.fax.drop"
+  },
+  "faxErrorBarred": "This extension may not call the number.",
+  "@faxErrorBarred": {
+    "description": "Product key fax.error.barred"
+  },
+  "faxErrorBlocked": "The number is blocked.",
+  "@faxErrorBlocked": {
+    "description": "Product key fax.error.blocked"
+  },
+  "faxErrorBusy": "The line was busy.",
+  "@faxErrorBusy": {
+    "description": "Product key fax.error.busy"
+  },
+  "faxErrorCancelled": "The fax was cancelled.",
+  "@faxErrorCancelled": {
+    "description": "Product key fax.error.cancelled"
+  },
+  "faxErrorDocumentError": "The fax document could not be read.",
+  "@faxErrorDocumentError": {
+    "description": "Product key fax.error.document_error"
+  },
+  "faxErrorFailed": "The fax failed.",
+  "@faxErrorFailed": {
+    "description": "Product key fax.error.failed"
+  },
+  "faxErrorFaxFailed": "The fax machines could not finish the fax.",
+  "@faxErrorFaxFailed": {
+    "description": "Product key fax.error.fax_failed"
+  },
+  "faxErrorHungUp": "The other side hung up during the fax.",
+  "@faxErrorHungUp": {
+    "description": "Product key fax.error.hung_up"
+  },
+  "faxErrorIncomplete": "Not every page arrived.",
+  "@faxErrorIncomplete": {
+    "description": "Product key fax.error.incomplete"
+  },
+  "faxErrorInterrupted": "The server restarted while the fax ran.",
+  "@faxErrorInterrupted": {
+    "description": "Product key fax.error.interrupted"
+  },
+  "faxErrorLineDropped": "The line dropped at page {page}.",
+  "@faxErrorLineDropped": {
+    "description": "Product key fax.error.line_dropped",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "faxErrorNegotiationFailed": "The fax machines could not agree on how to send.",
+  "@faxErrorNegotiationFailed": {
+    "description": "Product key fax.error.negotiation_failed"
+  },
+  "faxErrorNoAnswer": "Nobody answered.",
+  "@faxErrorNoAnswer": {
+    "description": "Product key fax.error.no_answer"
+  },
+  "faxErrorNoExtension": "The sender has no extension.",
+  "@faxErrorNoExtension": {
+    "description": "Product key fax.error.no_extension"
+  },
+  "faxErrorNoPages": "No page arrived.",
+  "@faxErrorNoPages": {
+    "description": "Product key fax.error.no_pages"
+  },
+  "faxErrorNoRoute": "No outbound rule covers this number.",
+  "@faxErrorNoRoute": {
+    "description": "Product key fax.error.no_route"
+  },
+  "faxErrorNotAFax": "The number did not answer as a fax machine.",
+  "@faxErrorNotAFax": {
+    "description": "Product key fax.error.not_a_fax"
+  },
+  "faxErrorRecipientInvalid": "Faxes cannot go to this number.",
+  "@faxErrorRecipientInvalid": {
+    "description": "Product key fax.error.recipient_invalid"
+  },
+  "faxErrorRefused": "Calls to this number are refused.",
+  "@faxErrorRefused": {
+    "description": "Product key fax.error.refused"
+  },
+  "faxErrorTimeout": "The fax took too long.",
+  "@faxErrorTimeout": {
+    "description": "Product key fax.error.timeout"
+  },
+  "faxErrorTooLarge": "The fax was too large to keep.",
+  "@faxErrorTooLarge": {
+    "description": "Product key fax.error.too_large"
+  },
+  "faxErrorTransmissionFailed": "The pages did not get through cleanly.",
+  "@faxErrorTransmissionFailed": {
+    "description": "Product key fax.error.transmission_failed"
+  },
+  "faxErrorTrunksFailed": "No trunk could take the call.",
+  "@faxErrorTrunksFailed": {
+    "description": "Product key fax.error.trunks_failed"
+  },
+  "faxErrorUnavailable": "The number could not be reached.",
+  "@faxErrorUnavailable": {
+    "description": "Product key fax.error.unavailable"
+  },
+  "faxErrorUnknownNumber": "The number does not exist.",
+  "@faxErrorUnknownNumber": {
+    "description": "Product key fax.error.unknown_number"
+  },
+  "faxFileDown": "Move {name} down",
+  "@faxFileDown": {
+    "description": "Product key mobile.fax.file_down",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxFileRemove": "Remove {name}",
+  "@faxFileRemove": {
+    "description": "Product key caller.fax.file_remove",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxFileUp": "Move {name} up",
+  "@faxFileUp": {
+    "description": "Product key caller.fax.file_up",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxFiles": "Files",
+  "@faxFiles": {
+    "description": "Product key mobile.fax.files"
+  },
+  "faxForward": "Forward by mail…",
+  "@faxForward": {
+    "description": "Product key caller.fax.forward"
+  },
+  "faxForwardDomains": "Only addresses at {domains}.",
+  "@faxForwardDomains": {
+    "description": "Product key caller.fax.forward_domains",
+    "placeholders": {
+      "domains": {
+        "type": "String"
+      }
+    }
+  },
+  "faxForwardPlaceholder": "name@example.com",
+  "@faxForwardPlaceholder": {
+    "description": "Product key caller.fax.forward_placeholder"
+  },
+  "faxForwardSend": "Forward",
+  "@faxForwardSend": {
+    "description": "Product key caller.fax.forward_send"
+  },
+  "faxForwardTitle": "Forward by mail",
+  "@faxForwardTitle": {
+    "description": "Product key caller.fax.forward_title"
+  },
+  "faxForwardTo": "To",
+  "@faxForwardTo": {
+    "description": "Product key caller.fax.forward_to"
+  },
+  "faxForwardedOne": "The fax goes out by mail.",
+  "@faxForwardedOne": {
+    "description": "Product key caller.fax.forwarded_one"
+  },
+  "faxForwardedOther": "The fax goes out by mail to {count} addresses.",
+  "@faxForwardedOther": {
+    "description": "Product key caller.fax.forwarded_other",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "faxFrom": "From",
+  "@faxFrom": {
+    "description": "Product key caller.fax.from"
+  },
+  "faxLoadFailed": "The faxes could not be loaded.",
+  "@faxLoadFailed": {
+    "description": "Product key caller.fax.load_failed"
+  },
+  "faxMarkUnread": "Mark unread",
+  "@faxMarkUnread": {
+    "description": "Product key caller.fax.mark_unread"
+  },
+  "faxMore": "More for the fax with {name}",
+  "@faxMore": {
+    "description": "Product key caller.fax.more",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxMoreShort": "More",
+  "@faxMoreShort": {
+    "description": "Product key caller.fax.more_short"
+  },
+  "faxMyBox": "Personal",
+  "@faxMyBox": {
+    "description": "Product key caller.fax.my_box"
+  },
+  "faxNew": "New fax",
+  "@faxNew": {
+    "description": "Product key caller.fax.new"
+  },
+  "faxNewTo": "New fax to this number",
+  "@faxNewTo": {
+    "description": "Product key caller.fax.new_to"
+  },
+  "faxNoBoxText": "Ask an administrator for a fax box.",
+  "@faxNoBoxText": {
+    "description": "Product key caller.fax.no_box_text"
+  },
+  "faxNoBoxTitle": "No fax box",
+  "@faxNoBoxTitle": {
+    "description": "Product key caller.fax.no_box_title"
+  },
+  "faxNoCamera": "This device has no camera to scan with.",
+  "@faxNoCamera": {
+    "description": "Product key mobile.fax.no_camera"
+  },
+  "faxNoPictures": "This server cannot show the pages. Download the PDF to read the fax.",
+  "@faxNoPictures": {
+    "description": "Product key caller.fax.no_pictures"
+  },
+  "faxNone": "No faxes yet.",
+  "@faxNone": {
+    "description": "Product key caller.fax.none"
+  },
+  "faxNoneFound": "No fax matches.",
+  "@faxNoneFound": {
+    "description": "Product key caller.fax.none_found"
+  },
+  "faxNote": "Note on the cover page",
+  "@faxNote": {
+    "description": "Product key caller.fax.note"
+  },
+  "faxNotePlaceholder": "A note for the recipient",
+  "@faxNotePlaceholder": {
+    "description": "Product key caller.fax.note_placeholder"
+  },
+  "faxNotifyFailed": "The fax to {name} was not sent. {reason}",
+  "@faxNotifyFailed": {
+    "description": "Product key mobile.fax.notify_failed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "faxNotifySent": "The fax to {name} went out.",
+  "@faxNotifySent": {
+    "description": "Product key mobile.fax.notify_sent",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "faxPage": "Page {page}",
+  "@faxPage": {
+    "description": "Product key caller.fax.page",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "faxPageOf": "Page {page} of {pages}",
+  "@faxPageOf": {
+    "description": "Product key caller.fax.page_of",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "faxPagesOne": "{count} page",
+  "@faxPagesOne": {
+    "description": "Product key caller.fax.pages_one",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "faxPagesOther": "{count} pages",
+  "@faxPagesOther": {
+    "description": "Product key caller.fax.pages_other",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "faxPagesStrip": "Pages",
+  "@faxPagesStrip": {
+    "description": "Product key caller.fax.pages_strip"
+  },
+  "faxPhotos": "Photos",
+  "@faxPhotos": {
+    "description": "Product key mobile.fax.photos"
+  },
+  "faxPreview": "Pages as the recipient gets them",
+  "@faxPreview": {
+    "description": "Product key caller.fax.preview"
+  },
+  "faxPreviewEmpty": "Add a document or the cover page to see the pages.",
+  "@faxPreviewEmpty": {
+    "description": "Product key caller.fax.preview_empty"
+  },
+  "faxPreviewLoading": "Preparing the pages",
+  "@faxPreviewLoading": {
+    "description": "Product key caller.fax.preview_loading"
+  },
+  "faxPreviewTo": "Type a fax number or a name to start.",
+  "@faxPreviewTo": {
+    "description": "Product key caller.fax.preview_to"
+  },
+  "faxProgressConnected": "Connected",
+  "@faxProgressConnected": {
+    "description": "Product key caller.fax.progress.connected"
+  },
+  "faxProgressDialling": "Dialling",
+  "@faxProgressDialling": {
+    "description": "Product key caller.fax.progress.dialling"
+  },
+  "faxProgressFailed": "Not sent. {reason}",
+  "@faxProgressFailed": {
+    "description": "Product key caller.fax.progress.failed",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "faxProgressNotReceived": "Not received. {reason}",
+  "@faxProgressNotReceived": {
+    "description": "Product key caller.fax.progress.not_received",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "faxProgressReceiving": "Receiving page {page}, {speed} kbit/s",
+  "@faxProgressReceiving": {
+    "description": "Product key caller.fax.progress.receiving",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "faxProgressReceivingOf": "Receiving page {page} of {pages}, {speed} kbit/s",
+  "@faxProgressReceivingOf": {
+    "description": "Product key caller.fax.progress.receiving_of",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "faxProgressRetry": "{reason}, trying again at {time} ({attempt} of {attempts})",
+  "@faxProgressRetry": {
+    "description": "Product key caller.fax.progress.retry",
+    "placeholders": {
+      "attempt": {
+        "type": "String"
+      },
+      "attempts": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "faxProgressSendingOf": "Sending page {page} of {pages}, {speed} kbit/s",
+  "@faxProgressSendingOf": {
+    "description": "Product key caller.fax.progress.sending_of",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "faxProgressWaiting": "Waiting to be sent",
+  "@faxProgressWaiting": {
+    "description": "Product key caller.fax.progress.waiting"
+  },
+  "faxReasonBusy": "Busy",
+  "@faxReasonBusy": {
+    "description": "Product key caller.fax.reason.busy"
+  },
+  "faxReasonFailed": "Failed",
+  "@faxReasonFailed": {
+    "description": "Product key caller.fax.reason.failed"
+  },
+  "faxReasonFaxFailed": "The fax machines did not agree",
+  "@faxReasonFaxFailed": {
+    "description": "Product key caller.fax.reason.fax_failed"
+  },
+  "faxReasonHungUp": "The other side hung up",
+  "@faxReasonHungUp": {
+    "description": "Product key caller.fax.reason.hung_up"
+  },
+  "faxReasonNoAnswer": "No answer",
+  "@faxReasonNoAnswer": {
+    "description": "Product key caller.fax.reason.no_answer"
+  },
+  "faxReasonTimeout": "Took too long",
+  "@faxReasonTimeout": {
+    "description": "Product key caller.fax.reason.timeout"
+  },
+  "faxReasonTrunksFailed": "No line free",
+  "@faxReasonTrunksFailed": {
+    "description": "Product key caller.fax.reason.trunks_failed"
+  },
+  "faxReasonUnavailable": "Not reachable",
+  "@faxReasonUnavailable": {
+    "description": "Product key caller.fax.reason.unavailable"
+  },
+  "faxReceived": "received",
+  "@faxReceived": {
+    "description": "Product key caller.fax.received"
+  },
+  "faxRefuseCorrupt": "A file cannot be read. Open it, save it again as PDF and add it again.",
+  "@faxRefuseCorrupt": {
+    "description": "Product key caller.fax.refuse.corrupt"
+  },
+  "faxRefuseFailed": "The fax cannot be prepared. Try again in a moment.",
+  "@faxRefuseFailed": {
+    "description": "Product key caller.fax.refuse.failed"
+  },
+  "faxRefuseNoExtension": "You need an extension to send faxes. Ask an administrator for one.",
+  "@faxRefuseNoExtension": {
+    "description": "Product key caller.fax.refuse.no_extension"
+  },
+  "faxRefuseNumber": "This is not a fax number. Check it and type it again.",
+  "@faxRefuseNumber": {
+    "description": "Product key caller.fax.refuse.number"
+  },
+  "faxRefusePdf": "This server cannot read PDF files. Add the pages as pictures, or ask an administrator to install poppler-utils.",
+  "@faxRefusePdf": {
+    "description": "Product key caller.fax.refuse.pdf"
+  },
+  "faxRefuseTooLarge": "The files are larger than {size}. Leave some out or scan them at a lower resolution.",
+  "@faxRefuseTooLarge": {
+    "description": "Product key caller.fax.refuse.too_large",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "faxRefuseTooManyPages": "A fax takes at most {pages} pages. Leave some pages out or send two faxes.",
+  "@faxRefuseTooManyPages": {
+    "description": "Product key caller.fax.refuse.too_many_pages",
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "faxRefuseUnsupported": "This file is not a PDF or a picture. Save it as PDF and add it again.",
+  "@faxRefuseUnsupported": {
+    "description": "Product key caller.fax.refuse.unsupported"
+  },
+  "faxRetried": "The fax is sent again.",
+  "@faxRetried": {
+    "description": "Product key caller.fax.retried"
+  },
+  "faxScan": "Scan",
+  "@faxScan": {
+    "description": "Product key mobile.fax.scan"
+  },
+  "faxScanAgain": "Take again",
+  "@faxScanAgain": {
+    "description": "Product key mobile.fax.scan_again"
+  },
+  "faxScanCrop": "Drag the corners to the edges of the page.",
+  "@faxScanCrop": {
+    "description": "Product key mobile.fax.scan_crop"
+  },
+  "faxScanName": "Scan {page}",
+  "@faxScanName": {
+    "description": "Product key mobile.fax.scan_name",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "faxScanUse": "Use page",
+  "@faxScanUse": {
+    "description": "Product key mobile.fax.scan_use"
+  },
+  "faxSearch": "Search faxes",
+  "@faxSearch": {
+    "description": "Product key caller.fax.search"
+  },
+  "faxSearchPlaceholder": "Name, number or subject",
+  "@faxSearchPlaceholder": {
+    "description": "Product key caller.fax.search_placeholder"
+  },
+  "faxSend": "Send fax",
+  "@faxSend": {
+    "description": "Product key caller.fax.send"
+  },
+  "faxSendAgain": "Send again",
+  "@faxSendAgain": {
+    "description": "Product key caller.fax.send_again"
+  },
+  "faxSendNow": "Send",
+  "@faxSendNow": {
+    "description": "Product key caller.fax.send_now"
+  },
+  "faxSendPagesOne": "Send {count} page",
+  "@faxSendPagesOne": {
+    "description": "Product key caller.fax.send_pages_one",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "faxSendPagesOther": "Send {count} pages",
+  "@faxSendPagesOther": {
+    "description": "Product key caller.fax.send_pages_other",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "faxSent": "sent",
+  "@faxSent": {
+    "description": "Product key caller.fax.sent"
+  },
+  "faxShare": "Share PDF",
+  "@faxShare": {
+    "description": "Product key mobile.fax.share"
+  },
+  "faxStatusCancelled": "Cancelled",
+  "@faxStatusCancelled": {
+    "description": "Product key fax.status_cancelled"
+  },
+  "faxStop": "Stop fax",
+  "@faxStop": {
+    "description": "Product key caller.fax.stop"
+  },
+  "faxSwitch": "Voicemail or fax",
+  "@faxSwitch": {
+    "description": "Product key mobile.fax.switch"
+  },
+  "faxTabNew": "Voicemail and fax, {count} new",
+  "@faxTabNew": {
+    "description": "Product key mobile.fax.tab_new",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "faxTo": "To",
+  "@faxTo": {
+    "description": "Product key caller.fax.to"
+  },
+  "faxToChange": "Choose another recipient",
+  "@faxToChange": {
+    "description": "Product key caller.fax.to_change"
+  },
+  "faxToPlaceholder": "Fax number or name",
+  "@faxToPlaceholder": {
+    "description": "Product key caller.fax.to_placeholder"
+  },
+  "faxUnknownNumber": "Unknown number",
+  "@faxUnknownNumber": {
+    "description": "Product key fax.unknown_number"
+  },
+  "faxUnread": "unread",
+  "@faxUnread": {
+    "description": "Product key caller.fax.unread"
+  },
   "forwardingAllCallers": "{when}: all callers",
   "@forwardingAllCallers": {
     "description": "Product key forwarding.all_callers",
@@ -2980,6 +3832,10 @@
   "@pushEndedOffline": {
     "description": "Product key mobile.push.ended_offline"
   },
+  "pushNewFax": "New fax",
+  "@pushNewFax": {
+    "description": "Product key mobile.push.new_fax"
+  },
   "pushNewVoicemail": "New voicemail",
   "@pushNewVoicemail": {
     "description": "Product key mobile.push.new_voicemail"
@@ -3200,6 +4056,10 @@
   "recentMissed": "Missed",
   "@recentMissed": {
     "description": "Product key webcaller.history.missed"
+  },
+  "recentMissedAsFax": "Missed call, sounded like a fax machine",
+  "@recentMissedAsFax": {
+    "description": "Product key mobile.recent.missed_as_fax"
   },
   "recentNoExtension": "Your account has no extension yet.",
   "@recentNoExtension": {
@@ -3556,6 +4416,10 @@
   "settingsNotifyCalls": "Incoming calls",
   "@settingsNotifyCalls": {
     "description": "Product key mobile.settings.notify_calls"
+  },
+  "settingsNotifyFax": "Faxes",
+  "@settingsNotifyFax": {
+    "description": "Product key mobile.settings.notify_fax"
   },
   "settingsNotifyHidePreview": "Hide sender and message text",
   "@settingsNotifyHidePreview": {
@@ -4334,6 +5198,10 @@
   "tabsContacts": "Contacts",
   "@tabsContacts": {
     "description": "Product key webcaller.nav.contacts"
+  },
+  "tabsFax": "Fax",
+  "@tabsFax": {
+    "description": "Product key caller.tabs.fax"
   },
   "tabsRecent": "Recent",
   "@tabsRecent": {

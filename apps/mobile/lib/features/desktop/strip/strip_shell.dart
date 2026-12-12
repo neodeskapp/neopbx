@@ -21,6 +21,9 @@ import '../../dialpad/dial_controller.dart';
 import '../../dialpad/matching.dart';
 import '../../dialpad/number_format.dart';
 import '../../dialpad/real_dial_contacts.dart';
+import '../../fax/fax_notifications.dart';
+import '../../fax/fax_providers.dart';
+import '../../fax/fax_widgets.dart';
 import '../../recent/recent_providers.dart';
 import '../../settings/settings_screen.dart';
 import '../../shell/home_shell.dart';
@@ -52,6 +55,7 @@ const _sectionTabs = {
   StripSection.contacts: HomeTab.contacts,
   StripSection.chat: HomeTab.chat,
   StripSection.voicemail: HomeTab.voicemail,
+  StripSection.fax: HomeTab.fax,
 };
 
 class _StripShellState extends ConsumerState<StripShell> {
@@ -122,6 +126,7 @@ class _StripShellState extends ConsumerState<StripShell> {
     // where the app was not started through main (tests, the integration
     // tests' host).
     ref.watch(windowKeeperProvider);
+    ref.watch(faxEndNotifierProvider);
     // A window by default (P87): the strip and the content side by side,
     // nothing folds. Docked to a screen edge only when the person says so.
     final docked = ref.watch(stripDockedProvider);
@@ -311,6 +316,17 @@ class _Strip extends ConsumerWidget {
             selected: on(StripSection.voicemail),
             onPressed: () => controller.show(StripSection.voicemail),
           ),
+          // Fax has room of its own here, next to Voicemail; a plain SIP
+          // account has none (P81).
+          if (ref.watch(faxAvailableProvider))
+            _StripButton(
+              key: const ValueKey('strip-fax'),
+              icon: FaxIcons.fax,
+              label: l10n.tabsFax,
+              count: ref.watch(faxUnreadCountProvider),
+              selected: on(StripSection.fax),
+              onPressed: () => controller.show(StripSection.fax),
+            ),
           _StripButton(
             key: const ValueKey('strip-chat'),
             icon: NeoIcons.chat,

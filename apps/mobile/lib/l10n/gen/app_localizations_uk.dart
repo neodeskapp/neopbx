@@ -168,6 +168,24 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callErrorSignedOut => 'Тебе виведено з облікового запису. Увійди знову, щоб приймати дзвінки.';
 
   @override
+  String callFaxIn(String box) {
+    return 'Вхідний факс, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'Вихідний факс, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'Сторінка $page';
+  }
+
+  @override
+  String get callFaxTaken => 'Факс піде у твою факсову скриньку.';
+
+  @override
   String get callFindColleague => 'Знайти колегу';
 
   @override
@@ -188,6 +206,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String callIncomingOn(String line) {
     return 'Вхідний на $line';
   }
+
+  @override
+  String get callIsFax => 'Цей дзвінок є факсом. Його можна лише завершити.';
 
   @override
   String get callJoin => 'Об’єднати';
@@ -275,6 +296,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get callNoise => 'Шумозаглушення';
+
+  @override
+  String get callNotFaxable => 'Як факс можна прийняти лише дзвінок ззовні.';
 
   @override
   String callNowOn(String device) {
@@ -400,6 +424,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'На утриманні, мікрофон вимкнено';
+
+  @override
+  String get callTakeFax => 'Прийняти як факс';
 
   @override
   String get callTonesSent => 'Надіслані тони';
@@ -1692,6 +1719,543 @@ class AppLocalizationsUk extends AppLocalizations {
   String get errorTryAgain => 'Спробувати ще раз';
 
   @override
+  String get faxActionFailed => 'Не вийшло. Спробуй ще раз.';
+
+  @override
+  String get faxAddFiles => 'Додати PDF або зображення';
+
+  @override
+  String get faxAddMore => 'Додати ще';
+
+  @override
+  String get faxAllBoxes => 'Усі';
+
+  @override
+  String get faxAnswer => 'Відповісти факсом';
+
+  @override
+  String get faxApiForwardInvalid => 'Введи від 1 до 5 простих адрес електронної пошти.';
+
+  @override
+  String get faxApiForwardLimited => 'За останню годину ти переслав(ла) 20 факсів. Спробуй пізніше.';
+
+  @override
+  String get faxApiForwardTooLarge =>
+      'Цей факс більший за 10 МіБ і не може піти поштою. Завантаж PDF і поділися ним інакше.';
+
+  @override
+  String get faxApiNoExtension => 'Щоб надсилати факси, потрібен внутрішній номер.';
+
+  @override
+  String get faxApiNotCancellable => 'Скасувати можна лише факс, що чекає в черзі.';
+
+  @override
+  String get faxApiNotRetryable =>
+      'Повторно можна надіслати лише надісланий факс, що не вдався або був скасований, і лише поки його сторінки зберігаються.';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'Твій внутрішній номер не може дзвонити на цей номер, тож він не отримає від тебе й факс. Звернися до адміністратора.';
+
+  @override
+  String get faxApiNumberUnreachable =>
+      'Жодна лінія не досягає цього номера. Перевір номер або звернися до адміністратора.';
+
+  @override
+  String get faxApiOwnBoxMissing =>
+      'У тебе немає власної факсової скриньки. Адміністратор може додати її в розділі «Факс».';
+
+  @override
+  String get faxApiPagesBusy => 'Сервер зараз малює багато сторінок факсів. Спробуй ще раз за кілька секунд.';
+
+  @override
+  String get faxApiPdfUnsupported =>
+      'Цей сервер не вміє читати файли PDF. Надішли зображення або попроси адміністратора встановити poppler-utils.';
+
+  @override
+  String get faxApiRecipientEmergency => 'Факси ніколи не йдуть на екстрені номери. Краще зателефонуй на цей номер.';
+
+  @override
+  String get faxApiRecipientHelpLine => 'Факси ніколи не йдуть на лінії допомоги. Краще зателефонуй на цей номер.';
+
+  @override
+  String get faxApiRecipientInternal => 'Цей внутрішній номер не є факсовою скринькою. Введи номер факсу.';
+
+  @override
+  String get faxApiRecipientInvalid =>
+      'Факси йдуть на зовнішні номери або в іншу факсову скриньку цього сервера, ніколи на екстрені номери.';
+
+  @override
+  String get faxApiRecipientOwnBox => 'Це власний номер скриньки. Введи номер факсу одержувача.';
+
+  @override
+  String faxArrivedOne(String count, String name) {
+    return 'Факс від $name, $count сторінка';
+  }
+
+  @override
+  String faxArrivedOther(String count, String name) {
+    return 'Факс від $name, сторінок: $count';
+  }
+
+  @override
+  String get faxArrivedTitle => 'Прийшов факс';
+
+  @override
+  String get faxBack => 'Назад до факсів';
+
+  @override
+  String get faxBoxes => 'Факсові скриньки';
+
+  @override
+  String get faxCall => 'Подзвонити';
+
+  @override
+  String get faxCancel => 'Скасувати';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'Факс для $name не буде надіслано. Сторінки, що вже пішли, лишаються в одержувача.';
+  }
+
+  @override
+  String get faxCancelTitle => 'Зупинити цей факс?';
+
+  @override
+  String get faxCancelled => 'Факс зупинено.';
+
+  @override
+  String get faxContacts => 'Контакти з номером факсу';
+
+  @override
+  String get faxCover => 'Титульна сторінка';
+
+  @override
+  String get faxDelete => 'Видалити';
+
+  @override
+  String get faxDeleteAsk => 'Видалити…';
+
+  @override
+  String get faxDeleteMessage => 'Факс зникне для всіх, хто читає цю скриньку.';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'Видалити факс із $name?';
+  }
+
+  @override
+  String get faxDeleted => 'Факс видалено.';
+
+  @override
+  String get faxDocuments => 'Документи';
+
+  @override
+  String get faxDownload => 'PDF';
+
+  @override
+  String get faxDownloadPdf => 'Завантажити як PDF';
+
+  @override
+  String get faxDrop => 'Відпусти, щоб додати';
+
+  @override
+  String get faxErrorBarred => 'Цьому внутрішньому номеру не можна дзвонити на цей номер.';
+
+  @override
+  String get faxErrorBlocked => 'Номер заблоковано.';
+
+  @override
+  String get faxErrorBusy => 'Лінія була зайнята.';
+
+  @override
+  String get faxErrorCancelled => 'Факс скасовано.';
+
+  @override
+  String get faxErrorDocumentError => 'Документ факсу не вдалося прочитати.';
+
+  @override
+  String get faxErrorFailed => 'Факс не вдався.';
+
+  @override
+  String get faxErrorFaxFailed => 'Факсові апарати не змогли завершити факс.';
+
+  @override
+  String get faxErrorHungUp => 'Інша сторона поклала слухавку під час факсу.';
+
+  @override
+  String get faxErrorIncomplete => 'Дійшли не всі сторінки.';
+
+  @override
+  String get faxErrorInterrupted => 'Сервер перезапустився під час факсу.';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'Зв’язок обірвався на сторінці $page.';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'Факси не змогли домовитися, як надсилати.';
+
+  @override
+  String get faxErrorNoAnswer => 'Ніхто не відповів.';
+
+  @override
+  String get faxErrorNoExtension => 'Відправник не має внутрішнього номера.';
+
+  @override
+  String get faxErrorNoPages => 'Не дійшла жодна сторінка.';
+
+  @override
+  String get faxErrorNoRoute => 'Жодне вихідне правило не охоплює цей номер.';
+
+  @override
+  String get faxErrorNotAFax => 'За номером відповів не факс.';
+
+  @override
+  String get faxErrorRecipientInvalid => 'Факси не можуть іти на цей номер.';
+
+  @override
+  String get faxErrorRefused => 'Виклики на цей номер відхиляються.';
+
+  @override
+  String get faxErrorTimeout => 'Факс тривав надто довго.';
+
+  @override
+  String get faxErrorTooLarge => 'Факс був завеликий, щоб його зберегти.';
+
+  @override
+  String get faxErrorTransmissionFailed => 'Сторінки не пройшли без помилок.';
+
+  @override
+  String get faxErrorTrunksFailed => 'Жоден транк не зміг прийняти виклик.';
+
+  @override
+  String get faxErrorUnavailable => 'Номер був недоступний.';
+
+  @override
+  String get faxErrorUnknownNumber => 'Номера не існує.';
+
+  @override
+  String faxFileDown(String name) {
+    return 'Перемістити $name вниз';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'Прибрати $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'Підняти $name';
+  }
+
+  @override
+  String get faxFiles => 'Файли';
+
+  @override
+  String get faxForward => 'Переслати поштою…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'Лише адреси в доменах $domains.';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'name@example.com';
+
+  @override
+  String get faxForwardSend => 'Переслати';
+
+  @override
+  String get faxForwardTitle => 'Переслати поштою';
+
+  @override
+  String get faxForwardTo => 'Кому';
+
+  @override
+  String get faxForwardedOne => 'Факс іде поштою.';
+
+  @override
+  String faxForwardedOther(String count) {
+    return 'Факс іде поштою на адрес: $count.';
+  }
+
+  @override
+  String get faxFrom => 'Від';
+
+  @override
+  String get faxLoadFailed => 'Не вдалося завантажити факси.';
+
+  @override
+  String get faxMarkUnread => 'Позначити непрочитаним';
+
+  @override
+  String faxMore(String name) {
+    return 'Більше для факсу з $name';
+  }
+
+  @override
+  String get faxMoreShort => 'Більше';
+
+  @override
+  String get faxMyBox => 'Особиста';
+
+  @override
+  String get faxNew => 'Новий факс';
+
+  @override
+  String get faxNewTo => 'Новий факс на цей номер';
+
+  @override
+  String get faxNoBoxText => 'Попроси в адміністратора факсову скриньку.';
+
+  @override
+  String get faxNoBoxTitle => 'Немає факсової скриньки';
+
+  @override
+  String get faxNoCamera => 'На цьому пристрої немає камери для сканування.';
+
+  @override
+  String get faxNoPictures => 'Цей сервер не може показати сторінки. Завантаж PDF, щоб прочитати факс.';
+
+  @override
+  String get faxNone => 'Факсів ще немає.';
+
+  @override
+  String get faxNoneFound => 'Жоден факс не підходить.';
+
+  @override
+  String get faxNote => 'Нотатка на титульній сторінці';
+
+  @override
+  String get faxNotePlaceholder => 'Нотатка для одержувача';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'Факс для $name не надіслано. $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'Факс для $name надіслано.';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'Сторінка $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'Сторінка $page з $pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count сторінка';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return 'Сторінок: $count';
+  }
+
+  @override
+  String get faxPagesStrip => 'Сторінки';
+
+  @override
+  String get faxPhotos => 'Фото';
+
+  @override
+  String get faxPreview => 'Сторінки такими, як їх отримає одержувач';
+
+  @override
+  String get faxPreviewEmpty => 'Додай документ або титульну сторінку, щоб побачити сторінки.';
+
+  @override
+  String get faxPreviewLoading => 'Готуємо сторінки';
+
+  @override
+  String get faxPreviewTo => 'Почни з номера факсу або імені.';
+
+  @override
+  String get faxProgressConnected => 'З\'єднано';
+
+  @override
+  String get faxProgressDialling => 'Набір номера';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'Не надіслано. $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'Не отримано. $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'Отримання сторінки $page, $speed кбіт/с';
+  }
+
+  @override
+  String faxProgressReceivingOf(String page, String pages, String speed) {
+    return 'Отримання сторінки $page з $pages, $speed кбіт/с';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason, нова спроба о $time ($attempt з $attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'Надсилання сторінки $page з $pages, $speed кбіт/с';
+  }
+
+  @override
+  String get faxProgressWaiting => 'Чекає на надсилання';
+
+  @override
+  String get faxReasonBusy => 'Зайнято';
+
+  @override
+  String get faxReasonFailed => 'Не вдалося';
+
+  @override
+  String get faxReasonFaxFailed => 'Факсапарати не порозумілися';
+
+  @override
+  String get faxReasonHungUp => 'Інша сторона поклала слухавку';
+
+  @override
+  String get faxReasonNoAnswer => 'Немає відповіді';
+
+  @override
+  String get faxReasonTimeout => 'Тривало задовго';
+
+  @override
+  String get faxReasonTrunksFailed => 'Немає вільної лінії';
+
+  @override
+  String get faxReasonUnavailable => 'Недоступний';
+
+  @override
+  String get faxReceived => 'отримано';
+
+  @override
+  String get faxRefuseCorrupt => 'Файл не читається. Відкрий його, збережи як PDF і додай знову.';
+
+  @override
+  String get faxRefuseFailed => 'Не вдається підготувати факс. Спробуй за мить.';
+
+  @override
+  String get faxRefuseNoExtension => 'Щоб надсилати факси, потрібен внутрішній номер. Попроси його в адміністратора.';
+
+  @override
+  String get faxRefuseNumber => 'Це не номер факсу. Перевір його і введи знову.';
+
+  @override
+  String get faxRefusePdf =>
+      'Цей сервер не читає PDF. Додай сторінки як зображення або попроси адміністратора встановити poppler-utils.';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'Файли більші за $size. Залиш частину або відскануй із меншою роздільністю.';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'Факс має не більше $pages сторінок. Прибери сторінки або надішли два факси.';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'Цей файл не PDF і не зображення. Збережи його як PDF і додай знову.';
+
+  @override
+  String get faxRetried => 'Факс надсилається знову.';
+
+  @override
+  String get faxScan => 'Сканувати';
+
+  @override
+  String get faxScanAgain => 'Зняти ще раз';
+
+  @override
+  String get faxScanCrop => 'Перетягни кути до країв сторінки.';
+
+  @override
+  String faxScanName(String page) {
+    return 'Скан $page';
+  }
+
+  @override
+  String get faxScanUse => 'Використати сторінку';
+
+  @override
+  String get faxSearch => 'Пошук факсів';
+
+  @override
+  String get faxSearchPlaceholder => 'Ім\'я, номер або тема';
+
+  @override
+  String get faxSend => 'Надіслати факс';
+
+  @override
+  String get faxSendAgain => 'Надіслати знову';
+
+  @override
+  String get faxSendNow => 'Надіслати';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'Надіслати $count сторінку';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'Надіслати сторінок: $count';
+  }
+
+  @override
+  String get faxSent => 'надіслано';
+
+  @override
+  String get faxShare => 'Поділитися PDF';
+
+  @override
+  String get faxStatusCancelled => 'Скасовано';
+
+  @override
+  String get faxStop => 'Зупинити факс';
+
+  @override
+  String get faxSwitch => 'Голосова пошта або факс';
+
+  @override
+  String faxTabNew(String count) {
+    return 'Голосова пошта і факс, нових: $count';
+  }
+
+  @override
+  String get faxTo => 'Кому';
+
+  @override
+  String get faxToChange => 'Вибрати іншого одержувача';
+
+  @override
+  String get faxToPlaceholder => 'Номер факсу або ім\'я';
+
+  @override
+  String get faxUnknownNumber => 'Невідомий номер';
+
+  @override
+  String get faxUnread => 'непрочитаний';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: усі абоненти';
   }
@@ -2060,6 +2624,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pushEndedOffline => 'Дзвінок завершився, поки цей телефон був офлайн.';
 
   @override
+  String get pushNewFax => 'Новий факс';
+
+  @override
   String get pushNewVoicemail => 'Нове голосове повідомлення';
 
   @override
@@ -2226,6 +2793,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get recentMissed => 'Пропущений';
+
+  @override
+  String get recentMissedAsFax => 'Пропущений дзвінок, звучав як факс';
 
   @override
   String get recentNoExtension => 'Ваш обліковий запис ще не має внутрішнього номера.';
@@ -2487,6 +3057,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Вхідні дзвінки';
+
+  @override
+  String get settingsNotifyFax => 'Факси';
 
   @override
   String get settingsNotifyHidePreview => 'Приховати відправника та текст повідомлення';
@@ -3037,6 +3610,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get tabsContacts => 'Контакти';
+
+  @override
+  String get tabsFax => 'Факс';
 
   @override
   String get tabsRecent => 'Останні';

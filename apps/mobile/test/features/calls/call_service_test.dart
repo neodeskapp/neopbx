@@ -635,6 +635,10 @@ class _FakePushAlerts implements PushAlertSink {
       voicemails.add((systemId, messageId));
 
   final List<String> endedOffline = [];
+  final List<(String, String)> faxes = [];
+
+  @override
+  Future<void> fax({required String systemId, required String faxId}) async => faxes.add((systemId, faxId));
 
   @override
   Future<void> callEndedOffline({required String systemId}) async => endedOffline.add(systemId);

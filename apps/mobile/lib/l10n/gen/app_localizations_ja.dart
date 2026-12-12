@@ -165,6 +165,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callErrorSignedOut => 'サインアウトされました。着信を受けるには再度サインインしてください。';
 
   @override
+  String callFaxIn(String box) {
+    return '着信ファクス、$box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return '発信ファクス、$box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return '$page ページ';
+  }
+
+  @override
+  String get callFaxTaken => 'ファクスはあなたのファクスボックスに届きます。';
+
+  @override
   String get callFindColleague => '同僚を検索';
 
   @override
@@ -185,6 +203,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String callIncomingOn(String line) {
     return '$line への着信';
   }
+
+  @override
+  String get callIsFax => 'この通話はファクスです。終了することしかできません。';
 
   @override
   String get callJoin => '統合';
@@ -271,6 +292,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get callNoise => 'ノイズ抑制';
+
+  @override
+  String get callNotFaxable => 'ファクスとして受けられるのは外部からの通話だけです。';
 
   @override
   String callNowOn(String device) {
@@ -395,6 +419,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => '保留中、ミュート中';
+
+  @override
+  String get callTakeFax => 'ファクスとして受ける';
 
   @override
   String get callTonesSent => '送信したトーン';
@@ -1680,6 +1707,535 @@ class AppLocalizationsJa extends AppLocalizations {
   String get errorTryAgain => '再試行';
 
   @override
+  String get faxActionFailed => 'うまくいきませんでした。もう一度お試しください。';
+
+  @override
+  String get faxAddFiles => 'PDF または画像を追加';
+
+  @override
+  String get faxAddMore => 'さらに追加';
+
+  @override
+  String get faxAllBoxes => 'すべて';
+
+  @override
+  String get faxAnswer => 'ファクスで返信';
+
+  @override
+  String get faxApiForwardInvalid => 'メールアドレスを 1〜5 件入力してください。';
+
+  @override
+  String get faxApiForwardLimited => '直近 1 時間に 20 件のファクスを転送しました。しばらくしてからお試しください。';
+
+  @override
+  String get faxApiForwardTooLarge => 'このファクスは 10 MiB を超えるためメールで送れません。PDF をダウンロードして別の方法で共有してください。';
+
+  @override
+  String get faxApiNoExtension => 'ファクスを送るには内線が必要です。';
+
+  @override
+  String get faxApiNotCancellable => 'キャンセルできるのは、キューで待っているファクスだけです。';
+
+  @override
+  String get faxApiNotRetryable => '再送できるのは、失敗またはキャンセルされた送信済みファクスで、ページが保存されている間だけです。';
+
+  @override
+  String get faxApiNumberNotAllowed => 'あなたの内線はこの番号に発信できないため、ファクスも送れません。管理者に問い合わせてください。';
+
+  @override
+  String get faxApiNumberUnreachable => 'この番号に届く回線がありません。番号を確認するか、管理者に問い合わせてください。';
+
+  @override
+  String get faxApiOwnBoxMissing => '自分のファクスボックスがありません。管理者が「ファクス」で追加できます。';
+
+  @override
+  String get faxApiPagesBusy => 'サーバーがいま多くのファクスページを描画しています。数秒後にもう一度お試しください。';
+
+  @override
+  String get faxApiPdfUnsupported => 'このサーバーは PDF ファイルを読めません。画像を送るか、管理者に poppler-utils のインストールを依頼してください。';
+
+  @override
+  String get faxApiRecipientEmergency => 'ファクスは緊急番号には送れません。代わりにその番号に電話してください。';
+
+  @override
+  String get faxApiRecipientHelpLine => 'ファクスは相談窓口には送れません。代わりにその番号に電話してください。';
+
+  @override
+  String get faxApiRecipientInternal => 'この内線番号はファクスボックスではありません。ファクス番号を入力してください。';
+
+  @override
+  String get faxApiRecipientInvalid => 'ファクスは外線番号か、このサーバーの別のファクスボックスに送られます。緊急番号には送れません。';
+
+  @override
+  String get faxApiRecipientOwnBox => 'これはボックス自身の番号です。受信者のファクス番号を入力してください。';
+
+  @override
+  String faxArrivedOne(String count, String name) {
+    return '$name からのファクス、$count ページ';
+  }
+
+  @override
+  String faxArrivedOther(String count, String name) {
+    return '$name からのファクス、$count ページ';
+  }
+
+  @override
+  String get faxArrivedTitle => 'ファクスが届きました';
+
+  @override
+  String get faxBack => 'ファクスに戻る';
+
+  @override
+  String get faxBoxes => 'ファクスボックス';
+
+  @override
+  String get faxCall => '電話';
+
+  @override
+  String get faxCancel => 'キャンセル';
+
+  @override
+  String faxCancelMessage(String name) {
+    return '$name へのファクスは送信されません。送信済みのページは受信者に残ります。';
+  }
+
+  @override
+  String get faxCancelTitle => 'このファクスを止めますか?';
+
+  @override
+  String get faxCancelled => 'ファクスを止めました。';
+
+  @override
+  String get faxContacts => 'ファクス番号のある連絡先';
+
+  @override
+  String get faxCover => '送付状';
+
+  @override
+  String get faxDelete => '削除';
+
+  @override
+  String get faxDeleteAsk => '削除…';
+
+  @override
+  String get faxDeleteMessage => 'このボックスを読むすべての人からファクスが削除されます。';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return '$name とのファクスを削除しますか?';
+  }
+
+  @override
+  String get faxDeleted => 'ファクスを削除しました。';
+
+  @override
+  String get faxDocuments => '文書';
+
+  @override
+  String get faxDownload => 'PDF';
+
+  @override
+  String get faxDownloadPdf => 'PDF でダウンロード';
+
+  @override
+  String get faxDrop => 'ドロップして追加';
+
+  @override
+  String get faxErrorBarred => 'この内線はその番号に発信できません。';
+
+  @override
+  String get faxErrorBlocked => '番号がブロックされています。';
+
+  @override
+  String get faxErrorBusy => '回線が話し中でした。';
+
+  @override
+  String get faxErrorCancelled => 'ファクスはキャンセルされました。';
+
+  @override
+  String get faxErrorDocumentError => 'FAXの文書を読み込めませんでした。';
+
+  @override
+  String get faxErrorFailed => 'ファクスは失敗しました。';
+
+  @override
+  String get faxErrorFaxFailed => 'ファクス機がファクスを完了できませんでした。';
+
+  @override
+  String get faxErrorHungUp => 'ファクスの途中で相手が切断しました。';
+
+  @override
+  String get faxErrorIncomplete => 'すべてのページは届きませんでした。';
+
+  @override
+  String get faxErrorInterrupted => 'FAXの途中でサーバーが再起動しました。';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return '$pageページ目で回線が切れました。';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'FAX同士で送信方法を決められませんでした。';
+
+  @override
+  String get faxErrorNoAnswer => '応答がありませんでした。';
+
+  @override
+  String get faxErrorNoExtension => '送信者に内線がありません。';
+
+  @override
+  String get faxErrorNoPages => 'ページが 1 枚も届きませんでした。';
+
+  @override
+  String get faxErrorNoRoute => 'この番号に当てはまる発信ルールがありません。';
+
+  @override
+  String get faxErrorNotAFax => 'この番号ではFAXが応答しませんでした。';
+
+  @override
+  String get faxErrorRecipientInvalid => 'この番号にはファクスを送れません。';
+
+  @override
+  String get faxErrorRefused => 'この番号への通話は拒否されます。';
+
+  @override
+  String get faxErrorTimeout => 'ファクスに時間がかかりすぎました。';
+
+  @override
+  String get faxErrorTooLarge => 'ファクスが大きすぎて保存できませんでした。';
+
+  @override
+  String get faxErrorTransmissionFailed => 'ページを正しく送れませんでした。';
+
+  @override
+  String get faxErrorTrunksFailed => '通話を受けられるトランクがありませんでした。';
+
+  @override
+  String get faxErrorUnavailable => '番号に接続できませんでした。';
+
+  @override
+  String get faxErrorUnknownNumber => 'その番号は存在しません。';
+
+  @override
+  String faxFileDown(String name) {
+    return '$name を下へ移動';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return '$name を外す';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return '$name を上へ';
+  }
+
+  @override
+  String get faxFiles => 'ファイル';
+
+  @override
+  String get faxForward => 'メールで転送…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return '$domains のアドレスのみ。';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'name@example.com';
+
+  @override
+  String get faxForwardSend => '転送';
+
+  @override
+  String get faxForwardTitle => 'メールで転送';
+
+  @override
+  String get faxForwardTo => '宛先';
+
+  @override
+  String get faxForwardedOne => 'ファクスをメールで送ります。';
+
+  @override
+  String faxForwardedOther(String count) {
+    return 'ファクスを $count 件のアドレスにメールで送ります。';
+  }
+
+  @override
+  String get faxFrom => '送信元';
+
+  @override
+  String get faxLoadFailed => 'ファクスを読み込めませんでした。';
+
+  @override
+  String get faxMarkUnread => '未読にする';
+
+  @override
+  String faxMore(String name) {
+    return '$name とのファクスのその他';
+  }
+
+  @override
+  String get faxMoreShort => 'その他';
+
+  @override
+  String get faxMyBox => '個人用';
+
+  @override
+  String get faxNew => '新しいファクス';
+
+  @override
+  String get faxNewTo => 'この番号に新しいファクス';
+
+  @override
+  String get faxNoBoxText => '管理者にファクスボックスを依頼してください。';
+
+  @override
+  String get faxNoBoxTitle => 'ファクスボックスがありません';
+
+  @override
+  String get faxNoCamera => 'この端末にはスキャンに使えるカメラがありません。';
+
+  @override
+  String get faxNoPictures => 'このサーバーではページを表示できません。PDF をダウンロードしてファクスを読んでください。';
+
+  @override
+  String get faxNone => 'まだファクスはありません。';
+
+  @override
+  String get faxNoneFound => '一致するファクスはありません。';
+
+  @override
+  String get faxNote => '送付状のメモ';
+
+  @override
+  String get faxNotePlaceholder => '受信者へのメモ';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return '$name へのファクスは送信されませんでした。$reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return '$name へのファクスを送信しました。';
+  }
+
+  @override
+  String faxPage(String page) {
+    return '$page ページ';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return '$page/$pages ページ';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count ページ';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count ページ';
+  }
+
+  @override
+  String get faxPagesStrip => 'ページ';
+
+  @override
+  String get faxPhotos => '写真';
+
+  @override
+  String get faxPreview => '受信者に届くページ';
+
+  @override
+  String get faxPreviewEmpty => '文書か送付状を追加するとページが表示されます。';
+
+  @override
+  String get faxPreviewLoading => 'ページを準備中';
+
+  @override
+  String get faxPreviewTo => 'ファクス番号か名前を入力して始めます。';
+
+  @override
+  String get faxProgressConnected => '接続済み';
+
+  @override
+  String get faxProgressDialling => '発信中';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return '送信できませんでした。$reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return '受信できませんでした。$reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return '$page ページ目を受信中、$speed kbit/s';
+  }
+
+  @override
+  String faxProgressReceivingOf(String page, String pages, String speed) {
+    return '$page/$pages ページ目を受信中、$speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason。$time に再試行 ($attempt/$attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return '$page/$pages ページ目を送信中、$speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => '送信待ち';
+
+  @override
+  String get faxReasonBusy => '話し中';
+
+  @override
+  String get faxReasonFailed => '失敗';
+
+  @override
+  String get faxReasonFaxFailed => 'ファクス機同士が通信できませんでした';
+
+  @override
+  String get faxReasonHungUp => '相手が切りました';
+
+  @override
+  String get faxReasonNoAnswer => '応答なし';
+
+  @override
+  String get faxReasonTimeout => '時間がかかりすぎました';
+
+  @override
+  String get faxReasonTrunksFailed => '空き回線なし';
+
+  @override
+  String get faxReasonUnavailable => 'つながりません';
+
+  @override
+  String get faxReceived => '受信';
+
+  @override
+  String get faxRefuseCorrupt => 'ファイルを読み取れません。開いて PDF で保存し直し、もう一度追加してください。';
+
+  @override
+  String get faxRefuseFailed => 'ファクスを準備できません。少ししてからもう一度お試しください。';
+
+  @override
+  String get faxRefuseNoExtension => 'ファクスを送るには内線が必要です。管理者に依頼してください。';
+
+  @override
+  String get faxRefuseNumber => 'ファクス番号ではありません。確認してもう一度入力してください。';
+
+  @override
+  String get faxRefusePdf => 'このサーバーは PDF を読めません。ページを画像で追加するか、管理者に poppler-utils のインストールを依頼してください。';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'ファイルが $size を超えています。一部を外すか、低い解像度でスキャンしてください。';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'ファクスは最大 $pages ページです。ページを減らすか、2 通に分けて送ってください。';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'このファイルは PDF でも画像でもありません。PDF で保存して追加し直してください。';
+
+  @override
+  String get faxRetried => 'ファクスをもう一度送信します。';
+
+  @override
+  String get faxScan => 'スキャン';
+
+  @override
+  String get faxScanAgain => '撮り直す';
+
+  @override
+  String get faxScanCrop => '四隅をページの端までドラッグします。';
+
+  @override
+  String faxScanName(String page) {
+    return 'スキャン $page';
+  }
+
+  @override
+  String get faxScanUse => 'このページを使う';
+
+  @override
+  String get faxSearch => 'ファクスを検索';
+
+  @override
+  String get faxSearchPlaceholder => '名前、番号、件名';
+
+  @override
+  String get faxSend => 'ファクスを送信';
+
+  @override
+  String get faxSendAgain => 'もう一度送信';
+
+  @override
+  String get faxSendNow => '送信';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return '$count ページを送信';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return '$count ページを送信';
+  }
+
+  @override
+  String get faxSent => '送信';
+
+  @override
+  String get faxShare => 'PDF を共有';
+
+  @override
+  String get faxStatusCancelled => 'キャンセル済み';
+
+  @override
+  String get faxStop => 'ファクスを止める';
+
+  @override
+  String get faxSwitch => 'ボイスメールまたはファクス';
+
+  @override
+  String faxTabNew(String count) {
+    return 'ボイスメールとファクス、新着 $count 件';
+  }
+
+  @override
+  String get faxTo => '宛先';
+
+  @override
+  String get faxToChange => '別の宛先を選ぶ';
+
+  @override
+  String get faxToPlaceholder => 'ファクス番号または名前';
+
+  @override
+  String get faxUnknownNumber => '不明な番号';
+
+  @override
+  String get faxUnread => '未読';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: すべての発信者';
   }
@@ -2039,6 +2595,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pushEndedOffline => 'この電話がオフラインの間に通話が終了しました。';
 
   @override
+  String get pushNewFax => '新しいファクス';
+
+  @override
   String get pushNewVoicemail => '新しいボイスメール';
 
   @override
@@ -2201,6 +2760,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get recentMissed => '不在着信';
+
+  @override
+  String get recentMissedAsFax => '不在着信、ファクス機の音でした';
 
   @override
   String get recentNoExtension => 'アカウントに内線番号がまだありません。';
@@ -2457,6 +3019,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => '着信';
+
+  @override
+  String get settingsNotifyFax => 'ファクス';
 
   @override
   String get settingsNotifyHidePreview => '送信者と本文を隠す';
@@ -2993,6 +3558,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tabsContacts => '連絡先';
+
+  @override
+  String get tabsFax => 'ファクス';
 
   @override
   String get tabsRecent => '履歴';

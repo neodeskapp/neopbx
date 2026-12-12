@@ -166,6 +166,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callErrorSignedOut => 'You were signed out. Sign in again to take calls.';
 
   @override
+  String callFaxIn(String box) {
+    return 'Incoming fax, $box';
+  }
+
+  @override
+  String callFaxOut(String box) {
+    return 'Outgoing fax, $box';
+  }
+
+  @override
+  String callFaxPage(String page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get callFaxTaken => 'The fax goes to your fax box.';
+
+  @override
   String get callFindColleague => 'Find a colleague';
 
   @override
@@ -186,6 +204,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String callIncomingOn(String line) {
     return 'Incoming on $line';
   }
+
+  @override
+  String get callIsFax => 'This call is a fax. You can only end it.';
 
   @override
   String get callJoin => 'Join';
@@ -273,6 +294,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callNoise => 'Noise suppression';
+
+  @override
+  String get callNotFaxable => 'Only a call from outside can be taken as a fax.';
 
   @override
   String callNowOn(String device) {
@@ -398,6 +422,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callSystemOnHoldMuted => 'On hold, muted';
+
+  @override
+  String get callTakeFax => 'Take as fax';
 
   @override
   String get callTonesSent => 'Tones sent';
@@ -1689,6 +1716,541 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTryAgain => 'Try again';
 
   @override
+  String get faxActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get faxAddFiles => 'Add a PDF or pictures';
+
+  @override
+  String get faxAddMore => 'Add more';
+
+  @override
+  String get faxAllBoxes => 'All';
+
+  @override
+  String get faxAnswer => 'Answer by fax';
+
+  @override
+  String get faxApiForwardInvalid => 'Enter 1 to 5 plain email addresses.';
+
+  @override
+  String get faxApiForwardLimited => 'You forwarded 20 faxes in the last hour. Try again later.';
+
+  @override
+  String get faxApiForwardTooLarge =>
+      'This fax is larger than 10 MiB and cannot go by mail. Download the PDF and share it another way.';
+
+  @override
+  String get faxApiNoExtension => 'You need an extension to send faxes.';
+
+  @override
+  String get faxApiNotCancellable => 'Only a fax that waits in the queue can be cancelled.';
+
+  @override
+  String get faxApiNotRetryable =>
+      'Only a sent fax that failed or was cancelled can go again, and only while its pages are kept.';
+
+  @override
+  String get faxApiNumberNotAllowed =>
+      'Your extension may not call this number, so it cannot get a fax from you. Ask an administrator.';
+
+  @override
+  String get faxApiNumberUnreachable => 'No line reaches this number. Check the number, or ask an administrator.';
+
+  @override
+  String get faxApiOwnBoxMissing => 'You have no fax box of your own. An admin can add one under Fax.';
+
+  @override
+  String get faxApiPagesBusy => 'The server is drawing many fax pages right now. Try again in a few seconds.';
+
+  @override
+  String get faxApiPdfUnsupported =>
+      'This server cannot read PDF files. Send an image, or ask an admin to install poppler-utils.';
+
+  @override
+  String get faxApiRecipientEmergency => 'Faxes never go to emergency numbers. Call the number instead.';
+
+  @override
+  String get faxApiRecipientHelpLine => 'Faxes never go to help lines. Call the number instead.';
+
+  @override
+  String get faxApiRecipientInternal => 'This internal number is not a fax box. Enter a fax number.';
+
+  @override
+  String get faxApiRecipientInvalid =>
+      'Faxes go to outside numbers or to another fax box of this server, never to emergency numbers.';
+
+  @override
+  String get faxApiRecipientOwnBox => 'This is the box\'s own number. Enter the recipient\'s fax number.';
+
+  @override
+  String faxArrivedOne(String count, String name) {
+    return 'Fax from $name, $count page';
+  }
+
+  @override
+  String faxArrivedOther(String count, String name) {
+    return 'Fax from $name, $count pages';
+  }
+
+  @override
+  String get faxArrivedTitle => 'Fax arrived';
+
+  @override
+  String get faxBack => 'Back to faxes';
+
+  @override
+  String get faxBoxes => 'Fax boxes';
+
+  @override
+  String get faxCall => 'Call';
+
+  @override
+  String get faxCancel => 'Cancel';
+
+  @override
+  String faxCancelMessage(String name) {
+    return 'The fax to $name is not sent. Pages that went out stay with the recipient.';
+  }
+
+  @override
+  String get faxCancelTitle => 'Stop this fax?';
+
+  @override
+  String get faxCancelled => 'The fax was stopped.';
+
+  @override
+  String get faxContacts => 'Contacts with a fax number';
+
+  @override
+  String get faxCover => 'Cover page';
+
+  @override
+  String get faxDelete => 'Delete';
+
+  @override
+  String get faxDeleteAsk => 'Delete…';
+
+  @override
+  String get faxDeleteMessage => 'The fax is removed for everyone who reads this box.';
+
+  @override
+  String faxDeleteTitle(String name) {
+    return 'Delete the fax with $name?';
+  }
+
+  @override
+  String get faxDeleted => 'The fax was deleted.';
+
+  @override
+  String get faxDocuments => 'Documents';
+
+  @override
+  String get faxDownload => 'PDF';
+
+  @override
+  String get faxDownloadPdf => 'Download as PDF';
+
+  @override
+  String get faxDrop => 'Drop to add';
+
+  @override
+  String get faxErrorBarred => 'This extension may not call the number.';
+
+  @override
+  String get faxErrorBlocked => 'The number is blocked.';
+
+  @override
+  String get faxErrorBusy => 'The line was busy.';
+
+  @override
+  String get faxErrorCancelled => 'The fax was cancelled.';
+
+  @override
+  String get faxErrorDocumentError => 'The fax document could not be read.';
+
+  @override
+  String get faxErrorFailed => 'The fax failed.';
+
+  @override
+  String get faxErrorFaxFailed => 'The fax machines could not finish the fax.';
+
+  @override
+  String get faxErrorHungUp => 'The other side hung up during the fax.';
+
+  @override
+  String get faxErrorIncomplete => 'Not every page arrived.';
+
+  @override
+  String get faxErrorInterrupted => 'The server restarted while the fax ran.';
+
+  @override
+  String faxErrorLineDropped(String page) {
+    return 'The line dropped at page $page.';
+  }
+
+  @override
+  String get faxErrorNegotiationFailed => 'The fax machines could not agree on how to send.';
+
+  @override
+  String get faxErrorNoAnswer => 'Nobody answered.';
+
+  @override
+  String get faxErrorNoExtension => 'The sender has no extension.';
+
+  @override
+  String get faxErrorNoPages => 'No page arrived.';
+
+  @override
+  String get faxErrorNoRoute => 'No outbound rule covers this number.';
+
+  @override
+  String get faxErrorNotAFax => 'The number did not answer as a fax machine.';
+
+  @override
+  String get faxErrorRecipientInvalid => 'Faxes cannot go to this number.';
+
+  @override
+  String get faxErrorRefused => 'Calls to this number are refused.';
+
+  @override
+  String get faxErrorTimeout => 'The fax took too long.';
+
+  @override
+  String get faxErrorTooLarge => 'The fax was too large to keep.';
+
+  @override
+  String get faxErrorTransmissionFailed => 'The pages did not get through cleanly.';
+
+  @override
+  String get faxErrorTrunksFailed => 'No trunk could take the call.';
+
+  @override
+  String get faxErrorUnavailable => 'The number could not be reached.';
+
+  @override
+  String get faxErrorUnknownNumber => 'The number does not exist.';
+
+  @override
+  String faxFileDown(String name) {
+    return 'Move $name down';
+  }
+
+  @override
+  String faxFileRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String faxFileUp(String name) {
+    return 'Move $name up';
+  }
+
+  @override
+  String get faxFiles => 'Files';
+
+  @override
+  String get faxForward => 'Forward by mail…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return 'Only addresses at $domains.';
+  }
+
+  @override
+  String get faxForwardPlaceholder => 'name@example.com';
+
+  @override
+  String get faxForwardSend => 'Forward';
+
+  @override
+  String get faxForwardTitle => 'Forward by mail';
+
+  @override
+  String get faxForwardTo => 'To';
+
+  @override
+  String get faxForwardedOne => 'The fax goes out by mail.';
+
+  @override
+  String faxForwardedOther(String count) {
+    return 'The fax goes out by mail to $count addresses.';
+  }
+
+  @override
+  String get faxFrom => 'From';
+
+  @override
+  String get faxLoadFailed => 'The faxes could not be loaded.';
+
+  @override
+  String get faxMarkUnread => 'Mark unread';
+
+  @override
+  String faxMore(String name) {
+    return 'More for the fax with $name';
+  }
+
+  @override
+  String get faxMoreShort => 'More';
+
+  @override
+  String get faxMyBox => 'Personal';
+
+  @override
+  String get faxNew => 'New fax';
+
+  @override
+  String get faxNewTo => 'New fax to this number';
+
+  @override
+  String get faxNoBoxText => 'Ask an administrator for a fax box.';
+
+  @override
+  String get faxNoBoxTitle => 'No fax box';
+
+  @override
+  String get faxNoCamera => 'This device has no camera to scan with.';
+
+  @override
+  String get faxNoPictures => 'This server cannot show the pages. Download the PDF to read the fax.';
+
+  @override
+  String get faxNone => 'No faxes yet.';
+
+  @override
+  String get faxNoneFound => 'No fax matches.';
+
+  @override
+  String get faxNote => 'Note on the cover page';
+
+  @override
+  String get faxNotePlaceholder => 'A note for the recipient';
+
+  @override
+  String faxNotifyFailed(String name, String reason) {
+    return 'The fax to $name was not sent. $reason';
+  }
+
+  @override
+  String faxNotifySent(String name) {
+    return 'The fax to $name went out.';
+  }
+
+  @override
+  String faxPage(String page) {
+    return 'Page $page';
+  }
+
+  @override
+  String faxPageOf(String page, String pages) {
+    return 'Page $page of $pages';
+  }
+
+  @override
+  String faxPagesOne(String count) {
+    return '$count page';
+  }
+
+  @override
+  String faxPagesOther(String count) {
+    return '$count pages';
+  }
+
+  @override
+  String get faxPagesStrip => 'Pages';
+
+  @override
+  String get faxPhotos => 'Photos';
+
+  @override
+  String get faxPreview => 'Pages as the recipient gets them';
+
+  @override
+  String get faxPreviewEmpty => 'Add a document or the cover page to see the pages.';
+
+  @override
+  String get faxPreviewLoading => 'Preparing the pages';
+
+  @override
+  String get faxPreviewTo => 'Type a fax number or a name to start.';
+
+  @override
+  String get faxProgressConnected => 'Connected';
+
+  @override
+  String get faxProgressDialling => 'Dialling';
+
+  @override
+  String faxProgressFailed(String reason) {
+    return 'Not sent. $reason';
+  }
+
+  @override
+  String faxProgressNotReceived(String reason) {
+    return 'Not received. $reason';
+  }
+
+  @override
+  String faxProgressReceiving(String page, String speed) {
+    return 'Receiving page $page, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressReceivingOf(String page, String pages, String speed) {
+    return 'Receiving page $page of $pages, $speed kbit/s';
+  }
+
+  @override
+  String faxProgressRetry(String attempt, String attempts, String reason, String time) {
+    return '$reason, trying again at $time ($attempt of $attempts)';
+  }
+
+  @override
+  String faxProgressSendingOf(String page, String pages, String speed) {
+    return 'Sending page $page of $pages, $speed kbit/s';
+  }
+
+  @override
+  String get faxProgressWaiting => 'Waiting to be sent';
+
+  @override
+  String get faxReasonBusy => 'Busy';
+
+  @override
+  String get faxReasonFailed => 'Failed';
+
+  @override
+  String get faxReasonFaxFailed => 'The fax machines did not agree';
+
+  @override
+  String get faxReasonHungUp => 'The other side hung up';
+
+  @override
+  String get faxReasonNoAnswer => 'No answer';
+
+  @override
+  String get faxReasonTimeout => 'Took too long';
+
+  @override
+  String get faxReasonTrunksFailed => 'No line free';
+
+  @override
+  String get faxReasonUnavailable => 'Not reachable';
+
+  @override
+  String get faxReceived => 'received';
+
+  @override
+  String get faxRefuseCorrupt => 'A file cannot be read. Open it, save it again as PDF and add it again.';
+
+  @override
+  String get faxRefuseFailed => 'The fax cannot be prepared. Try again in a moment.';
+
+  @override
+  String get faxRefuseNoExtension => 'You need an extension to send faxes. Ask an administrator for one.';
+
+  @override
+  String get faxRefuseNumber => 'This is not a fax number. Check it and type it again.';
+
+  @override
+  String get faxRefusePdf =>
+      'This server cannot read PDF files. Add the pages as pictures, or ask an administrator to install poppler-utils.';
+
+  @override
+  String faxRefuseTooLarge(String size) {
+    return 'The files are larger than $size. Leave some out or scan them at a lower resolution.';
+  }
+
+  @override
+  String faxRefuseTooManyPages(String pages) {
+    return 'A fax takes at most $pages pages. Leave some pages out or send two faxes.';
+  }
+
+  @override
+  String get faxRefuseUnsupported => 'This file is not a PDF or a picture. Save it as PDF and add it again.';
+
+  @override
+  String get faxRetried => 'The fax is sent again.';
+
+  @override
+  String get faxScan => 'Scan';
+
+  @override
+  String get faxScanAgain => 'Take again';
+
+  @override
+  String get faxScanCrop => 'Drag the corners to the edges of the page.';
+
+  @override
+  String faxScanName(String page) {
+    return 'Scan $page';
+  }
+
+  @override
+  String get faxScanUse => 'Use page';
+
+  @override
+  String get faxSearch => 'Search faxes';
+
+  @override
+  String get faxSearchPlaceholder => 'Name, number or subject';
+
+  @override
+  String get faxSend => 'Send fax';
+
+  @override
+  String get faxSendAgain => 'Send again';
+
+  @override
+  String get faxSendNow => 'Send';
+
+  @override
+  String faxSendPagesOne(String count) {
+    return 'Send $count page';
+  }
+
+  @override
+  String faxSendPagesOther(String count) {
+    return 'Send $count pages';
+  }
+
+  @override
+  String get faxSent => 'sent';
+
+  @override
+  String get faxShare => 'Share PDF';
+
+  @override
+  String get faxStatusCancelled => 'Cancelled';
+
+  @override
+  String get faxStop => 'Stop fax';
+
+  @override
+  String get faxSwitch => 'Voicemail or fax';
+
+  @override
+  String faxTabNew(String count) {
+    return 'Voicemail and fax, $count new';
+  }
+
+  @override
+  String get faxTo => 'To';
+
+  @override
+  String get faxToChange => 'Choose another recipient';
+
+  @override
+  String get faxToPlaceholder => 'Fax number or name';
+
+  @override
+  String get faxUnknownNumber => 'Unknown number';
+
+  @override
+  String get faxUnread => 'unread';
+
+  @override
   String forwardingAllCallers(String when) {
     return '$when: all callers';
   }
@@ -2057,6 +2619,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pushEndedOffline => 'The call ended while this phone was offline.';
 
   @override
+  String get pushNewFax => 'New fax';
+
+  @override
   String get pushNewVoicemail => 'New voicemail';
 
   @override
@@ -2221,6 +2786,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recentMissed => 'Missed';
+
+  @override
+  String get recentMissedAsFax => 'Missed call, sounded like a fax machine';
 
   @override
   String get recentNoExtension => 'Your account has no extension yet.';
@@ -2481,6 +3049,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Incoming calls';
+
+  @override
+  String get settingsNotifyFax => 'Faxes';
 
   @override
   String get settingsNotifyHidePreview => 'Hide sender and message text';
@@ -3029,6 +3600,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabsContacts => 'Contacts';
+
+  @override
+  String get tabsFax => 'Fax';
 
   @override
   String get tabsRecent => 'Recent';

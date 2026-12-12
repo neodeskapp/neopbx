@@ -12,6 +12,9 @@ import '../features/contacts/contact_detail_screen.dart';
 import '../features/contacts/contacts_screen.dart';
 import '../features/desktop/strip/strip_shell.dart';
 import '../features/dialpad/dial_screen.dart';
+import '../features/fax/fax_reader.dart';
+import '../features/fax/fax_screen.dart';
+import '../features/fax/fax_sender.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/push/phone_checks.dart';
 import '../features/recent/recent_detail_screen.dart';
@@ -39,7 +42,8 @@ import 'providers.dart';
 /// - `/add` adds a phone system and signs in; `/add?system=<id>` signs in
 ///   again. Without any phone system the app shows only this.
 /// - `/team`, `/contacts`, `/dial`, `/recent`, `/chat`, `/voicemail`: the tabs,
-///   each a branch that keeps its own stack.
+///   each a branch that keeps its own stack. `/fax` is a branch too: on a
+///   phone behind the Voicemail tab's switch, elsewhere an entry of its own.
 /// - `/settings`, and `/gallery` in debug builds.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -111,6 +115,7 @@ Widget _tabScreen(HomeTab tab) => switch (tab) {
   HomeTab.recent => const RecentScreen(),
   HomeTab.chat => const ChatScreen(),
   HomeTab.voicemail => const VoicemailScreen(),
+  HomeTab.fax => const FaxScreen(),
 };
 
 List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
@@ -147,6 +152,17 @@ List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
     GoRoute(
       path: 'settings',
       builder: (context, state) => VoicemailBoxSettingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
+    ),
+  ],
+  HomeTab.fax => [
+    GoRoute(
+      path: 'new',
+      builder: (context, state) =>
+          FaxSenderScreen(number: state.uri.queryParameters['to'] ?? '', name: state.uri.queryParameters['name'] ?? ''),
+    ),
+    GoRoute(
+      path: ':id',
+      builder: (context, state) => FaxReader(faxId: Uri.decodeComponent(state.pathParameters['id']!)),
     ),
   ],
   _ => const [],
