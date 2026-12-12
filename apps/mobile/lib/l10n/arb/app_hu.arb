@@ -466,6 +466,7 @@
   "desktopNameOnComputer": "Név ezen a számítógépen",
   "desktopNotifyPermissionOff": "Az értesítések ki vannak kapcsolva a számítógép beállításaiban.",
   "desktopOpenLinks": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
+  "desktopOpenLogFolder": "Naplómappa megnyitása",
   "desktopOpenSystemSettings": "Rendszerbeállítások megnyitása",
   "desktopPasskeyNone": "Ezen a számítógépen nem található hozzáférési kulcs ehhez a telefonrendszerhez.",
   "desktopPopupOn": "Vonal: {line}",

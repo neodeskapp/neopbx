@@ -6234,6 +6234,7 @@
       "name_on_computer": "Nome su questo computer",
       "notify_permission_off": "Le notifiche sono disattivate nelle impostazioni del computer.",
       "open_links": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX",
+      "open_log_folder": "Apri cartella dei log",
       "open_system_settings": "Apri impostazioni di sistema",
       "passkey_none": "Su questo computer non è stata trovata nessuna passkey per questo centralino.",
       "popup_on": "Su {line}",

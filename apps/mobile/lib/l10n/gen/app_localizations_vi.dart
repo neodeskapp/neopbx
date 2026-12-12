@@ -1571,6 +1571,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'Mở thư mục nhật ký';
+
+  @override
   String get desktopOpenSystemSettings => 'Mở cài đặt hệ thống';
 
   @override

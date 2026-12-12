@@ -1577,6 +1577,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopOpenLinks => 'Abrir los enlaces de teléfono (tel:, callto: y sip:) con NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'Abrir carpeta de registros';
+
+  @override
   String get desktopOpenSystemSettings => 'Abrir ajustes del sistema';
 
   @override

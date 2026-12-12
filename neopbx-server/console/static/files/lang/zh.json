@@ -6234,6 +6234,7 @@
       "name_on_computer": "在此电脑上的名称",
       "notify_permission_off": "电脑设置中的通知已关闭。",
       "open_links": "使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）",
+      "open_log_folder": "打开日志文件夹",
       "open_system_settings": "打开系统设置",
       "passkey_none": "在此电脑上未找到此电话系统的通行密钥。",
       "popup_on": "{line}",

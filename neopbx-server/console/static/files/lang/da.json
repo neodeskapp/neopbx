@@ -6234,6 +6234,7 @@
       "name_on_computer": "Navn på denne computer",
       "notify_permission_off": "Notifikationer er slået fra i computerens indstillinger.",
       "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
+      "open_log_folder": "Åbn logmappe",
       "open_system_settings": "Åbn systemindstillinger",
       "passkey_none": "Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne computer.",
       "popup_on": "På {line}",

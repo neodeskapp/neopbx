@@ -548,7 +548,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       for (final slot in _slots.values) {
         if (!slot.sleeping) continue;
         slot.sleeping = false;
-        diagnostics.record('sip_awake', 'system=${_slots.keys.toList().indexOf(slot.system.id) + 1}');
+        diagnostics.record('sip_awake', 'system=${_slots.keys.toList().indexOf(slot.system.id) + 1}', {
+          'system': _slots.keys.toList().indexOf(slot.system.id) + 1,
+        });
         unawaited(slot.engine.start());
       }
     } else {
@@ -588,7 +590,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       if (_disposed || !_idle) return;
       for (final slot in _slots.values.where(_canSleep).toList(growable: false)) {
         slot.sleeping = true;
-        diagnostics.record('sip_asleep', 'system=${_slots.keys.toList().indexOf(slot.system.id) + 1}');
+        diagnostics.record('sip_asleep', 'system=${_slots.keys.toList().indexOf(slot.system.id) + 1}', {
+          'system': _slots.keys.toList().indexOf(slot.system.id) + 1,
+        });
         unawaited(slot.engine.stop());
       }
     });

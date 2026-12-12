@@ -6234,6 +6234,7 @@
       "name_on_computer": "Name on this computer",
       "notify_permission_off": "Notifications are off in the computer's settings.",
       "open_links": "Open phone links (tel:, callto: and sip:) with NeoPBX",
+      "open_log_folder": "Open log folder",
       "open_system_settings": "Open system settings",
       "passkey_none": "No passkey for this phone system was found on this computer.",
       "popup_on": "On {line}",

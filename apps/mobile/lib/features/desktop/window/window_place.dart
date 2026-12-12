@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/logging/app_log.dart';
 import '../../../core/platform/desktop_platform.dart';
 import '../../../core/platform/desktop_window.dart';
 import '../../../core/storage/stores.dart';
@@ -40,9 +41,14 @@ Future<Rect?> windowPlace(DesktopWindow window, PreferencesStore prefs) async {
 /// unless it docks (the strip then places itself).
 Future<void> placeWindowAtStart(DesktopWindow window, PreferencesStore prefs) async {
   final caps = await window.capabilities();
-  if (caps.docks && await prefs.getString('desktop.dock') == 'true') return;
+  if (caps.docks && await prefs.getString('desktop.dock') == 'true') {
+    // The saved dock is applied as the strip starts: the log says so here.
+    appLog?.log('window', {'placed': false, 'docked': true});
+    return;
+  }
   final place = await windowPlace(window, prefs);
   if (place != null) await window.setFrame(place);
+  appLog?.log('window', {'placed': place != null, if (place != null) 'frame': rectText(place)});
 }
 
 /// How often the window's place is written down while it is a window.

@@ -1572,6 +1572,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopOpenLinks => 'Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç';
 
   @override
+  String get desktopOpenLogFolder => 'Günlük klasörünü aç';
+
+  @override
   String get desktopOpenSystemSettings => 'Sistem ayarlarını aç';
 
   @override

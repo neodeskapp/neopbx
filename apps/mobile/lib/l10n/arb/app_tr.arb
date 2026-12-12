@@ -466,6 +466,7 @@
   "desktopNameOnComputer": "Bu bilgisayardaki ad",
   "desktopNotifyPermissionOff": "Bildirimler bilgisayarın ayarlarında kapalı.",
   "desktopOpenLinks": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
+  "desktopOpenLogFolder": "Günlük klasörünü aç",
   "desktopOpenSystemSettings": "Sistem ayarlarını aç",
   "desktopPasskeyNone": "Bu bilgisayarda bu telefon sistemi için geçiş anahtarı bulunamadı.",
   "desktopPopupOn": "{line} hattında",
