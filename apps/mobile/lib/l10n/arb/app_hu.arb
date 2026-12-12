@@ -592,6 +592,7 @@
   "faxFileUp": "{name} feljebb",
   "faxFiles": "Fájlok",
   "faxForward": "Továbbítás e-mailben…",
+  "faxForwardDomains": "Csak ezekben a tartományokban lévő címek: {domains}.",
   "faxForwardPlaceholder": "nev@example.com",
   "faxForwardSend": "Továbbítás",
   "faxForwardTitle": "Továbbítás e-mailben",

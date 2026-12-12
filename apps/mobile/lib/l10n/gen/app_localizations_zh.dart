@@ -1976,6 +1976,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get faxForward => '通过邮件转发…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return '仅限 $domains 的地址。';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override
@@ -6035,6 +6040,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get faxForward => '透過郵件轉寄…';
+
+  @override
+  String faxForwardDomains(String domains) {
+    return '僅限 $domains 的地址。';
+  }
 
   @override
   String get faxForwardPlaceholder => 'name@example.com';

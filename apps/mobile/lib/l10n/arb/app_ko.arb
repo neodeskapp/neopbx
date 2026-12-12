@@ -592,6 +592,7 @@
   "faxFileUp": "{name} 위로",
   "faxFiles": "파일",
   "faxForward": "메일로 전달…",
+  "faxForwardDomains": "{domains}의 주소만 가능합니다.",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "전달",
   "faxForwardTitle": "메일로 전달",

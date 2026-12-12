@@ -1987,6 +1987,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get faxForward => 'ส่งต่อทางอีเมล…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'เฉพาะที่อยู่ที่ $domains เท่านั้น';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

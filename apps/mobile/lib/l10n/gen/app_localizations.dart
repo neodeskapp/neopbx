@@ -3691,6 +3691,12 @@ abstract class AppLocalizations {
   /// **'Forward by mail…'**
   String get faxForward;
 
+  /// Product key caller.fax.forward_domains
+  ///
+  /// In en, this message translates to:
+  /// **'Only addresses at {domains}.'**
+  String faxForwardDomains(String domains);
+
   /// Product key caller.fax.forward_placeholder
   ///
   /// In en, this message translates to:

@@ -592,6 +592,7 @@
   "faxFileUp": "Subir {name}",
   "faxFiles": "Archivos",
   "faxForward": "Reenviar por correo…",
+  "faxForwardDomains": "Solo direcciones de {domains}.",
   "faxForwardPlaceholder": "nombre@example.com",
   "faxForwardSend": "Reenviar",
   "faxForwardTitle": "Reenviar por correo",

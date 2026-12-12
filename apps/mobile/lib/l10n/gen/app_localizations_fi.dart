@@ -1997,6 +1997,11 @@ class AppLocalizationsFi extends AppLocalizations {
   String get faxForward => 'Välitä sähköpostilla…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Vain osoitteet verkkotunnuksissa $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'nimi@example.com';
 
   @override

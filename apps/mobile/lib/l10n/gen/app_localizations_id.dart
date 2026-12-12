@@ -1997,6 +1997,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get faxForward => 'Teruskan lewat email…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Hanya alamat di $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'nama@example.com';
 
   @override

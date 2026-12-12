@@ -592,6 +592,7 @@
   "faxFileUp": "{name} を上へ",
   "faxFiles": "ファイル",
   "faxForward": "メールで転送…",
+  "faxForwardDomains": "{domains} のアドレスのみ。",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "転送",
   "faxForwardTitle": "メールで転送",

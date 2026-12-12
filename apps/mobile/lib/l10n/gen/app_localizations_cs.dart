@@ -1994,6 +1994,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get faxForward => 'Přeposlat e-mailem…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Jen adresy v doménách $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'jmeno@example.com';
 
   @override

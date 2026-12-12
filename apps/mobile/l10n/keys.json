@@ -591,6 +591,7 @@
   "faxFileUp": "caller.fax.file_up",
   "faxFiles": "mobile.fax.files",
   "faxForward": "caller.fax.forward",
+  "faxForwardDomains": "caller.fax.forward_domains",
   "faxForwardPlaceholder": "caller.fax.forward_placeholder",
   "faxForwardSend": "caller.fax.forward_send",
   "faxForwardTitle": "caller.fax.forward_title",

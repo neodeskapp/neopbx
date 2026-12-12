@@ -1994,6 +1994,11 @@ class AppLocalizationsDa extends AppLocalizations {
   String get faxForward => 'Videresend med mail…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Kun adresser hos $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'navn@example.com';
 
   @override

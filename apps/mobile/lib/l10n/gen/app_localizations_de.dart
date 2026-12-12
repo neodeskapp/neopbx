@@ -2005,6 +2005,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get faxForward => 'Per Mail weiterleiten…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Nur Adressen bei $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

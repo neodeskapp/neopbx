@@ -592,6 +592,7 @@
   "faxFileUp": "Підняти {name}",
   "faxFiles": "Файли",
   "faxForward": "Переслати поштою…",
+  "faxForwardDomains": "Лише адреси в доменах {domains}.",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "Переслати",
   "faxForwardTitle": "Переслати поштою",

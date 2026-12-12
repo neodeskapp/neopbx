@@ -226,6 +226,8 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
+    // The server's limits, kept while the fax is open: they say whether Forward is offered
+    ref.watch(faxLimitsProvider);
     final fromList = ref.watch(
       faxControllerProvider.select((s) => s.value?.items.where((f) => f.id == widget.faxId).firstOrNull),
     );
@@ -533,7 +535,8 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
                 opens: false,
                 onPressed: () => run(() => unawaited(_pdf(f, share: false))),
               ),
-            if (f.hasDocument)
+            // Forwarding by mail is a server setting: off, it is not offered
+            if (f.hasDocument && ref.read(faxLimitsProvider).value?.forward != FaxForwardMode.off)
               LineRow(
                 key: const ValueKey('fax-more-forward'),
                 icon: NeoIcons.email,
@@ -685,7 +688,8 @@ class _PageImage extends ConsumerWidget {
   }
 }
 
-/// Forward by mail: up to five addresses.
+/// Forward by mail: addresses as many as the server's limits allow, at the
+/// listed domains where the server says so; a refusal shows its words.
 class _ForwardSheet extends ConsumerStatefulWidget {
   const _ForwardSheet({required this.bottom, required this.fax});
 
@@ -728,6 +732,7 @@ class _ForwardSheetState extends ConsumerState<_ForwardSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final limits = ref.watch(faxLimitsProvider).value;
     return NeoSheet(
       title: l10n.faxForwardTitle,
       bottom: widget.bottom,
@@ -744,6 +749,15 @@ class _ForwardSheetState extends ConsumerState<_ForwardSheet> {
             autofocus: true,
             onSubmitted: (_) => unawaited(_send()),
           ),
+          if (limits?.forward == FaxForwardMode.domains && limits!.forwardDomains.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: NeoSpace.s2),
+              child: Text(
+                l10n.faxForwardDomains(limits.forwardDomains.join(', ')),
+                key: const ValueKey('fax-forward-domains'),
+                style: NeoText.body.copyWith(color: context.neo.ink2),
+              ),
+            ),
           if (_problem.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: NeoSpace.s3),

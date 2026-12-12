@@ -2002,6 +2002,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get faxForward => 'Továbbítás e-mailben…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Csak ezekben a tartományokban lévő címek: $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'nev@example.com';
 
   @override

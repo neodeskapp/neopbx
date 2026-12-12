@@ -592,6 +592,7 @@
   "faxFileUp": "نقل {name} لأعلى",
   "faxFiles": "الملفات",
   "faxForward": "إعادة توجيه بالبريد…",
+  "faxForwardDomains": "العناوين في {domains} فقط.",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "إعادة توجيه",
   "faxForwardTitle": "إعادة توجيه بالبريد",

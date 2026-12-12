@@ -1990,6 +1990,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get faxForward => 'إعادة توجيه بالبريد…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'العناوين في $domains فقط.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

@@ -1994,6 +1994,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get faxForward => 'Chuyển tiếp qua email…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Chỉ địa chỉ thuộc $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'ten@example.com';
 
   @override

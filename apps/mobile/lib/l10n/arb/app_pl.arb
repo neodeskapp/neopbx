@@ -592,6 +592,7 @@
   "faxFileUp": "Przesuń {name} w górę",
   "faxFiles": "Pliki",
   "faxForward": "Prześlij mailem…",
+  "faxForwardDomains": "Tylko adresy w domenach: {domains}.",
   "faxForwardPlaceholder": "nazwa@example.com",
   "faxForwardSend": "Prześlij",
   "faxForwardTitle": "Prześlij mailem",

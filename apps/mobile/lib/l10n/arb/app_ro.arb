@@ -592,6 +592,7 @@
   "faxFileUp": "Mută {name} în sus",
   "faxFiles": "Fișiere",
   "faxForward": "Redirecționează pe e-mail…",
+  "faxForwardDomains": "Doar adrese de la {domains}.",
   "faxForwardPlaceholder": "nume@example.com",
   "faxForwardSend": "Redirecționează",
   "faxForwardTitle": "Redirecționează pe e-mail",

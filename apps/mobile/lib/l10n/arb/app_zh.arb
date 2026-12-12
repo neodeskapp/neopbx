@@ -592,6 +592,7 @@
   "faxFileUp": "上移 {name}",
   "faxFiles": "文件",
   "faxForward": "通过邮件转发…",
+  "faxForwardDomains": "仅限 {domains} 的地址。",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "转发",
   "faxForwardTitle": "通过邮件转发",

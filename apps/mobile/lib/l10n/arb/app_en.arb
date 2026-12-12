@@ -2891,6 +2891,15 @@
   "@faxForward": {
     "description": "Product key caller.fax.forward"
   },
+  "faxForwardDomains": "Only addresses at {domains}.",
+  "@faxForwardDomains": {
+    "description": "Product key caller.fax.forward_domains",
+    "placeholders": {
+      "domains": {
+        "type": "String"
+      }
+    }
+  },
   "faxForwardPlaceholder": "name@example.com",
   "@faxForwardPlaceholder": {
     "description": "Product key caller.fax.forward_placeholder"

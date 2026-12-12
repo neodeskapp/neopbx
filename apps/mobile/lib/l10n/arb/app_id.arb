@@ -592,6 +592,7 @@
   "faxFileUp": "Naikkan {name}",
   "faxFiles": "File",
   "faxForward": "Teruskan lewat email…",
+  "faxForwardDomains": "Hanya alamat di {domains}.",
   "faxForwardPlaceholder": "nama@example.com",
   "faxForwardSend": "Teruskan",
   "faxForwardTitle": "Teruskan lewat email",

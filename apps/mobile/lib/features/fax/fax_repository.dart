@@ -150,7 +150,14 @@ class ServerFaxRepository implements FaxRepository {
   @override
   Future<FaxUploadLimits> limits() async {
     final l = await _api.getFaxLimits();
-    return FaxUploadLimits(maxBytes: l.maxUploadBytes, maxPages: l.maxPages, pdf: l.pdf);
+    return FaxUploadLimits(
+      maxBytes: l.maxUploadBytes,
+      maxPages: l.maxPages,
+      pdf: l.pdf,
+      forward: FaxForwardMode.of(l.forward),
+      forwardDomains: l.forwardDomains,
+      forwardAddresses: l.forwardAddresses,
+    );
   }
 
   @override
@@ -230,6 +237,12 @@ class FakeFaxRepository implements FaxRepository {
 
   /// The refusal the next preview and send answer, by its code.
   ApiException? refusal;
+
+  /// The refusal the next forward answers, in the server's words.
+  ApiException? forwardRefusal;
+
+  /// What asking for the limits throws: the app then knows no limit.
+  Object? limitsError;
 
   /// Every draft the fake was asked to preview or send.
   final previews = <FaxDraft>[];
@@ -331,11 +344,17 @@ class FakeFaxRepository implements FaxRepository {
 
   @override
   Future<void> forward(String id, List<String> to) async {
+    final r = forwardRefusal;
+    if (r != null) throw r;
     calls.add('forward $id ${to.join(',')}');
   }
 
   @override
-  Future<FaxUploadLimits> limits() async => limitsValue;
+  Future<FaxUploadLimits> limits() async {
+    final e = limitsError;
+    if (e != null) throw e;
+    return limitsValue;
+  }
 
   int pagesOf(FaxDraft d) => d.documents.length + (d.cover ? 1 : 0);
 

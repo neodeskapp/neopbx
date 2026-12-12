@@ -592,6 +592,7 @@
   "faxFileUp": "เลื่อน {name} ขึ้น",
   "faxFiles": "ไฟล์",
   "faxForward": "ส่งต่อทางอีเมล…",
+  "faxForwardDomains": "เฉพาะที่อยู่ที่ {domains} เท่านั้น",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "ส่งต่อ",
   "faxForwardTitle": "ส่งต่อทางอีเมล",

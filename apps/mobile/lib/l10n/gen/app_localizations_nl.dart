@@ -2002,6 +2002,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get faxForward => 'Doorsturen per mail…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Alleen adressen bij $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'naam@example.com';
 
   @override

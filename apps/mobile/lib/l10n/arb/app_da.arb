@@ -592,6 +592,7 @@
   "faxFileUp": "Flyt {name} op",
   "faxFiles": "Filer",
   "faxForward": "Videresend med mail…",
+  "faxForwardDomains": "Kun adresser hos {domains}.",
   "faxForwardPlaceholder": "navn@example.com",
   "faxForwardSend": "Videresend",
   "faxForwardTitle": "Videresend med mail",

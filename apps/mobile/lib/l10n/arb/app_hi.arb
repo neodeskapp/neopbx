@@ -592,6 +592,7 @@
   "faxFileUp": "{name} ऊपर ले जाएँ",
   "faxFiles": "फ़ाइलें",
   "faxForward": "मेल से फ़ॉरवर्ड करें…",
+  "faxForwardDomains": "केवल {domains} के पते।",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "फ़ॉरवर्ड करें",
   "faxForwardTitle": "मेल से फ़ॉरवर्ड करें",

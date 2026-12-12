@@ -1997,6 +1997,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get faxForward => 'Переслати поштою…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Лише адреси в доменах $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

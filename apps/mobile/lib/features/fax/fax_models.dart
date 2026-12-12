@@ -268,16 +268,48 @@ class FaxBoxInfo {
   int get hashCode => Object.hash(id, name);
 }
 
-/// What the server takes as uploads (`GET /api/fax/limits`).
+/// Where a fax may be forwarded by mail (`forward` of `GET /api/fax/limits`,
+/// decision P109): any address, only addresses at the listed domains, or
+/// not at all.
+enum FaxForwardMode {
+  any,
+  domains,
+  off;
+
+  static FaxForwardMode of(String s) => switch (s) {
+    'domains' => domains,
+    'off' => off,
+    _ => any,
+  };
+}
+
+/// The server's limits for sending and forwarding (`GET /api/fax/limits`).
+/// The defaults are the server's own, for the fakes; the app shows a limit
+/// only from the server's answer.
 @immutable
 class FaxUploadLimits {
-  const FaxUploadLimits({this.maxBytes = 20 * 1000 * 1000, this.maxPages = 50, this.pdf = true});
+  const FaxUploadLimits({
+    this.maxBytes = 20 * 1000 * 1000,
+    this.maxPages = 50,
+    this.pdf = true,
+    this.forward = FaxForwardMode.any,
+    this.forwardDomains = const [],
+    this.forwardAddresses = 5,
+  });
 
   final int maxBytes;
   final int maxPages;
 
   /// The server draws PDFs (poppler is installed).
   final bool pdf;
+
+  final FaxForwardMode forward;
+
+  /// The domains of [FaxForwardMode.domains]
+  final List<String> forwardDomains;
+
+  /// How many addresses one forward takes
+  final int forwardAddresses;
 }
 
 /// One file of a fax: a PDF, a picture or a scanned page.

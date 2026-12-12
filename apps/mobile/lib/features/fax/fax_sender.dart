@@ -57,13 +57,15 @@ final faxSendableBoxesProvider = FutureProvider.autoDispose<List<FaxBoxInfo>>((r
   return repo.sendableBoxes();
 });
 
-final faxLimitsProvider = FutureProvider.autoDispose<FaxUploadLimits>((ref) async {
+/// The server's limits, null while they are not known: then the app names
+/// no limit of its own and shows the server's refusal as it comes.
+final faxLimitsProvider = FutureProvider.autoDispose<FaxUploadLimits?>((ref) async {
   final repo = ref.watch(faxRepositoryProvider);
-  if (repo == null) return const FaxUploadLimits();
+  if (repo == null) return null;
   try {
     return await repo.limits();
   } on Object {
-    return const FaxUploadLimits();
+    return null;
   }
 });
 
@@ -584,10 +586,10 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
 
 /// A refusal of sending or the preview in words the person can act on.
 String faxRefusalText(AppLocalizations l10n, ApiException e, FaxUploadLimits? limits) {
-  final l = limits ?? const FaxUploadLimits();
   return switch (e.code) {
-    'fax_upload_too_large' => l10n.faxRefuseTooLarge(_megabytes(l.maxBytes)),
-    'fax_upload_too_many_pages' => l10n.faxRefuseTooManyPages('${l.maxPages}'),
+    // The limits come from the server's answer; without it, its own words
+    'fax_upload_too_large' when limits != null => l10n.faxRefuseTooLarge(_megabytes(limits.maxBytes)),
+    'fax_upload_too_many_pages' when limits != null => l10n.faxRefuseTooManyPages('${limits.maxPages}'),
     'fax_upload_unsupported' => l10n.faxRefuseUnsupported,
     'fax_upload_corrupt' => l10n.faxRefuseCorrupt,
     'fax_pdf_unsupported' => l10n.faxRefusePdf,

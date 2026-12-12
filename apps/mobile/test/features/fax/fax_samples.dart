@@ -163,7 +163,12 @@ Future<Uint8List> samplePagePng(WidgetTester tester, {int width = 620}) async {
 }
 
 /// The sample repository: Clara reads her own box and the shared Office box.
-Future<FakeFaxRepository> sampleRepository(WidgetTester tester, {bool twoBoxes = true}) async => FakeFaxRepository(
+Future<FakeFaxRepository> sampleRepository(
+  WidgetTester tester, {
+  bool twoBoxes = true,
+  FaxUploadLimits limits = const FaxUploadLimits(),
+}) async => FakeFaxRepository(
+  limitsValue: limits,
   boxes: [
     const FaxBoxInfo(id: '1', name: 'Clara Fernhill', faxNumber: '+493023125400'),
     if (twoBoxes) const FaxBoxInfo(id: '2', name: 'Office', kind: 'shared', faxNumber: '+493023125401'),

@@ -1976,6 +1976,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get faxForward => 'メールで転送…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return '$domains のアドレスのみ。';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

@@ -592,6 +592,7 @@
   "faxFileUp": "Siirrä {name} ylös",
   "faxFiles": "Tiedostot",
   "faxForward": "Välitä sähköpostilla…",
+  "faxForwardDomains": "Vain osoitteet verkkotunnuksissa {domains}.",
   "faxForwardPlaceholder": "nimi@example.com",
   "faxForwardSend": "Välitä",
   "faxForwardTitle": "Välitä sähköpostilla",

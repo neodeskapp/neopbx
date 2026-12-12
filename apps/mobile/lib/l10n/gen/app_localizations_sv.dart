@@ -1999,6 +1999,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxForward => 'Vidarebefordra med e-post…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Endast adresser hos $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'namn@example.com';
 
   @override

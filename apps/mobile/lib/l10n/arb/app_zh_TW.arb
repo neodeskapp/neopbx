@@ -592,6 +592,7 @@
   "faxFileUp": "上移 {name}",
   "faxFiles": "檔案",
   "faxForward": "透過郵件轉寄…",
+  "faxForwardDomains": "僅限 {domains} 的地址。",
   "faxForwardPlaceholder": "name@example.com",
   "faxForwardSend": "轉寄",
   "faxForwardTitle": "透過郵件轉寄",

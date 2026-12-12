@@ -1995,6 +1995,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get faxForward => 'मेल से फ़ॉरवर्ड करें…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'केवल $domains के पते।';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

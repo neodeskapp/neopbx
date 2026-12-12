@@ -592,6 +592,7 @@
   "faxFileUp": "Posunout {name} nahoru",
   "faxFiles": "Soubory",
   "faxForward": "Přeposlat e-mailem…",
+  "faxForwardDomains": "Jen adresy v doménách {domains}.",
   "faxForwardPlaceholder": "jmeno@example.com",
   "faxForwardSend": "Přeposlat",
   "faxForwardTitle": "Přeposlat e-mailem",

@@ -592,6 +592,7 @@
   "faxFileUp": "Đưa {name} lên",
   "faxFiles": "Tệp",
   "faxForward": "Chuyển tiếp qua email…",
+  "faxForwardDomains": "Chỉ địa chỉ thuộc {domains}.",
   "faxForwardPlaceholder": "ten@example.com",
   "faxForwardSend": "Chuyển tiếp",
   "faxForwardTitle": "Chuyển tiếp qua email",

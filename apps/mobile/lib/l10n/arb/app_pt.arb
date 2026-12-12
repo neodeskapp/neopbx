@@ -592,6 +592,7 @@
   "faxFileUp": "Subir {name}",
   "faxFiles": "Arquivos",
   "faxForward": "Encaminhar por e-mail…",
+  "faxForwardDomains": "Apenas endereços de {domains}.",
   "faxForwardPlaceholder": "nome@example.com",
   "faxForwardSend": "Encaminhar",
   "faxForwardTitle": "Encaminhar por e-mail",

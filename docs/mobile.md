@@ -493,7 +493,11 @@ action and setting is left out.
 - **The reader** (`FaxReader`): one page at a time from `GET /api/faxes/{id}/pages/{n}?width=`
   at the server's next width step, swipe and pinch on a phone; where there is room a strip of
   pages beside it and the arrow keys. Opening a received fax marks it read. Answer by fax, Call,
-  Share PDF, and under More: Download as PDF, Forward by mail, Mark unread, Delete. Stop on a fax
+  Share PDF, and under More: Download as PDF, Forward by mail, Mark unread, Delete. Forward by mail
+  follows the server's setting from `GET /api/fax/limits` (`forward`): left out when it is `off`;
+  with `domains` the sheet names `forward_domains` under the address; a refused address shows the
+  server's words. Limits the app names in its own words (pages, size) come from that answer only;
+  until it is there, a refusal shows the server's words. Stop on a fax
   that runs, Send again on one that failed or was stopped. Share PDF opens the phone's share sheet
   (the chat channel's `shareFile`: `ACTION_SEND` on Android, the activity sheet on iOS), not a
   viewer. Share PDF and Download write the PDF to

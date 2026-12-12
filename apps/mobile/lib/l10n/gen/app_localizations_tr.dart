@@ -1995,6 +1995,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faxForward => 'E-postayla ilet…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Yalnızca şu alan adlarındaki adresler: $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'ad@example.com';
 
   @override

@@ -592,6 +592,7 @@
   "faxFileUp": "{name} omhoog",
   "faxFiles": "Bestanden",
   "faxForward": "Doorsturen per mail…",
+  "faxForwardDomains": "Alleen adressen bij {domains}.",
   "faxForwardPlaceholder": "naam@example.com",
   "faxForwardSend": "Doorsturen",
   "faxForwardTitle": "Doorsturen per mail",

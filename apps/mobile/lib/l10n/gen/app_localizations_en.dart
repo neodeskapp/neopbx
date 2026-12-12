@@ -1992,6 +1992,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get faxForward => 'Forward by mail…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Only addresses at $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

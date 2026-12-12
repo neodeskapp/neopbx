@@ -1976,6 +1976,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get faxForward => '메일로 전달…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return '$domains의 주소만 가능합니다.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'name@example.com';
 
   @override

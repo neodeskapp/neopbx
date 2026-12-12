@@ -592,6 +592,7 @@
   "faxFileUp": "Flytta upp {name}",
   "faxFiles": "Filer",
   "faxForward": "Vidarebefordra med e-post…",
+  "faxForwardDomains": "Endast adresser hos {domains}.",
   "faxForwardPlaceholder": "namn@example.com",
   "faxForwardSend": "Vidarebefordra",
   "faxForwardTitle": "Vidarebefordra med e-post",

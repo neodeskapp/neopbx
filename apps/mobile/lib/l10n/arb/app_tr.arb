@@ -592,6 +592,7 @@
   "faxFileUp": "{name} yukarı taşı",
   "faxFiles": "Dosyalar",
   "faxForward": "E-postayla ilet…",
+  "faxForwardDomains": "Yalnızca şu alan adlarındaki adresler: {domains}.",
   "faxForwardPlaceholder": "ad@example.com",
   "faxForwardSend": "İlet",
   "faxForwardTitle": "E-postayla ilet",

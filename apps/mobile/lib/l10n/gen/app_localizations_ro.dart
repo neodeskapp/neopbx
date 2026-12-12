@@ -2001,6 +2001,11 @@ class AppLocalizationsRo extends AppLocalizations {
   String get faxForward => 'Redirecționează pe e-mail…';
 
   @override
+  String faxForwardDomains(String domains) {
+    return 'Doar adrese de la $domains.';
+  }
+
+  @override
   String get faxForwardPlaceholder => 'nume@example.com';
 
   @override

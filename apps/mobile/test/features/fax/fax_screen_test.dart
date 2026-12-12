@@ -303,6 +303,63 @@ void main() {
       expect(find.byKey(const ValueKey('fax-send-again')), findsNothing);
     });
 
+    Future<void> openForward(WidgetTester tester) async {
+      await openFax(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-row-40')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('fax-more')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('forwarding off on the server: Forward is not offered (#1539)', (tester) async {
+      final repo = await sampleRepository(tester, limits: const FaxUploadLimits(forward: FaxForwardMode.off));
+      await pump(tester, repo: repo);
+      await openForward(tester);
+      expect(find.byKey(const ValueKey('fax-more-download')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fax-more-forward')), findsNothing);
+    });
+
+    testWidgets('forwarding to any address: Forward takes the addresses, with no domains named', (tester) async {
+      final repo = await sampleRepository(tester);
+      await pump(tester, repo: repo);
+      await openForward(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-more-forward')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('fax-forward-domains')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('fax-forward-to')), 'buchhaltung@example.com');
+      await tester.tap(find.byKey(const ValueKey('fax-forward-send')));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('forward 40 buchhaltung@example.com'));
+    });
+
+    testWidgets("forwarding to listed domains: the sheet names them, and a refused address shows the server's words", (
+      tester,
+    ) async {
+      final repo = await sampleRepository(
+        tester,
+        limits: const FaxUploadLimits(
+          forward: FaxForwardMode.domains,
+          forwardDomains: ['fernhill-it.de', 'example.org'],
+        ),
+      );
+      repo.forwardRefusal = const ApiException(
+        ApiFailure.refused,
+        status: 422,
+        code: 'fax_forward_domain',
+        message: 'Faxes can only be forwarded to addresses at fernhill-it.de, example.org.',
+      );
+      await pump(tester, repo: repo);
+      await openForward(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-more-forward')));
+      await tester.pumpAndSettle();
+      expect(find.text('Only addresses at fernhill-it.de, example.org.'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('fax-forward-to')), 'someone@gmail.example');
+      await tester.tap(find.byKey(const ValueKey('fax-forward-send')));
+      await tester.pumpAndSettle();
+      expect(find.text('Faxes can only be forwarded to addresses at fernhill-it.de, example.org.'), findsOneWidget);
+      expect(repo.calls.where((c) => c.startsWith('forward')), isEmpty);
+    });
+
     testWidgets('delete asks first', (tester) async {
       final repo = await sampleRepository(tester);
       await pump(tester, repo: repo);
@@ -366,6 +423,35 @@ void main() {
       // Back in the list, where the fax waits to be sent.
       expect(find.text('Waiting to be sent'), findsWidgets);
     });
+
+    for (final (name, limits, words) in [
+      (
+        'the server says 30 pages',
+        const FaxUploadLimits(maxPages: 30),
+        'A fax takes at most 30 pages. Leave some pages out or send two faxes.',
+      ),
+      ('the limits did not load', null, 'Too many pages: this server sends at most 40.'),
+    ]) {
+      testWidgets("a page limit in the app's words comes from the server's answer: $name", (tester) async {
+        final repo = await sampleRepository(tester, limits: limits ?? const FaxUploadLimits())
+          ..limitsError = limits == null ? Exception('offline') : null
+          ..refusal = const ApiException(
+            ApiFailure.refused,
+            status: 422,
+            code: 'fax_upload_too_many_pages',
+            message: 'Too many pages: this server sends at most 40.',
+          );
+        final files = FakeFaxFiles()..nextFiles = [doc('Angebot.pdf', repo)];
+        await pump(tester, repo: repo, files: files);
+        await openSender(tester);
+        await tester.enterText(find.byKey(const ValueKey('fax-to')), '030 23125950');
+        await tester.tap(find.byKey(const ValueKey('fax-add-files')));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        expect(find.text(words), findsOneWidget);
+        expect(find.textContaining('50 pages'), findsNothing);
+      });
+    }
 
     for (final (code, words) in [
       ('fax_upload_too_large', 'The files are larger than 20 MB. Leave some out or scan them at a lower resolution.'),
