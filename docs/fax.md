@@ -66,7 +66,8 @@ acts (`console/routes/fax/allowed.go`), so a page that offers what `allowed` say
 two departments and compares. It is only on boxes the request sees. `send` follows the sendable list:
 a person's own box needs its person's extension; from a department or shared box a person without one
 reaches the server's other boxes and is refused an outside number when sending. `forward` is false
-on every box while the setting `forward` is `off`. The shared fax store
+on every box while the setting `forward` is `off`. A read-only token is refused every change before
+a route runs, so on its boxes only `read` is true. The shared fax store
 of the console and the web caller offers an action when the box's `allowed` and the fax's state both
 permit it.
 

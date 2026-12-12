@@ -47,6 +47,10 @@ func TestAFaxBoxSaysWhatTheRoutesAllow(t *testing.T) {
 			// A token of vera's that only reads, and one of the owner's that only sends
 			"vera-token":  w.token(t, w.vera, "192.0.2.234", map[string]any{"name": "reader", "permissions": []string{"fax.view"}}),
 			"owner-token": w.token(t, owner, "192.0.2.235", map[string]any{"name": "sender", "permissions": []string{"fax.send"}}),
+			// Read-only tokens: the server refuses every write of theirs
+			// before a route runs, whatever they hold
+			"owner-look":      w.token(t, owner, "192.0.2.238", map[string]any{"name": "look", "read_only": true, "permissions": []string{"fax.view", "fax.send", "fax.edit"}}),
+			"owner-read-only": w.token(t, owner, "192.0.2.239", map[string]any{"name": "look all", "read_only": true, "full": true}),
 		}
 		// An admin signed in as tina
 		as := s.login("olivia", ownerPassword, "192.0.2.236")
@@ -129,7 +133,7 @@ func TestAFaxBoxSaysWhatTheRoutesAllow(t *testing.T) {
 			}
 		}
 		sort.Strings(report)
-		got := strings.Join(report, "\n")
+		got := strings.Join(report, "\n") + "\n"
 
 		// Decision P107, in words
 		want := []string{
@@ -141,6 +145,9 @@ func TestAFaxBoxSaysWhatTheRoutesAllow(t *testing.T) {
 			"rita Sales fax: read send retry cancel delete unread forward",
 			// A token that only reads may only read
 			"vera-token Sales fax: read unread",
+			// A read-only token reads, whatever it holds
+			"owner-look Sales fax: read\n",
+			"owner-read-only Sales fax: read\n",
 			// Signed in as tina: what tina may do, but forwarding
 			"as-tina tina: read send retry cancel delete unread",
 		}

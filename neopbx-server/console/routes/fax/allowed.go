@@ -61,16 +61,25 @@ func mayEdit(r *http.Request, b fax.Box) bool {
 // still reaches the server's other boxes, and is refused an outside number
 // when sending.
 func allowedOn(r *http.Request, b fax.Box, set fax.Settings, reads, hasExtension bool) *fax.Allowed {
+	w := writes(r)
 	return &fax.Allowed{
 		Read:    true,
-		Send:    maySendFrom(r, b, reads) && (hasExtension || b.Kind != fax.KindUser),
-		Retry:   mayResend(r, b, reads),
-		Cancel:  mayResend(r, b, reads),
-		Delete:  mayDeleteFaxes(r, b, reads),
-		Unread:  true,
-		Forward: mayForward(r, b, set),
-		Edit:    mayEdit(r, b),
+		Send:    w && maySendFrom(r, b, reads) && (hasExtension || b.Kind != fax.KindUser),
+		Retry:   w && mayResend(r, b, reads),
+		Cancel:  w && mayResend(r, b, reads),
+		Delete:  w && mayDeleteFaxes(r, b, reads),
+		Unread:  w,
+		Forward: w && mayForward(r, b, set),
+		Edit:    w && mayEdit(r, b),
 	}
+}
+
+// writes reports whether the request may change anything at all: a
+// read-only token is refused every request that is not a read before any
+// route runs (authn, token_read_only), so its boxes allow only reading.
+func writes(r *http.Request) bool {
+	p := authn.From(r)
+	return p == nil || p.Token == nil || !p.Token.ReadOnly
 }
 
 // withAllowed sets `allowed` on boxes the request sees, with one query for
