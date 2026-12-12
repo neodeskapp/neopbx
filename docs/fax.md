@@ -582,7 +582,8 @@ text.
 | `transmission_failed` | Pages did not get through cleanly, even after the machines repeated them | yes |
 | `document_error` | Asterisk could not read the fax's file | no |
 | `timeout` | The fax ran longer than an hour | yes |
-| `interrupted` | The server restarted while the fax ran, and its call ended meanwhile ([A restart while a fax runs](#a-restart-while-a-fax-runs)) | yes |
+| `interrupted` | The server restarted before the fax's call was placed ([A restart while a fax runs](#a-restart-while-a-fax-runs)) | yes |
+| `maybe_sent` | The server restarted after the fax's call was placed, and the call ended meanwhile: it may have reached the recipient, so it goes again only when a person sends it again | no |
 | `fax_failed` | Anything else Asterisk reported; `detail` has its word | yes |
 | `incomplete`, `no_pages`, `too_large` | Only for a received fax: not every page arrived, none arrived, too large to keep | |
 
@@ -690,11 +691,13 @@ When the server starts, it looks at the faxes a previous run left `sending` or `
   as `dialling` (sent) or `receiving` (received; one whose first page had not begun stays unseen)
   until its result comes back;
 - one Asterisk no longer runs had its call end while the server was down. A fax sent whose call was
-  placed (it has a `call_id`) may have reached the recipient, so it is not sent again on its own: it
-  ends `failed` with `maybe_sent` ("The server restarted during this fax, so it may have reached the
-  recipient"), the delivery report says so, and the person decides with "Send again". A fax sent
-  whose call was never placed counts the try as `interrupted` and is tried again as its tries allow.
-  A fax received keeps the pages that arrived (`incomplete`) or fails with `no_pages`;
+  placed may have reached the recipient, so it is not sent again on its own: it ends `failed` with
+  `maybe_sent` ("The server restarted during this fax, so it may have reached the recipient"), the
+  delivery report says so, and the person decides with "Send again". A fax sent whose call was never
+  placed counts the try as `interrupted` and is tried again as its tries allow. The line between the
+  two is the `call_id`: the queue stores the id of a try's call before it hands the call to the
+  engine, and clears the id of an earlier try when the next one starts, so a fax with a `call_id`
+  may have been dialled and one without was not. A fax received keeps the pages that arrived (`incomplete`) or fails with `no_pages`;
 - without the manager interface the server cannot ask, and waits up to an hour, the longest a fax may
   run, before it finishes such a fax as above.
 

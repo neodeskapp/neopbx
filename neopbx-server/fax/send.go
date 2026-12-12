@@ -429,7 +429,9 @@ func (s *Service) dispatch(ctx context.Context) error {
 	}
 	rows.Close()
 	for _, id := range due {
-		res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'sending', attempts = attempts + 1, pages_done = 0, started_at = ? WHERE id = ? AND status = 'queued'`,
+		// The call id of an earlier try goes: a try carries one only once
+		// its own call may have been placed (start).
+		res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'sending', attempts = attempts + 1, pages_done = 0, call_id = '', started_at = ? WHERE id = ? AND status = 'queued'`,
 			store.TimeValue(now), id)
 		if err != nil {
 			return err
@@ -491,11 +493,35 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 		Done:     func(r engine.FaxResult) { s.enqueue(job{kind: jobSent, faxID: id, result: r}) },
 		Progress: s.progressOut(id),
 	}
+	// The call's id is stored before the call is placed (#1497): from the
+	// originate on, Asterisk sends the fax without the server, so a fax
+	// that a restart finds with a call id may have reached the recipient
+	// and is not sent again on its own (finishStale). One that cannot be
+	// stored is not dialled.
+	req.CallID = newToken()[:16]
+	res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = ? WHERE id = ? AND status = 'sending'`, req.CallID, id)
+	if err != nil {
+		logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		fail("unavailable")
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		// It ended or went meanwhile.
+		return
+	}
 	// Only a fax that passed the checks above dials: one that fails them
 	// goes from the queue straight to its reason.
 	s.notify(ctx, f, EventProgress)
 	callID, err := sender.SendFax(ctx, req)
 	var refused *engine.FaxRefusedError
+	if errors.Is(err, engine.ErrFaxEmergency) || errors.Is(err, engine.ErrFaxInternal) || errors.As(err, &refused) {
+		// The routing refused the number, so no call was placed: the id
+		// goes again. Any other error may come after the engine placed
+		// it (a request that gave up waiting), so the id stays.
+		if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = '' WHERE id = ? AND call_id = ?`, id, req.CallID); err != nil {
+			logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		}
+	}
 	switch {
 	case errors.Is(err, engine.ErrFaxEmergency):
 		fail(ReasonRecipientEmergency)
@@ -507,8 +533,10 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 		logging.Logf("fax", "WARN: fax %d: %v", id, err)
 		fail("unavailable")
 	default:
-		if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = ? WHERE id = ?`, callID, id); err != nil {
-			logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		if callID != req.CallID {
+			if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = ? WHERE id = ?`, callID, id); err != nil {
+				logging.Logf("fax", "WARN: fax %d: %v", id, err)
+			}
 		}
 		// A person stopped it while it was handed to the engine.
 		s.prog.mu.Lock()
