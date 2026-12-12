@@ -530,10 +530,6 @@ func (s *Service) maybeFinish(ctx context.Context, id string, p *pending) {
 // finish makes the file of a span and drops it from the waiting list.
 func (s *Service) finish(ctx context.Context, id string, p *pending) {
 	delete(s.pend, id)
-	if p.end.Result == ResultFax {
-		s.drop(ctx, id, p.end.Tracks)
-		return
-	}
 	retention := -1
 	var start time.Time
 	if p.start != nil {
@@ -544,24 +540,6 @@ func (s *Service) finish(ctx context.Context, id string, p *pending) {
 		_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET state = ?, error = ? WHERE id = ?`, StateFailed, errorCode(err), id)
 	}
 	s.CheckStorage(ctx)
-}
-
-// drop removes a span whose call became a fax: Asterisk's files of its
-// tracks and its row. It never gets a file or a transcript.
-func (s *Service) drop(ctx context.Context, id string, tracks []trackInfo) {
-	if port := s.recordings(); port != nil {
-		for _, t := range tracks {
-			dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			if err := port.DeleteStoredRecording(dctx, t.Name); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
-				s.log.Warn("could not remove Asterisk's copy of a track of a fax call", "track", t.Name, "err", err)
-			}
-			cancel()
-		}
-	}
-	if err := Delete(ctx, s.o.Store, id); err != nil && !errors.Is(err, ErrRecordingNotFound) {
-		s.log.Error("could not drop the recording of a fax call", "recording", id, "err", err)
-	}
-	s.log.Info("dropped the recording of a call that became a fax", "recording", id)
 }
 
 // ErrNoAudio is a span whose recordings Asterisk does not have.

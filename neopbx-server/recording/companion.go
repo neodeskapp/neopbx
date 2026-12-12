@@ -589,13 +589,7 @@ func (r *recorder) endSpan(c *engine.Call, result string) {
 		}
 		e.Tracks = append(e.Tracks, trackInfo{Name: t.name, OffsetMS: t.started.Sub(first).Milliseconds(), Channel: channel})
 	}
-	c.UpdateSpan(sp.segment, func(s *engine.Segment) {
-		s.EndedAt, s.Result = now, result
-		if result == ResultFax {
-			// Nothing to link to: the recording is dropped.
-			s.RecordingID = ""
-		}
-	})
+	c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
 	r.svc.enqueue(e)
 	r.svc.publish(c, "recording.stopped", sp.id)
 }
@@ -637,16 +631,19 @@ func (r *recorder) End(c *engine.Call) {
 		r.pending = nil
 	}
 	if c.FaxCall() {
-		// The call became a fax: what was recorded is dropped, with the
-		// fax machine's tones in it (docs/fax.md).
+		// The call became a fax (decision P106): the recording stops now,
+		// before the engine hands the call to the fax helper, and what was
+		// recorded before is kept like any recording of the rule. Nothing
+		// of the fax is in it.
 		r.endSpan(c, ResultFax)
 		return
 	}
 	r.endSpan(c, "call_ended")
 }
 
-// ResultFax ends a span whose call became a fax: the service drops it,
-// with its row and Asterisk's files, and makes no file and no transcript.
+// ResultFax ends the span of a call that became a fax: it stops at that
+// moment and is kept, with its file and, when the rule asks for one, its
+// transcript.
 const ResultFax = "fax"
 
 // State is what the API says about a call's recording.

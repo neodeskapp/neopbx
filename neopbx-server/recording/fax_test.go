@@ -3,6 +3,7 @@ package recording
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,11 +14,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-// A call that turns into a fax is never recorded: a recording that runs
-// when a person takes the call as a fax is dropped with its row and
-// Asterisk's files, no file and no transcript are made, and recording
-// cannot start again (docs/fax.md).
-func TestARecordedCallTakenAsAFaxKeepsNoRecording(t *testing.T) {
+// A recorded conversation that a person takes as a fax keeps its
+// recording up to the take (decision P106): the span stops when the call
+// turns into a fax, before the fax helper gets the call, the file holds
+// the conversation and nothing of the 30 seconds of fax after it, and
+// recording cannot start again (docs/fax.md).
+func TestARecordedCallTakenAsAFaxKeepsTheConversationBeforeTheTake(t *testing.T) {
 	plan, err := numbering.Get("DE")
 	if err != nil {
 		t.Fatal(err)
@@ -48,23 +50,41 @@ func TestARecordedCallTakenAsAFaxKeepsNoRecording(t *testing.T) {
 	if err := h.eng.TakeAsFax(ctx, "c1", "1", engine.Ref{Kind: engine.DestinationFax, ID: "box"}); err != nil {
 		t.Fatal(err)
 	}
+	if to, ok := h.ast.InDialplan(ch); !ok || to.Context != astconf.FaxReceiveContext {
+		t.Fatalf("the fax did not start: %+v", to)
+	}
+	// The recording stopped before the call went to the fax helper.
+	acts := strings.Join(h.ast.Actions(), "\n")
+	if stop, cont := strings.LastIndex(acts, "stop-recording npr-"), strings.Index(acts, "continue "+string(ch)); stop < 0 || cont < 0 || stop > cont {
+		t.Fatalf("the recording did not stop before the fax started: %v", h.ast.Actions())
+	}
 	h.advance(time.Second)
 	if _, err := h.svc.Control(ctx, h.eng.WithCall, "c1", ActionStart, "", 7); !errors.Is(err, engine.ErrFaxCall) {
 		t.Fatalf("recording started on a fax: %v", err)
 	}
+	// The fax runs for half a minute.
+	h.advance(30 * time.Second)
 	if err := h.ast.ReturnToApp(ch, []string{astconf.FaxDoneArg}, map[string]string{astconf.FaxVarStatus: "SUCCESS", astconf.FaxVarPages: "1"}); err != nil {
 		t.Fatal(err)
 	}
 	h.advance(35 * time.Second)
-	if rows := h.recordings(); len(rows) != 0 {
-		t.Fatalf("the fax call kept recordings: %+v", rows)
+	rows := h.recordings()
+	if len(rows) != 1 || rows[0].State != StateReady || rows[0].CallID != "c1" {
+		t.Fatalf("recordings %+v", rows)
+	}
+	if d := rows[0].DurationMS; d < 2500 || d > 3500 {
+		t.Errorf("the recording lasts %d ms, want the 3 s before the take", d)
+	}
+	info, pcm := h.file(rows[0])
+	if n := len(pcm) / int(info.Channels); n > 4*8000 {
+		t.Errorf("the file holds %d samples, more than the 3 s before the take", n)
+	}
+	segs := h.segments("c1", "recording")
+	if len(segs) != 1 || segs[0].Result != ResultFax || segs[0].RecordingID != rows[0].ID {
+		t.Errorf("journal segments: %+v", segs)
 	}
 	if len(h.ast.Stored()) != 0 {
 		t.Errorf("Asterisk keeps the tracks: %v", h.ast.Stored())
-	}
-	segs := h.segments("c1", "recording")
-	if len(segs) != 1 || segs[0].Result != ResultFax || segs[0].RecordingID != "" {
-		t.Errorf("journal segments: %+v", segs)
 	}
 	h.assertClean()
 }
