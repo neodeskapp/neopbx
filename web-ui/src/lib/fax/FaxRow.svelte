@@ -32,7 +32,8 @@
 		const state = stateText(f, p);
 		if (state && (isLive(f, p) || failed || f.status === 'cancelled')) return state;
 		const parts = [f.subject || tn('caller.fax.pages_one', 'caller.fax.pages_other', f.pages)];
-		if (state) parts.push(state);
+		// A sentence of its own ends with a stop; inside the line it does not
+		if (state) parts.push(state.replace(/\.$/, ''));
 		const box = showBox ? store.boxes.find((b) => b.id === f.box_id) : undefined;
 		if (box && store.boxName(box) === box.name) parts.push(box.name);
 		return parts.join(', ');
