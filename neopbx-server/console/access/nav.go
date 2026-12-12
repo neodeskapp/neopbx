@@ -183,7 +183,9 @@ var navigation = []navAreaDef{
 						id: "faxes", href: "/supervisor/calls/faxes", textKey: "server.nav.faxes", keywords: "fax pdf send receive boxes",
 						anyOf: []navCheck{
 							{permission: "fax.view", panel: "fax"},
-							{permission: "fax.edit", panel: "fax"},
+							// fax.edit is no level of the fax panel; Has still
+							// follows the panel's cap
+							{permission: "fax.edit"},
 						},
 					},
 				},
