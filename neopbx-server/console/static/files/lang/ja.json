@@ -1784,6 +1784,7 @@
       "file_remove": "{name} を外す",
       "file_up": "{name} を上へ",
       "forward": "メールで転送…",
+      "forward_domains": "{domains} のアドレスのみ。",
       "forward_placeholder": "name@example.com",
       "forward_send": "転送",
       "forward_title": "メールで転送",

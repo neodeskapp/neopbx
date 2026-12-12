@@ -12,6 +12,7 @@
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import Menu from '#lib/ui/Menu.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import { session } from '#lib/state/session.svelte.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import Btn from './Btn.svelte';
 	import DetailHead from './DetailHead.svelte';
@@ -37,6 +38,11 @@
 	let forwardTo = $state('');
 	let forwarding = $state(false);
 	let forwardError = $state('');
+	const domainsHint = $derived(
+		callerFax.forward === 'domains' && callerFax.forwardDomains.length
+			? t('caller.fax.forward_domains', { domains: callerFax.forwardDomains.join(', ') })
+			: ''
+	);
 
 	const p = $derived(callerFax.progress[f.id]);
 	const live = $derived(isLive(f, p));
@@ -172,8 +178,14 @@
 					>{t('caller.fax.download_pdf')}</MenuItem
 				>
 			{/if}
-			{#if f.has_document}
-				<MenuItem haspopup="dialog" onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem>
+			{#if f.has_document && callerFax.forward !== 'off'}
+				<!-- Signed in as someone else, the server refuses forwarding: the item says why -->
+				<MenuItem
+					haspopup={session.impersonation ? undefined : 'dialog'}
+					disabled={!!session.impersonation}
+					hint={session.impersonation ? t('api_errors.not_while_impersonating') : undefined}
+					onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem
+				>
 			{/if}
 			{#if f.direction === 'in' && f.read_at}
 				<MenuItem onselect={() => void act(() => callerFax.unreadAgain(f))}
@@ -217,8 +229,10 @@
 			inputmode="email"
 			autocomplete="email"
 			placeholder={t('caller.fax.forward_placeholder')}
+			aria-describedby={domainsHint ? `${uid}-domains` : undefined}
 			bind:value={forwardTo}
 		/>
+		{#if domainsHint}<p class="hint" id={`${uid}-domains`}>{domainsHint}</p>{/if}
 		{#if forwardError}<p class="error" role="alert">{forwardError}</p>{/if}
 	</form>
 	{#snippet foot()}
@@ -298,5 +312,9 @@
 	.error {
 		margin: 0;
 		color: var(--np-red);
+	}
+	.hint {
+		margin: 0;
+		color: var(--np-ink-2);
 	}
 </style>

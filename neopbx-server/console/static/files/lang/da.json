@@ -1784,6 +1784,7 @@
       "file_remove": "Fjern {name}",
       "file_up": "Flyt {name} op",
       "forward": "Videresend med mail…",
+      "forward_domains": "Kun adresser hos {domains}.",
       "forward_placeholder": "navn@example.com",
       "forward_send": "Videresend",
       "forward_title": "Videresend med mail",

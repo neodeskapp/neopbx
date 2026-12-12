@@ -1,5 +1,5 @@
 <!--
-  /phone/faxes: the faxes of the boxes one reads, received and sent, the
+  /phone/fax: the faxes of the boxes one reads, received and sent, the
   opened fax with its pages, and the sender (lib/caller/FaxTab).
 -->
 <script lang="ts">

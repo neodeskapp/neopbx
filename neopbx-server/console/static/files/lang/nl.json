@@ -1784,6 +1784,7 @@
       "file_remove": "{name} verwijderen",
       "file_up": "{name} omhoog",
       "forward": "Doorsturen per mail…",
+      "forward_domains": "Alleen adressen bij {domains}.",
       "forward_placeholder": "naam@example.com",
       "forward_send": "Doorsturen",
       "forward_title": "Doorsturen per mail",

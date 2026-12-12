@@ -63,6 +63,9 @@ class CallerFax {
 	progress = $state.raw<Record<string, FaxProgress>>({});
 	/** The server draws the pages of a fax (poppler-utils): false shows a line to download the PDF instead */
 	drawsPages = $state(true);
+	/** Forwarding by mail as the server allows it: any address, listed domains only, or off */
+	forward = $state<'any' | 'domains' | 'off'>('any');
+	forwardDomains = $state<string[]>([]);
 	private gen = 0;
 	private loadedBoxes = false;
 	private known = new Set<string>();
@@ -117,7 +120,11 @@ class CallerFax {
 				listFaxes({ mine: true, limit: 200, offset: 0 }),
 				getLimits().catch(() => null)
 			]);
-			if (limits) this.drawsPages = limits.pdf;
+			if (limits) {
+				this.drawsPages = limits.pdf;
+				this.forward = limits.forward ?? 'any';
+				this.forwardDomains = limits.forward_domains ?? [];
+			}
 			if (my !== this.gen) return;
 			this.items = page.items;
 			for (const f of page.items) this.known.add(f.id);

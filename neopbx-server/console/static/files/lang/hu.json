@@ -1784,6 +1784,7 @@
       "file_remove": "{name} eltávolítása",
       "file_up": "{name} feljebb",
       "forward": "Továbbítás e-mailben…",
+      "forward_domains": "Csak ezekben a tartományokban lévő címek: {domains}.",
       "forward_placeholder": "nev@example.com",
       "forward_send": "Továbbítás",
       "forward_title": "Továbbítás e-mailben",

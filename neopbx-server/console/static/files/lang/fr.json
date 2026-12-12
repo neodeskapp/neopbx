@@ -1784,6 +1784,7 @@
       "file_remove": "Retirer {name}",
       "file_up": "Monter {name}",
       "forward": "Transférer par e-mail…",
+      "forward_domains": "Uniquement les adresses de {domains}.",
       "forward_placeholder": "nom@example.com",
       "forward_send": "Transférer",
       "forward_title": "Transférer par e-mail",

@@ -1784,6 +1784,7 @@
       "file_remove": "移除 {name}",
       "file_up": "上移 {name}",
       "forward": "通过邮件转发…",
+      "forward_domains": "仅限 {domains} 的地址。",
       "forward_placeholder": "name@example.com",
       "forward_send": "转发",
       "forward_title": "通过邮件转发",

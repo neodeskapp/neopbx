@@ -1784,6 +1784,7 @@
       "file_remove": "Hapus {name}",
       "file_up": "Naikkan {name}",
       "forward": "Teruskan lewat email…",
+      "forward_domains": "Hanya alamat di {domains}.",
       "forward_placeholder": "nama@example.com",
       "forward_send": "Teruskan",
       "forward_title": "Teruskan lewat email",

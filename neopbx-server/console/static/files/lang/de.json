@@ -1784,6 +1784,7 @@
       "file_remove": "{name} entfernen",
       "file_up": "{name} nach oben",
       "forward": "Per Mail weiterleiten…",
+      "forward_domains": "Nur Adressen bei {domains}.",
       "forward_placeholder": "name@example.com",
       "forward_send": "Weiterleiten",
       "forward_title": "Per Mail weiterleiten",

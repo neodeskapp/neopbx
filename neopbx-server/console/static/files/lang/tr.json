@@ -1784,6 +1784,7 @@
       "file_remove": "{name} kaldır",
       "file_up": "{name} yukarı taşı",
       "forward": "E-postayla ilet…",
+      "forward_domains": "Yalnızca şu alan adlarındaki adresler: {domains}.",
       "forward_placeholder": "ad@example.com",
       "forward_send": "İlet",
       "forward_title": "E-postayla ilet",

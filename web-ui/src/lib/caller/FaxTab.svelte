@@ -5,7 +5,7 @@
   live call, the opened fax takes the list's place with Back.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import FaxDetail from './FaxDetail.svelte';
@@ -14,18 +14,29 @@
 	import FaxRow from './FaxRow.svelte';
 	import FaxSendSheet from './FaxSendSheet.svelte';
 	import { callerFax, isLive } from './fax.svelte.ts';
+	import { faxPictures } from './fax-pictures.svelte.ts';
 	import ListState from './ListState.svelte';
 	import StateScreen from './StateScreen.svelte';
 	import { ringingCalls, upCalls } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
 
-	onMount(() => void callerFax.load());
+	onMount(() => {
+		void callerFax.load();
+		// Leaving the tab lets go of the pictures
+		return () => faxPictures.forget();
+	});
 
 	const snap = $derived(caller.phone?.snapshot ?? null);
 	/** The tab has the list and the side column: list and fax side by side */
 	const roomy = $derived(viewport.layout === 'wide' && !upCalls(snap).length && !ringingCalls(snap).length);
 	const opened = $derived(callerFax.opened);
 	const shown = $derived(callerFax.shown);
+
+	// Another fax, or none: the pictures of the one before go
+	$effect(() => {
+		const id = callerFax.openId ?? '';
+		untrack(() => faxPictures.forget(id));
+	});
 
 	// Side by side, the newest fax that is not on its way is open from the start, unread still
 	$effect(() => {

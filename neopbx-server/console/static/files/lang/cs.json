@@ -1784,6 +1784,7 @@
       "file_remove": "Odebrat {name}",
       "file_up": "Posunout {name} nahoru",
       "forward": "Přeposlat e-mailem…",
+      "forward_domains": "Jen adresy v doménách {domains}.",
       "forward_placeholder": "jmeno@example.com",
       "forward_send": "Přeposlat",
       "forward_title": "Přeposlat e-mailem",

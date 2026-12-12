@@ -1784,6 +1784,7 @@
       "file_remove": "Poista {name}",
       "file_up": "Siirrä {name} ylös",
       "forward": "Välitä sähköpostilla…",
+      "forward_domains": "Vain osoitteet verkkotunnuksissa {domains}.",
       "forward_placeholder": "nimi@example.com",
       "forward_send": "Välitä",
       "forward_title": "Välitä sähköpostilla",

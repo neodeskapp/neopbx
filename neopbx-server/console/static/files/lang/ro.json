@@ -1784,6 +1784,7 @@
       "file_remove": "Scoate {name}",
       "file_up": "Mută {name} în sus",
       "forward": "Redirecționează pe e-mail…",
+      "forward_domains": "Doar adrese de la {domains}.",
       "forward_placeholder": "nume@example.com",
       "forward_send": "Redirecționează",
       "forward_title": "Redirecționează pe e-mail",

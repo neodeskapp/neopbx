@@ -1784,6 +1784,7 @@
       "file_remove": "Bỏ {name}",
       "file_up": "Đưa {name} lên",
       "forward": "Chuyển tiếp qua email…",
+      "forward_domains": "Chỉ địa chỉ thuộc {domains}.",
       "forward_placeholder": "ten@example.com",
       "forward_send": "Chuyển tiếp",
       "forward_title": "Chuyển tiếp qua email",

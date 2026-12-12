@@ -1784,6 +1784,7 @@
       "file_remove": "Прибрати {name}",
       "file_up": "Підняти {name}",
       "forward": "Переслати поштою…",
+      "forward_domains": "Лише адреси в доменах {domains}.",
       "forward_placeholder": "name@example.com",
       "forward_send": "Переслати",
       "forward_title": "Переслати поштою",

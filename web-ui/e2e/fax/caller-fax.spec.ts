@@ -221,6 +221,72 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		await expect(row(page, subject)).toHaveCount(1);
 	});
 
+	test('offers forwarding as the server allows it, and says why not while signed in as someone else', async ({
+		page
+	}) => {
+		const subject = `Caller forward ${Date.now()}`;
+		await sendByAPI(page.request, own.a, '882', subject);
+		await receivedWith(page.request, subject);
+		// The forwarding setting (P109) as the limits answer will carry it
+		let forward: Record<string, unknown> = { forward: 'domains', forward_domains: ['fernhill-it.de'] };
+		await page.route('**/api/fax/limits', async (route) => {
+			const res = await route.fetch();
+			const body = (await res.json()) as { data: Record<string, unknown> };
+			await route.fulfill({ response: res, json: { ...body, data: { ...body.data, ...forward } } });
+		});
+		const more = async () => {
+			await receivedRow(page, subject).click();
+			await page
+				.locator('.np-fax-detail')
+				.getByRole('button', { name: /^More for the fax/ })
+				.click();
+		};
+
+		await open(page, '/phone/fax', 'Fax');
+		await more();
+		await page.getByRole('menuitem', { name: 'Forward by mail…' }).click();
+		const sheet = dialog(page, 'Forward by mail');
+		await expect(sheet.getByLabel('To')).toHaveAccessibleDescription('Only addresses at fernhill-it.de.');
+		await sheet.getByRole('button', { name: 'Close' }).click();
+
+		// Off: no Forward item
+		forward = { forward: 'off' };
+		await open(page, '/phone/fax', 'Fax');
+		await more();
+		await expect(page.getByRole('menuitem', { name: 'Mark unread' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Forward by mail…' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+
+		// Signed in as someone else the server refuses forwarding: the item stays, disabled, and says why
+		forward = {};
+		await page.route('**/api/console/bootstrap', async (route) => {
+			const res = await route.fetch();
+			const body = (await res.json()) as { data: Record<string, unknown> };
+			const now = Date.now();
+			const at = (ms: number) => new Date(ms).toISOString();
+			const impersonation = {
+				admin_username: 'e2e_owner',
+				admin_display_name: 'Owner',
+				reason: 'Fax test',
+				started_at: at(now),
+				expires_at: at(now + 15 * 60_000),
+				can_extend: false,
+				server_now: at(now)
+			};
+			await route.fulfill({ response: res, json: { ...body, data: { ...body.data, impersonation } } });
+		});
+		await open(page, '/phone/fax', 'Fax');
+		await more();
+		const item = page.getByRole('menuitem', { name: 'Forward by mail…' });
+		await expect(item).toHaveAttribute('aria-disabled', 'true');
+		await expect(item).toHaveAccessibleDescription(
+			'Not possible while you view the console as another account.'
+		);
+		await item.click();
+		await expect(dialog(page, 'Forward by mail')).toBeHidden();
+		await expectNoAxeViolations(page);
+	});
+
 	test('shows a fax that arrives while the tab is open, without a reload', async ({ page }) => {
 		await open(page, '/phone/fax', 'Fax');
 		const before = await tabCount(page);

@@ -1784,6 +1784,7 @@
       "file_remove": "นำ {name} ออก",
       "file_up": "เลื่อน {name} ขึ้น",
       "forward": "ส่งต่อทางอีเมล…",
+      "forward_domains": "เฉพาะที่อยู่ที่ {domains} เท่านั้น",
       "forward_placeholder": "name@example.com",
       "forward_send": "ส่งต่อ",
       "forward_title": "ส่งต่อทางอีเมล",

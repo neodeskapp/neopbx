@@ -1784,6 +1784,7 @@
       "file_remove": "{name} हटाएँ",
       "file_up": "{name} ऊपर ले जाएँ",
       "forward": "मेल से फ़ॉरवर्ड करें…",
+      "forward_domains": "केवल {domains} के पते।",
       "forward_placeholder": "name@example.com",
       "forward_send": "फ़ॉरवर्ड करें",
       "forward_title": "मेल से फ़ॉरवर्ड करें",

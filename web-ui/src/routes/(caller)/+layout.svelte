@@ -580,8 +580,8 @@
 					e.preventDefault();
 					openTab(tb.href);
 				}}
-				>{t(tb.key)}{#if count}{' '}<span class="list-count">{count}</span><span class="sr-only"
-						>{' '}{t('caller.fax.unread')}</span
+				>{count ? `${t(tb.key)} ` : t(tb.key)}{#if count}<span class="list-count">{count}</span><span
+						class="sr-only">{` ${t('caller.fax.unread')}`}</span
 					>{/if}</a
 			>
 		{/each}
@@ -791,7 +791,7 @@
 											>{count}</span
 										>{/if}</span
 								><span>{t(tb.key)}</span>{#if count}<span class="sr-only"
-										>{' '}{count}{' '}{t('caller.fax.unread')}</span
+										>{` ${count} ${t('caller.fax.unread')}`}</span
 									>{/if}</a
 							>
 						{/each}

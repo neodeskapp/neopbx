@@ -81,7 +81,10 @@ export const FaxLimits = v.object({
 	max_pages: v.number(),
 	pdf: v.boolean(),
 	types: v.array(v.string()),
-	cover_placeholders: v.array(v.string())
+	cover_placeholders: v.array(v.string()),
+	/** Where faxes may be forwarded by mail (P109): any address, listed domains only, or not at all; absent means any */
+	forward: v.optional(v.picklist(['any', 'domains', 'off'])),
+	forward_domains: v.optional(v.array(v.string()))
 });
 export type FaxLimits = v.InferOutput<typeof FaxLimits>;
 

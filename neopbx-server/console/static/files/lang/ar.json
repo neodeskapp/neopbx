@@ -1784,6 +1784,7 @@
       "file_remove": "إزالة {name}",
       "file_up": "نقل {name} لأعلى",
       "forward": "إعادة توجيه بالبريد…",
+      "forward_domains": "العناوين في {domains} فقط.",
       "forward_placeholder": "name@example.com",
       "forward_send": "إعادة توجيه",
       "forward_title": "إعادة توجيه بالبريد",

@@ -1784,6 +1784,7 @@
       "file_remove": "Ta bort {name}",
       "file_up": "Flytta upp {name}",
       "forward": "Vidarebefordra med e-post…",
+      "forward_domains": "Endast adresser hos {domains}.",
       "forward_placeholder": "namn@example.com",
       "forward_send": "Vidarebefordra",
       "forward_title": "Vidarebefordra med e-post",

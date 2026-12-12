@@ -456,10 +456,12 @@
 						class="menu-item"
 						role="menuitem"
 						onclick={() => {
+							// Read before the menu closes: closing clears the entry
+							const to = { number: x.number, name: entry.display_name };
 							menuEntry = null;
-							callerFax.compose({ number: x.number, name: entry.display_name });
+							callerFax.compose(to);
 							// eslint-disable-next-line svelte/no-navigation-without-resolve
-							void goto(link('/phone/faxes'));
+							void goto(link('/phone/fax'));
 						}}
 					>
 						<Glyph name="fax" size={20} />

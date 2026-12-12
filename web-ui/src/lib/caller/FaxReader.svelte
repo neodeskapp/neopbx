@@ -8,6 +8,7 @@
 	import type { Fax } from '#lib/api/fax.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { callerFax } from './fax.svelte.ts';
+	import { faxPictures } from './fax-pictures.svelte.ts';
 	import PagePicture from './PagePicture.svelte';
 
 	interface Props {
@@ -21,6 +22,14 @@
 	const uid = $props.id();
 	let current = $state(1);
 	const pages = $derived(Array.from({ length: f.pages }, (_, i) => i + 1));
+	let bigWidth = $state(0);
+
+	// The pages next to the one in view are there before the arrow key asks for them
+	$effect(() => {
+		const w = Math.round(bigWidth * (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
+		if (!w || !callerFax.drawsPages) return;
+		for (const n of [current + 1, current - 1]) if (n >= 1 && n <= f.pages) void faxPictures.load(f.id, n, w);
+	});
 
 	function go(to: number) {
 		current = Math.min(Math.max(to, 1), f.pages);
@@ -61,21 +70,19 @@
 							aria-label={t('caller.fax.page', { page: n })}
 							onclick={() => go(n)}
 						>
-							<PagePicture id={f.id} page={n} alt="" sizes="88px" eager={n <= 8} />
+							<PagePicture id={f.id} page={n} alt="" />
 							<span class="n" aria-hidden="true">{n}</span>
 						</button>
 					</li>
 				{/each}
 			</ol>
 		{/if}
-		<div class="big">
+		<div class="big" bind:clientWidth={bigWidth}>
 			{#key current}
 				<PagePicture
 					id={f.id}
 					page={current}
-					eager
 					alt={t('caller.fax.page_of', { page: current, pages: f.pages })}
-					sizes={side ? 'min(760px, 55vw)' : '100vw'}
 				/>
 			{/key}
 		</div>

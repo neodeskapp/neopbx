@@ -1784,6 +1784,7 @@
       "file_remove": "{name} 빼기",
       "file_up": "{name} 위로",
       "forward": "메일로 전달…",
+      "forward_domains": "{domains}의 주소만 가능합니다.",
       "forward_placeholder": "name@example.com",
       "forward_send": "전달",
       "forward_title": "메일로 전달",

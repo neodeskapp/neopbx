@@ -1784,6 +1784,7 @@
       "file_remove": "Quitar {name}",
       "file_up": "Subir {name}",
       "forward": "Reenviar por correo…",
+      "forward_domains": "Solo direcciones de {domains}.",
       "forward_placeholder": "nombre@example.com",
       "forward_send": "Reenviar",
       "forward_title": "Reenviar por correo",
