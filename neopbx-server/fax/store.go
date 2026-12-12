@@ -98,6 +98,45 @@ func readable(accountID int64) (string, []any) {
 		[]any{accountID, accountID, accountID}
 }
 
+// Readers are the accounts that read box b themselves: readable, asked
+// for every account at once (each of its placeholders is the account).
+func Readers(ctx context.Context, q store.Querier, b Box) ([]int64, error) {
+	const probe = -1
+	cond, args := readable(probe)
+	for _, a := range args {
+		if a != any(int64(probe)) {
+			return nil, fmt.Errorf("fax: readable takes more than the account")
+		}
+	}
+	rows, err := q.Query(ctx, `SELECT a.id FROM accounts a JOIN fax_boxes b ON b.id = ? WHERE `+strings.ReplaceAll(cond, "?", "a.id")+` ORDER BY a.id`, b.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// Granter is what Reaches asks of an account's grants (*access.Grants).
+type Granter interface {
+	HasIn(permission string, department int64) bool
+}
+
+// Reaches reports whether an account's permissions reach box b, besides
+// reading it itself (Readers): fax.view or fax.edit in its department.
+// The routes that read a box or a fax and the live audience of its
+// faxes ask this one rule.
+func Reaches(g Granter, b Box) bool {
+	return g.HasIn("fax.view", b.DepartmentID) || g.HasIn("fax.edit", b.DepartmentID)
+}
+
 // visible is the condition for boxes an account sees: those it reads, and
 // those of the departments scope reaches.
 func visible(scope access.Scope, accountID int64) (string, []any) {
@@ -535,6 +574,12 @@ func insertFax(ctx context.Context, q store.Querier, f Fax) (int64, error) {
 // MarkRead marks a received fax as opened.
 func MarkRead(ctx context.Context, q store.Querier, id int64, now time.Time) error {
 	_, err := q.Exec(ctx, `UPDATE faxes SET read_at = ? WHERE id = ? AND read_at IS NULL`, store.TimeValue(now), id)
+	return err
+}
+
+// MarkUnread makes a received fax unread again.
+func MarkUnread(ctx context.Context, q store.Querier, id int64) error {
+	_, err := q.Exec(ctx, `UPDATE faxes SET read_at = NULL WHERE id = ? AND direction = 'in'`, id)
 	return err
 }
 

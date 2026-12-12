@@ -440,6 +440,9 @@
     "fax_box_not_found": "Kotak faks tidak ada.",
     "fax_extension_invalid": "Kotak faks seseorang memerlukan ekstensi dari departemennya.",
     "fax_form_invalid": "Formulir untuk mengirim faks belum lengkap atau memiliki kolom yang tidak dikenal server.",
+    "fax_forward_invalid": "Masukkan 1 sampai 5 alamat email biasa.",
+    "fax_forward_limited": "Kamu sudah meneruskan 20 faks dalam satu jam terakhir. Coba lagi nanti.",
+    "fax_forward_too_large": "Faks ini lebih dari 10 MiB dan tidak bisa dikirim lewat email. Unduh PDF-nya dan bagikan dengan cara lain.",
     "fax_ids_invalid": "Pilih antara 1 dan 500 faks.",
     "fax_kind_invalid": "Kotak faks milik seseorang, departemen, atau tim.",
     "fax_line_not_covered": "Saluran ini juga menerima panggilan departemen yang tidak kamu kelola. Minta seseorang yang mengelola semuanya.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Faks tidak ada.",
     "fax_not_retryable": "Hanya faks terkirim yang gagal atau dibatalkan yang bisa dikirim lagi, dan hanya selama halamannya masih disimpan.",
     "fax_number_invalid": "Masukkan nomor faks dalam format E.164, misalnya +493023125000.",
+    "fax_number_not_allowed": "Ekstensimu tidak boleh menelepon nomor ini, jadi nomor ini juga tidak bisa menerima faks darimu. Tanyakan ke administrator.",
+    "fax_number_unreachable": "Tidak ada jalur yang menjangkau nomor ini. Periksa nomornya atau tanyakan ke administrator.",
     "fax_own_box_missing": "Anda tidak punya kotak faks sendiri. Admin dapat menambahkannya di Faks.",
+    "fax_pages_busy": "Server sedang menggambar banyak halaman faks. Coba lagi dalam beberapa detik.",
     "fax_pdf_unsupported": "Server ini tidak dapat membaca file PDF. Kirim gambar atau minta administrator memasang poppler-utils.",
+    "fax_recipient_emergency": "Faks tidak pernah dikirim ke nomor darurat. Telepon nomor itu saja.",
+    "fax_recipient_help_line": "Faks tidak pernah dikirim ke saluran bantuan. Telepon nomor itu saja.",
+    "fax_recipient_internal": "Nomor internal ini bukan kotak faks. Masukkan nomor faks.",
     "fax_recipient_invalid": "Faks dikirim ke nomor luar atau ke kotak faks lain di server ini, tidak pernah ke nomor darurat.",
+    "fax_recipient_own_box": "Ini nomor kotak itu sendiri. Masukkan nomor faks penerima.",
     "fax_settings_invalid": "Beberapa pengaturan faks berada di luar rentang.",
     "fax_station_id_invalid": "ID stasiun menerima paling banyak 20 angka, tanda plus, dan spasi.",
     "fax_upload_corrupt": "File tidak dapat dibaca.",
@@ -8783,6 +8793,11 @@
         "subject": "Faksmu ke {to} tidak dapat dikirim"
       },
       "fax_footer": "Dikirim oleh server faks NeoPBX-mu.",
+      "fax_forwarded": {
+        "lead": "{name} meneruskan faks ini kepadamu.",
+        "subject_in": "Faks dari {from}",
+        "subject_out": "Faks ke {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Untuk mengirim faks, tulis ke {address} dengan nomor faks menggantikan <number> dan lampirkan dokumen sebagai PDF atau gambar.",
         "how_subject": "Untuk mengirim faks, tulis ke {address} dengan nomor faks sebagai subjek dan lampirkan dokumen sebagai PDF atau gambar.",

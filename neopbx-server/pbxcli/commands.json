@@ -17478,6 +17478,12 @@
       ],
       "flags": [
         {
+          "name": "mine",
+          "in": "query",
+          "type": "bool",
+          "help": "only the boxes you read yourself, without what fax.view reaches"
+        },
+        {
           "name": "kind",
           "in": "query",
           "type": "string",
@@ -17739,6 +17745,12 @@
       ],
       "flags": [
         {
+          "name": "mine",
+          "in": "query",
+          "type": "bool",
+          "help": "only the faxes of the boxes you read yourself"
+        },
+        {
           "name": "box",
           "in": "query",
           "type": "string",
@@ -17785,7 +17797,7 @@
     {
       "name": "fax send",
       "summary": "Send a PDF or an image as a fax.",
-      "description": "The file becomes fax pages on the server before anything is stored. The fax goes out through the outbound rules with your extension's rights and the box's number, and is tried again as the fax settings say; to a fax box of this server it arrives at once.",
+      "description": "The files become fax pages on the server before anything is stored; repeat --file for several documents, which become one fax in that order. A number your outbound rules refuse is refused before anything is dialled. The fax goes out through the outbound rules with your extension's rights and the box's number, and is tried again as the fax settings say; to a fax box of this server it arrives at once.",
       "route": "POST /api/faxes",
       "upload": "file",
       "flags": [
@@ -17832,7 +17844,66 @@
       ],
       "examples": [
         "neopbx fax send --box 3 --number 030 23125950 --file invoice.pdf",
+        "neopbx fax send --box 3 --number 030 23125950 --file contract.pdf --file signature.png",
         "neopbx fax send --box 3 --number +493023125950 --cover --subject Offer --file offer.png"
+      ]
+    },
+    {
+      "name": "fax preview",
+      "summary": "Check a fax before sending it: its pages and whether the number is allowed.",
+      "description": "Takes what fax send takes, refuses what fax send would refuse and sends nothing. The answer has the page count and each page as a PNG picture in a data URL; --value data.pages prints the count. Repeat --file for several documents.",
+      "route": "POST /api/faxes/preview",
+      "upload": "file",
+      "flags": [
+        {
+          "name": "box",
+          "in": "body",
+          "type": "string",
+          "help": "the box it would go out from",
+          "field": "box_id",
+          "required": true
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the recipient's number, or the internal number of a fax box",
+          "required": true
+        },
+        {
+          "name": "recipient-name",
+          "in": "body",
+          "type": "string",
+          "help": "the recipient's name, for the cover page",
+          "field": "recipient_name"
+        },
+        {
+          "name": "subject",
+          "in": "body",
+          "type": "string",
+          "help": "the subject"
+        },
+        {
+          "name": "note",
+          "in": "body",
+          "type": "string",
+          "help": "a note on the cover page"
+        },
+        {
+          "name": "cover",
+          "in": "body",
+          "type": "bool",
+          "help": "put a cover page first"
+        },
+        {
+          "name": "width",
+          "in": "body",
+          "type": "string",
+          "help": "the pictures' width in pixels, 120 to 1728"
+        }
+      ],
+      "examples": [
+        "neopbx fax preview --box 3 --number 030 23125950 --file contract.pdf --file note.png --value data.pages"
       ]
     },
     {
@@ -17884,6 +17955,46 @@
       ],
       "examples": [
         "neopbx fax mark-read 17"
+      ]
+    },
+    {
+      "name": "fax mark-unread",
+      "summary": "Mark a received fax unread again.",
+      "description": "It is unread again for everyone who reads its box.",
+      "route": "POST /api/faxes/{id}/unread",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "examples": [
+        "neopbx fax mark-unread 17"
+      ]
+    },
+    {
+      "name": "fax forward",
+      "summary": "Mail a fax as PDF to up to five addresses.",
+      "description": "Any address may get it. You forward at most 20 faxes an hour, and a fax larger than 10 MiB does not go by mail. The server needs its mail settings.",
+      "route": "POST /api/faxes/{id}/forward",
+      "args": [
+        {
+          "name": "id",
+          "help": "the fax's id, from neopbx fax list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "to",
+          "in": "body",
+          "type": "list",
+          "help": "the addresses, 1 to 5, separated by commas",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx fax forward 17 --to orders@supplies.fernhill.example",
+        "neopbx fax forward 17 --to a@fernhill.example,b@fernhill.example"
       ]
     },
     {
@@ -22055,6 +22166,10 @@
     }
   ],
   "excluded": [
+    {
+      "route": "GET /api/faxes/{id}/pages/{page}",
+      "reason": "Pictures of a fax's pages for the web caller's reader; neopbx fax download saves the whole fax as PDF."
+    },
     {
       "route": "GET /api/phones",
       "reason": "neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full."

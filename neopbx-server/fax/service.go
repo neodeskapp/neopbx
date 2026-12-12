@@ -80,6 +80,11 @@ type Service struct {
 
 	mail     mailState
 	mailWake chan struct{}
+
+	// pages draws page pictures and previews (pages.go); forwards
+	// counts the faxes people forward by mail (forward.go).
+	pages    pageState
+	forwards forwardState
 }
 
 type senderBox struct{ s Sender }
@@ -442,6 +447,7 @@ func (s *Service) publish(kind string, f Fax) {
 	s.o.Bus.Publish(events.Event{Type: events.Type(kind), Data: map[string]string{
 		"fax_id": idText(f.ID), "box_id": idText(f.BoxID), "department_id": idText(f.DepartmentID), "status": f.Status,
 	}})
+	s.Notify(context.Background(), liveEvent(kind), f)
 }
 
 // started writes the row of a fax being received.

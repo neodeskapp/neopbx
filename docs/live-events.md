@@ -80,6 +80,7 @@ is about.
 | `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
 | `chat.online` | `chat` | other accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation within the same company (or with a host system role) |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
+| `fax.changed` | `fax` | the box's readers (the person of a personal box, the members of a team's box, the members of a department's box), and `fax.view` or `fax.edit` in the box's department |
 | `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 | `app_enrolment.redeemed` | `enrolment` | the account whose setup code was redeemed (own sockets only, not while an admin is signed in as that account) |
 
@@ -276,6 +277,18 @@ Sent when a voicemail message arrives, changes (heard state or transcript status
 - `message_id`, `heard` and `transcript_status` are omitted on `voicemail.box_updated` and when empty; `deleted` is true on `voicemail.box_updated` when a box was deleted.
 - Moving a message between boxes publishes `voicemail.message_deleted` for the source box (to its audience) and `voicemail.message_created` for the destination box (to its audience).
 - Delivered only to accounts that may open the box over HTTP: the box's owner extension, shared box members, and accounts with `voicemail.view` or `voicemail.edit` in the box's department.
+
+### fax
+
+Sent when a fax of a box arrives or is queued, when its sending goes on (`sending`, `sent`,
+`retry_scheduled`, `failed`, `cancelled`), and when it is read, marked unread or deleted. The web
+caller's Fax tab loads its list and its unread count again and tells about a fax that arrived
+([fax.md](fax.md#reading-faxes-in-the-web-caller)).
+
+```json
+{"type": "fax.changed", "at": "…", "fax": {"id": "31", "box_id": "4", "department_id": "1", "direction": "in", "status": "received", "event": "received"}}
+{"type": "fax.changed", "at": "…", "fax": {"id": "31", "box_id": "4", "department_id": "1", "direction": "in", "status": "received", "event": "read"}}
+```
 
 ### missed_calls
 

@@ -440,6 +440,9 @@
     "fax_box_not_found": "Faksboksen finnes ikke.",
     "fax_extension_invalid": "En persons faksboks trenger et internnummer i sin avdeling.",
     "fax_form_invalid": "Skjemaet for å sende et faks er ufullstendig eller har felt serveren ikke kjenner.",
+    "fax_forward_invalid": "Skriv inn 1 til 5 vanlige e-postadresser.",
+    "fax_forward_limited": "Du har videresendt 20 fakser den siste timen. Prøv igjen senere.",
+    "fax_forward_too_large": "Faksen er større enn 10 MiB og kan ikke sendes med e-post. Last ned PDF-en og del den på en annen måte.",
     "fax_ids_invalid": "Velg mellom 1 og 500 faks.",
     "fax_kind_invalid": "En faksboks tilhører en person, en avdeling eller et team.",
     "fax_line_not_covered": "Denne linjen tar også samtaler for avdelinger du ikke administrerer. Spør noen som administrerer alle.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Fakset finnes ikke.",
     "fax_not_retryable": "Bare et sendt faks som mislyktes eller ble avbrutt, kan sendes på nytt, og bare mens sidene er lagret.",
     "fax_number_invalid": "Skriv inn faksnummeret i formatet E.164, for eksempel +493023125000.",
+    "fax_number_not_allowed": "Internnummeret ditt får ikke ringe dette nummeret, så det kan heller ikke få en faks fra deg. Spør en administrator.",
+    "fax_number_unreachable": "Ingen linje når dette nummeret. Sjekk nummeret, eller spør en administrator.",
     "fax_own_box_missing": "Du har ingen egen faksboks. En administrator kan legge den til under Faks.",
+    "fax_pages_busy": "Serveren tegner mange faksider akkurat nå. Prøv igjen om noen sekunder.",
     "fax_pdf_unsupported": "Denne serveren kan ikke lese pdf-filer. Send et bilde, eller be en administrator installere poppler-utils.",
+    "fax_recipient_emergency": "Fakser går aldri til nødnumre. Ring nummeret i stedet.",
+    "fax_recipient_help_line": "Fakser går aldri til hjelpetelefoner. Ring nummeret i stedet.",
+    "fax_recipient_internal": "Dette interne nummeret er ingen faksboks. Skriv inn et faksnummer.",
     "fax_recipient_invalid": "Faks går til eksterne numre eller til en annen faksboks på denne serveren, aldri til nødnumre.",
+    "fax_recipient_own_box": "Dette er boksens eget nummer. Skriv inn mottakerens faksnummer.",
     "fax_settings_invalid": "Noen faksinnstillinger er utenfor området.",
     "fax_station_id_invalid": "Stasjons-ID tar høyst 20 sifre, plusstegn og mellomrom.",
     "fax_upload_corrupt": "Filen kunne ikke leses.",
@@ -8783,6 +8793,11 @@
         "subject": "Fakset ditt til {to} kunne ikke sendes"
       },
       "fax_footer": "Sendt av faksserveren i din NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} har videresendt denne faksen til deg.",
+        "subject_in": "Faks fra {from}",
+        "subject_out": "Faks til {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Send en faks ved å skrive til {address} med faksnummeret i stedet for <number> og legge ved dokumentet som PDF eller bilde.",
         "how_subject": "Send en faks ved å skrive til {address} med faksnummeret som emne og legge ved dokumentet som PDF eller bilde.",
