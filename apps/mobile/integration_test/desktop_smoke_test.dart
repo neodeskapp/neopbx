@@ -372,8 +372,10 @@ void main() {
 
       // A standard user's file.
       final user = 'neopbxsmoke';
-      final password = 'Np7!${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}xQ';
-      final added = await pumpWhileWaiting(tester, Process.run('net', ['user', user, password, '/add']));
+      // 14 characters at most, or net user stops to ask.
+      final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      final password = 'Np7!${stamp.substring(stamp.length - 8)}xQ';
+      final added = await pumpWhileWaiting(tester, Process.run('net', ['user', user, password, '/add', '/y']));
       if (added.exitCode == 0) {
         addTearDown(() => Process.runSync('net', ['user', user, '/delete']));
         await run('icacls', [file.path, '/setowner', user]);
