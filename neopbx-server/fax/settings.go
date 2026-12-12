@@ -194,6 +194,22 @@ func domainKey(d string) (string, bool) {
 	return ascii, true
 }
 
+// asciiAddress is an address with its domain in the form it was checked
+// in (domainKey), so a forward goes to the domain the list allowed: a
+// mail server that reads an internationalised name another way (ß as ss
+// in IDNA 2003) would otherwise deliver it to another domain. An address
+// whose domain has no such form stays as it is.
+func asciiAddress(address string) string {
+	at := strings.LastIndexByte(address, '@')
+	if at < 0 {
+		return address
+	}
+	if key, ok := domainKey(address[at+1:]); ok {
+		return address[:at+1] + key
+	}
+	return address
+}
+
 // BadForwardDomain names the first entry of a list of forward domains
 // that is no domain name or the same domain as an earlier one (in either
 // form); "" when all are good.

@@ -252,3 +252,43 @@ func TestARangeOfNewNumbersListensInFewStatements(t *testing.T) {
 		}
 	})
 }
+
+// A forward goes to the domain in the form it was checked in (#1541): a
+// list with faß.example lets anna@faß.example through, and the mail goes
+// to xn--fa-hia.example, not to a form a mail server could read as
+// fass.example.
+func TestAForwardGoesToTheDomainItWasCheckedFor(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		set := DefaultSettings()
+		set.Forward, set.ForwardDomainList = ForwardDomains, ForwardDomainsOf([]string{"faß.example"})
+		if err := SaveSettings(f.ctx, db, set, f.now); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.s.Reload(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := ForwardInput{Fax: x, AccountID: jana, By: "Jana Becker", To: []string{"anna@fass.example"}, Language: "en"}
+		if _, _, err := f.s.Forward(f.ctx, in); !errors.Is(err, ErrForwardDomain) {
+			t.Fatalf("a forward to fass.example: %v", err)
+		}
+		in.To = []string{"anna@faß.example"}
+		if _, _, err := f.s.Forward(f.ctx, in); err != nil {
+			t.Fatal(err)
+		}
+		var to []string
+		for _, m := range f.sinkMails() {
+			if m.Kind == "fax_forwarded" {
+				to = append(to, m.To)
+			}
+		}
+		if !slices.Equal(to, []string{"anna@xn--fa-hia.example"}) {
+			t.Fatalf("mailed to %q", to)
+		}
+	})
+}
