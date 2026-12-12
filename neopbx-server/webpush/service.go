@@ -372,6 +372,10 @@ type Message struct {
 	// FromName and FromNumber are set only with SettingShowCaller on.
 	FromName   string `json:"from_name,omitempty"`
 	FromNumber string `json:"from_number,omitempty"`
+	// AsFax marks a "missed" message of a call fax detection took from the
+	// ringing phones and that brought no page: the notification says it
+	// sounded like a fax machine.
+	AsFax bool `json:"as_fax,omitempty"`
 }
 
 // Urgency and lifetime of a message: a call is worth something only while
