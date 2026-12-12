@@ -21,10 +21,19 @@ Future<String> _shell(List<String> args) async {
   return '${r.stdout}';
 }
 
-/// The screen as Android's accessibility sees it
+/// The screen as Android's accessibility sees it, '' when it cannot be read.
+/// The dump fails while the screen does not go idle (a camera's live
+/// preview), and then leaves the last screen's file behind: it is removed
+/// first, so a step never reads an earlier step's screen (#1572).
 Future<String> _screen() async {
-  await _shell(['uiautomator', 'dump', '/sdcard/neopbx-ui.xml']);
-  return _shell(['cat', '/sdcard/neopbx-ui.xml']);
+  for (var i = 0; i < 3; i++) {
+    await _shell(['rm', '-f', '/sdcard/neopbx-ui.xml']);
+    await _shell(['uiautomator', 'dump', '/sdcard/neopbx-ui.xml']);
+    final ui = await _shell(['cat', '/sdcard/neopbx-ui.xml']);
+    if (ui.contains('<hierarchy')) return ui;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+  return '';
 }
 
 /// The question Android asks on screen, by its sentence, '' for none. The
@@ -183,7 +192,8 @@ Future<void> main() async {
       await _shell(['pm', 'grant', _app, _camera]);
       final answer = takePhoto();
       await _cameraAppOpens();
-      // No question for NeoPBX; the camera app may ask for its own permissions on its first start
+      // No question for NeoPBX: _cameraAppOpens fails at once on one in front; once the camera app is
+      // up, the screen is read again (it may be unreadable under the live preview, then '')
       final ui = await _screen();
       _expect(_questionOn(ui), (v) => !'$v'.contains('NeoPBX'), 'no question for NeoPBX');
       await _leaveCamera();
