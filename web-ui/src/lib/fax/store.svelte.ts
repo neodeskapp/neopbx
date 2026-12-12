@@ -244,8 +244,8 @@ export class FaxStore {
 			]);
 			if (limits) {
 				this.drawsPages = limits.pdf;
-				this.forward = limits.forward ?? 'any';
-				this.forwardDomains = limits.forward_domains ?? [];
+				this.forward = limits.forward;
+				this.forwardDomains = limits.forward_domains;
 			}
 			if (my !== this.gen) return;
 			this.items = page.items;

@@ -30,7 +30,10 @@ beforeEach(() => {
 					max_pages: 50,
 					pdf: true,
 					types: [],
-					cover_placeholders: []
+					cover_placeholders: [],
+					forward: 'any',
+					forward_domains: [],
+					forward_addresses: 5
 				});
 			const width = Number((init?.body as FormData).get('width'));
 			previews.push(width);
