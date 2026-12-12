@@ -5983,6 +5983,12 @@ abstract class AppLocalizations {
   /// **'Sign in again'**
   String get settingsSignInAgain;
 
+  /// Product key mobile.settings.sign_out_not_deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out. The saved sign-in could not be deleted from this device yet. NeoPBX tries again.'**
+  String get settingsSignOutNotDeleted;
+
   /// Product key mobile.settings.sign_out_phone
   ///
   /// In en, this message translates to:
@@ -6372,6 +6378,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This app updated how sign-in works, so you need to sign in again.'**
   String get signInSessionMigrated;
+
+  /// Product key mobile.sign_in.session_not_saved
+  ///
+  /// In en, this message translates to:
+  /// **'Your renewed session could not be saved. Please sign in again.'**
+  String get signInSessionNotSaved;
 
   /// Product key mobile.sign_in.setup_new_password
   ///

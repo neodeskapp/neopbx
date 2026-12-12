@@ -3204,6 +3204,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSignInAgain => 'もう一度サインイン';
 
   @override
+  String get settingsSignOutNotDeleted => 'サインアウトしました。保存されたサインイン情報をこのデバイスからまだ削除できていません。NeoPBX が再試行します。';
+
+  @override
   String get settingsSignOutPhone => 'この端末からサインアウト';
 
   @override
@@ -3417,6 +3420,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'アプリのサインイン方式が更新されたため、もう一度サインインする必要があります。';
+
+  @override
+  String get signInSessionNotSaved => '更新されたセッションを保存できませんでした。もう一度サインインしてください。';
 
   @override
   String get signInSetupNewPassword => '新しいパスワード';

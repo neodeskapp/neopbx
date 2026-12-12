@@ -4666,6 +4666,10 @@
   "@settingsSignInAgain": {
     "description": "Product key mobile.settings.sign_in_again"
   },
+  "settingsSignOutNotDeleted": "Signed out. The saved sign-in could not be deleted from this device yet. NeoPBX tries again.",
+  "@settingsSignOutNotDeleted": {
+    "description": "Product key mobile.settings.sign_out_not_deleted"
+  },
   "settingsSignOutPhone": "Sign out of this phone",
   "@settingsSignOutPhone": {
     "description": "Product key mobile.settings.sign_out_phone"
@@ -4981,6 +4985,10 @@
   "signInSessionMigrated": "This app updated how sign-in works, so you need to sign in again.",
   "@signInSessionMigrated": {
     "description": "Product key mobile.sign_in.session_migrated"
+  },
+  "signInSessionNotSaved": "Your renewed session could not be saved. Please sign in again.",
+  "@signInSessionNotSaved": {
+    "description": "Product key mobile.sign_in.session_not_saved"
   },
   "signInSetupNewPassword": "New password",
   "@signInSetupNewPassword": {

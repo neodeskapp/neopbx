@@ -3227,6 +3227,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsSignInAgain => 'เข้าสู่ระบบอีกครั้ง';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'ออกจากระบบแล้ว ยังลบข้อมูลการลงชื่อเข้าใช้ที่บันทึกไว้ออกจากอุปกรณ์นี้ไม่ได้ NeoPBX จะลองอีกครั้ง';
+
+  @override
   String get settingsSignOutPhone => 'ออกจากระบบบนโทรศัพท์เครื่องนี้';
 
   @override
@@ -3446,6 +3450,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'แอปอัปเดตวิธีเข้าสู่ระบบแล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get signInSessionNotSaved => 'ไม่สามารถบันทึกเซสชันที่ต่ออายุได้ โปรดลงชื่อเข้าใช้อีกครั้ง';
 
   @override
   String get signInSetupNewPassword => 'รหัสผ่านใหม่';

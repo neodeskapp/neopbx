@@ -3265,6 +3265,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsSignInAgain => 'Se reconnecter';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Déconnecté. La connexion enregistrée n\'a pas encore pu être supprimée de cet appareil. NeoPBX va réessayer.';
+
+  @override
   String get settingsSignOutPhone => 'Se déconnecter de ce téléphone';
 
   @override
@@ -3493,6 +3497,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'L’application a mis à jour sa connexion, vous devez donc vous reconnecter.';
+
+  @override
+  String get signInSessionNotSaved => 'Votre session renouvelée n\'a pas pu être enregistrée. Reconnectez-vous.';
 
   @override
   String get signInSetupNewPassword => 'Nouveau mot de passe';

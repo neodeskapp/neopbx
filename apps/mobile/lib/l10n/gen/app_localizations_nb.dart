@@ -3241,6 +3241,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsSignInAgain => 'Logg inn igjen';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Logget ut. Den lagrede påloggingen kunne ennå ikke slettes fra denne enheten. NeoPBX prøver igjen.';
+
+  @override
   String get settingsSignOutPhone => 'Logg ut på denne telefonen';
 
   @override
@@ -3467,6 +3471,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Appen har oppdatert hvordan innlogging fungerer, så du må logge inn igjen.';
+
+  @override
+  String get signInSessionNotSaved => 'Den fornyede økten kunne ikke lagres. Logg på igjen.';
 
   @override
   String get signInSetupNewPassword => 'Nytt passord';

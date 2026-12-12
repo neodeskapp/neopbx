@@ -182,7 +182,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get callFaxTaken => 'Faxet går till din faxbox.';
+  String get callFaxTaken => 'Faxet går till din faxlåda.';
 
   @override
   String get callFindColleague => 'Hitta en kollega';
@@ -1900,7 +1900,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxApiRecipientHelpLine => 'Fax skickas aldrig till stödlinjer. Ring numret i stället.';
 
   @override
-  String get faxApiRecipientInternal => 'Det här interna numret är ingen faxbox. Ange ett faxnummer.';
+  String get faxApiRecipientInternal => 'Det här interna numret är ingen faxlåda. Ange ett faxnummer.';
 
   @override
   String get faxApiRecipientOwnBox => 'Det är boxens eget nummer. Ange mottagarens faxnummer.';
@@ -1932,7 +1932,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxDeleteAsk => 'Ta bort…';
 
   @override
-  String get faxDeleteMessage => 'Faxet tas bort för alla som läser den här faxboxen.';
+  String get faxDeleteMessage => 'Faxet tas bort för alla som läser den här faxlådan.';
 
   @override
   String faxDeleteTitle(String name) {
@@ -2093,10 +2093,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get faxNewTo => 'Nytt fax till det här numret';
 
   @override
-  String get faxNoBoxText => 'Be en administratör om en faxbox.';
+  String get faxNoBoxText => 'Be en administratör om en faxlåda.';
 
   @override
-  String get faxNoBoxTitle => 'Ingen faxbox';
+  String get faxNoBoxTitle => 'Ingen faxlåda';
 
   @override
   String get faxNoCamera => 'Enheten har ingen kamera att skanna med.';
@@ -3247,6 +3247,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsSignInAgain => 'Logga in igen';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Utloggad. Den sparade inloggningen kunde ännu inte tas bort från den här enheten. NeoPBX försöker igen.';
+
+  @override
   String get settingsSignOutPhone => 'Logga ut från den här telefonen';
 
   @override
@@ -3473,6 +3477,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Appen har uppdaterat inloggningen, så du behöver logga in igen.';
+
+  @override
+  String get signInSessionNotSaved => 'Din förnyade session kunde inte sparas. Logga in igen.';
 
   @override
   String get signInSetupNewPassword => 'Nytt lösenord';

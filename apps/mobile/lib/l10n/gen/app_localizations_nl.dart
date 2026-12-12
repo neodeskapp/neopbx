@@ -3254,6 +3254,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsSignInAgain => 'Opnieuw aanmelden';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Afgemeld. De opgeslagen aanmelding kon nog niet van dit apparaat worden verwijderd. NeoPBX probeert het opnieuw.';
+
+  @override
   String get settingsSignOutPhone => 'Uitloggen op deze telefoon';
 
   @override
@@ -3480,6 +3484,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'De app heeft het aanmelden vernieuwd, dus je moet je opnieuw aanmelden.';
+
+  @override
+  String get signInSessionNotSaved => 'Je vernieuwde sessie kon niet worden opgeslagen. Meld je opnieuw aan.';
 
   @override
   String get signInSetupNewPassword => 'Nieuw wachtwoord';

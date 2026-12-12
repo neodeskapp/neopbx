@@ -3230,6 +3230,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsSignInAgain => 'تسجيل الدخول مرة أخرى';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'تم تسجيل الخروج. تعذّر حذف بيانات تسجيل الدخول المحفوظة من هذا الجهاز حتى الآن. سيحاول NeoPBX مرة أخرى.';
+
+  @override
   String get settingsSignOutPhone => 'تسجيل الخروج من هذا الهاتف';
 
   @override
@@ -3452,6 +3456,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'حدّث التطبيق طريقة تسجيل الدخول، لذا تحتاج إلى تسجيل الدخول مجددًا.';
+
+  @override
+  String get signInSessionNotSaved => 'تعذّر حفظ جلستك المجددة. يُرجى تسجيل الدخول مرة أخرى.';
 
   @override
   String get signInSetupNewPassword => 'كلمة المرور الجديدة';

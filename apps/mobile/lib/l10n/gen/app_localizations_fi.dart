@@ -3248,6 +3248,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get settingsSignInAgain => 'Kirjaudu uudelleen';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Kirjauduttu ulos. Tallennettua kirjautumista ei vielä voitu poistaa tältä laitteelta. NeoPBX yrittää uudelleen.';
+
+  @override
   String get settingsSignOutPhone => 'Kirjaudu ulos tästä puhelimesta';
 
   @override
@@ -3472,6 +3476,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Sovellus päivitti kirjautumistavan, joten sinun on kirjauduttava uudelleen.';
+
+  @override
+  String get signInSessionNotSaved => 'Uusittua istuntoasi ei voitu tallentaa. Kirjaudu sisään uudelleen.';
 
   @override
   String get signInSetupNewPassword => 'Uusi salasana';

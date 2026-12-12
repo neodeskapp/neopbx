@@ -3204,6 +3204,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSignInAgain => '다시 로그인';
 
   @override
+  String get settingsSignOutNotDeleted => '로그아웃했습니다. 저장된 로그인 정보를 아직 이 기기에서 삭제하지 못했습니다. NeoPBX가 다시 시도합니다.';
+
+  @override
   String get settingsSignOutPhone => '이 기기에서 로그아웃';
 
   @override
@@ -3418,6 +3421,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => '앱의 로그인 방식이 업데이트되어 다시 로그인해야 합니다.';
+
+  @override
+  String get signInSessionNotSaved => '갱신된 세션을 저장하지 못했습니다. 다시 로그인하세요.';
 
   @override
   String get signInSetupNewPassword => '새 비밀번호';

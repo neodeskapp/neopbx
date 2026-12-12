@@ -3255,6 +3255,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSignInAgain => 'Volver a iniciar sesión';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Sesión cerrada. Aún no se pudo borrar el inicio de sesión guardado de este dispositivo. NeoPBX lo volverá a intentar.';
+
+  @override
   String get settingsSignOutPhone => 'Cerrar sesión en este teléfono';
 
   @override
@@ -3481,6 +3485,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Esta app actualizó el inicio de sesión, así que debes iniciar sesión de nuevo.';
+
+  @override
+  String get signInSessionNotSaved => 'No se pudo guardar tu sesión renovada. Vuelve a iniciar sesión.';
 
   @override
   String get signInSetupNewPassword => 'Contraseña nueva';

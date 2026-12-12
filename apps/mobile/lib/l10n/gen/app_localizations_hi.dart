@@ -3238,6 +3238,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsSignInAgain => 'फिर से साइन इन करें';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'साइन आउट हो गया। सहेजा गया साइन-इन अभी इस डिवाइस से हटाया नहीं जा सका। NeoPBX फिर से कोशिश करेगा।';
+
+  @override
   String get settingsSignOutPhone => 'इस फ़ोन से साइन आउट करें';
 
   @override
@@ -3463,6 +3467,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'इस ऐप में साइन-इन का तरीका अपडेट हुआ है, इसलिए आपको फिर से साइन इन करना होगा.';
+
+  @override
+  String get signInSessionNotSaved => 'आपका नवीनीकृत सत्र सहेजा नहीं जा सका। कृपया फिर से साइन इन करें।';
 
   @override
   String get signInSetupNewPassword => 'नया पासवर्ड';

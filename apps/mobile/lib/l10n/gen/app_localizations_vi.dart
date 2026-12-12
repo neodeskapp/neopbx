@@ -3244,6 +3244,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsSignInAgain => 'Đăng nhập lại';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Đã đăng xuất. Chưa thể xóa thông tin đăng nhập đã lưu khỏi thiết bị này. NeoPBX sẽ thử lại.';
+
+  @override
   String get settingsSignOutPhone => 'Đăng xuất khỏi điện thoại này';
 
   @override
@@ -3466,6 +3470,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Ứng dụng đã cập nhật cách đăng nhập nên bạn cần đăng nhập lại.';
+
+  @override
+  String get signInSessionNotSaved => 'Không thể lưu phiên đã gia hạn. Vui lòng đăng nhập lại.';
 
   @override
   String get signInSetupNewPassword => 'Mật khẩu mới';

@@ -3204,6 +3204,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSignInAgain => '重新登录';
 
   @override
+  String get settingsSignOutNotDeleted => '已退出登录。暂时无法从此设备删除已保存的登录信息。NeoPBX 会再次尝试。';
+
+  @override
   String get settingsSignOutPhone => '从此手机退出登录';
 
   @override
@@ -3417,6 +3420,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => '应用已更新登录方式，因此需要重新登录。';
+
+  @override
+  String get signInSessionNotSaved => '无法保存续期后的会话。请重新登录。';
 
   @override
   String get signInSetupNewPassword => '新密码';
@@ -7326,6 +7332,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsSignInAgain => '重新登入';
 
   @override
+  String get settingsSignOutNotDeleted => '已登出。暫時無法從此裝置刪除已儲存的登入資訊。NeoPBX 會再試一次。';
+
+  @override
   String get settingsSignOutPhone => '從此手機登出';
 
   @override
@@ -7539,6 +7548,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInSessionMigrated => 'App 已更新登入方式，因此需要重新登入。';
+
+  @override
+  String get signInSessionNotSaved => '無法儲存續期後的工作階段。請重新登入。';
 
   @override
   String get signInSetupNewPassword => '新密碼';

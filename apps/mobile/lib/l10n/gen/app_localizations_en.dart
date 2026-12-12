@@ -3236,6 +3236,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSignInAgain => 'Sign in again';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Signed out. The saved sign-in could not be deleted from this device yet. NeoPBX tries again.';
+
+  @override
   String get settingsSignOutPhone => 'Sign out of this phone';
 
   @override
@@ -3460,6 +3464,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'This app updated how sign-in works, so you need to sign in again.';
+
+  @override
+  String get signInSessionNotSaved => 'Your renewed session could not be saved. Please sign in again.';
 
   @override
   String get signInSetupNewPassword => 'New password';

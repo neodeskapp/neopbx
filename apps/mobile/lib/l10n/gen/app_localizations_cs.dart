@@ -3240,6 +3240,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsSignInAgain => 'Znovu se přihlásit';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Odhlášeno. Uložené přihlášení se z tohoto zařízení zatím nepodařilo smazat. NeoPBX to zkusí znovu.';
+
+  @override
   String get settingsSignOutPhone => 'Odhlásit se v tomto telefonu';
 
   @override
@@ -3463,6 +3467,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Aplikace změnila způsob přihlašování, přihlas se prosím znovu.';
+
+  @override
+  String get signInSessionNotSaved => 'Tvoji obnovenou relaci se nepodařilo uložit. Přihlas se prosím znovu.';
 
   @override
   String get signInSetupNewPassword => 'Nové heslo';

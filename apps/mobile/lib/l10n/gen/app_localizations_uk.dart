@@ -3244,6 +3244,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsSignInAgain => 'Увійти знову';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Ви вийшли. Збережений вхід поки не вдалося видалити з цього пристрою. NeoPBX спробує ще раз.';
+
+  @override
   String get settingsSignOutPhone => 'Вийти на цьому телефоні';
 
   @override
@@ -3470,6 +3474,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'У застосунку оновлено спосіб входу, тому потрібно увійти ще раз.';
+
+  @override
+  String get signInSessionNotSaved => 'Не вдалося зберегти оновлений сеанс. Увійдіть ще раз.';
 
   @override
   String get signInSetupNewPassword => 'Новий пароль';

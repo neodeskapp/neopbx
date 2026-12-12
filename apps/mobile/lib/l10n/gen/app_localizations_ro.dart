@@ -3254,6 +3254,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get settingsSignInAgain => 'Conectează-te din nou';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Deconectat. Autentificarea salvată nu a putut fi ștearsă încă de pe acest dispozitiv. NeoPBX încearcă din nou.';
+
+  @override
   String get settingsSignOutPhone => 'Deconectează-te de pe acest telefon';
 
   @override
@@ -3481,6 +3485,9 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get signInSessionMigrated =>
       'Aplicația a actualizat modul de conectare, așa că trebuie să te conectezi din nou.';
+
+  @override
+  String get signInSessionNotSaved => 'Sesiunea reînnoită nu a putut fi salvată. Conectează-te din nou.';
 
   @override
   String get signInSetupNewPassword => 'Parolă nouă';

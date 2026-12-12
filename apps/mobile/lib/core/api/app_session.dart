@@ -27,7 +27,12 @@ enum AppSignOutReason {
   updateRequired('update_required'),
 
   /// An older cookie session could not be carried over to app sessions.
-  sessionMigrated('session_migrated');
+  sessionMigrated('session_migrated'),
+
+  /// A renewed token pair could not be saved (the keyring did not take it
+  /// before the app ended, or the answer with it was lost): the stored
+  /// refresh token may be spent, so it is not sent (#1189).
+  renewalNotSaved('renewal_not_saved');
 
   const AppSignOutReason(this.code);
 
@@ -302,6 +307,184 @@ class AppSessionCredentials {
       'AppSessionCredentials(sessionId: $sessionId, keyId: $keyId, accessExpiresAt: ${accessExpiresAt.toIso8601String()})';
 }
 
+/// What the app knows of a refresh token it sent while the pair after it is
+/// not stored yet (#1189).
+@immutable
+class SpentNote {
+  const SpentNote(this.sentAt, {this.retried = false, this.rotated = false});
+
+  /// When the first request with the token went out.
+  final DateTime sentAt;
+
+  /// Whether its one retry inside the server's grace window went out too.
+  final bool retried;
+
+  /// Whether the server answered with the pair after it: the token is spent
+  /// for good, and only that pair (in memory, not stored) works.
+  final bool rotated;
+
+  SpentNote copyWith({bool? retried, bool? rotated}) =>
+      SpentNote(sentAt, retried: retried ?? this.retried, rotated: rotated ?? this.rotated);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpentNote && other.sentAt == sentAt && other.retried == retried && other.rotated == rotated;
+
+  @override
+  int get hashCode => Object.hash(sentAt, retried, rotated);
+
+  @override
+  String toString() => 'SpentNote(${sentAt.toIso8601String()}, retried: $retried, rotated: $rotated)';
+
+  /// One line: `<hash> <ms since 1970> <r|-><s|->`.
+  String line(String hash) => '$hash ${sentAt.millisecondsSinceEpoch} ${retried ? 'r' : '-'}${rotated ? 's' : '-'}';
+
+  static (String, SpentNote)? parse(String line) {
+    final m = RegExp(r'^([0-9a-f]{64}) (\d{1,16}) ([r-])([s-])$').firstMatch(line.trim());
+    if (m == null) return null;
+    final at = DateTime.fromMillisecondsSinceEpoch(int.parse(m[2]!), isUtc: true);
+    return (m[1]!, SpentNote(at, retried: m[3] == 'r', rotated: m[4] == 's'));
+  }
+}
+
+/// Where the app notes the refresh tokens it sends while the pair after
+/// them is not stored yet (#1189): outside the secret store, and only their
+/// hashes, no secret. What it says decides whether a token may go out again
+/// ([AppSessionManager.spentNotes]).
+abstract interface class SpentTokenNotes {
+  /// The notes of [systemId]'s tokens by hash; throws when they can't be
+  /// read.
+  Future<Map<String, SpentNote>> read(String systemId);
+
+  /// Notes [note] for [tokenHash] for good before it returns; throws when
+  /// it can't.
+  Future<void> put(String systemId, String tokenHash, SpentNote note);
+
+  /// Drops every note of [systemId] but those in [keep].
+  Future<void> retain(String systemId, Set<String> keep);
+}
+
+/// A token's hash for [SpentTokenNotes].
+String spentTokenHash(String token) => sha256.convert(utf8.encode(token)).toString();
+
+/// [SpentTokenNotes] in memory: tests, and where nothing outlives the app.
+class MemorySpentTokenNotes implements SpentTokenNotes {
+  final notes = <String, Map<String, SpentNote>>{};
+
+  /// Makes [put] fail, as an unwritable folder does.
+  bool refuseWrites = false;
+
+  @override
+  Future<Map<String, SpentNote>> read(String systemId) async => {...?notes[systemId]};
+
+  @override
+  Future<void> put(String systemId, String tokenHash, SpentNote note) async {
+    if (refuseWrites) throw const FileSystemException('notes folder not writable');
+    (notes[systemId] ??= {})[tokenHash] = note;
+  }
+
+  @override
+  Future<void> retain(String systemId, Set<String> keep) async {
+    final kept = {...?notes[systemId]}..removeWhere((k, _) => !keep.contains(k));
+    if (kept.isEmpty) {
+      notes.remove(systemId);
+    } else {
+      notes[systemId] = kept;
+    }
+  }
+}
+
+/// [SpentTokenNotes] whose lines live in some text, one text per phone
+/// system: a file on a computer, a preference on a phone.
+abstract class _LineNotes implements SpentTokenNotes {
+  Future<String?> load(String systemId);
+  Future<void> save(String systemId, String? text);
+
+  @override
+  Future<Map<String, SpentNote>> read(String systemId) async {
+    final text = await load(systemId);
+    final out = <String, SpentNote>{};
+    for (final line in (text ?? '').split('\n')) {
+      if (line.trim().isEmpty) continue;
+      // A line it can't read stands for a token it may not send: kept as
+      // used up.
+      final parsed = SpentNote.parse(line);
+      if (parsed == null) {
+        final hash = line.trim().split(' ').first;
+        out[hash] = SpentNote(DateTime.fromMillisecondsSinceEpoch(0, isUtc: true), retried: true, rotated: true);
+        continue;
+      }
+      out[parsed.$1] = parsed.$2;
+    }
+    return out;
+  }
+
+  Future<void> _write(String systemId, Map<String, SpentNote> notes) async {
+    if (notes.isEmpty) return save(systemId, null);
+    final lines = [for (final e in notes.entries) e.value.line(e.key)]..sort();
+    await save(systemId, '${lines.join('\n')}\n');
+  }
+
+  @override
+  Future<void> put(String systemId, String tokenHash, SpentNote note) async =>
+      _write(systemId, {...await read(systemId), tokenHash: note});
+
+  @override
+  Future<void> retain(String systemId, Set<String> keep) async {
+    final now = await read(systemId);
+    final kept = {...now}..removeWhere((k, _) => !keep.contains(k));
+    if (kept.length != now.length) await _write(systemId, kept);
+  }
+}
+
+/// [SpentTokenNotes] as one small file per phone system in [directory] on a
+/// computer, replaced as a whole so a crash leaves the old file or the new
+/// one.
+class FileSpentTokenNotes extends _LineNotes {
+  FileSpentTokenNotes(this.directory);
+
+  final String directory;
+
+  File _file(String systemId) =>
+      File('$directory${Platform.pathSeparator}spent-${spentTokenHash(systemId).substring(0, 16)}');
+
+  @override
+  Future<String?> load(String systemId) async {
+    final f = _file(systemId);
+    return f.existsSync() ? f.readAsString() : null;
+  }
+
+  @override
+  Future<void> save(String systemId, String? text) async {
+    final f = _file(systemId);
+    if (text == null) {
+      if (f.existsSync()) await f.delete();
+      return;
+    }
+    await Directory(directory).create(recursive: true);
+    final next = File('${f.path}.new');
+    await next.writeAsString(text, flush: true);
+    await next.rename(f.path);
+  }
+}
+
+/// [SpentTokenNotes] in the app's preferences on a phone, where a crash or a
+/// lost answer can leave a token sent with no pair stored after it too.
+class PreferencesSpentTokenNotes extends _LineNotes {
+  PreferencesSpentTokenNotes({required this._get, required this._set});
+
+  final Future<String?> Function(String key) _get;
+  final Future<void> Function(String key, String? value) _set;
+
+  static String _key(String systemId) => 'spent_notes.${spentTokenHash(systemId).substring(0, 16)}';
+
+  @override
+  Future<String?> load(String systemId) => _get(_key(systemId));
+
+  @override
+  Future<void> save(String systemId, String? text) => _set(_key(systemId), text);
+}
+
 /// Gate invoked before using the refresh token. Returns true if refresh may
 /// proceed, false if app lock denied or cancelled unlock.
 typedef RefreshGate = Future<bool> Function();
@@ -542,6 +725,7 @@ class AppSessionManager {
     this.storeWait = const Duration(seconds: 5),
     this.storeRetry = const Duration(seconds: 30),
     this.storeUnlocked,
+    this.spentNotes,
   }) : _session = initialSession,
        _lock = lock ?? MemorySessionRefreshLock(),
        _clock = clock ?? DateTime.now,
@@ -575,6 +759,14 @@ class AppSessionManager {
   /// next refresh, which needs the pair anyway, asks once more. Null: the
   /// store never asks.
   final Future<bool> Function()? storeUnlocked;
+
+  /// Notes each refresh token before it is sent and keeps the note until
+  /// the pair after it is stored (#1189): a token goes out once more only
+  /// inside [graceWindow] after its first request, also after a restart,
+  /// and never once the server answered with the pair after it. Null: no
+  /// notes (tests), and the one retry inside [graceWindow] within this
+  /// refresh only.
+  final SpentTokenNotes? spentNotes;
   final DpopProofBuilder _proofBuilder;
 
   AppSessionCredentials _session;
@@ -711,6 +903,8 @@ class AppSessionManager {
     }
     final existing = _inFlight;
     if (existing != null) return existing;
+    final hold = _storeHold;
+    if (hold != null) return _afterStoreHold(hold, failedAccessToken);
 
     late final Future<AppSessionCredentials> future;
     future = _runRefresh(failedAccessToken, () {
@@ -720,13 +914,80 @@ class AppSessionManager {
     return future;
   }
 
-  Future<AppSessionCredentials> _runRefresh(String? failedAccessToken, void Function() clearInFlight) async {
-    await Future<void>.value();
-    try {
-      return await _lock.runExclusive(systemId, () => _refreshLocked(failedAccessToken));
-    } finally {
+  /// Whether this manager holds the refresh lock now.
+  bool _inLock = false;
+
+  /// Set while the lock stays taken for this manager's own write of a new
+  /// pair (an unlock prompt).
+  Completer<void>? _storeHold;
+
+  /// A refresh while this manager's new pair still waits for the store: it
+  /// waits for that write at most [storeWait], then goes on with the new
+  /// pair in memory, whose refresh token is the one the server holds.
+  Future<AppSessionCredentials> _afterStoreHold(Completer<void> hold, String? failedAccessToken) async {
+    final done = await hold.future.then((_) => true).timeout(storeWait, onTimeout: () => false);
+    if (!done) return _unsaved ?? _session;
+    return refresh(failedAccessToken: failedAccessToken);
+  }
+
+  /// What a sign-out found inside the lock does once the lock is free: the
+  /// cleanup takes the same lock.
+  Future<void> Function()? _afterLock;
+
+  Future<AppSessionCredentials> _runRefresh(String? failedAccessToken, void Function() clearInFlight) {
+    final answer = Completer<AppSessionCredentials>();
+    unawaited(() async {
+      await Future<void>.value();
+      Object? error;
+      StackTrace? stack;
+      try {
+        await _lock.runExclusive(systemId, () async {
+          _inLock = true;
+          try {
+            final next = await _refreshLocked(failedAccessToken);
+            answer.complete(next);
+            clearInFlight();
+            // The lock stays taken while the new pair's write is still on its
+            // way (an unlock prompt): another manager of this system, and a
+            // sign-out's cleanup, wait for it instead of reading the stored
+            // pair, whose token is spent.
+            if (_unsaved != null) {
+              final hold = _storeHold = Completer<void>();
+              try {
+                await _storing.then((_) {}, onError: (_) {});
+              } finally {
+                _storeHold = null;
+                hold.complete();
+              }
+            }
+          } finally {
+            _inLock = false;
+          }
+        });
+      } on Object catch (e, s) {
+        error = e;
+        stack = s;
+      }
       clearInFlight();
-    }
+      final after = _afterLock;
+      _afterLock = null;
+      if (after != null) {
+        try {
+          await after();
+        } on Object {
+          // The sign-out reports its own failure.
+        }
+      }
+      if (!answer.isCompleted) answer.completeError(error ?? StateError('refresh ended'), stack);
+    }());
+    return answer.future;
+  }
+
+  /// Ends this session here without sending [token]: it may be spent.
+  Future<Never> _renewalNotSaved() async {
+    clearReachabilityBlock();
+    await _triggerRevoked(AppSignOutReason.renewalNotSaved, null);
+    throw const ApiException(ApiFailure.refused, status: 401, code: 'token_invalid');
   }
 
   Future<AppSessionCredentials> _refreshLocked(String? failedAccessToken) async {
@@ -779,7 +1040,78 @@ class AppSessionManager {
     _session = stored;
 
     final oldRefreshToken = _session.refreshToken;
-    final firstAttemptWall = _clock().toUtc();
+
+    // Each refresh token is noted before it goes out, and the note stays
+    // until the pair after it is stored (#1189). The server takes a token
+    // again only inside its grace window after the first request with it,
+    // so a token whose answer was lost (or whose sender ended) goes out once
+    // more inside that window, counted from that first request and also
+    // after a restart; never after it, never a second time, and never once
+    // the server is known to have answered with the pair after it. Then the
+    // person signs in again: sending it would read as a stolen token and end
+    // the session with a reuse entry in the audit log.
+    final notes = spentNotes;
+    final hash = spentTokenHash(oldRefreshToken);
+    // The note as it is now, and as it was before this refresh wrote it.
+    SpentNote? note;
+    SpentNote? before;
+    // Whether a request with this token may have reached the server already.
+    var outcomeUnknown = false;
+    Future<bool> write(SpentNote next) async {
+      if (notes == null) return true;
+      try {
+        await notes.put(systemId, hash, next);
+        note = next;
+        return true;
+      } on Object {
+        return false;
+      }
+    }
+
+    // The request never left, or the server answered that it did not
+    // rotate: the note is as it was before this attempt.
+    Future<void> restore(SpentNote? previous) async {
+      if (notes == null) return;
+      try {
+        if (previous == null) {
+          final others = (await notes.read(systemId)).keys.toSet()..remove(hash);
+          await notes.retain(systemId, others);
+        } else {
+          await notes.put(systemId, hash, previous);
+        }
+        note = previous;
+      } on Object {
+        // A note that stays only asks for a sign-in later.
+      }
+    }
+
+    // The one retry inside the grace window, if this token still has it.
+    bool mayRetry() {
+      final n = note;
+      if (n == null) return false;
+      return !n.retried && !n.rotated && _clock().toUtc().difference(n.sentAt) < graceWindow;
+    }
+
+    if (notes != null) {
+      try {
+        before = (await notes.read(systemId))[hash];
+      } on Object {
+        return _renewalNotSaved();
+      }
+      note = before;
+      if (before != null) {
+        // Sent before and no pair after it stored: the server may have it.
+        outcomeUnknown = true;
+        if (!mayRetry()) return _renewalNotSaved();
+        if (!await write(before.copyWith(retried: true))) return _renewalNotSaved();
+      } else if (!await write(SpentNote(_clock().toUtc()))) {
+        // No note, no refresh: a lost answer could not be told from a spent
+        // token later.
+        return _renewalNotSaved();
+      }
+    }
+
+    final firstAttemptWall = note?.sentAt ?? _clock().toUtc();
     final attemptTimeout = Duration(milliseconds: (graceWindow.inMilliseconds * 2 ~/ 5).clamp(1000, 8000));
     var lostAnswerRetried = false;
     var clockSkewRetried = false;
@@ -819,6 +1151,25 @@ class AppSessionManager {
         response = await _sendRaw('POST', '/api/app/refresh', headers: headers, body: body, timeout: attemptTimeout);
       } on ApiException catch (e) {
         final isLostAnswer = e.failure == ApiFailure.network || e.failure == ApiFailure.badAnswer;
+        if (notes != null) {
+          if (e.failure == ApiFailure.network && !e.maybeArrived) {
+            // Never left: this attempt spent nothing. Without an earlier
+            // request that may have arrived the note goes; with one, this
+            // attempt's retry is given back.
+            final n = note;
+            if (!outcomeUnknown) {
+              await restore(before);
+            } else if (n != null && n.retried) {
+              await restore(n.copyWith(retried: false));
+            }
+            rethrow;
+          }
+          if (!isLostAnswer) rethrow;
+          // It may have reached the server: its one retry, or a sign-in.
+          outcomeUnknown = true;
+          if (mayRetry() && await write(note!.copyWith(retried: true))) continue;
+          return _renewalNotSaved();
+        }
         final withinGrace = _clock().toUtc().difference(firstAttemptWall) < graceWindow;
         if (isLostAnswer && !lostAnswerRetried && withinGrace) {
           lostAnswerRetried = true;
@@ -833,6 +1184,11 @@ class AppSessionManager {
         final decoded = response.body.isEmpty ? null : jsonDecode(response.text);
         final data = decoded is Map<String, Object?> ? decoded['data'] : null;
         if (data is! Map<String, Object?>) {
+          if (notes != null) {
+            outcomeUnknown = true;
+            if (mayRetry() && await write(note!.copyWith(retried: true))) continue;
+            return _renewalNotSaved();
+          }
           final withinGrace = _clock().toUtc().difference(firstAttemptWall) < graceWindow;
           if (!lostAnswerRetried && withinGrace) {
             lostAnswerRetried = true;
@@ -845,6 +1201,10 @@ class AppSessionManager {
         // refuses them (or keeps asking past [storeWait]) does not lose them:
         // the old refresh token is spent, so they stay in memory and are
         // stored again later.
+        // The old token is spent for good; its note stays until the new pair
+        // is stored.
+        final n = note;
+        if (n != null) await write(n.copyWith(rotated: true));
         _unsaved = next;
         await _storeBounded(storeWaited);
         _session = next;
@@ -856,6 +1216,11 @@ class AppSessionManager {
       // retry once inside the grace window, never trust Date headers, and
       // classify 403/429/5xx gateway responses without wiping credentials.
       if (error.failure == ApiFailure.badAnswer) {
+        if (notes != null) {
+          outcomeUnknown = true;
+          if (mayRetry() && await write(note!.copyWith(retried: true))) continue;
+          return _renewalNotSaved();
+        }
         final withinGrace = _clock().toUtc().difference(firstAttemptWall) < graceWindow;
         if (!lostAnswerRetried && withinGrace) {
           lostAnswerRetried = true;
@@ -882,6 +1247,7 @@ class AppSessionManager {
       observeServerDate(response.headers['date']);
 
       if (error.status == 400 && error.code == 'app_update_required') {
+        if (!outcomeUnknown) await restore(null);
         clearReachabilityBlock();
         await _triggerRevoked(AppSignOutReason.updateRequired, error);
         throw error;
@@ -891,11 +1257,15 @@ class AppSessionManager {
       // token answer (401 token_invalid). Never wipe on 403 address_not_allowed,
       // 403 address_blocked, 429 rate limits, or 5xx server errors.
       if (error.status == 401 && error.code == 'token_invalid') {
+        // The note stays until the sign-out's cleanup is done.
         clearReachabilityBlock();
         await _triggerRevoked(AppSignOutReason.refreshRefused, error);
         throw error;
       }
 
+      // Any other answer: this request did not rotate. One before it may
+      // have, so its note stays then.
+      if (!outcomeUnknown) await restore(null);
       final block = AppReachabilityBlock.fromRefreshError(error);
       if (block != null) {
         recordReachabilityBlock(block);
@@ -933,6 +1303,12 @@ class AppSessionManager {
         _storeFailures = 0;
         _storeTimer?.cancel();
         _storeTimer = null;
+        // The stored pair is the newest: no token before it is on disk.
+        try {
+          await spentNotes?.retain(systemId, const {});
+        } on Object {
+          // A note that stays only asks for a sign-in later.
+        }
       }
       return _unsaved == null;
     });
@@ -978,7 +1354,16 @@ class AppSessionManager {
         return;
       }
     }
-    await _store();
+    // Under the refresh lock, as the refresh's own write: a sign-out's
+    // cleanup of this system waits for it.
+    await _lock.runExclusive(systemId, () async {
+      _inLock = true;
+      try {
+        await _store();
+      } finally {
+        _inLock = false;
+      }
+    });
   }
 
   Future<void> _triggerRevoked(AppSignOutReason reason, ApiException? error) async {
@@ -988,6 +1373,11 @@ class AppSessionManager {
     _storeTimer?.cancel();
     _reachabilityBlock = null;
     _proofBuilder.clearCache();
+    if (_inLock) {
+      // The sign-out's cleanup takes the refresh lock: it runs once it is free.
+      _afterLock = () => onRevoked(reason, error);
+      return;
+    }
     await onRevoked(reason, error);
   }
 

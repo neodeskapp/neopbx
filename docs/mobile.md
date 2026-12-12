@@ -986,6 +986,38 @@ Who else can use the install key and the session on the same computer:
   refresh, not on the timer (#1190). A refresh waits at most five seconds for the store in all, and an unlock
   prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
   opens, the next start has only the spent token, and the person signs in again.
+- **Writes and deletes of a sign-in** (`PhoneSystemsRepository`, #1191): each phone system has one
+  queue of keyring writes and deletes, run in the order they came, so a write that waits for the
+  unlock prompt can't land after the sign-out, and a sign-out's delete can't land after the next
+  sign-in. Each phone system also knows the session it is signed in with here: a sign-in sets it, a
+  sign-out ends it. A renewed pair of a session that ended is not stored, and a sign-out, a refused
+  refresh or a cleanup for one session leaves a newer sign-in to the same system alone (its tokens,
+  install key and data). A sign-in that waited for the keyring goes into the list of phone systems
+  as it is when it lands. Sign out is done once the keyring deleted the item. When the keyring
+  refuses the delete (a dismissed unlock prompt), the system is signed out all the same, Settings
+  says at the system that the saved sign-in could not be deleted yet, and the app tries again when
+  the keyring is unlocked: after 30 seconds, doubling up to ten minutes, and at the next start
+  (`phone_systems.pending_deletes`), unless a new sign-in stored its own pair since. An install key
+  made for a sign-in the person left meanwhile is deleted once it exists.
+- **Notes of spent tokens** (#1189): before a refresh token goes to the server, the app notes its
+  SHA-256 (no secret) with the time and two marks: whether its one retry went out, and whether the
+  server answered with the pair after it. On a computer the notes are a file per phone system in
+  `session-notes` in the app's folder (`FileSpentTokenNotes`, replaced as a whole); on a phone they
+  are a preference (`PreferencesSpentTokenNotes`). A note stays until the pair after its token is
+  stored, so after several renewals while the keyring is locked every token still on disk has one.
+  The server takes a token again only inside its 20-second grace window after the first request
+  with it. So a token whose answer was lost (a timeout or a broken connection after the request
+  went out), or whose sender ended before the answer, goes out once more inside that window,
+  counted from the first request and also after a restart. It never goes out a second time, never
+  after the window, and never once the server has answered with the pair after it. Then the app
+  signs out of that phone system and says "Your renewed session could not be saved. Please sign in
+  again.": sending it would read as a stolen token and end the session with a reuse entry in the
+  audit log. A request that never left (no connection) spends nothing, and its note goes again or
+  gets its retry back. The note also goes once the sign-out deleted the stored pair, or a new
+  sign-in replaced it; if the delete fails it stays. The refresh keeps the per-system refresh lock
+  until the new pair is stored, and the sign-out's cleanup takes the same lock, so neither reads a
+  pair whose token is spent while its successor is on its way. A refresh while that write still
+  waits goes on with the new pair in memory after the store wait.
 - **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
   has no phone dialer and no mobile network that knows where it is
   (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes

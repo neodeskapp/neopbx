@@ -3255,6 +3255,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsSignInAgain => 'Bejelentkezés újra';
 
   @override
+  String get settingsSignOutNotDeleted =>
+      'Kijelentkezve. A mentett bejelentkezést még nem sikerült törölni erről az eszközről. A NeoPBX újra megpróbálja.';
+
+  @override
   String get settingsSignOutPhone => 'Kijelentkezés ezen a telefonon';
 
   @override
@@ -3481,6 +3485,9 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get signInSessionMigrated =>
       'Az alkalmazás frissítette a bejelentkezés módját, ezért újra be kell jelentkezned.';
+
+  @override
+  String get signInSessionNotSaved => 'A megújított munkamenetedet nem sikerült menteni. Jelentkezz be újra.';
 
   @override
   String get signInSetupNewPassword => 'Új jelszó';
