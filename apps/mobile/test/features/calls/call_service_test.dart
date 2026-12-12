@@ -2925,6 +2925,38 @@ void main() {
         expect(missedCalls.map((m) => m.$2.name), ['Jonas Weber']);
       });
 
+      // A call fax detection took from the ringing phones (#1488, #1493): the
+      // server closes the woken call when the fax brought a page and makes
+      // it missed when it brought none.
+      for (final (state, reason, missed) in [
+        ('closed', tc.TelecomEndReason.answeredElsewhere, 0),
+        ('missed', tc.TelecomEndReason.unanswered, 1),
+      ]) {
+        test('a woken call taken as a fax ends $state', () async {
+          await sync([_system('fernhill')]);
+          await startPush();
+          pushApi.items['h-fax'] = [_ringing('h-fax', 'pending-fax')];
+          final provisional = await wake('h-fax');
+          expect(telecom.calls[provisional]?.state, tc.FakeCallState.ringing);
+
+          pushApi.items['h-fax'] = [
+            PushItem(
+              handle: 'h-fax',
+              kind: 'incoming_call',
+              itemId: 'pending-fax',
+              state: state,
+              fromName: 'Nordlicht Bäckerei',
+              fromNumber: '+493023125417',
+            ),
+          ];
+          await Future<void>.delayed(const Duration(milliseconds: 60));
+          await _pumpMicrotasks();
+          expect(telecom.calls[provisional]?.state, tc.FakeCallState.ended);
+          expect(telecom.calls[provisional]?.endReason, reason);
+          expect(missedCalls, hasLength(missed), reason: 'a fax with a page is no missed call');
+        });
+      }
+
       test('a call that stops ringing while the phone shows it leaves the screen', () async {
         await sync([_system('fernhill')]);
         await startPush();
