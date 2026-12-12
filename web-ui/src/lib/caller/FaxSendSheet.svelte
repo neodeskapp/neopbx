@@ -1,0 +1,103 @@
+<!--
+  Concept A's sender: a sheet over the page with the fields beside the
+  pages as the recipient gets them (under them on a phone), and Send with
+  the page count. Files dropped anywhere on the sheet join the fax.
+-->
+<script lang="ts">
+	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import Btn from './Btn.svelte';
+	import { callerFax, defaultBox } from './fax.svelte.ts';
+	import { dropFiles } from '#lib/fax/drop.ts';
+	import FaxPreviewPages from '#lib/fax/FaxPreviewPages.svelte';
+	import FaxSenderForm from '#lib/fax/FaxSenderForm.svelte';
+	import { FaxSend } from '#lib/fax/send.svelte.ts';
+	import Sheet from './Sheet.svelte';
+	import { ui } from './ui.svelte.ts';
+	import { viewport } from './viewport.svelte.ts';
+
+	const send = $derived(callerFax.draft ? new FaxSend(callerFax.draft, callerFax) : null);
+	const wide = $derived(viewport.sheetMode === 'popover');
+
+	$effect(() => {
+		const s = send;
+		return () => s?.stop();
+	});
+
+	// The box it goes out from: the one it was opened with when one may send from it, else one's own
+	$effect(() => {
+		const list = callerFax.sendable;
+		if (!send || !list.length || list.some((b) => b.id === send.boxId)) return;
+		send.boxId = defaultBox(list)?.id ?? '';
+		send.schedule(0);
+	});
+
+	async function go() {
+		if (!send) return;
+		const pages = send.pages;
+		if (await send.send()) {
+			callerFax.draft = null;
+			ui.say(tn('caller.fax.queued_one', 'caller.fax.queued_other', pages));
+		}
+	}
+</script>
+
+<Sheet
+	open={!!send}
+	title={t('caller.fax.new')}
+	kind="fax-send"
+	mode={viewport.sheetMode}
+	wide
+	onclose={() => (callerFax.draft = null)}
+>
+	{#if send}
+		<div class={['np-fax-send', wide && 'side']} use:dropFiles={send}>
+			<div class="fields"><FaxSenderForm {send} autofocus /></div>
+			<div class="preview"><FaxPreviewPages {send} layout={wide ? 'grid' : 'strip'} /></div>
+			<p class="drop" aria-hidden="true">{t('caller.fax.drop')}</p>
+		</div>
+	{/if}
+	{#snippet foot()}
+		<Btn variant="primary" glyph="send" disabled={!send?.ready} onclick={() => void go()}
+			>{send?.pages
+				? tn('caller.fax.send_pages_one', 'caller.fax.send_pages_other', send.pages)
+				: t('caller.fax.send_now')}</Btn
+		>
+	{/snippet}
+</Sheet>
+
+<style>
+	.np-fax-send {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--np-space-5);
+		padding-block-start: var(--np-space-2);
+	}
+	.np-fax-send:not(.side) .preview {
+		order: -1;
+		min-width: 0;
+	}
+	.np-fax-send.side {
+		grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+		align-items: start;
+	}
+	.side .preview {
+		max-height: min(560px, 62vh);
+		overflow: auto;
+		scrollbar-width: thin;
+	}
+	.drop {
+		position: absolute;
+		inset: 0;
+		display: none;
+		place-items: center;
+		margin: 0;
+		border: 2px dashed var(--np-ink-2);
+		border-radius: var(--np-radius-m);
+		background: color-mix(in srgb, var(--np-raised) 92%, transparent);
+		font-weight: 600;
+	}
+	.np-fax-send:global(.dropping) > .drop {
+		display: grid;
+	}
+</style>

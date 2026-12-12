@@ -1,0 +1,63 @@
+/**
+ * The Fax tab's faxes: the shared fax store (lib/fax) on the boxes the
+ * person reads themselves (mine=true). Their own box is "Personal", names
+ * come from the caller's phonebook, and a fax that arrived is told in the
+ * page and, while the tab is hidden, by the browser.
+ */
+
+import type { Fax, FaxBox } from '#lib/api/fax.ts';
+import { tn, t } from '#lib/i18n/i18n.svelte.ts';
+import { goto } from '$app/navigation';
+import { link } from '#lib/nav.ts';
+import { FaxStore } from '#lib/fax/store.svelte.ts';
+import { caller } from '#lib/webcaller/caller.svelte.ts';
+import { notificationsAllowed } from '#lib/webcaller/notify.ts';
+import { ui } from './ui.svelte.ts';
+
+export { isFailed, isLive, isUnread, share, stateText, type FaxProgress } from '#lib/fax/faxes.ts';
+export type { FaxDraft } from '#lib/fax/store.svelte.ts';
+
+export const callerFax: FaxStore = new FaxStore({
+	mine: true,
+	ownExtension: () => caller.profile?.extension?.id,
+	nameOf: (n) => caller.nameOf(n, ''),
+	onArrived: tellArrived
+});
+
+/** The box a fax goes out from by default: the person's own, else the first */
+export function defaultBox(boxes: FaxBox[]): FaxBox | null {
+	return callerFax.defaultBox(boxes);
+}
+
+/** A box's name as the person reads it: their own box is "Personal" */
+export function boxName(b: { kind: string; extension_id: string | null; name: string }): string {
+	return callerFax.boxName(b);
+}
+
+/** Who is on the other side: the name the fax carries, the phonebook's, or the number */
+export function nameOf(f: Fax): string {
+	return callerFax.nameOf(f);
+}
+
+/** Tells about a fax that arrived: a line in the page, and the browser's notification while the tab is hidden */
+function tellArrived(f: Fax): void {
+	const text = tn('caller.fax.arrived_one', 'caller.fax.arrived_other', f.pages, { name: nameOf(f) });
+	ui.say(text);
+	if (typeof document === 'undefined' || !document.hidden || !notificationsAllowed()) return;
+	try {
+		const n = new Notification(t('caller.fax.arrived_title'), {
+			body: text,
+			tag: 'neopbx-fax-' + f.id,
+			icon: link('/img/brand/favicon.svg')
+		});
+		n.onclick = () => {
+			window.focus();
+			callerFax.open(f);
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(link('/phone/fax'));
+			n.close();
+		};
+	} catch {
+		// Some browsers allow notifications only from a service worker; the line in the page still tells
+	}
+}

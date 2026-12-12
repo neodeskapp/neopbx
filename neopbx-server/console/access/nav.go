@@ -147,7 +147,6 @@ var navigation = []navAreaDef{
 			{id: "phone-queues", href: "/phone/queues", textKey: "server.nav.my_queues", keywords: "agent break login"},
 			{id: "phone-status", href: "/phone/status", textKey: "server.nav.my_status", keywords: "forwarding rules dnd pin"},
 			{id: "phone-voicemail", href: "/phone/voicemail/manage", textKey: "server.nav.my_voicemail", keywords: "voicemail greetings pin mailbox"},
-			{id: "phone-fax", href: "/phone/fax", textKey: "server.nav.fax", keywords: "send receive pdf"},
 			{id: "phone-recordings", href: "/phone/recordings", textKey: "server.nav.recordings", keywords: "audio listen"},
 			{id: "phone-transcripts", href: "/phone/transcripts", textKey: "server.nav.transcripts", keywords: "speech summary search"},
 			{id: "phone-calls", href: "/phone/calls", textKey: "server.nav.call_log", keywords: "history cdr export"},

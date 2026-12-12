@@ -131,6 +131,11 @@ export async function sendMyCallToVoicemail(callId: string): Promise<void> {
 	await api(Ok, `/api/me/calls/${encodeURIComponent(callId)}/voicemail`, { method: 'POST' });
 }
 
+/** Takes one's own answered call as a fax into one's own fax box; one's side of the call ends (POST /api/calls/{id}/fax) */
+export async function takeCallAsFax(callId: string): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(callId)}/fax`, { method: 'POST' });
+}
+
 export function replyMyCall(callId: string, body: string): Promise<CallReply> {
 	return api(wrapped(CallReply), `/api/me/calls/${encodeURIComponent(callId)}/reply`, {
 		method: 'POST',
