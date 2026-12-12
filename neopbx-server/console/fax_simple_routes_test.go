@@ -95,6 +95,16 @@ func TestANewPersonFaxesWithoutSetup(t *testing.T) {
 		if n != 1 {
 			t.Fatalf("projects has %d boxes", n)
 		}
+		// While its box holds a fax, the department is not empty.
+		fx, err := db.Insert(t.Context(), `INSERT INTO faxes (box_id, department_id, direction, status, created_at)
+			SELECT id, department_id, 'in', 'received', ? FROM fax_boxes WHERE department_id = ?`, store.TimeValue(time.Now()), projects)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a := owner.do("DELETE", "/api/departments/"+projects, nil); a.status != 409 || a.code() != "department_not_empty" {
+			t.Errorf("deleting a department whose box holds a fax: %d %s", a.status, a.raw)
+		}
+		owner.do("DELETE", "/api/faxes/"+strconv.FormatInt(fx, 10), nil).want(t, 200, "the fax goes")
 		owner.do("DELETE", "/api/departments/"+projects, nil).want(t, 200, "delete projects")
 	})
 }
