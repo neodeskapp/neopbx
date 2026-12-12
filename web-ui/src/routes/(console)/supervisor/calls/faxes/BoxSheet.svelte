@@ -220,9 +220,10 @@
 				</p>
 			</div>
 		{:else}
+			<p class="who-label" id="fax-box-kind-label">{t('fax.box_kind')}</p>
 			<ChoiceList
 				class="fax-box-kind"
-				label={t('fax.box_kind')}
+				labelledby="fax-box-kind-label"
 				name="fax-box-kind"
 				choices={kindChoices}
 				bind:value={form.values.kind}
@@ -375,6 +376,7 @@
 		margin: 0;
 	}
 	.who-label {
+		margin: 0 0 calc(-1 * var(--space-3));
 		font-weight: var(--strong, 500);
 	}
 	.note {
