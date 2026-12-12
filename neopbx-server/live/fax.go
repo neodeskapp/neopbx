@@ -19,26 +19,9 @@ type Fax struct {
 	Event string `json:"event"`
 }
 
-// FaxReaders are who read a box without a permission: the accounts of a
-// person's box or a team's box, and the members of a department's box.
-type FaxReaders struct {
-	Accounts    []int64
-	Departments []int64
-}
-
-// PublishFax puts a fax event on the bus. It reaches everyone who may
-// read the fax over HTTP: the box's readers, and accounts holding
-// fax.view or fax.edit in the box's department.
-func PublishFax(bus *events.Bus, f Fax, readers FaxReaders) {
-	publish(bus, &Message{
-		Type: TypeFax,
-		Fax:  &f,
-		Audience: Audience{
-			Permission:        "fax.view",
-			Permissions:       []string{"fax.edit"},
-			Department:        parseID(f.DepartmentID),
-			Accounts:          readers.Accounts,
-			MemberDepartments: readers.Departments,
-		},
-	})
+// PublishFax puts a fax event on the bus for whoever may read the fax
+// over HTTP: the accounts that read its box themselves, and the accounts
+// whose permissions reach the box (reach, the fax package's rule).
+func PublishFax(bus *events.Bus, f Fax, readers []int64, reach func(Granter) bool) {
+	publish(bus, &Message{Type: TypeFax, Fax: &f, Audience: Audience{Accounts: readers, Reach: reach}})
 }

@@ -1857,6 +1857,7 @@
       "send_pages_one": "إرسال {count} صفحة",
       "send_pages_other": "إرسال {count} صفحات",
       "sent": "مُرسل",
+      "stop": "إيقاف الفاكس",
       "to": "إلى",
       "to_change": "اختيار مستلم آخر",
       "to_placeholder": "رقم الفاكس أو الاسم",

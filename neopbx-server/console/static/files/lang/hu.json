@@ -1857,6 +1857,7 @@
       "send_pages_one": "{count} oldal küldése",
       "send_pages_other": "{count} oldal küldése",
       "sent": "küldött",
+      "stop": "Fax leállítása",
       "to": "Címzett",
       "to_change": "Másik címzett",
       "to_placeholder": "Faxszám vagy név",

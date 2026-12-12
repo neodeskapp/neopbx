@@ -50,7 +50,8 @@ func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
-	w.Header().Set("Cache-Control", "private, max-age=3600")
+	// Like the PDF: a browser keeps no copy for the next person on it
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
@@ -157,12 +158,18 @@ func (h *handlers) markUnread(w http.ResponseWriter, r *http.Request) {
 // forward mails a fax's PDF to addresses the person types (fax.Forward
 // has the limits). A session forwards what it may read; an API token
 // only when it may send faxes too, since the document leaves the system.
+// The mail names the person, so an admin signed in as them forwards
+// nothing in their name.
 func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 	f, b, ok := h.pathFax(w, r)
 	if !ok {
 		return
 	}
-	if !sendsOwnBoxes(r) && !authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
+	if authn.From(r).Impersonator != nil {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
+		return
+	}
+	if !sendsOwnBoxes(r) && !sendsByPermission(r, b) {
 		routeutil.Forbidden(w, r)
 		return
 	}

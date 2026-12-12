@@ -1857,6 +1857,7 @@
       "send_pages_one": "Kirim {count} halaman",
       "send_pages_other": "Kirim {count} halaman",
       "sent": "terkirim",
+      "stop": "Hentikan faks",
       "to": "Kepada",
       "to_change": "Pilih penerima lain",
       "to_placeholder": "Nomor faks atau nama",

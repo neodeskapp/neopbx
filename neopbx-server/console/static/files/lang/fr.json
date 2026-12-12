@@ -1857,6 +1857,7 @@
       "send_pages_one": "Envoyer {count} page",
       "send_pages_other": "Envoyer {count} pages",
       "sent": "envoyé",
+      "stop": "Arrêter le fax",
       "to": "À",
       "to_change": "Choisir un autre destinataire",
       "to_placeholder": "Numéro de fax ou nom",

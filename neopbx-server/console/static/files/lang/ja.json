@@ -1857,6 +1857,7 @@
       "send_pages_one": "{count} ページを送信",
       "send_pages_other": "{count} ページを送信",
       "sent": "送信",
+      "stop": "ファクスを止める",
       "to": "宛先",
       "to_change": "別の宛先を選ぶ",
       "to_placeholder": "ファクス番号または名前",

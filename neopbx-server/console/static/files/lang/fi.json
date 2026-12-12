@@ -1857,6 +1857,7 @@
       "send_pages_one": "Lähetä {count} sivu",
       "send_pages_other": "Lähetä {count} sivua",
       "sent": "lähetetty",
+      "stop": "Pysäytä faksi",
       "to": "Vastaanottaja",
       "to_change": "Valitse toinen vastaanottaja",
       "to_placeholder": "Faksinumero tai nimi",

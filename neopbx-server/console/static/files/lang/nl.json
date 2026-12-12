@@ -1857,6 +1857,7 @@
       "send_pages_one": "{count} pagina verzenden",
       "send_pages_other": "{count} pagina's verzenden",
       "sent": "verzonden",
+      "stop": "Fax stoppen",
       "to": "Aan",
       "to_change": "Andere ontvanger kiezen",
       "to_placeholder": "Faxnummer of naam",

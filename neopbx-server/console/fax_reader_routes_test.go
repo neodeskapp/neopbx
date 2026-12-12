@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
@@ -111,6 +112,7 @@ type faxWorld struct {
 	s                      *server
 	owner, ben, tina, vera *client
 	benBox, salesBox       string
+	sales, tinaID          string
 	// salesFax arrived in the sales box from ben; benFax in ben's box from tina
 	salesFax, benFax string
 	drawer           *pageDrawer
@@ -128,6 +130,7 @@ func newFaxWorld(t *testing.T, s *server) *faxWorld {
 		"permissions": []string{"fax.view", "token.create"}}).want(t, 201, "a role that sees faxes but sends none")
 	ben := s.addUser(owner, "ben", main, "user")
 	tina := s.addUser(owner, "tina", sales, "user")
+	w.sales, w.tinaID = sales, tina
 	vera := s.addUser(owner, "vera", sales, "fax_reader")
 	benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
 	owner.do("POST", "/api/extensions", map[string]any{"number": "401", "name": "Tina", "account_id": tina, "department_id": sales}).want(t, 201, "tina's extension")
@@ -188,6 +191,10 @@ func TestFaxPagesArePicturesForWhoReadsTheFax(t *testing.T) {
 				img, err := png.Decode(bytes.NewReader(a.raw))
 				if err != nil || a.header.Get("Content-Type") != "image/png" || img.Bounds().Dx() != 320 {
 					t.Errorf("%s: not a page picture 320 wide: %v %s", c.name, err, a.header.Get("Content-Type"))
+				}
+				// A shared browser keeps no copy for the next person, as for the PDF
+				if cc := a.header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+					t.Errorf("%s: Cache-Control %q keeps the page in the browser", c.name, cc)
 				}
 			}
 		}
@@ -327,6 +334,29 @@ func TestFaxPreviewRefusesWhatSendingWouldAndStoresNothing(t *testing.T) {
 	})
 }
 
+// In multi-company mode another company's numbers answer like a number
+// this one does not know: its extension the same as its fax box, so the
+// refusal tells nothing about what the other company has.
+func TestFaxRefusalsKeepOtherCompaniesNumbersHidden(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		w := newFaxWorld(t, s)
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []struct{ number, code string }{
+			{"887", "fax_recipient_invalid"}, // ben's box, of the other company
+			{"201", "fax_recipient_invalid"}, // ben's extension, of the other company
+			{"401", "fax_recipient_internal"},
+		} {
+			a := w.tina.faxForm("/api/faxes/preview", map[string]string{"box_id": w.salesBox, "number": c.number}, faxPNG())
+			if a.status != 422 || a.code() != c.code {
+				t.Errorf("preview to %s: %d %s, want %s", c.number, a.status, a.raw, c.code)
+			}
+		}
+	})
+}
+
 func TestFaxUnreadAndForwardForWhoReadsTheFax(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s, fake := mailServer(t, db)
@@ -385,6 +415,12 @@ func TestFaxUnreadAndForwardForWhoReadsTheFax(t *testing.T) {
 		if audits != 2 {
 			t.Errorf("%d audit entries for 2 forwards", audits)
 		}
+		// An admin signed in as tina forwards nothing in her name
+		w.owner.do("POST", "/api/impersonation/start", map[string]string{"user_id": w.tinaID, "reason": "support"}).want(t, 200, "sign in as tina")
+		if a := w.owner.do("POST", forward, map[string]any{"to": []string{"out@example.com"}}); a.status != 403 || a.code() != "not_while_impersonating" {
+			t.Errorf("forward signed in as tina: %d %s", a.status, a.raw)
+		}
+		w.owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
 		// At most 20 forwards an hour
 		for i := 1; i < 20; i++ {
 			w.tina.do("POST", forward, map[string]any{"to": []string{"orders@supplies.example"}}).want(t, 200, "forward within the limit")
@@ -443,6 +479,38 @@ func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
 			t.Error("vic, whose fax.view reaches ben's department, got no fax.changed")
 		}
 		assertNoLiveEvent(t, veraSock, 500*time.Millisecond, is(w.benBox, "received"), "vera, whose fax.view reaches only sales")
+
+		// A team's box: who gets its events is exactly who may read the
+		// fax over HTTP, also after a member left the box while the socket
+		// stays open
+		ownerSock, _ := ls.dial(w.owner)
+		team := w.owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Team fax", "kind": "shared", "department_id": w.sales,
+			"number": "889", "member_ids": []string{w.tinaID}}).want(t, 201, "team box").data()["id"].(string)
+		socks := []struct {
+			name string
+			c    *client
+			sock *sock
+		}{{"tina", w.tina, tinaSock}, {"vera", w.vera, veraSock}, {"ben", w.ben, benSock}}
+		sameAsHTTP := func(step string) {
+			t.Helper()
+			ev := waitLiveEvent(t, ownerSock, 3*time.Second, is(team, "received"))
+			if ev == nil {
+				t.Fatalf("%s: the owner got no fax.changed", step)
+			}
+			id := ev["fax"].(map[string]any)["id"].(string)
+			for _, p := range socks {
+				reads := p.c.do("GET", "/api/faxes/"+id, nil).status == 200
+				got := waitLiveEvent(t, p.sock, 700*time.Millisecond, is(team, "received")) != nil
+				if got != reads {
+					t.Errorf("%s: %s got the event %v, reads the fax over HTTP %v", step, p.name, got, reads)
+				}
+			}
+		}
+		w.ben.sendFax(map[string]string{"box_id": w.benBox, "number": "889"}, faxPNG()).want(t, 201, "ben to the team")
+		sameAsHTTP("tina a member")
+		w.owner.do("PATCH", "/api/fax/boxes/"+team, map[string]any{"member_ids": []string{}}).want(t, 200, "tina leaves the team box")
+		w.ben.sendFax(map[string]string{"box_id": w.benBox, "number": "889"}, faxPNG()).want(t, 201, "ben to the team again")
+		sameAsHTTP("tina no longer a member")
 	})
 }
 

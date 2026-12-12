@@ -1857,6 +1857,7 @@
       "send_pages_one": "Send {count} side",
       "send_pages_other": "Send {count} sider",
       "sent": "sendt",
+      "stop": "Stopp faksen",
       "to": "Til",
       "to_change": "Velg en annen mottaker",
       "to_placeholder": "Faksnummer eller navn",

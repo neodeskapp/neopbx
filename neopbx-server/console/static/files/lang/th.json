@@ -1857,6 +1857,7 @@
       "send_pages_one": "ส่ง {count} หน้า",
       "send_pages_other": "ส่ง {count} หน้า",
       "sent": "ส่งแล้ว",
+      "stop": "หยุดแฟกซ์",
       "to": "ถึง",
       "to_change": "เลือกผู้รับคนอื่น",
       "to_placeholder": "หมายเลขแฟกซ์หรือชื่อ",

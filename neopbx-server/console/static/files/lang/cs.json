@@ -1857,6 +1857,7 @@
       "send_pages_one": "Odeslat {count} stránku",
       "send_pages_other": "Odeslat stránky: {count}",
       "sent": "odeslaný",
+      "stop": "Zastavit fax",
       "to": "Komu",
       "to_change": "Vybrat jiného příjemce",
       "to_placeholder": "Faxové číslo nebo jméno",

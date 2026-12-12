@@ -1857,6 +1857,7 @@
       "send_pages_one": "Trimite {count} pagină",
       "send_pages_other": "Trimite {count} pagini",
       "sent": "trimis",
+      "stop": "Oprește faxul",
       "to": "Către",
       "to_change": "Alege alt destinatar",
       "to_placeholder": "Număr de fax sau nume",

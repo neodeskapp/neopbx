@@ -1857,6 +1857,7 @@
       "send_pages_one": "{count}페이지 보내기",
       "send_pages_other": "{count}페이지 보내기",
       "sent": "보냄",
+      "stop": "팩스 멈추기",
       "to": "받는 사람",
       "to_change": "다른 받는 사람 선택",
       "to_placeholder": "팩스 번호 또는 이름",

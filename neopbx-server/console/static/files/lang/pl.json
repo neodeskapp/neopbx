@@ -1857,6 +1857,7 @@
       "send_pages_one": "Wyślij {count} stronę",
       "send_pages_other": "Wyślij strony: {count}",
       "sent": "wysłany",
+      "stop": "Zatrzymaj faks",
       "to": "Do",
       "to_change": "Wybierz innego odbiorcę",
       "to_placeholder": "Numer faksu lub nazwa",
