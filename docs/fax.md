@@ -276,7 +276,7 @@ TIFF is removed; the PDF stays. One that ran out of attempts or failed for a rea
 pass (no fax machine, a refused number) is `failed` (`fax.send_failed`) and keeps its TIFF, so
 `POST /api/faxes/{id}/retry` can send it again. `POST /api/faxes/{id}/cancel` stops a fax at every
 step before its last page is out ([Cancel](#cancel)); cancelling, sending again and deleting a fax
-in the queue need the right to send from its box. The sender gets a delivery report by mail with
+in the queue or being sent need the right to send from its box. The sender gets a delivery report by mail with
 the pages that went out and, for a fax that failed, the reason in words; the console shows the
 stage, the page, the tries and the next try ([Progress](#progress)).
 
@@ -451,7 +451,8 @@ the far end keeps the pages that went over whole. The fax ends `cancelled` with 
 with the person. The answer waits up to eight seconds for the call to end. A fax whose last page is
 out ends `sent`, and the cancel then answers that. "Send again" (`POST /api/faxes/{id}/retry`)
 sends a failed or cancelled fax whole, with a new set of tries. Deleting a fax that is being sent
-hangs its call up first.
+stops it first as a cancel does, then deletes it; a call that has not ended after the eight seconds
+keeps the fax, and the delete answers `fax_box_in_use`.
 
 ### A restart while a fax runs
 
