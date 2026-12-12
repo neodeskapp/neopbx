@@ -2,7 +2,9 @@ package fax
 
 import (
 	"errors"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
@@ -40,6 +42,55 @@ func TestARetryIsRefusedWhenItsSenderCannotSend(t *testing.T) {
 		f.giveExtension(ext, jana)
 		if got, err := f.s.Retry(f.ctx, x, jana, nothing); err != nil || got.Status != StatusQueued {
 			t.Fatalf("jana with her extension again: %+v %v", got, err)
+		}
+	})
+}
+
+// Cancelling a fax whose call runs writes one audit entry however often
+// the request is repeated while the call ends, and a cancel that read the
+// fax as queued just before the queue started it stops it instead of
+// answering fax_not_cancellable (#1518).
+func TestCancellingAFaxIsAuditedOnceAndWinsTheRace(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		queued, _ := GetFax(f.ctx, db, x.ID)
+		snd := &cancelSender{f: f, pagesDone: 0, delay: 400 * time.Millisecond}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		if cur, _ := GetFax(f.ctx, db, x.ID); cur.Status != StatusSending {
+			t.Fatalf("not started: %s", cur.Status)
+		}
+		var mu sync.Mutex
+		audited := 0
+		audit := func(tx *store.Tx) error { mu.Lock(); audited++; mu.Unlock(); return nil }
+		type answer struct {
+			f   Fax
+			err error
+		}
+		answers := make(chan answer, 3)
+		// The first request still holds the fax as queued: the queue
+		// started it since.
+		go func() { got, err := f.s.Cancel(f.ctx, queued, audit); answers <- answer{got, err} }()
+		for range 2 {
+			go func() {
+				cur, _ := GetFax(f.ctx, db, x.ID)
+				got, err := f.s.Cancel(f.ctx, cur, audit)
+				answers <- answer{got, err}
+			}()
+		}
+		for range 3 {
+			a := <-answers
+			if a.err != nil || a.f.Status != StatusCancelled {
+				t.Errorf("a cancel answered %+v %v", a.f.Status, a.err)
+			}
+		}
+		if audited != 1 {
+			t.Errorf("%d audit entries for one cancelled fax", audited)
 		}
 	})
 }
