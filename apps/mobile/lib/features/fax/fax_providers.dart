@@ -263,6 +263,9 @@ class FaxController extends AsyncNotifier<FaxState> {
       _replace(id, known.merge(m));
       return;
     }
+    // A new fax shows only from the boxes the list is of (mine=true): the
+    // socket also brings faxes that fax.view and fax.edit reach.
+    if (known == null && m['box_id'] != null && !current.boxes.any((b) => b.id == '${m['box_id']}')) return;
     if (known == null && current.boxId != null && m['box_id'] != null && '${m['box_id']}' != current.boxId) return;
     try {
       final fresh = await _repo.get(id);
@@ -290,6 +293,7 @@ class FaxController extends AsyncNotifier<FaxState> {
       items[i] = fax;
     } else if (insert) {
       if (current.boxId != null && fax.boxId != current.boxId) return;
+      if (!current.boxes.any((b) => b.id == fax.boxId)) return;
       final at = items.indexWhere((f) => f.createdAt.isBefore(fax.createdAt));
       items.insert(at < 0 ? items.length : at, fax);
       total++;
