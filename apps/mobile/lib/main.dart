@@ -24,20 +24,18 @@ Future<void> main() async {
   // On a computer the window opens in its place before its first frame, so
   // it does not jump (P87).
   if (isDesktopPlatform) {
-    startAppLog(desktopAppDirectory());
     final window = container.read(desktopWindowProvider);
     final screens = await window.screens();
-    unawaited(
-      appLog?.log('start', {
-        'version': appVersion,
-        'system': '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
-        'screens': [
-          for (final s in screens)
-            '${s.bounds.left.round()},${s.bounds.top.round()},${s.bounds.width.round()}x${s.bounds.height.round()}'
-                '@${s.scale}${s.primary ? '*' : ''}',
-        ].join(' '),
-      }),
-    );
+    appLog?.log('start', {
+      'version': appVersion,
+      'os': Platform.operatingSystem,
+      'os_version': Platform.operatingSystemVersion,
+      'screens': [
+        for (final s in screens)
+          '${s.bounds.left.round()},${s.bounds.top.round()},${s.bounds.width.round()}x${s.bounds.height.round()}'
+              '@${s.scale}${s.primary ? '*' : ''}',
+      ].join(' '),
+    });
     await placeWindowAtStart(window, container.read(preferencesProvider));
     // Window or docked strip is known before the first frame: no switch.
     await Future.wait<Object?>([
@@ -47,13 +45,13 @@ Future<void> main() async {
   }
   runApp(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
   if (isDesktopPlatform) {
-    AppLifecycleListener(onStateChange: (state) => unawaited(appLog?.log('lifecycle', {'state': state.name})));
+    AppLifecycleListener(onStateChange: (state) => appLog?.log('lifecycle', {'state': state.name}));
+    // From the value there is already: the systems can load before this.
     container.listen(phoneSystemsProvider, (_, next) {
-      final systems = next.value?.systems ?? const [];
-      unawaited(
-        appLog?.log('phone systems', {'count': systems.length, 'signed_in': systems.where((s) => s.signedIn).length}),
-      );
-    });
+      final systems = next.value?.systems;
+      if (systems == null) return;
+      appLog?.log('phone_systems', {'count': systems.length, 'signed_in': systems.where((s) => s.signedIn).length});
+    }, fireImmediately: true);
   }
 }
 
@@ -74,6 +72,8 @@ ProviderContainer createAppContainer() {
   // Listened, not read: a provider nobody listens to is paused, and the car
   // must follow the app all the time.
   container.listen(carServiceProvider, (_, _) {});
+  // The log first, so that it has what desktop integration does.
+  if (isDesktopPlatform) startAppLog(desktopAppDirectory());
   startDesktopIntegration(container);
   return container;
 }

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:collection';
 
 import 'package:call_engine/call_engine.dart' as ce;
@@ -30,8 +29,9 @@ class CallDiagnosticsLog {
   void record(String event, [String detail = '']) {
     final stamp = _stamp(_clock());
     _lines.addLast(detail.isEmpty ? '$stamp $event' : '$stamp $event $detail');
-    // On a computer the same line goes into the app's log file too.
-    unawaited(appLog?.log(detail.isEmpty ? event : '$event $detail'));
+    // On a computer the same event goes into the app's log file too, its
+    // fields typed (`logEvents`).
+    appLog?.log(event, logFieldsOf(detail));
     while (_lines.length > capacity) {
       _lines.removeFirst();
     }
@@ -89,3 +89,16 @@ class CallDiagnosticsLog {
     return '${u.year}-${two(u.month)}-${two(u.day)}T${two(u.hour)}:${two(u.minute)}:${two(u.second)}.${ms}Z';
   }
 }
+
+/// The `key=value` pairs of a diagnostics line as the log's fields: whole
+/// numbers, decimals and on/off as such, the rest as text the log checks.
+Map<String, Object?> logFieldsOf(String detail) => {
+  for (final part in detail.split(' '))
+    if (part.indexOf('=') case final i when i > 0) part.substring(0, i): _typed(part.substring(i + 1)),
+};
+
+Object _typed(String v) => switch (v) {
+  'true' => true,
+  'false' => false,
+  _ => int.tryParse(v) ?? (v.contains('.') ? double.tryParse(v) : null) ?? v,
+};

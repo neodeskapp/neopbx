@@ -44,7 +44,7 @@ Future<void> placeWindowAtStart(DesktopWindow window, PreferencesStore prefs) as
   if (caps.docks && await prefs.getString('desktop.dock') == 'true') return;
   final place = await windowPlace(window, prefs);
   if (place != null) await window.setFrame(place);
-  unawaited(appLog?.log('window', {'frame': place == null ? 'as the system put it' : rectText(place)}));
+  appLog?.log('window', {'placed': place != null, if (place != null) 'frame': rectText(place)});
 }
 
 /// How often the window's place is written down while it is a window.

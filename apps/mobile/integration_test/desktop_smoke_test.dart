@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/logging/app_log.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
@@ -106,6 +107,25 @@ void main() {
     }
 
     final before = await pumpWhileWaiting(tester, windowState());
+
+    // The log on this system: its folder is the account's alone (on
+    // Windows an access list with one entry), and lines reach the file.
+    final logDir = Directory.systemTemp.createTempSync('neopbx-smoke-log');
+    addTearDown(() => logDir.deleteSync(recursive: true));
+    final log = AppLog('${logDir.path}${Platform.pathSeparator}logs');
+    log.log('lifecycle', {'state': 'resumed'});
+    await pumpWhileWaiting(tester, log.flush());
+    expect(log.on, isTrue, reason: 'the log made its folder the account\'s alone');
+    expect(File(log.path).readAsStringSync(), contains('"event":"lifecycle"'));
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final acl = await pumpWhileWaiting(tester, Process.run('icacls', [log.directory]));
+      debugPrint('desktop smoke: the log folder\'s access list: ${acl.stdout}');
+      expect('${acl.stdout}'.split('\n').where((l) => l.contains(':(')).length, 1);
+    } else {
+      expect(FileStat.statSync(log.directory).mode & 0x1ff, 0x1c0);
+      expect(FileStat.statSync(log.path).mode & 0x1ff, 0x180);
+    }
+    await pumpWhileWaiting(tester, log.close());
 
     // 1. Sign in through the screens.
     await waitForFinder(tester, find.byKey(const ValueKey('address')));

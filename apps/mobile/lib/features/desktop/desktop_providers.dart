@@ -167,13 +167,11 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     if (edge != null) await prefs.setString(_edgeKey, edge.name);
     if (screen != null) await prefs.setString(_dockScreenKey, _rectText(screen));
     state = AsyncData(current.copyWith(dockToEdge: on, edge: edge, dockScreen: screen));
-    unawaited(
-      appLog?.log('dock', {
-        'on': on,
-        'edge': (edge ?? current.edge).name,
-        'screen': screen == null ? '-' : rectText(screen),
-      }),
-    );
+    appLog?.log('dock', {
+      'on': on,
+      'edge': (edge ?? current.edge).name,
+      if (screen != null) 'screen': rectText(screen),
+    });
   }
 
   /// Takes the app's links, and phone links as the setting says. The app
