@@ -1525,6 +1525,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopDockWhereText => 'Tämän näytön molemmin puolin alkaa toinen näyttö. Valitse näyttö ja reuna.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Varmista ennen jatkamista, että luotat tähän puhelinjärjestelmään. Tämä tietokone kirjautuu tilille, joka loi koodin.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Tällä tietokoneella on jo $account tässä puhelinjärjestelmässä. Jatkaminen korvaa tämän kirjautumisen.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Saapuva puhelu';
 
   @override
@@ -1548,6 +1557,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopLinkTitle => 'Soita puhelinlinkistä';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX tarvitsee mikrofonia puheluiden soittamiseen ja vastaanottamiseen. Salli mikrofoni NeoPBX:lle tietokoneen asetuksissa ja palaa sitten takaisin.';
+
+  @override
+  String get desktopMoveBack => 'Siirrä takaisin tähän tietokoneeseen';
+
+  @override
   String get desktopNameOnComputer => 'Nimi tällä tietokoneella';
 
   @override
@@ -1560,9 +1576,16 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';
 
   @override
+  String get desktopPasskeyNone => 'Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Linjalla $line';
   }
+
+  @override
+  String get desktopRecoveryText =>
+      'Jokainen koodi kirjaa sinut sisään kerran, jos et voi enää käyttää tätä tietokonetta. Säilytä ne turvallisessa paikassa. Näet ne vain nyt.';
 
   @override
   String get desktopRemoveFromComputer => 'Poista tältä tietokoneelta';
@@ -1579,6 +1602,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Tämä tietokone';
+
+  @override
+  String get desktopSetupPasskey => 'Käytä pääsyavainta tällä tietokoneella';
 
   @override
   String get desktopShortcutCallSelection => 'Soita valittuun numeroon';
@@ -1690,6 +1716,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Näytä NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX tarvitsee mikrofonia tervehdyksen nauhoittamiseen. Salli mikrofoni NeoPBX:lle tietokoneen asetuksissa ja yritä uudelleen.';
 
   @override
   String dialCallAgain(String name, String number) {

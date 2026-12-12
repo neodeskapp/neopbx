@@ -1528,6 +1528,15 @@ class AppLocalizationsRo extends AppLocalizations {
       'De ambele părți ale acestui ecran încep alte monitoare. Alege un ecran și o margine.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Asigură-te că ai încredere în acest sistem telefonic înainte de a continua. Acest computer va fi conectat la contul care a creat codul.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Pe acest computer este deja conectat $account la acest sistem telefonic. Dacă continui, această conectare este înlocuită.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Apel primit';
 
   @override
@@ -1551,6 +1560,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopLinkTitle => 'Apelează dintr-un link de telefon';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX are nevoie de microfon pentru a face și a primi apeluri. Permite microfonul pentru NeoPBX în setările computerului, apoi revino.';
+
+  @override
+  String get desktopMoveBack => 'Mută înapoi pe acest computer';
+
+  @override
   String get desktopNameOnComputer => 'Nume pe acest computer';
 
   @override
@@ -1563,9 +1579,17 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Deschide setările sistemului';
 
   @override
+  String get desktopPasskeyNone =>
+      'Pe acest computer nu a fost găsită nicio cheie de acces pentru acest sistem telefonic.';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Pe $line';
   }
+
+  @override
+  String get desktopRecoveryText =>
+      'Fiecare cod te conectează o dată dacă nu mai poți folosi acest computer. Păstrează-le într-un loc sigur. Le vezi doar acum.';
 
   @override
   String get desktopRemoveFromComputer => 'Elimină de pe acest computer';
@@ -1582,6 +1606,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Acest computer';
+
+  @override
+  String get desktopSetupPasskey => 'Folosește o cheie de acces pe acest computer';
 
   @override
   String get desktopShortcutCallSelection => 'Sună la numărul selectat';
@@ -1693,6 +1720,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Arată NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX are nevoie de microfon pentru a înregistra un mesaj de întâmpinare. Permite microfonul pentru NeoPBX în setările computerului, apoi încearcă din nou.';
 
   @override
   String dialCallAgain(String name, String number) {

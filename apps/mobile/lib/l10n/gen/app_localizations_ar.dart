@@ -1521,6 +1521,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopDockWhereText => 'تبدأ شاشات أخرى على جانبي هذه الشاشة. اختر شاشة وحافة.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'تأكد من أنك تثق بنظام الهاتف هذا قبل المتابعة. سيسجّل دخول هذا الكمبيوتر إلى الحساب الذي أنشأ الرمز.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'هذا الكمبيوتر مسجّل الدخول بالفعل بالحساب $account في نظام الهاتف هذا. المتابعة تستبدل تسجيل الدخول هذا.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'مكالمة واردة';
 
   @override
@@ -1544,6 +1553,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopLinkTitle => 'الاتصال من رابط هاتف';
 
   @override
+  String get desktopMicText =>
+      'يحتاج NeoPBX إلى الميكروفون لإجراء المكالمات واستقبالها. اسمح باستخدام الميكروفون لـ NeoPBX في إعدادات الكمبيوتر، ثم عُد.';
+
+  @override
+  String get desktopMoveBack => 'النقل مجددًا إلى هذا الكمبيوتر';
+
+  @override
   String get desktopNameOnComputer => 'الاسم على هذا الكمبيوتر';
 
   @override
@@ -1556,9 +1572,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopOpenSystemSettings => 'فتح إعدادات النظام';
 
   @override
+  String get desktopPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الكمبيوتر.';
+
+  @override
   String desktopPopupOn(String line) {
     return 'على $line';
   }
+
+  @override
+  String get desktopRecoveryText =>
+      'يسجّل كل رمز دخولك مرة واحدة إذا لم يعد بإمكانك استخدام هذا الكمبيوتر. احتفظ بها في مكان آمن. لن تراها إلا الآن.';
 
   @override
   String get desktopRemoveFromComputer => 'إزالة من هذا الكمبيوتر';
@@ -1575,6 +1598,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'هذا الكمبيوتر';
+
+  @override
+  String get desktopSetupPasskey => 'استخدام مفتاح مرور على هذا الكمبيوتر';
 
   @override
   String get desktopShortcutCallSelection => 'اتصل بالرقم المحدد';
@@ -1684,6 +1710,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'إظهار NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'يحتاج NeoPBX إلى الميكروفون لتسجيل رسالة ترحيب. اسمح باستخدام الميكروفون لـ NeoPBX في إعدادات الكمبيوتر، ثم حاول مرة أخرى.';
 
   @override
   String dialCallAgain(String name, String number) {

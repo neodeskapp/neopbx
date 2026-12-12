@@ -16,6 +16,7 @@ import '../../calls/call_screens.dart';
 import '../../calls/call_state.dart';
 import '../../chat/chat_providers.dart';
 import '../../chat/chat_screen.dart';
+import '../../contacts/contacts_providers.dart';
 import '../../dialpad/dial_contacts.dart';
 import '../../dialpad/dial_controller.dart';
 import '../../dialpad/matching.dart';
@@ -134,10 +135,13 @@ class _StripShellState extends ConsumerState<StripShell> {
     final strip = ref.watch(stripProvider);
     ref.listen(stripProvider, (prev, next) {
       _syncBranch(next);
-      // The field filters Team's own list; leaving it, the list is whole.
-      final filtered = _filtersInPlace(next.section) ? next.query : '';
-      final was = prev != null && _filtersInPlace(prev.section) ? prev.query : '';
-      if (filtered != was) ref.read(teamProvider.notifier).setQuery(filtered);
+      // The field filters Team's and Contacts' own lists; leaving one, its
+      // list is whole again.
+      String within(StripState? s, StripSection section) => s != null && s.section == section ? s.query : '';
+      final team = within(next, StripSection.team);
+      if (team != within(prev, StripSection.team)) ref.read(teamProvider.notifier).setQuery(team);
+      final contacts = within(next, StripSection.contacts);
+      if (contacts != within(prev, StripSection.contacts)) ref.read(contactsProvider.notifier).setQuery(contacts);
       // The field follows what the state says is typed (a link's number).
       if (next.query != _field.text) {
         _field.value = TextEditingValue(
@@ -802,8 +806,8 @@ class _Head extends ConsumerWidget {
             Expanded(
               child: NeoTextField(
                 fieldKey: const ValueKey('strip-field'),
-                label: _filtersInPlace(section) ? l10n.teamSearch : l10n.desktopStripSearch,
-                hint: _filtersInPlace(section) ? l10n.teamSearch : l10n.desktopStripSearch,
+                label: _fieldLabel(l10n, section),
+                hint: _fieldLabel(l10n, section),
                 icon: NeoIcons.search,
                 controller: field,
                 autofocus: true,
@@ -822,7 +826,14 @@ class _Head extends ConsumerWidget {
 
 /// Sections that the field filters in their own list instead of showing
 /// matches: one search field per screen.
-bool _filtersInPlace(StripSection section) => section == StripSection.team;
+bool _filtersInPlace(StripSection section) => section == StripSection.team || section == StripSection.contacts;
+
+/// The column's one search field says what it searches.
+String _fieldLabel(AppLocalizations l10n, StripSection section) => switch (section) {
+  StripSection.team => l10n.teamSearch,
+  StripSection.contacts => l10n.contactsSearch,
+  _ => l10n.desktopStripSearch,
+};
 
 /// A typed number above a filtered list: one click calls it.
 class _CallNumber extends ConsumerWidget {
@@ -849,10 +860,14 @@ Future<void> _callFirst(WidgetRef ref, String text, StripSection section) async 
   final query = text.trim();
   if (query.isEmpty) return;
   final String? number;
-  if (_filtersInPlace(section)) {
+  if (section == StripSection.team) {
     // The first colleague the list shows, or the typed number.
     final first = ref.read(teamProvider).value?.filteredColleagues.firstOrNull;
     number = first?.number ?? extractPastedPhoneNumber(query);
+  } else if (section == StripSection.contacts) {
+    // The first contact the list shows, or the typed number.
+    final first = ref.read(contactsProvider).value?.activeList.firstOrNull;
+    number = first?.primaryCallableNumber?.number ?? extractPastedPhoneNumber(query);
   } else {
     final matches = await ref.read(stripMatchesProvider(query).future);
     number = matches.isNotEmpty ? matches.first.number : extractPastedPhoneNumber(query);

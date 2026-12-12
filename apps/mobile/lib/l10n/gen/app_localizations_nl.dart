@@ -1530,6 +1530,15 @@ class AppLocalizationsNl extends AppLocalizations {
       'Aan beide kanten van dit scherm beginnen andere monitoren. Kies een scherm en een rand.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Controleer of je deze telefooncentrale vertrouwt voordat je verdergaat. Deze computer wordt aangemeld bij het account dat de code heeft gemaakt.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Op deze computer is $account al aangemeld bij deze telefooncentrale. Als je doorgaat, wordt die aanmelding vervangen.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Inkomend gesprek';
 
   @override
@@ -1553,6 +1562,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopLinkTitle => 'Bellen via telefoonlink';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX heeft de microfoon nodig om te bellen en gebeld te worden. Sta de microfoon toe voor NeoPBX in de instellingen van de computer en kom dan terug.';
+
+  @override
+  String get desktopMoveBack => 'Terugzetten naar deze computer';
+
+  @override
   String get desktopNameOnComputer => 'Naam op deze computer';
 
   @override
@@ -1565,9 +1581,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Systeeminstellingen openen';
 
   @override
+  String get desktopPasskeyNone => 'Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Op $line';
   }
+
+  @override
+  String get desktopRecoveryText =>
+      'Elke code meldt je één keer aan als je deze computer niet meer kunt gebruiken. Bewaar ze op een veilige plek. Je ziet ze alleen nu.';
 
   @override
   String get desktopRemoveFromComputer => 'Van deze computer verwijderen';
@@ -1584,6 +1607,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Deze computer';
+
+  @override
+  String get desktopSetupPasskey => 'Een toegangssleutel op deze computer gebruiken';
 
   @override
   String get desktopShortcutCallSelection => 'Het geselecteerde nummer bellen';
@@ -1695,6 +1721,10 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'NeoPBX tonen';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX heeft de microfoon nodig om een begroeting op te nemen. Sta de microfoon toe voor NeoPBX in de instellingen van de computer en probeer het opnieuw.';
 
   @override
   String dialCallAgain(String name, String number) {
