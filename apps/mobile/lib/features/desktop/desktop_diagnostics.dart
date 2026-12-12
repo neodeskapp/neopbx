@@ -49,11 +49,21 @@ final desktopDiagnosticsProvider = Provider<Future<List<String>> Function()>((re
       'Tray: shown=${ref.read(trayShownProvider)}',
       'Shortcuts: supported=$shortcutsSupported, set=${keys.keys.map((a) => a.name).join('+')}, '
           'taken=${taken.map((a) => a.name).join('+')}',
-      'Policy file: server=${policy.server != null}, start_at_sign_in=${policy.startAtSignIn}, '
-          'open_phone_links=${policy.openPhoneLinks}, shortcuts=${policy.shortcuts.length}, '
-          'problems=${policy.problems.length}',
-      for (final p in policy.problems) 'Policy file problem: $p',
+      ...policyDiagnosticLines(policy),
       'System do not disturb: $dnd',
     ];
   };
 });
+
+/// The policy file's lines of the diagnostics: what it sets, without the
+/// server, and its problems as codes, at most [maxProblems] of them. A
+/// problem that is not a code shows as `?`.
+List<String> policyDiagnosticLines(DesktopPolicy policy, {int maxProblems = 20}) {
+  final code = RegExp(r'^[a-z_]{1,40}(:[A-Za-z0-9_.?]{1,48})?$');
+  return [
+    'Policy file: server=${policy.server != null}, start_at_sign_in=${policy.startAtSignIn}, '
+        'open_phone_links=${policy.openPhoneLinks}, shortcuts=${policy.shortcuts.length}, '
+        'problems=${policy.problems.length}',
+    for (final p in policy.problems.take(maxProblems)) 'Policy file problem: ${code.hasMatch(p) ? p : '?'}',
+  ];
+}

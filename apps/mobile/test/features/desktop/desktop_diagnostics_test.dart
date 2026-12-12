@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/features/desktop/desktop_diagnostics.dart';
+import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/settings/diagnostics_builder.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 
@@ -44,5 +45,33 @@ void main() {
     );
     expect(text, contains('Desktop:\n  - Window: x11Dock, edge_reserved=true'));
     expect(text, isNot(contains('https://pbx.example.com')));
+  });
+
+  test('the policy file\'s problems show as codes, a few of them, never the file\'s text', () {
+    final policy = DesktopPolicy.parse(
+      '{"server": "https://pbx.fernhill-it.de", "colour": 1, "Greta Hansen +49 30 23125 417": 2, '
+      '"shortcuts": {"answer": "Ctrl+Shift+A", "hang_up": "Ctrl+Shift+A"}}',
+    );
+    final lines = policyDiagnosticLines(policy);
+    expect(lines.first, contains('server=true'));
+    expect(
+      lines.skip(1),
+      unorderedEquals([
+        'Policy file problem: unknown_key:colour',
+        'Policy file problem: unknown_key:?',
+        'Policy file problem: shortcut_twice:answer',
+        'Policy file problem: shortcut_twice:hang_up',
+      ]),
+    );
+    final text = lines.join('\n');
+    for (final s in ['fernhill', 'Greta', '23125']) {
+      expect(text, isNot(contains(s)));
+    }
+    // A problem that is not a code, and many of them.
+    final odd = policyDiagnosticLines(
+      DesktopPolicy(problems: ['not JSON: https://pbx.fernhill-it.de', ...List.filled(40, 'not_json')]),
+    );
+    expect(odd[1], 'Policy file problem: ?');
+    expect(odd, hasLength(21));
   });
 }
