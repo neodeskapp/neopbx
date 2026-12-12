@@ -1,6 +1,7 @@
 package fax
 
 import (
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -89,6 +90,40 @@ func TestForwardsAreCountedInTheDatabase(t *testing.T) {
 		}
 		if n != 0 {
 			t.Errorf("%d counts left after their hour", n)
+		}
+	})
+}
+
+// A forward through the service counts in the database: a second
+// service on the same database, as after a restart or in a second server
+// process, refuses the forward that goes over the setting
+// forwards_per_hour.
+func TestTheForwardCountOutlivesARestart(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana, b := f.sender()
+		set := DefaultSettings()
+		set.ForwardsPerHour = 1
+		if err := SaveSettings(f.ctx, db, set, f.now); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.s.Reload(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := ForwardInput{Fax: x, AccountID: jana, By: "Jana Becker", To: []string{"orders@supplies.example"}, Language: "en"}
+		if _, _, err := f.s.Forward(f.ctx, in); err != nil {
+			t.Fatalf("first forward: %v", err)
+		}
+		again := New(Options{DB: db, MediaDir: f.s.o.MediaDir, SpoolDir: f.s.o.SpoolDir, Mail: f.mail, Now: func() time.Time { return f.now.Add(time.Minute) }})
+		if err := again.Reload(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, wait, err := again.Forward(f.ctx, in); !errors.Is(err, ErrForwardLimited) || wait != 59*time.Minute {
+			t.Fatalf("a forward after the restart: %v, wait %v, want refused with 59m", err, wait)
 		}
 	})
 }
