@@ -109,6 +109,14 @@ func TestMigration0063KeepsWhatAnInstallHas(t *testing.T) {
 		if set.DetectNewNumbers != fax.DetectOff || set.ECM || set.MaxRateBPS != 9600 || set.RetentionDays != 30 {
 			t.Errorf("settings after the update %+v", set)
 		}
+		// The old server, still running while the update migrates, saves
+		// its settings without the new member: new numbers stay off.
+		if _, err := db.Exec(ctx, `UPDATE server_config SET value = '{"ecm":true,"min_rate_bps":2400,"max_rate_bps":9600,"t38":true,"adapter_t38":true,"resolution":"fine","retention_days":30,"max_upload_bytes":20000000,"max_pages":50,"attempts":3,"retry_minutes":5,"detect_seconds":5,"cover_template":""}' WHERE key = 'fax.settings'`); err != nil {
+			t.Fatal(err)
+		}
+		if set, err := fax.LoadSettings(ctx, db); err != nil || set.DetectNewNumbers != fax.DetectOff || !set.ECM {
+			t.Errorf("settings an old server saved during the update: %+v %v", set, err)
+		}
 	})
 	// An install without saved fax settings that was set up before keeps
 	// new numbers off too; a new one lets them listen.

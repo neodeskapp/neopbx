@@ -124,6 +124,10 @@ func LoadSettings(ctx context.Context, q store.Querier) (Settings, error) {
 	if err != nil {
 		return s, err
 	}
+	// Settings saved by a server from before detect_new_numbers (also an
+	// old server still running while the update migrates) leave new
+	// numbers off: only a new server lets them listen (decision P104).
+	s.DetectNewNumbers = DetectOff
 	saved := s
 	if json.Unmarshal([]byte(raw), &saved) == nil && saved.Check() == nil {
 		return saved, nil
