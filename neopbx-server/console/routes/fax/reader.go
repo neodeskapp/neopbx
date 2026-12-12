@@ -201,7 +201,7 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
 		return
 	}
-	if !sendsOwnBoxes(r) && !sendsByPermission(r, b) {
+	if !forwardsBox(r, b) {
 		routeutil.Forbidden(w, r)
 		return
 	}
@@ -215,13 +215,21 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 	sent, wait, err := h.s.Forward(r.Context(), fax.ForwardInput{Fax: f, AccountID: p.Account.ID, By: p.Account.DisplayName(),
 		To: in.To, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage())})
 	if err != nil {
+		// The refusals name the server's limits and domains, as the settings have them (#1538)
+		set := h.s.Settings()
 		switch err {
+		case fax.ErrForwardInvalid:
+			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_invalid",
+				kit.Vars{"max": set.ForwardAddresses}), "fax_forward_invalid")
+			return
 		case fax.ErrForwardLimited:
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.999))))
+			kit.FailCode(w, r, http.StatusTooManyRequests, kit.T(r, "api_errors.fax_forward_limited",
+				kit.Vars{"max": set.ForwardsPerHour}), "fax_forward_limited")
+			return
 		case fax.ErrForwardDomain:
-			// The refusal names the domains, so the person knows where it may go
 			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_domain",
-				kit.Vars{"domains": strings.Join(h.s.Settings().ForwardDomainList, ", ")}), "fax_forward_domain")
+				kit.Vars{"domains": strings.Join(set.ForwardDomainList, ", ")}), "fax_forward_domain")
 			return
 		}
 		fail(w, r, "forward fax", err)

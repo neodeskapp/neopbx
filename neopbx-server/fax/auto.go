@@ -31,7 +31,7 @@ func init() {
 			return err
 		}
 		if faxes > 0 {
-			return access.ErrDepartmentNotEmpty
+			return access.ErrDepartmentHasFaxes
 		}
 		ids, err := boxIDs(ctx, tx, `SELECT id FROM fax_boxes WHERE department_id = ? AND automatic = 1
 			AND (kind = 'department' OR account_id IS NULL) ORDER BY id`, department)

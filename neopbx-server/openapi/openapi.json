@@ -7838,7 +7838,7 @@
         "operationId": "deleteDepartment",
         "tags": ["departments"],
         "summary": "Delete an empty department",
-        "description": "The default department stays.",
+        "description": "The default department stays. 409 `department_not_empty` while it has members, `department_has_faxes` while its own fax box holds faxes.",
         "x-permission": "department.delete",
         "security": [
           { "session": [] },
@@ -84477,6 +84477,55 @@
         },
         "description": "How many days each log is kept, and the bounds."
       },
+      "FaxAllowed": {
+        "type": "object",
+        "required": [
+          "read",
+          "send",
+          "retry",
+          "cancel",
+          "delete",
+          "unread",
+          "forward",
+          "edit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "read": {
+            "type": "boolean",
+            "description": "See the box and its faxes, their pages and PDFs."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "Send faxes from the box (POST /api/faxes, the preview). A person's own box only with an extension; from a department or shared box a person without one reaches the server's other boxes and is refused an outside number."
+          },
+          "retry": {
+            "type": "boolean",
+            "description": "Send a failed or cancelled fax of the box again."
+          },
+          "cancel": {
+            "type": "boolean",
+            "description": "Stop a fax of the box in the queue."
+          },
+          "delete": {
+            "type": "boolean",
+            "description": "Delete faxes of the box."
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "Mark received faxes of the box read and unread."
+          },
+          "forward": {
+            "type": "boolean",
+            "description": "Forward faxes of the box by mail; never while an admin is signed in as the person."
+          },
+          "edit": {
+            "type": "boolean",
+            "description": "Change the box, and delete it unless it is automatic."
+          }
+        },
+        "description": "What the request may do with a box and its faxes, from the same checks the routes run (decision P107). Only on boxes the request sees."
+      },
       "FaxBox": {
         "type": "object",
         "required": [
@@ -84586,6 +84635,9 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "allowed": {
+            "$ref": "#/components/schemas/FaxAllowed"
           }
         },
         "description": "A fax box: where faxes arrive and what they go out from."

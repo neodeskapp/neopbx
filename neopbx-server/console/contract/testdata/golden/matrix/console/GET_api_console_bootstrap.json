@@ -284,10 +284,6 @@
          "section": "voicemail"
         },
         {
-         "prefix": "/admin/incoming-calls/fax",
-         "section": "fax"
-        },
-        {
          "path": "/admin/lines",
          "section": "trunks"
         },
@@ -1052,10 +1048,6 @@
          "section": "voicemail"
         },
         {
-         "prefix": "/admin/incoming-calls/fax",
-         "section": "fax"
-        },
-        {
          "path": "/admin/lines",
          "section": "trunks"
         },
@@ -1518,7 +1510,7 @@
            {
             "href": "/supervisor/calls/faxes",
             "id": "<id>",
-            "keywords": "fax pdf send receive",
+            "keywords": "fax pdf send receive boxes",
             "text": "Faxes"
            }
           ],
@@ -1944,10 +1936,6 @@
         {
          "prefix": "/admin/incoming-calls/voicemail",
          "section": "voicemail"
-        },
-        {
-         "prefix": "/admin/incoming-calls/fax",
-         "section": "fax"
         },
         {
          "path": "/admin/lines",
@@ -2412,7 +2400,7 @@
            {
             "href": "/supervisor/calls/faxes",
             "id": "<id>",
-            "keywords": "fax pdf send receive",
+            "keywords": "fax pdf send receive boxes",
             "text": "Faxes"
            }
           ],
@@ -2511,12 +2499,6 @@
             "id": "<id>",
             "keywords": "prompts audio greetings music on hold moh",
             "text": "Announcements and music"
-           },
-           {
-            "href": "/admin/incoming-calls/fax",
-            "id": "<id>",
-            "keywords": "fax boxes detection",
-            "text": "Fax numbers"
            }
           ],
           "text": "Incoming calls"
@@ -3035,10 +3017,6 @@
          "section": "voicemail"
         },
         {
-         "prefix": "/admin/incoming-calls/fax",
-         "section": "fax"
-        },
-        {
          "path": "/admin/lines",
          "section": "trunks"
         },
@@ -3501,7 +3479,7 @@
            {
             "href": "/supervisor/calls/faxes",
             "id": "<id>",
-            "keywords": "fax pdf send receive",
+            "keywords": "fax pdf send receive boxes",
             "text": "Faxes"
            }
           ],
@@ -3613,12 +3591,6 @@
             "id": "<id>",
             "keywords": "mailboxes voicemail boxes",
             "text": "Shared voicemail"
-           },
-           {
-            "href": "/admin/incoming-calls/fax",
-            "id": "<id>",
-            "keywords": "fax boxes detection",
-            "text": "Fax numbers"
            }
           ],
           "text": "Incoming calls"
@@ -4159,10 +4131,6 @@
          "section": "voicemail"
         },
         {
-         "prefix": "/admin/incoming-calls/fax",
-         "section": "fax"
-        },
-        {
          "path": "/admin/lines",
          "section": "trunks"
         },
@@ -4625,7 +4593,7 @@
            {
             "href": "/supervisor/calls/faxes",
             "id": "<id>",
-            "keywords": "fax pdf send receive",
+            "keywords": "fax pdf send receive boxes",
             "text": "Faxes"
            }
           ],
@@ -4730,12 +4698,6 @@
             "id": "<id>",
             "keywords": "mailboxes voicemail boxes",
             "text": "Shared voicemail"
-           },
-           {
-            "href": "/admin/incoming-calls/fax",
-            "id": "<id>",
-            "keywords": "fax boxes detection",
-            "text": "Fax numbers"
            }
           ],
           "text": "Incoming calls"
@@ -5450,7 +5412,7 @@
            {
             "href": "/supervisor/calls/faxes",
             "id": "<id>",
-            "keywords": "fax pdf send receive",
+            "keywords": "fax pdf send receive boxes",
             "text": "Faxes"
            }
           ],
@@ -5562,12 +5524,6 @@
             "id": "<id>",
             "keywords": "mailboxes voicemail boxes",
             "text": "Shared voicemail"
-           },
-           {
-            "href": "/admin/incoming-calls/fax",
-            "id": "<id>",
-            "keywords": "fax boxes detection",
-            "text": "Fax numbers"
            }
           ],
           "text": "Incoming calls"

@@ -18,7 +18,7 @@ The code:
 | `neopbx-server/engine/fax.go`, `engine/faxlisten.go` | Receiving and sending in the call engine; fax detection next to the call and taking a call as a fax |
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
-| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/lib/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages ([In the console](#in-the-console)) |
 | `web-ui/src/lib/caller/Fax*.svelte`, `web-ui/src/lib/caller/fax.svelte.ts`, `web-ui/src/lib/fax` | The web caller's Fax tab at `/phone/fax`; the list, reader, sender and store it shares with the console |
 | `neopbx-server/carriersim` | The carrier simulator's fax peer for the call tests |
 
@@ -58,6 +58,19 @@ box's mail addresses. A box the request may not reach answers 404 on every route
 leave it out. Sending also needs an extension of one's own, whose outbound rules decide whether the
 number may be dialled, and for an API token on a box one reads `fax.send`.
 
+Every box answer (`GET /api/fax/boxes`, `GET/POST/PATCH /api/fax/boxes/{id}`) carries `allowed`: what
+the request may do with that box and its faxes (`read`, `send`, `retry`, `cancel`, `delete`,
+`unread`, `forward`, `edit`). Each value comes from the one function the route itself runs before it
+acts (`console/routes/fax/allowed.go`), so a page that offers what `allowed` says is not refused;
+`console/fax_allowed_routes_test.go` tries every action against its route for each role and box in
+two departments and compares. It is only on boxes the request sees. `send` follows the sendable list:
+a person's own box needs its person's extension; from a department or shared box a person without one
+reaches the server's other boxes and is refused an outside number when sending. `forward` is false
+on every box while the setting `forward` is `off`. A read-only token is refused every change before
+a route runs, so on its boxes only `read` is true. The shared fax store
+of the console and the web caller offers an action when the box's `allowed` and the fax's state both
+permit it.
+
 Deleting a fax, received or sent, follows the same rule as sending: `fax.edit` in the box's
 department, or reading the box. The boxes one reads are a session's to change; an API token deletes
 from them only when it holds `fax.send`, so a token made to read faxes deletes none.
@@ -83,7 +96,9 @@ takes no internal number; an admin may give it one.
 - It goes with its person or department and cannot be deleted on its own or given to someone else
   (`fax_box_automatic`, 409, for a delete or a change of the kind, the extension or the department).
   A person who moves to another department takes their box with its faxes along. A department that
-  is deleted takes its automatic box with it (`access.RegisterDepartmentCleanup`).
+  is deleted takes its automatic box with it (`access.RegisterDepartmentCleanup`); while that box
+  holds faxes the department is not deleted (`department_has_faxes`, 409), since deleting a
+  department needs no fax permission and deletes no fax.
 
 A person's box belongs to the person, not to the extension (decision P108):
 
@@ -301,9 +316,9 @@ at the first page and goes when the call ends with none. Without the manager int
 off before its first page arrived whole leaves no fax there.
 
 The detection lists answer, for each number and line, what the line's last 20 inbound calls were
-for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The fax page says under a number
-when none of them reached it while some were for no entered number, and under a line when they
-all matched an entered number, so the line never listened. Both mean the called number arrives
+for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The switch on a number's page
+says in one line when none of them reached the number while some were for no entered number, and
+the switch on a line's page when they all matched an entered number, so the line never listened. Both mean the called number arrives
 somewhere the line does not read, or a number of a block is not entered
 ([lines.md](lines.md#where-the-called-number-arrives)).
 
@@ -717,6 +732,11 @@ A call that became a fax says so wherever the API answers calls:
 | A person's own calls (`GET /api/me/calls`) | the same `kind` and `fax` |
 | The call log (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`) | `kind` `fax` and `fax_box_id` |
 
+No phone of a person is in a fax call, so it is nobody's call on the people's side: presence, the
+people list of Supervisor > Live and the switchboard leave it out, a person whose fax goes out
+stays idle and counts as free for their queues (the queue engine never counted the fax's trunk
+legs), and a fax call never waits on the switchboard. The active calls show it as a fax.
+
 Every other call has `kind` `voice` and `fax` null. A call is a fax call when it is received into a
 box, when its fax machine is detected, when a person takes it as a fax, and from its first moment
 when the server sends a fax (#1452). While the fax runs, each change of its fax (a page, the speed,
@@ -803,6 +823,54 @@ The web caller's Fax tab reads faxes through the routes of the console and three
   forwards nothing in their name (403 `not_while_impersonating`). Without mail settings the answer is
   409 `mail_not_configured`.
 
+## In the console
+
+Fax has one entry, Supervisor > Calls > Faxes (`/supervisor/calls/faxes`), for whoever holds
+`fax.view` or `fax.edit`: the faxes of the boxes in reach and, with `fax.edit`, the boxes. A person's
+own faxes are in the web caller's Fax tab (`/phone/fax`). The old addresses `/fax` and
+`/admin/incoming-calls/fax` lead to the entry.
+
+Its Faxes tab is the web caller's Fax tab in the console's frame: the same store, list row, reader,
+progress and sender (`web-ui/src/lib/fax`), with the boxes in reach (`mine=false`) instead of the
+boxes one reads oneself. Received and sent faxes are one list with a search and the box filter; on a
+wide screen the opened fax is beside the list. `fax.changed` moves a running fax's meter and brings
+new faxes in. The opened fax's actions (Stop, Send again, Answer by fax, the PDF, forward by mail,
+mark unread, delete) are the console's own (`supervisor/calls/faxes/FaxDetail.svelte`); the shared
+parts take their sizes inside an element with the class `np-shared`. The sender also shows the
+person's address for mail to fax when that is on.
+
+A fax call looks like a fax wherever the console shows calls (`web-ui/src/lib/fax/calls.ts`): on the
+live board it has the fax mark and the word Fax, the box and the direction ("From Office fax") and,
+while it runs, the page ("Page 3 of 10"); it offers only End, since the server refuses holding,
+moving, parking and listening in on a fax. The call logs show the fax mark and the box in place of
+the direction, and a call that only sounded like a fax machine (`missed_as_fax`) as "Missed call,
+sounded like a fax machine". The call reports' column Faxes comes from the server.
+
+Receiving is switched where the number is, at once and without a dialog, with one switch that has
+the same label everywhere and says under it that it applies at once:
+
+| Where | Switch | Route |
+|---|---|---|
+| A number's page | This number also takes faxes, under the heading Fax apart from the path and its Save; the line under it names the box the server picked, and Change picks another | `PUT/DELETE /api/fax/detection/{did}` |
+| The number list | The fax mark on a number that takes faxes; Takes faxes in its row menu, ticked or not, turns it on or off | the same |
+| A line's page | Calls for numbers not entered here also take faxes, into the own box of the line's first department (else the default department's) | `PUT/DELETE /api/fax/detection/lines/{trunk}` |
+| A person's page | Takes faxes on their number (numbers), shown when the person has a number that leads straight to them, with the numbers it covers | `PUT/DELETE /api/users/{id}/fax` |
+
+The Boxes tab lists each box with who reads it (a person's or a department's own box says so) and
+the numbers and lines whose faxes arrive in it: department and team boxes first, the people's own
+boxes (one per person) behind one row that shows them, and a search that finds a person's box by
+their name. The box filter of the Faxes tab and Change on a switch use the same order; Change
+offers the box in use first and a person's box only through its search. The box form asks for a name and who reads it;
+the fax number, the mail addresses, the internal number, the station ID and the page header are
+under More, each showing as placeholder what it uses when left empty. An automatic box cannot be
+deleted or given away, and its form says so in place of Delete. Sending offers the boxes of
+`sendable=true`, so a person's own box is never offered to a colleague.
+
+Settings > Mail and fax shows on top what admins change: which new numbers take faxes
+(`detect_new_numbers`, with what that costs a caller), how long faxes are kept and the cover page
+text. Mail to fax and Advanced are closed; the head of Advanced names the settings in it that are
+not at their default (`notDefault` in `fax-values.ts`), so a changed one shows without opening it.
+
 ## Files
 
 ```
@@ -833,7 +901,7 @@ A person sends a fax by writing a mail with the document attached. The server re
 IMAP (`fax/mailfax.go`, the client in `console/mail/imap`, the reader of the mail in
 `console/mail/inbound`) and sends each mail of a person it knows as a fax from their box, through the
 same `Submit` and queue as a fax from the console. It is off until an admin turns it on under Settings,
-Mail and fax (`/admin/settings/mail#fax-transfer-group`).
+Mail and fax (`/admin/settings/mail#fax-mail-more`).
 
 ### The address
 
@@ -1038,7 +1106,7 @@ carry `person: true`, from the switch without a box `picked: true`; `fax.queued`
 | `calls/faxcalls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
 | `calls/faxcalls/progress_test.go`, `service_test.go` | Real Asterisk, its manager interface with the server's own user, and the fax peer: three pages out and in over T.38 and as audio report dialling, connected, pages 1, 2 and 3 in order at a speed a modem runs and the end; cancel mid-page ends the call, the far end keeps the first page and the result says cancelled with it; through the fax service, a busy fax machine gives the retry state with its reason, time and try, then the fax goes out, and a fax cancelled mid-page keeps its page and is not tried again |
 | `calls/faxcalls/faxlisten_test.go`, `faxlisten_dest_test.go`, `faxlisten_more_test.go` | Real Asterisk, the fax peer and phones of the farm: a number that listens rings as fast as one that does not (within a second; it was five seconds late before), a fax stops a ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways and a ringback tone and a steady 1100 Hz tone in it, a person takes a call as a fax and someone not on the call cannot |
-| `web-ui/tests/unit/fax`, `web-ui/e2e/fax` | The page logic; the pages in a browser against a seeded server |
+| `web-ui/tests/unit/fax`, `web-ui/e2e/fax` | The page logic; the pages in a browser against a seeded server: the switches on a number, in the number list, on a line and on a person, the box form, the settings and the menu entry by role (`listen.spec.ts`, `fax.spec.ts`) |
 
 The fax tests of the call tests are a package of their own, `calls/faxcalls`, which CI runs beside
 the other call tests ([call-tests.md](call-tests.md)). The carrier simulator's fax peer receives on

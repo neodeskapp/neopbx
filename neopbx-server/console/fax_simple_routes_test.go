@@ -110,7 +110,7 @@ func TestANewPersonFaxesWithoutSetup(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if a := owner.do("DELETE", "/api/departments/"+projects, nil); a.status != 409 || a.code() != "department_not_empty" {
+		if a := owner.do("DELETE", "/api/departments/"+projects, nil); a.status != 409 || a.code() != "department_has_faxes" {
 			t.Errorf("deleting a department whose box holds a fax: %d %s", a.status, a.raw)
 		}
 		owner.do("DELETE", "/api/faxes/"+strconv.FormatInt(fx, 10), nil).want(t, 200, "the fax goes")

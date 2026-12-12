@@ -62,6 +62,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -116,6 +126,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -170,6 +190,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -224,6 +254,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -278,6 +318,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -332,6 +382,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",

@@ -74,6 +74,16 @@ func normalDial(s string) string {
 	return b.String()
 }
 
+// HasExtension reports whether an account has an extension to send
+// faxes from (the one senderExtension finds, which sending asks).
+func HasExtension(ctx context.Context, q store.Querier, accountID int64) (bool, error) {
+	_, err := senderExtension(ctx, q, accountID)
+	if errors.Is(err, ErrNoExtension) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // senderExtension is the extension of an account.
 func senderExtension(ctx context.Context, q store.Querier, accountID int64) (calling.Extension, error) {
 	var id int64

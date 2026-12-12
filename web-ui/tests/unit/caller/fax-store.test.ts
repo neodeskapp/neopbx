@@ -1,7 +1,7 @@
 /**
- * The shared fax store's word on what can be done with a fax: the fax's
- * state by default, the scope's answer where it gives one (the console
- * passes what the server allows in a colleague's box).
+ * The shared fax store's word on what can be done with a fax: the box's
+ * `allowed` from the server together with the fax's state, the state alone
+ * for a box without it, and the scope's answer where it gives one.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
@@ -42,7 +42,7 @@ function fax(over: Partial<Fax>): Fax {
 		attempts: 0,
 		max_attempts: 3,
 		next_attempt_at: null,
-		sent_by: null,
+		sent_by: '5',
 		read_at: null,
 		created_at: '2026-12-11T10:00:00.000Z',
 		started_at: null,
@@ -73,6 +73,40 @@ describe('what the fax store offers', () => {
 		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'new_to')).toBe(false);
 		// nor sends a failed fax again: the server would queue it and fail it for want of an extension
 		expect(store.allows(fax({ direction: 'out', status: 'failed', error: 'busy' }), 'retry')).toBe(false);
+		// A fax whose sender is gone is not offered again: the server refuses it up front (#1530)
+		store.canSend = true;
+		expect(
+			store.allows(fax({ direction: 'out', status: 'failed', error: 'busy', sent_by: null }), 'retry')
+		).toBe(false);
+		expect(store.allows(fax({ direction: 'out', status: 'cancelled', sent_by: null }), 'retry')).toBe(false);
+	});
+
+	test("asks the box's allowed together with the state, and the state alone without it", () => {
+		const store = new FaxStore({ mine: false });
+		const allowed = {
+			read: true,
+			send: false,
+			retry: true,
+			cancel: true,
+			delete: false,
+			unread: true,
+			forward: false,
+			edit: true
+		};
+		// fax.edit on a colleague's own box: retry and cancel, no delete, no forward
+		store.boxes = [{ id: '2', allowed } as unknown as FaxStore['boxes'][number]];
+		const failed = fax({ direction: 'out', status: 'failed', error: 'busy' });
+		const received = fax({ read_at: '2026-12-11T10:05:00.000Z' });
+		expect(store.allows(failed, 'retry')).toBe(true);
+		expect(store.allows(failed, 'delete')).toBe(false);
+		expect(store.allows(received, 'forward')).toBe(false);
+		expect(store.allows(received, 'unread')).toBe(true);
+		// The state still has its say: a fax that went is not sent again
+		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'retry')).toBe(false);
+		// A box from a server without the member: the state alone
+		store.boxes = [{ id: '2' } as unknown as FaxStore['boxes'][number]];
+		expect(store.allows(received, 'forward')).toBe(true);
+		expect(store.allows(failed, 'delete')).toBe(true);
 	});
 
 	test("takes the scope's answer over the state", () => {
@@ -155,6 +189,12 @@ describe('the progress fax.changed carries', () => {
 		expect(store.allows(dropped, 'retry')).toBe(true);
 		expect(store.allows(left, 'retry')).toBe(false);
 		expect(store.allows(refused, 'retry')).toBe(false);
+		// A restart mid-fax: said in plain words, and it may go again
+		const maybe = fax({ direction: 'out', status: 'failed', error: 'maybe_sent', stage: 'failed' });
+		expect(stateText(maybe)).toBe(
+			'Not sent. The server restarted during this fax, so it may have reached the recipient. Check with them before you send it again.'
+		);
+		expect(store.allows(maybe, 'retry')).toBe(true);
 	});
 
 	test('a fax on its way may be deleted by who may send from its box, which stops it first', () => {
