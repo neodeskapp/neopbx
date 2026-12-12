@@ -91,6 +91,20 @@ func FaxNumber(n int) string { return fmt.Sprintf("+493055581%02d", n) }
 // AudioFaxNumber answers and receives a fax as audio (G.711) only.
 func AudioFaxNumber(n int) string { return fmt.Sprintf("+493055582%02d", n) }
 
+// BusyFaxNumber receives a fax as audio like AudioFaxNumber, and is busy
+// (486) while SetFaxBusy made it busy: a fax machine on another call.
+func BusyFaxNumber(n int) string { return fmt.Sprintf("+493055583%02d", n) }
+
+// SetFaxBusy makes BusyFaxNumber(n) busy or free again.
+func (s *Sim) SetFaxBusy(ctx context.Context, n int, busy bool) error {
+	value := "no"
+	if busy {
+		value = "yes"
+	}
+	q := url.Values{"variable": {fmt.Sprintf("SIM_FAX_BUSY_%02d", n)}, "value": {value}}
+	return s.ari(ctx, http.MethodPost, "/asterisk/variable?"+q.Encode(), nil)
+}
+
 // National writes an E.164 number of Germany the national way: +4930...
 // becomes 030....
 func National(e164 string) string {

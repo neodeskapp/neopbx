@@ -1,10 +1,9 @@
 //go:build calls
 
-package calls_test
+package faxcalls_test
 
 import (
 	"context"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -30,13 +29,8 @@ func (noLamps) SetMessages(context.Context, int64, int, int) error { return nil 
 // prompts have no sound pack, so the box records at once and the fax
 // machine's calling tone is in the message when Asterisk hears it: the fax
 // lands in the fax box, and Bob's box stays empty, with no file left in
-// Asterisk's recording folder. One fax takes over a minute, so the test
-// runs by hand (NEOPBX_CALL_TESTS_SLOW=1, docs/call-tests.md); it does not
-// use the fax tests' helpers, so it stays where it is when they move.
+// Asterisk's recording folder.
 func TestAFaxToAListeningNumberWithVoicemailLeavesNoMessage(t *testing.T) {
-	if os.Getenv("NEOPBX_CALL_TESTS_SLOW") != "1" {
-		t.Skip("takes over a minute; NEOPBX_CALL_TESTS_SLOW=1 runs it")
-	}
 	t.Parallel()
 	ctx := context.Background()
 	db := storetest.Migrated(t)

@@ -56,6 +56,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
@@ -66,6 +67,16 @@ type Config struct {
 	Asterisk  asterisk.Port
 	Directory Directory
 	Journal   Journal
+	// FaxReturned gets the result of a fax whose channel came back from
+	// the fax helper to an engine that does not know it: the fax ran on in
+	// Asterisk while the server restarted. file is the fax's file. It runs
+	// outside the loop. Nil drops the result; the channel is hung up
+	// either way.
+	FaxReturned func(file string, r FaxResult)
+	// FaxSessions reads how far a running fax got (docs/fax.md). Nil
+	// leaves a fax call without its pages while it runs: its stage and
+	// its result still come.
+	FaxSessions FaxSessionReader
 	// Sink receives live state. Nil drops it.
 	Sink Sink
 	// Wakeable reports whether an offline device may receive a mobile wake.
@@ -521,6 +532,11 @@ func (e *Engine) handle(ev asterisk.Event) {
 			}
 		}
 		if e.discordStray(ev.Channel.ID) {
+			return
+		}
+		if len(ev.Args) > 0 && ev.Args[0] == astconf.FaxDoneArg {
+			// A fax that ran on while the server restarted: no call.
+			e.faxReturned(ev.Channel)
 			return
 		}
 		e.newCall(ev)
