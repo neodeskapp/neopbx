@@ -7,10 +7,12 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import { contactOf } from '#lib/webcaller/contact.ts';
 	import { sameNumber } from '#lib/softphone/owncalls.ts';
 	import { findChatPeer } from './chat-peer.ts';
+	import { callerFax } from './fax.svelte.ts';
 	import CallPanel from './CallPanel.svelte';
 	import IncomingPanel from './IncomingPanel.svelte';
 	import { mini } from './mini.svelte.ts';
@@ -67,7 +69,31 @@
 	const moveNote = $derived(movedTo ? null : moveStatus(currentMove, (id) => caller.deviceName(id)));
 	const moveBusy = $derived(currentMove?.take === false && currentMove.state === 'ringing');
 
+	// The live call data does not say yet that a call is a fax (#1451): until it
+	// does, no call is drawn as one, and Take as fax is offered on answered
+	// calls from outside to a person who reads a fax box
+	const fromOutside = $derived(
+		!!current &&
+			!!current.remote.number &&
+			!caller.colleagues.some((x) => sameNumber(x.number, current.remote.number))
+	);
+	let takingFax = $state(false);
+
+	async function takeFax() {
+		if (!current) return;
+		takingFax = true;
+		try {
+			await caller.takeAsFax(current);
+			ui.say(t('caller.call.fax_taken'));
+		} catch (err) {
+			ui.say(ui.errorText(err));
+		} finally {
+			takingFax = false;
+		}
+	}
+
 	const features = $derived<CallFeatures>({
+		takeFax: !!current?.answered_at && fromOutside && callerFax.hasOwnBox,
 		record: caller.profile?.features.record ?? false,
 		join: caller.profile?.features.merge ?? false,
 		noise: null,
@@ -153,8 +179,10 @@
 			noise: () => undefined,
 			move: (a) => ui.openSheet('move', a),
 			moveBack: () => currentMove && void ui.takeHere(currentMove.call_id, movedTo ?? ''),
-			mini: () => void mini.show()
+			mini: () => void mini.show(),
+			takeFax: () => void takeFax()
 		}}
+		{takingFax}
 	/>
 {:else}
 	{#each ringing.slice(0, 1) as call (call.id)}

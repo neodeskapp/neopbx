@@ -41,13 +41,6 @@
 				"tabs": []
 			},
 			{
-				"id": "fax",
-				"href": "/phone/fax",
-				"text": "Fax",
-				"keywords": "pdf send receive",
-				"tabs": []
-			},
-			{
 				"id": "recordings",
 				"href": "/phone/recordings",
 				"text": "Recordings",

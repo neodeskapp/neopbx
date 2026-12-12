@@ -1,0 +1,302 @@
+/**
+ * Faxes of a scope, for every page that lists them: the web caller's Fax
+ * tab (the boxes a person reads, mine=true) and the console's fax page
+ * (the boxes in reach). Received and sent in one list, newest first, with
+ * the unread count. The opened fax, the search, the box filter and the
+ * sender's start live here, so the list, the reader and the sender share
+ * them. A fax.changed event of the console's socket loads the list again;
+ * a fax that arrived is handed to the page (onArrived).
+ *
+ * What a person may do with a fax is the server's to say: allows() asks
+ * the scope first and falls back to what the fax's state permits.
+ */
+
+import { ApiError } from '#lib/api/client.ts';
+import {
+	cancelFax,
+	deleteFax,
+	getFax,
+	getLimits,
+	listBoxes,
+	listFaxes,
+	markRead,
+	markUnread,
+	retryFax,
+	type Fax,
+	type FaxBox
+} from '#lib/api/fax.ts';
+import { t } from '#lib/i18n/i18n.svelte.ts';
+import {
+	isFailed,
+	isLive,
+	isUnread,
+	matches,
+	nameOf as nameOfWith,
+	progressOf,
+	type FaxProgress,
+	type FaxStageMembers
+} from './faxes.ts';
+
+/** What a fax to send starts with: a number and a name, from a contact or a fax being answered, and documents handed in */
+export interface FaxDraft {
+	number: string;
+	name: string;
+	boxId: string;
+	/** Documents the page that opens the sender hands in (a printout, a file dropped elsewhere) */
+	files: File[];
+}
+
+/** A fax.changed message of the console's socket, with how far the fax got */
+export interface FaxEvent extends FaxStageMembers {
+	id: string;
+	box_id: string;
+	event: string;
+}
+
+/** What can be done with a fax */
+export type FaxAction = 'cancel' | 'retry' | 'answer' | 'forward' | 'unread' | 'new_to' | 'delete';
+
+export interface FaxScope {
+	/** Only the boxes the person reads themselves (the Fax tab) instead of every box in reach */
+	mine: boolean;
+	/** The person's own extension: their own box is "Personal" */
+	ownExtension?: () => string | undefined;
+	/** A number's name from the phonebook, '' when there is none */
+	nameOf?: (number: string) => string;
+	/** A fax that arrived while the list was open */
+	onArrived?: (f: Fax) => void;
+	/** What the scope allows with a fax beyond its state; absent or undefined leaves it to the state */
+	allows?: (f: Fax, action: FaxAction) => boolean | undefined;
+}
+
+export class FaxStore {
+	boxes = $state.raw<FaxBox[]>([]);
+	/** The boxes the person may send from, read with the list and when the sender opens */
+	sendable = $state.raw<FaxBox[]>([]);
+	/** The person may send at all: someone without an extension reads their box but sends nothing */
+	canSend = $state(true);
+	items = $state.raw<Fax[]>([]);
+	state = $state<'loading' | 'ready' | 'error' | 'none'>('loading');
+	error = $state('');
+	/** The box shown; empty for all in the scope */
+	box = $state('');
+	query = $state('');
+	openId = $state<string | null>(null);
+	/** The sender is open with this start */
+	draft = $state<FaxDraft | null>(null);
+	/** Live progress by fax id, from fax.changed */
+	progress = $state.raw<Record<string, FaxProgress>>({});
+	/** The server draws the pages of a fax (poppler-utils): false shows a line to download the PDF instead */
+	drawsPages = $state(true);
+	/** Forwarding by mail as the server allows it: any address, listed domains only, or off */
+	forward = $state<'any' | 'domains' | 'off'>('any');
+	forwardDomains = $state<string[]>([]);
+	private gen = 0;
+	private loadedBoxes = false;
+	// The faxes seen, to tell a new one: nothing draws from it
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	private known = new Set<string>();
+
+	constructor(readonly scope: FaxScope) {}
+
+	/** The scope has at least one box */
+	get available(): boolean {
+		return this.boxes.length > 0;
+	}
+
+	/** The person has a fax box of their own */
+	get hasOwnBox(): boolean {
+		const own = this.scope.ownExtension?.();
+		return !!own && this.boxes.some((b) => b.kind === 'user' && b.extension_id === own);
+	}
+
+	/** Received faxes nobody opened, in the scope's boxes */
+	get unread(): number {
+		if (this.state !== 'ready') return this.boxes.reduce((n, b) => n + b.unread, 0);
+		return this.items.filter(isUnread).length;
+	}
+
+	/** The faxes the list shows: the chosen box and the search */
+	get shown(): Fax[] {
+		return this.items.filter(
+			(f) => (!this.box || f.box_id === this.box) && matches(f, this.nameOf(f), this.boxNameOf(f), this.query)
+		);
+	}
+
+	get opened(): Fax | null {
+		return this.items.find((f) => f.id === this.openId) ?? null;
+	}
+
+	/** A box's name as the person reads it: their own box is "Personal" */
+	boxName(b: { kind: string; extension_id: string | null; name: string }): string {
+		const own = this.scope.ownExtension?.();
+		return b.kind === 'user' && !!own && own === b.extension_id ? t('caller.fax.my_box') : b.name;
+	}
+
+	/** The name of a fax's box as the person reads it */
+	boxNameOf(f: Fax): string {
+		const b = this.boxes.find((x) => x.id === f.box_id);
+		return b ? this.boxName(b) : f.box_name;
+	}
+
+	/** Who is on the other side: the name the fax carries, the phonebook's, or the number */
+	nameOf(f: Fax): string {
+		const look = this.scope.nameOf;
+		return nameOfWith(f, look ? (n) => look(n) : () => '');
+	}
+
+	/** The box a fax goes out from by default: the person's own, else the first */
+	defaultBox(boxes: FaxBox[]): FaxBox | null {
+		const own = this.scope.ownExtension?.();
+		return boxes.find((b) => b.kind === 'user' && !!own && b.extension_id === own) ?? boxes[0] ?? null;
+	}
+
+	/** Whether an action is offered for a fax: the scope's answer, else what the fax's state permits */
+	allows(f: Fax, action: FaxAction): boolean {
+		const said = this.scope.allows?.(f, action);
+		if (said !== undefined) return said;
+		const p = this.progress[f.id];
+		const live = isLive(f, p);
+		switch (action) {
+			case 'cancel':
+				return live && f.direction === 'out';
+			case 'retry':
+				return f.direction === 'out' && !live && (isFailed(f, p) || f.status === 'cancelled');
+			case 'answer':
+				return f.direction === 'in' && !!f.remote_number && this.canSend;
+			case 'forward':
+				return f.has_document && this.forward !== 'off';
+			case 'unread':
+				return f.direction === 'in' && !!f.read_at;
+			case 'new_to':
+				return f.direction === 'out' && f.status === 'sent' && !!f.remote_number && this.canSend;
+			case 'delete':
+				return !live;
+		}
+	}
+
+	async loadBoxes(): Promise<void> {
+		try {
+			const first = !this.loadedBoxes;
+			const [boxes, sendable] = await Promise.all([
+				listBoxes({ limit: 100, offset: 0, mine: this.scope.mine || undefined }),
+				// Whether the person may send at all, once: it changes only with their extension
+				first ? listBoxes({ limit: 100, offset: 0, sendable: true }).catch(() => null) : null
+			]);
+			this.boxes = boxes.items;
+			if (sendable) {
+				this.sendable = sendable.items;
+				this.canSend = sendable.items.length > 0;
+			}
+			this.loadedBoxes = true;
+		} catch {
+			// The list stays away until the boxes load
+		}
+	}
+
+	async load(): Promise<void> {
+		const my = ++this.gen;
+		if (!this.items.length) this.state = 'loading';
+		try {
+			if (!this.loadedBoxes) await this.loadBoxes();
+			if (!this.boxes.length) {
+				this.state = 'none';
+				return;
+			}
+			const [page, limits] = await Promise.all([
+				listFaxes({ mine: this.scope.mine || undefined, limit: 200, offset: 0 }),
+				getLimits().catch(() => null)
+			]);
+			if (limits) {
+				this.drawsPages = limits.pdf;
+				this.forward = limits.forward ?? 'any';
+				this.forwardDomains = limits.forward_domains ?? [];
+			}
+			if (my !== this.gen) return;
+			this.items = page.items;
+			for (const f of page.items) this.known.add(f.id);
+			this.state = 'ready';
+		} catch (err) {
+			if (my !== this.gen) return;
+			this.error = err instanceof ApiError && err.message ? err.message : t('caller.fax.load_failed');
+			this.state = 'error';
+		}
+	}
+
+	/** A fax.changed event: progress as it comes, the count and the list again; a fax that arrived is handed on */
+	async changed(ev: FaxEvent): Promise<void> {
+		// How far it got, as it comes; at rest the fax's own status says it
+		const p = progressOf(ev);
+		if (p) this.progress = { ...this.progress, [ev.id]: p };
+		else if (this.progress[ev.id]) {
+			const { [ev.id]: _gone, ...rest } = this.progress;
+			this.progress = rest;
+		}
+		// A step of a running fax needs no reload: the line and the meter follow the message
+		if (ev.event === 'progress' && p) return;
+		// Decided before anything loads: another event of the same moment may load the list first
+		const arrived = ev.event === 'received' && !this.known.has(ev.id);
+		if (arrived) this.known.add(ev.id);
+		await this.loadBoxes();
+		if (!this.available) return;
+		if (this.state === 'ready' || arrived) await this.load();
+		if (!arrived) return;
+		// A later event's load may have replaced this one's: then the fax is read by itself
+		const f = this.items.find((x) => x.id === ev.id) ?? (await getFax(ev.id).catch(() => null));
+		if (f) this.scope.onArrived?.(f);
+	}
+
+	replace(f: Fax): void {
+		this.items = this.items.map((x) => (x.id === f.id ? f : x));
+	}
+
+	add(f: Fax): void {
+		this.known.add(f.id);
+		this.items = [f, ...this.items.filter((x) => x.id !== f.id)];
+	}
+
+	/** Opens a fax; a received one that was unread is read from now on, unless it opened by itself */
+	open(f: Fax | null, read = true): void {
+		this.openId = f?.id ?? null;
+		if (read && f && isUnread(f)) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a time stamp, not state
+			this.replace({ ...f, read_at: new Date().toISOString() });
+			markRead(f.id)
+				.then((x) => this.replace(x))
+				.catch(() => undefined);
+		}
+	}
+
+	/** Opens the sender; the boxes one may send from are read now */
+	compose(draft: Partial<FaxDraft> = {}): void {
+		this.draft = {
+			number: draft.number ?? '',
+			name: draft.name ?? '',
+			boxId: draft.boxId ?? '',
+			files: draft.files ?? []
+		};
+		void listBoxes({ limit: 100, offset: 0, sendable: true })
+			.then((p) => (this.sendable = p.items))
+			.catch(() => undefined);
+	}
+
+	async unreadAgain(f: Fax): Promise<void> {
+		this.replace({ ...f, read_at: null });
+		if (this.openId === f.id) this.openId = null;
+		this.replace(await markUnread(f.id));
+	}
+
+	async remove(f: Fax): Promise<void> {
+		await deleteFax(f.id);
+		this.items = this.items.filter((x) => x.id !== f.id);
+		if (this.openId === f.id) this.openId = null;
+	}
+
+	async retry(f: Fax): Promise<void> {
+		this.replace(await retryFax(f.id));
+	}
+
+	async cancel(f: Fax): Promise<void> {
+		this.replace(await cancelFax(f.id));
+	}
+}

@@ -683,13 +683,6 @@
           "text": "Voicemail settings"
          },
          {
-          "href": "/phone/fax",
-          "id": "<id>",
-          "keywords": "send receive pdf",
-          "tabs": [],
-          "text": "Fax"
-         },
-         {
           "href": "/phone/recordings",
           "id": "<id>",
           "keywords": "audio listen",
@@ -1452,13 +1445,6 @@
           "keywords": "voicemail greetings pin mailbox",
           "tabs": [],
           "text": "Voicemail settings"
-         },
-         {
-          "href": "/phone/fax",
-          "id": "<id>",
-          "keywords": "send receive pdf",
-          "tabs": [],
-          "text": "Fax"
          },
          {
           "href": "/phone/recordings",
@@ -2349,13 +2335,6 @@
           "keywords": "voicemail greetings pin mailbox",
           "tabs": [],
           "text": "Voicemail settings"
-         },
-         {
-          "href": "/phone/fax",
-          "id": "<id>",
-          "keywords": "send receive pdf",
-          "tabs": [],
-          "text": "Fax"
          },
          {
           "href": "/phone/recordings",
@@ -3435,13 +3414,6 @@
           "keywords": "voicemail greetings pin mailbox",
           "tabs": [],
           "text": "Voicemail settings"
-         },
-         {
-          "href": "/phone/fax",
-          "id": "<id>",
-          "keywords": "send receive pdf",
-          "tabs": [],
-          "text": "Fax"
          },
          {
           "href": "/phone/recordings",
@@ -4558,13 +4530,6 @@
           "text": "Voicemail settings"
          },
          {
-          "href": "/phone/fax",
-          "id": "<id>",
-          "keywords": "send receive pdf",
-          "tabs": [],
-          "text": "Fax"
-         },
-         {
           "href": "/phone/recordings",
           "id": "<id>",
           "keywords": "audio listen",
@@ -5382,13 +5347,6 @@
           "keywords": "voicemail greetings pin mailbox",
           "tabs": [],
           "text": "Voicemail settings"
-         },
-         {
-          "href": "/phone/fax",
-          "id": "<id>",
-          "keywords": "send receive pdf",
-          "tabs": [],
-          "text": "Fax"
          },
          {
           "href": "/phone/recordings",
