@@ -41,6 +41,9 @@ class _FakeMediaTrack implements ce.LocalAudioTrack {
   String get id => 'fake-track-1';
 
   @override
+  String? get deviceId => null;
+
+  @override
   bool get enabled => _enabled;
 
   @override
@@ -114,6 +117,9 @@ class _FakeMediaEngine implements ce.MediaEngine {
   final List<_FakePeerConnection> peerConnections = <_FakePeerConnection>[];
   final List<ce.AudioCaptureConfig> openedConfigs = <ce.AudioCaptureConfig>[];
   ce.CallEngineErrorCode? failMicWith;
+
+  @override
+  ce.MicrophoneWatch? get microphoneWatch => null;
 
   @override
   Future<ce.LocalAudioTrack> openMicrophone(ce.AudioCaptureConfig config) async {

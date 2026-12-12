@@ -1131,10 +1131,13 @@ class _ServerDialog {
 
 /// Fake microphone track recording mute state and disposal.
 class FakeLocalAudioTrack implements LocalAudioTrack {
-  FakeLocalAudioTrack(this.id, this.captureConfig);
+  FakeLocalAudioTrack(this.id, this.captureConfig, {this.deviceId});
 
   @override
   final String id;
+
+  @override
+  final String? deviceId;
 
   final AudioCaptureConfig captureConfig;
 
@@ -1334,6 +1337,12 @@ class FakeMediaEngine implements MediaEngine {
   final List<FakePeerConnection> createdPeers = <FakePeerConnection>[];
   int _trackCounter = 1;
 
+  /// Set to watch the microphones, as on a computer.
+  FakeMicrophoneWatch? watch;
+
+  @override
+  MicrophoneWatch? get microphoneWatch => watch;
+
   @override
   Future<LocalAudioTrack> openMicrophone(AudioCaptureConfig config) async {
     final gate = microphoneGate;
@@ -1346,7 +1355,12 @@ class FakeMediaEngine implements MediaEngine {
         'Simulated microphone denial',
       );
     }
-    final track = FakeLocalAudioTrack('mic-${_trackCounter++}', config);
+    final inputs = watch?.inputs;
+    final track = FakeLocalAudioTrack(
+      'mic-${_trackCounter++}',
+      config,
+      deviceId: inputs == null || inputs.isEmpty ? null : inputs.first,
+    );
     openedTracks.add(track);
     return track;
   }
@@ -1364,6 +1378,27 @@ class FakeMediaEngine implements MediaEngine {
     nextPeerAnswerGate = null;
     createdPeers.add(pc);
     return pc;
+  }
+}
+
+/// Controllable [MicrophoneWatch]: the microphones a computer lists.
+class FakeMicrophoneWatch implements MicrophoneWatch {
+  FakeMicrophoneWatch([List<String> inputs = const <String>['headset']])
+      : inputs = List<String>.of(inputs);
+
+  List<String> inputs;
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  Future<List<String>> microphones() async => List<String>.of(inputs);
+
+  /// The system lists [next] now and says so.
+  void set(List<String> next) {
+    inputs = List<String>.of(next);
+    _changes.add(null);
   }
 }
 
