@@ -134,7 +134,7 @@ import {
 import { NoUpdater, type Updater } from './updater.ts';
 import { registerFaxBridge } from './fax/fax-bridge.ts';
 import { FaxService } from './fax/fax-service.ts';
-import { quitWithPrintouts } from './fax/fax-quit.ts';
+import { QuitQuestion } from './fax/fax-quit.ts';
 import { programPath } from './fax/fax-printer-link.ts';
 import { policyPath, readPolicy, type ManagedPolicy } from './managed-policy.ts';
 
@@ -239,8 +239,12 @@ let appReady = false;
 let quitting = false;
 /** Printouts the fax printer holds: named in the tray, asked about on quit */
 let printoutsHeld = 0;
-/** The person chose to quit although printouts wait */
-let quitDiscardsPrintouts = false;
+/** Asked at quit while printouts wait: they live only in the printer program */
+const quitQuestion = new QuitQuestion(
+	() => tr,
+	async (o) => (await dialog.showMessageBox({ type: 'question', ...o })).response,
+	() => app.quit()
+);
 let hotkeyConflicts: Partial<Record<HotkeyAction, HotkeyError>> = {};
 let dndActive = false;
 let networkOnline = true;
@@ -2456,18 +2460,8 @@ function start(): void {
 	app.on('web-contents-created', (_e, contents) => hardenContents(contents));
 	app.on('before-quit', (e) => {
 		// Printouts live only in the printer program: ask once before they are lost
-		const held = faxService?.handoff.total ?? 0;
-		if (held > 0 && !quitDiscardsPrintouts) {
+		if (!quitQuestion.allows(faxService?.handoff.total ?? 0)) {
 			e.preventDefault();
-			void quitWithPrintouts(
-				held,
-				tr,
-				async (o) => (await dialog.showMessageBox({ type: 'question', ...o })).response
-			).then((quit) => {
-				if (!quit) return;
-				quitDiscardsPrintouts = true;
-				app.quit();
-			});
 			return;
 		}
 		quitting = true;

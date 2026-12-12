@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quitWithPrintouts, type Ask } from '../../src/fax/fax-quit.ts';
+import { QuitQuestion, quitWithPrintouts, type Ask } from '../../src/fax/fax-quit.ts';
 import type { T } from '../../src/strings.ts';
 
 const tr: T = (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
@@ -37,5 +37,46 @@ describe('quitting while printouts wait', () => {
 		const a = asker(1);
 		expect(await quitWithPrintouts(1, tr, a.ask)).toBe(true);
 		expect(a.asked[0]!.message).toBe('desktop.fax_quit_waiting_one');
+	});
+});
+
+describe('the question at quit in the app', () => {
+	function app(answer: number) {
+		const a = asker(answer);
+		let quits = 0;
+		const q = new QuitQuestion(
+			() => tr,
+			a.ask,
+			() => quits++
+		);
+		return { q, asked: a.asked, quits: () => quits };
+	}
+
+	it('holds the quit while asking, one question however often Quit is chosen meanwhile', async () => {
+		const a = app(0);
+		expect(a.q.allows(2)).toBe(false);
+		expect(a.q.allows(2)).toBe(false);
+		await Promise.resolve();
+		expect(a.asked).toHaveLength(1);
+		await new Promise((r) => setTimeout(r));
+		// Go back: the app runs on, and the next Quit asks again
+		expect(a.quits()).toBe(0);
+		expect(a.q.allows(2)).toBe(false);
+		await new Promise((r) => setTimeout(r));
+		expect(a.asked).toHaveLength(2);
+	});
+
+	it('Quit and discard quits, and that quit goes through', async () => {
+		const a = app(1);
+		expect(a.q.allows(1)).toBe(false);
+		await new Promise((r) => setTimeout(r));
+		expect(a.quits()).toBe(1);
+		expect(a.q.allows(1)).toBe(true);
+	});
+
+	it('nothing waits: the quit goes through unasked', () => {
+		const a = app(0);
+		expect(a.q.allows(0)).toBe(true);
+		expect(a.asked).toEqual([]);
 	});
 });

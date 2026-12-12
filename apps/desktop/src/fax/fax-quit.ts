@@ -29,3 +29,38 @@ export async function quitWithPrintouts(count: number, tr: T, ask: Ask): Promise
 	});
 	return chosen === 1;
 }
+
+/**
+ * The question at quit as the app asks it (main.ts, before-quit): one
+ * question at a time however often Quit is chosen meanwhile, and after
+ * Quit and discard the quit goes through.
+ */
+export class QuitQuestion {
+	private asking = false;
+	private discard = false;
+
+	constructor(
+		private readonly tr: () => T,
+		private readonly ask: Ask,
+		private readonly quit: () => void
+	) {}
+
+	/** At before-quit: true lets the quit go on, false holds it while the person is asked */
+	allows(count: number): boolean {
+		if (count <= 0 || this.discard) return true;
+		if (this.asking) return false;
+		this.asking = true;
+		void quitWithPrintouts(count, this.tr(), this.ask).then(
+			(yes) => {
+				this.asking = false;
+				if (!yes) return;
+				this.discard = true;
+				this.quit();
+			},
+			() => {
+				this.asking = false;
+			}
+		);
+		return false;
+	}
+}
