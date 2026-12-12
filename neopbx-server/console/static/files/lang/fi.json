@@ -11715,6 +11715,8 @@
       "denied": "Selain estää tämän sivuston ilmoitukset. Salli ne sivuston asetuksissa.",
       "dismissed": "Ilmoituksia ei sallittu.",
       "failed": "Pushia ei voitu vaihtaa. Yritä uudelleen.",
+      "fax_body": "Avaa NeoPBX lukeaksesi sen.",
+      "fax_title": "Uusi faksi",
       "install_first": "Lisää iPhonessa ja iPadissa puhelin ensin Koti-valikkoon (Jaa, sitten Lisää Koti-valikkoon) ja avaa se sieltä.",
       "missed": "Vastaamaton puhelu",
       "off": "Tämä selain ei enää saa puheluitasi push-ilmoituksina.",

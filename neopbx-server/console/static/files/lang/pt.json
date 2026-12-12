@@ -11715,6 +11715,8 @@
       "denied": "O navegador bloqueia as notificações deste site. Permita-as nas definições do site.",
       "dismissed": "As notificações não foram permitidas.",
       "failed": "Não foi possível alterar o push. Tente de novo.",
+      "fax_body": "Abra o NeoPBX para o ler.",
+      "fax_title": "Novo fax",
       "install_first": "No iPhone e iPad, adicione primeiro o telefone ao ecrã principal (Partilhar, depois Adicionar ao ecrã principal) e abra-o a partir daí.",
       "missed": "Chamada perdida",
       "off": "Este navegador já não recebe as suas chamadas por push.",

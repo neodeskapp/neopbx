@@ -45,8 +45,9 @@ func (l *pushLog) of(fax int64) [][]int64 {
 func TestTheEndOfASentFaxWakesItsSender(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
-		log := &pushLog{}
+		log, browsers := &pushLog{}, &pushLog{}
 		f.s.SetPush(log.fn)
+		f.s.SetReceivedPush(browsers.fn)
 		jana, b := f.sender()
 		snd := &fakeSender{}
 		f.s.Attach(snd)
@@ -89,6 +90,12 @@ func TestTheEndOfASentFaxWakesItsSender(t *testing.T) {
 		if got := log.of(stopped.ID); len(got) != 0 {
 			t.Fatalf("a fax the sender stopped woke %v", got)
 		}
+		// The browsers hear of faxes that arrive only
+		for _, id := range []int64{sent.ID, failed.ID, stopped.ID} {
+			if got := browsers.of(id); len(got) != 0 {
+				t.Fatalf("a sent fax %d told browsers %v", id, got)
+			}
+		}
 	})
 }
 
@@ -96,8 +103,9 @@ func TestTheEndOfASentFaxWakesItsSender(t *testing.T) {
 func TestAReceivedFaxWakesTheReadersOfItsBox(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
-		log := &pushLog{}
+		log, browsers := &pushLog{}, &pushLog{}
 		f.s.SetPush(log.fn)
+		f.s.SetReceivedPush(browsers.fn)
 		jana, b := f.sender()
 		ole := f.account("ole", "ole@fernhill.example", f.main)
 		sven := f.account("sven", "sven@fernhill.example", f.sales)
@@ -112,6 +120,10 @@ func TestAReceivedFaxWakesTheReadersOfItsBox(t *testing.T) {
 		got := log.of(in[0].ID)
 		if len(got) != 1 || !slices.Equal(got[0], []int64{ole}) || slices.Contains(got[0], sven) {
 			t.Fatalf("the fax that arrived woke %v, want the box's reader %d only", got, ole)
+		}
+		// Their browsers hear of it too, the same people
+		if got := browsers.of(in[0].ID); len(got) != 1 || !slices.Equal(got[0], []int64{ole}) {
+			t.Fatalf("the fax that arrived told browsers %v, want the box's reader %d only", got, ole)
 		}
 	})
 }

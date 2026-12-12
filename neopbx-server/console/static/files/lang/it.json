@@ -11715,6 +11715,8 @@
       "denied": "Il browser blocca le notifiche per questo sito. Consentile nelle impostazioni del sito.",
       "dismissed": "Le notifiche non sono state consentite.",
       "failed": "Non è stato possibile cambiare il push. Riprova.",
+      "fax_body": "Apri NeoPBX per leggerlo.",
+      "fax_title": "Nuovo fax",
       "install_first": "Su iPhone e iPad aggiungi prima il telefono alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.",
       "missed": "Chiamata persa",
       "off": "Questo browser non riceve più le tue chiamate via push.",

@@ -11715,6 +11715,8 @@
       "denied": "The browser blocks notifications for this site. Allow them in the site settings.",
       "dismissed": "Notifications were not allowed.",
       "failed": "Push could not be switched. Try again.",
+      "fax_body": "Open NeoPBX to read it.",
+      "fax_title": "New fax",
       "install_first": "On iPhone and iPad, add the phone to your home screen first (Share, then Add to Home Screen), then open it from there.",
       "missed": "Missed call",
       "off": "This browser no longer gets your calls by push.",

@@ -11718,6 +11718,8 @@
       "denied": "Browserul blochează notificările pentru acest site. Permite-le în setările site-ului.",
       "dismissed": "Notificările nu au fost permise.",
       "failed": "Push-ul nu a putut fi comutat. Încearcă din nou.",
+      "fax_body": "Deschideți NeoPBX pentru a-l citi.",
+      "fax_title": "Fax nou",
       "install_first": "Pe iPhone și iPad, adaugă mai întâi telefonul pe ecranul principal (Partajează, apoi Adaugă pe ecranul principal) și deschide-l de acolo.",
       "missed": "Apel pierdut",
       "off": "Acest browser nu mai primește apelurile tale prin push.",

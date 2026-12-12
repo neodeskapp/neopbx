@@ -11721,6 +11721,8 @@
       "denied": "Przeglądarka blokuje powiadomienia z tej witryny. Zezwól na nie w ustawieniach witryny.",
       "dismissed": "Nie zezwolono na powiadomienia.",
       "failed": "Nie udało się przełączyć push. Spróbuj ponownie.",
+      "fax_body": "Otwórz NeoPBX, aby go przeczytać.",
+      "fax_title": "Nowy faks",
       "install_first": "Na iPhonie i iPadzie najpierw dodaj telefon do ekranu początkowego (Udostępnij, potem Do ekranu początk.) i otwórz go stamtąd.",
       "missed": "Nieodebrane połączenie",
       "off": "Ta przeglądarka nie otrzymuje już twoich połączeń przez push.",

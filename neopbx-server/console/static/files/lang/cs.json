@@ -11718,6 +11718,8 @@
       "denied": "Prohlížeč blokuje oznámení pro tento web. Povolte je v nastavení webu.",
       "dismissed": "Oznámení nebyla povolena.",
       "failed": "Push se nepodařilo přepnout. Zkuste to znovu.",
+      "fax_body": "Otevřete NeoPBX a přečtěte si ho.",
+      "fax_title": "Nový fax",
       "install_first": "Na iPhonu a iPadu nejprve přidejte telefon na plochu (Sdílet, pak Přidat na plochu) a otevírejte ho odtud.",
       "missed": "Zmeškaný hovor",
       "off": "Tento prohlížeč už nedostává vaše hovory přes push.",
