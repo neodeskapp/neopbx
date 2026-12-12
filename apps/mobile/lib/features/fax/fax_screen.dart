@@ -165,6 +165,7 @@ class _FaxList extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.neo;
     final now = clock();
+    final compact = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 340;
     final head = Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s2, NeoSpace.s3, NeoSpace.s2),
       child: Column(
@@ -185,13 +186,23 @@ class _FaxList extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: NeoSpace.s2),
-              NeoButton(
-                key: const ValueKey('fax-new'),
-                label: l10n.faxNew,
-                icon: NeoIcons.plus,
-                kind: NeoButtonKind.fill,
-                onPressed: () => unawaited(context.push('/fax/new')),
-              ),
+              // Where the words do not fit beside the search, the plus alone.
+              if (compact)
+                NeoIconButton(
+                  key: const ValueKey('fax-new'),
+                  icon: NeoIcons.plus,
+                  label: l10n.faxNew,
+                  disc: true,
+                  onPressed: () => unawaited(context.push('/fax/new')),
+                )
+              else
+                NeoButton(
+                  key: const ValueKey('fax-new'),
+                  label: l10n.faxNew,
+                  icon: NeoIcons.plus,
+                  kind: NeoButtonKind.fill,
+                  onPressed: () => unawaited(context.push('/fax/new')),
+                ),
             ],
           ),
           if (data.filterBoxes)

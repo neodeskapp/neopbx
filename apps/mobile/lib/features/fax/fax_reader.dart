@@ -264,26 +264,15 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(
-                    name,
-                    style: NeoText.rowTitle.copyWith(color: c.ink),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: NeoSpace.s2),
+                    child: Text(
+                      name,
+                      style: NeoText.rowTitle.copyWith(color: c.ink),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                if (f.remoteName.isNotEmpty && f.remoteNumber.isNotEmpty)
-                  Text(formatNumber(f.remoteNumber), style: NeoText.body.copyWith(color: c.ink2)),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(top: 2, end: NeoSpace.s1),
-                      child: Icon(f.incoming ? NeoIcons.incoming : NeoIcons.outgoing, size: 18, color: c.ink2),
-                    ),
-                    Expanded(
-                      child: Text(facts, style: NeoText.body.copyWith(color: c.ink2)),
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -304,7 +293,7 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
     final live = progress.isEmpty
         ? null
         : Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s3, NeoSpace.s5, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(widget.embedded ? NeoSpace.s5 : 64, NeoSpace.s2, NeoSpace.s3, 0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -325,6 +314,30 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
               ],
             ),
           );
+
+    // Who and when, under where it stands: what runs comes first.
+    final details = Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(widget.embedded ? NeoSpace.s5 : 64, NeoSpace.s2, NeoSpace.s5, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (f.remoteName.isNotEmpty && f.remoteNumber.isNotEmpty)
+            Text(formatNumber(f.remoteNumber), style: NeoText.body.copyWith(color: c.ink2)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 2, end: NeoSpace.s1),
+                child: Icon(f.incoming ? NeoIcons.incoming : NeoIcons.outgoing, size: 18, color: c.ink2),
+              ),
+              Expanded(
+                child: Text(facts, style: NeoText.body.copyWith(color: c.ink2)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
 
     final number = f.remoteNumber;
     final actions = Wrap(
@@ -437,18 +450,38 @@ class _FaxReaderState extends ConsumerState<FaxReader> {
           child: Focus(
             focusNode: _focus,
             autofocus: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                head,
-                ?live,
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s3, NeoSpace.s2, NeoSpace.s3, NeoSpace.s2),
-                  child: actions,
-                ),
-                const Hairline(),
-                Expanded(child: body),
-              ],
+            // The page keeps at least half the height: with large text the
+            // words above it scroll instead.
+            child: LayoutBuilder(
+              builder: (context, box) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: box.maxHeight * 0.5),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          head,
+                          ?live,
+                          details,
+                          Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              NeoSpace.s3,
+                              NeoSpace.s2,
+                              NeoSpace.s3,
+                              NeoSpace.s2,
+                            ),
+                            child: actions,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Hairline(),
+                  Expanded(child: body),
+                ],
+              ),
             ),
           ),
         ),

@@ -612,8 +612,11 @@ class _DocumentRow extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          NeoIconButton(icon: FaxIcons.up, label: l10n.faxFileUp(doc.name), onPressed: first ? null : onUp),
-          NeoIconButton(icon: FaxIcons.downward, label: l10n.faxFileDown(doc.name), onPressed: last ? null : onDown),
+          // The order matters only with more than one.
+          if (!(first && last)) ...[
+            NeoIconButton(icon: FaxIcons.up, label: l10n.faxFileUp(doc.name), onPressed: first ? null : onUp),
+            NeoIconButton(icon: FaxIcons.downward, label: l10n.faxFileDown(doc.name), onPressed: last ? null : onDown),
+          ],
           NeoIconButton(icon: NeoIcons.close, label: l10n.faxFileRemove(doc.name), onPressed: onRemove),
         ],
       ),
