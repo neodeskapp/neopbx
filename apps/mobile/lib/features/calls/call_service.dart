@@ -2429,6 +2429,70 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   @override
+  void takeAsFax() {
+    final primary = _primaryCall();
+    if (primary == null) return;
+    unawaited(_takeAsFax(primary));
+  }
+
+  Future<void> _takeAsFax(_LiveCallRef call) async {
+    final slot = call.slot;
+    final id = _ownServerCall(slot, call.snapshot)?.id ?? await _resolveServerCallId(slot, call.snapshot);
+    if (id == null) {
+      _emitNotice(const CallNotice(kind: CallNoticeKind.faxTakeFailed));
+      return;
+    }
+    try {
+      await slot.connection.api.takeCallAsFax(id: id);
+      _emitNotice(const CallNotice(kind: CallNoticeKind.faxTaken));
+    } on ApiException catch (e) {
+      _emitNotice(CallNotice(kind: CallNoticeKind.faxTakeFailed, detail: e.message.isEmpty ? null : e.message));
+    } on Object {
+      _emitNotice(const CallNotice(kind: CallNoticeKind.faxTakeFailed));
+    }
+  }
+
+  /// The person's own call on the server that is [snap] on this device, from
+  /// the last `GET /api/me/calls`; null when it cannot be told.
+  api.OwnCall? _ownServerCall(_SystemSlot slot, ce.CallSnapshot snap) {
+    final mine = slot.deviceId;
+    if (mine == null) return null;
+    final here = slot.ownCalls.where((c) => c.deviceId == mine && c.state != 'ended').toList();
+    if (here.isEmpty) return null;
+    final norm = EmergencyNumbers.normalize(snap.remote.number);
+    final byRemote = here.where((c) => EmergencyNumbers.normalize(c.remote.number) == norm).toList();
+    if (byRemote.length == 1) return byRemote.single;
+    return here.length == 1 ? here.single : null;
+  }
+
+  /// The fax of a call that became one, with its box's name once known.
+  CallFax? _faxOf(_SystemSlot slot, api.OwnCall? own) {
+    final fax = own?.fax;
+    if (own == null || own.kind != 'fax' || fax == null) return null;
+    if (!slot.faxBoxesAsked) {
+      slot.faxBoxesAsked = true;
+      unawaited(() async {
+        try {
+          final boxes = await slot.connection.api.listFaxBoxes(mine: 'true', limit: 200);
+          slot.faxBoxNames = {for (final b in boxes.items) b.id: b.name};
+          _rebuildAndEmit();
+        } on Object {
+          // The screen says "Fax" without the box's name.
+        }
+      }());
+    }
+    return CallFax(
+      incoming: fax.direction != 'out',
+      boxId: fax.boxId,
+      boxName: slot.faxBoxNames[fax.boxId] ?? '',
+      stage: fax.stage,
+      page: fax.page,
+      pagesDone: fax.pagesDone,
+      pageCount: fax.pageCount,
+    );
+  }
+
+  @override
   void holdAndAnswer() {
     final waiting = _waitingIncoming();
     if (waiting == null) return;
@@ -2723,7 +2787,16 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
     final conference = _joinedKeys.contains(primary.key) ? _conferenceNames[slot.system.id] : null;
     final party = meta?.displayParty ?? _partyFromSnapshot(snap);
+    final own = _ownServerCall(slot, snap);
+    final fax = _faxOf(slot, own);
+    // Take as fax only where it can work: an answered call of two with
+    // someone from outside (another extension's device is no fax machine).
+    final fromOutside = own != null && own.remote.extension.isEmpty && own.remote.trunkId.isNotEmpty;
+    final takeFaxAllowed =
+        fax == null && fromOutside && snap.isEstablished && onHold == null && waiting == null && conference == null;
     return CallViewState(
+      fax: fax,
+      takeFaxAllowed: takeFaxAllowed,
       party: conference != null && conference.length == 1 ? CallParty(name: conference.single) : party,
       others: conference != null && conference.length >= 2 ? conference : const [],
       phase: phase,
@@ -3292,6 +3365,10 @@ class _SystemSlot {
   String mobileNumber = '';
   List<api.OwnDevice> devices = const <api.OwnDevice>[];
   List<api.OwnCall> ownCalls = const <api.OwnCall>[];
+
+  /// The names of the fax boxes the person reads, for a fax call's screen.
+  Map<String, String> faxBoxNames = const {};
+  bool faxBoxesAsked = false;
   List<String> emergencyNumbers = const <String>[];
 
   /// The phone system's country (`GET /api/emergency/numbers`), whose
