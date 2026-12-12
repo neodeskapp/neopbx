@@ -27,6 +27,7 @@ export interface FaxValues {
 	detect_seconds: number;
 	max_faxes_per_10_minutes: number;
 	retention_days: number;
+	detect_new_numbers: 'all' | 'direct' | 'off';
 	mail_enabled: boolean;
 	mail_host: string;
 	mail_port: number;
@@ -65,6 +66,7 @@ export function faxValues(s: FaxSettings | null, m: FaxMailSettings | null = nul
 		detect_seconds: s?.detect_seconds ?? 5,
 		max_faxes_per_10_minutes: s?.max_faxes_per_10_minutes ?? 30,
 		retention_days: s?.retention_days ?? 365,
+		detect_new_numbers: s?.detect_new_numbers ?? 'all',
 		mail_enabled: m?.enabled ?? false,
 		mail_host: m?.host ?? '',
 		mail_port: m?.port ?? 993,
@@ -127,4 +129,29 @@ export function mailNeedsPassword(v: FaxValues, saved: FaxMailSettings | null): 
 		v.mail_security !== saved.security ||
 		v.mail_username.trim() !== saved.username
 	);
+}
+
+/**
+ * The settings under Advanced: few admins change them, each has a default
+ * that works. In the page's order.
+ */
+export const ADVANCED_FIELDS = [
+	'ecm',
+	't38',
+	'adapter_t38',
+	'min_rate_bps',
+	'max_rate_bps',
+	'resolution',
+	'attempts',
+	'retry_minutes',
+	'max_upload_mb',
+	'max_pages',
+	'detect_seconds',
+	'max_faxes_per_10_minutes'
+] as const satisfies readonly (keyof FaxValues)[];
+
+/** The fields of a list whose value is not the server's default, in the list's order */
+export function notDefault(v: FaxValues, fields: readonly (keyof FaxValues)[]): (keyof FaxValues)[] {
+	const d = faxValues(null);
+	return fields.filter((f) => v[f] !== d[f]);
 }
