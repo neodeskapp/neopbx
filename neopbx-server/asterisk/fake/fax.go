@@ -78,7 +78,8 @@ func (f *Fake) enterAppLocked(c *channel, args []string) {
 // "fax" extension of the trunks' context makes it, in the order Asterisk
 // 24 sends it: a ChannelVarset of FAXEXTEN (the number it was called
 // on), ChannelLeftBridge when it was in a bridge, PlaybackFinished for a
-// playback on it, StasisEnd, then StasisStart. It works in every state
+// playback on it, RecordingFinished for a recording of it (the file is
+// kept), StasisEnd, then StasisStart. It works in every state
 // of the call: ringing, in a bridge, during a playback. It reports
 // whether detection was on.
 func (f *Fake) FaxTone(id asterisk.ChannelID) bool {
@@ -102,6 +103,13 @@ func (f *Fake) FaxTone(id asterisk.ChannelID) bool {
 	for pid, p := range f.playbacks {
 		if p.channel == c.ID {
 			f.finishPlaybackLocked(pid, asterisk.PlaybackDone)
+		}
+	}
+	// A recording of the channel ends with the jump and keeps its file,
+	// as Asterisk's does when the channel leaves Stasis.
+	for name, r := range f.recordings {
+		if r.channel == c.ID {
+			f.finishRecordingLocked(name, asterisk.RecordingStateDone)
 		}
 	}
 	f.leaveAppLocked(c)

@@ -257,8 +257,61 @@ func (c *Call) faxHeard() {
 	}
 	c.stopListening(FaxHeard)
 	c.Logger().Info("fax machine detected")
-	l.diverted = c.turnIntoFax(l.leg) > 0
+	forPerson := false
+	if p, ok := c.app.(ForAPerson); ok {
+		forPerson = p.ForAPerson()
+	}
+	l.diverted = c.turnIntoFax(l.leg) > 0 || forPerson
 	c.Enter(&faxArrival{})
+}
+
+// ForAPerson is an application that holds a call for a person, who would
+// miss it if fax detection took it wrongly: voicemail taking a message. A
+// call the detection takes from it counts as taken from ringing phones:
+// missed when no page arrives (FaxMissed).
+type ForAPerson interface {
+	ForAPerson() bool
+}
+
+// discardAgain is how long after DiscardRecording the engine removes the
+// recording's stored file once more: when the channel leaves the
+// application in the same moment (fax detection's jump), Asterisk may end
+// and store the recording just after the cancel.
+const discardAgain = 2 * time.Second
+
+// DiscardRecording drops a recording of the call that is not kept (a
+// message the caller was leaving when the call turned into a fax): a live
+// one is cancelled, which removes its file, and a stored one is removed at
+// once, and for a fax call once more after discardAgain.
+func (c *Call) DiscardRecording(name string) {
+	e := c.e
+	ctx, cancel := e.command()
+	err := e.cfg.Asterisk.CancelRecording(ctx, name)
+	cancel()
+	if err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		// Not live any more: the stored file goes below.
+		c.Logger().Debug("the recording was not live", "recording", name, "err", err)
+	}
+	remove := func() {
+		rec := e.cfg.Recordings
+		if rec == nil {
+			r, ok := e.cfg.Asterisk.(asterisk.Recordings)
+			if !ok {
+				return
+			}
+			rec = r
+		}
+		ctx, cancel := e.command()
+		defer cancel()
+		if err := rec.DeleteStoredRecording(ctx, name); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+			e.log.Warn("a discarded recording was not removed", "recording", name, "err", err)
+		}
+	}
+	remove()
+	if c.fax {
+		// The jump to the fax helper may store it after the cancel.
+		e.after(discardAgain, remove)
+	}
 }
 
 // turnIntoFax makes c a fax call with keep as the fax machine's leg: the
