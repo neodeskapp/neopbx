@@ -80,7 +80,7 @@ is about.
 | `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
 | `chat.online` | `chat` | other accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation within the same company (or with a host system role) |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
-| `fax.changed` | `fax` | the box's readers (the person of a personal box, the members of a team's box, the members of a department's box), and `fax.view` or `fax.edit` in the box's department |
+| `fax.changed` | `fax` | the box's readers (the person of a personal box, the members of a team's box, the members of a department's box), `fax.edit` in the box's department, and `fax.view` there for every box but a person's own (decision P107) |
 | `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 | `app_enrolment.redeemed` | `enrolment` | the account whose setup code was redeemed (own sockets only, not while an admin is signed in as that account) |
 

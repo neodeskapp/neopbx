@@ -1528,6 +1528,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopIncomingTitle => 'आने वाली कॉल';
 
   @override
+  String get desktopKeepInTray => 'विंडो बंद करने पर ट्रे में चलता रहे';
+
+  @override
   String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
 
   @override
@@ -1571,6 +1574,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'यह कंप्यूटर';
+
+  @override
+  String get desktopShortcutCallSelection => 'चुने गए नंबर पर कॉल करें';
+
+  @override
+  String get desktopShortcutCopy => 'किसी भी प्रोग्राम में नंबर कॉपी करें और शॉर्टकट दबाएँ।';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'यह शॉर्टकट काम नहीं करता। Ctrl, Alt या Shift जैसी मॉडिफ़ायर कुंजी के साथ एक कुंजी इस्तेमाल करें, जैसे Ctrl+Shift+D।';
+
+  @override
+  String get desktopShortcutNone => 'कोई नहीं';
+
+  @override
+  String get desktopShortcutPress => 'कुंजियाँ दबाएँ, या कोई नहीं के लिए Backspace';
+
+  @override
+  String get desktopShortcutSelect => 'किसी भी प्रोग्राम में नंबर चुनें और शॉर्टकट दबाएँ।';
+
+  @override
+  String get desktopShortcutTaken => 'कोई दूसरा प्रोग्राम यह शॉर्टकट इस्तेमाल करता है। कोई और चुनें।';
+
+  @override
+  String get desktopShortcutWayland => 'जब कोई दूसरा प्रोग्राम सामने हो, यह डेस्कटॉप किसी ऐप को शॉर्टकट नहीं देता।';
+
+  @override
+  String get desktopShortcutsTitle => 'कीबोर्ड';
 
   @override
   String get desktopSignOutComputer => 'इस कंप्यूटर से साइन आउट करें';
@@ -1619,6 +1650,40 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'नाम या नंबर';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name को कॉल करें';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system से कॉल करें';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'विंडो बंद होने पर भी कॉल बजती रहती हैं।';
+
+  @override
+  String get desktopTrayInCall => 'कॉल पर';
+
+  @override
+  String get desktopTrayKeepRunning => 'चलता रहने दें';
+
+  @override
+  String get desktopTrayQuit => 'बंद करें';
+
+  @override
+  String get desktopTrayReady => 'कॉल के लिए तैयार';
+
+  @override
+  String get desktopTrayRinging => 'एक कॉल बज रही है';
+
+  @override
+  String get desktopTraySettings => 'सेटिंग्स…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX दिखाएँ';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -138,7 +138,7 @@ final dockCapabilitiesProvider = FutureProvider<DockCapabilities>(
   (ref) => ref.watch(desktopWindowProvider).capabilities(),
 );
 
-final desktopWindowProvider = Provider<DesktopWindow>((ref) => const PlatformDesktopWindow());
+final desktopWindowProvider = Provider<DesktopWindow>((ref) => PlatformDesktopWindow());
 
 /// The strip docks to a screen edge: the system can, and the person turned
 /// it on (P87: a window by default).

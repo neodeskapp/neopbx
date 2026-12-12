@@ -451,3 +451,62 @@ func TestEveryFaxErrorOfAsteriskHasAReason(t *testing.T) {
 		t.Error("retryable")
 	}
 }
+
+// A number the engine refuses when the queue dials it has the reason the
+// API gives when the fax is sent (prepare.go), and is not tried again;
+// so has a sender who may no longer send from the box.
+func TestARefusedNumberOrSenderIsNotTriedAgain(t *testing.T) {
+	for kind, want := range map[engine.DecisionKind]string{
+		engine.DecideBarred: ReasonNumberNotAllowed, engine.DecideBlocked: ReasonNumberNotAllowed,
+		engine.DecideRefused: ReasonNumberNotAllowed, engine.DecideCountry: ReasonNumberNotAllowed,
+		engine.DecideNoRoute: ReasonNumberUnreachable, engine.DecideUnknown: ReasonNumberUnreachable,
+		engine.DecisionKind(ReasonSenderLeft): ReasonSenderLeft, engine.DecisionKind(ReasonNoExtension): ReasonNoExtension,
+	} {
+		got := errorCode(engine.FaxResult{Status: "FAILED", Outcome: engine.Outcome(kind)})
+		if got != want || retryable(got) {
+			t.Errorf("%s: reason %q (retryable %v), want %q and no retry", kind, got, retryable(got), want)
+		}
+	}
+}
+
+// A fax whose sender may no longer send from the box goes from the queue
+// straight to failed with sender_left: it never shows as dialling, on the
+// socket or in a webhook, and is not tried again.
+func TestAFaxWhoseSenderLeftNeverShowsAsDialling(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		w := watchBus(t, f)
+		jana, b := f.sender()
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE accounts SET status = 'disabled' WHERE id = ?`, jana)
+			return err
+		})
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		hooks := w.hookTypes("fax.failed:failed")
+		if lf, _ := w.lastLive(t); lf.Stage != StageFailed || lf.Error != ReasonSenderLeft {
+			t.Fatalf("last live %+v", lf)
+		}
+		w.mu.Lock()
+		for _, m := range w.live {
+			if m.Fax.Stage == StageDialling {
+				t.Errorf("the socket said dialling: %+v", *m.Fax)
+			}
+		}
+		w.mu.Unlock()
+		if slices.Contains(hooks, "fax.progress:dialling") || !slices.Contains(hooks, "fax.failed:failed") {
+			t.Errorf("hooks %v", hooks)
+		}
+		f.now = f.now.Add(time.Hour)
+		f.s.RunOnce(f.ctx)
+		if got, _ := GetFax(f.ctx, db, x.ID); len(snd.reqs) != 0 || got.Status != StatusFailed || got.Error != ReasonSenderLeft || got.Attempts != 1 {
+			t.Fatalf("after an hour: %d calls, %+v", len(snd.reqs), got)
+		}
+	})
+}

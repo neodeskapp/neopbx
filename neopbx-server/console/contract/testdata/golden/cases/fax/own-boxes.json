@@ -1,15 +1,22 @@
 {
- "id": "HEAD /api/fax/limits",
+ "id": "fax/own-boxes",
  "request": {
-  "method": "HEAD",
-  "path": "/api/fax/limits"
+  "method": "GET",
+  "path": "/api/fax/boxes?kind=department&limit=1",
+  "notes": [
+   "sent as owner in every role's turn"
+  ]
  },
  "answers": [
   {
    "roles": [
-    "signed-out"
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
-   "status": 401,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -26,20 +33,41 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.pdf",
-    "data.types"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "{auto_box}",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Accounting",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       }
+      ],
+      "limit": 1,
+      "offset": 0,
+      "total": 4
+     },
+     "success": true
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -60,12 +88,37 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.pdf",
-    "data.types"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "{auto_box}",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Accounting",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       }
+      ],
+      "limit": 1,
+      "offset": 0,
+      "total": 5
+     },
+     "success": true
+    }
    }
   }
  ]

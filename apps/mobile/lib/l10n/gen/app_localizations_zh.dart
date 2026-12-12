@@ -1519,6 +1519,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopIncomingTitle => '来电';
 
   @override
+  String get desktopKeepInTray => '关闭窗口后在托盘中继续运行';
+
+  @override
   String get desktopLinkEmergency => '这是紧急号码。拨打前请核对。';
 
   @override
@@ -1561,6 +1564,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => '此电脑';
+
+  @override
+  String get desktopShortcutCallSelection => '拨打选中的号码';
+
+  @override
+  String get desktopShortcutCopy => '在任意程序中复制号码，然后按快捷键。';
+
+  @override
+  String get desktopShortcutInvalid => '此快捷键无效。请使用 Ctrl、Alt 或 Shift 等修饰键加一个键，例如 Ctrl+Shift+D。';
+
+  @override
+  String get desktopShortcutNone => '无';
+
+  @override
+  String get desktopShortcutPress => '按下按键，或按 Backspace 表示不设置';
+
+  @override
+  String get desktopShortcutSelect => '在任意程序中选中号码，然后按快捷键。';
+
+  @override
+  String get desktopShortcutTaken => '另一个程序正在使用此快捷键。请换一个。';
+
+  @override
+  String get desktopShortcutWayland => '当其他程序在前台时，此桌面不允许应用使用快捷键。';
+
+  @override
+  String get desktopShortcutsTitle => '键盘';
 
   @override
   String get desktopSignOutComputer => '在此电脑上退出登录';
@@ -1607,6 +1637,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopStripSearch => '姓名或号码';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '拨打 $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '通过 $system 拨打';
+  }
+
+  @override
+  String get desktopTrayCloseText => '关闭窗口后来电仍会响铃。';
+
+  @override
+  String get desktopTrayInCall => '通话中';
+
+  @override
+  String get desktopTrayKeepRunning => '继续运行';
+
+  @override
+  String get desktopTrayQuit => '退出';
+
+  @override
+  String get desktopTrayReady => '可以拨打电话';
+
+  @override
+  String get desktopTrayRinging => '有来电正在响铃';
+
+  @override
+  String get desktopTraySettings => '设置…';
+
+  @override
+  String get desktopTrayShow => '显示 NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -4993,6 +5057,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopIncomingTitle => '來電';
 
   @override
+  String get desktopKeepInTray => '關閉視窗後在系統匣中繼續執行';
+
+  @override
   String get desktopLinkEmergency => '這是緊急號碼。撥打前請核對。';
 
   @override
@@ -5035,6 +5102,33 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopSessionsThisComputer => '此電腦';
+
+  @override
+  String get desktopShortcutCallSelection => '撥打選取的號碼';
+
+  @override
+  String get desktopShortcutCopy => '在任何程式中複製號碼，然後按快速鍵。';
+
+  @override
+  String get desktopShortcutInvalid => '此快速鍵無效。請使用 Ctrl、Alt 或 Shift 等輔助鍵加一個鍵，例如 Ctrl+Shift+D。';
+
+  @override
+  String get desktopShortcutNone => '無';
+
+  @override
+  String get desktopShortcutPress => '按下按鍵，或按 Backspace 表示不設定';
+
+  @override
+  String get desktopShortcutSelect => '在任何程式中選取號碼，然後按快速鍵。';
+
+  @override
+  String get desktopShortcutTaken => '另一個程式正在使用此快速鍵。請換一個。';
+
+  @override
+  String get desktopShortcutWayland => '當其他程式在前景時，此桌面不允許應用程式使用快速鍵。';
+
+  @override
+  String get desktopShortcutsTitle => '鍵盤';
 
   @override
   String get desktopSignOutComputer => '在此電腦上登出';
@@ -5081,6 +5175,40 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopStripSearch => '姓名或號碼';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '撥打 $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '透過 $system 撥打';
+  }
+
+  @override
+  String get desktopTrayCloseText => '關閉視窗後來電仍會響鈴。';
+
+  @override
+  String get desktopTrayInCall => '通話中';
+
+  @override
+  String get desktopTrayKeepRunning => '繼續執行';
+
+  @override
+  String get desktopTrayQuit => '結束';
+
+  @override
+  String get desktopTrayReady => '可以撥打電話';
+
+  @override
+  String get desktopTrayRinging => '有來電正在響鈴';
+
+  @override
+  String get desktopTraySettings => '設定…';
+
+  @override
+  String get desktopTrayShow => '顯示 NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

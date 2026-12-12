@@ -30,7 +30,9 @@ import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/shortcuts/global_shortcuts.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
+import 'package:neopbx/features/desktop/tray/tray_providers.dart';
 
 import '../tool/src/ecdsa_p256.dart';
 
@@ -179,6 +181,49 @@ void main() {
       expect(values![1], greaterThanOrEqualTo(76));
     }
 
+    // The tray: Windows' notification area and macOS's menu bar take the
+    // icon; the Linux runner's session has no StatusNotifier host.
+    container.listen(trayProvider, (_, _) {});
+    final trayEnd = DateTime.now().add(const Duration(seconds: 10));
+    while (!container.read(trayShownProvider) && DateTime.now().isBefore(trayEnd)) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final trayShown = container.read(trayShownProvider);
+    debugPrint('desktop smoke: tray icon ${trayShown ? 'shown' : 'not shown (no tray on this desktop)'}');
+    if (defaultTargetPlatform != TargetPlatform.linux) {
+      expect(trayShown, isTrue, reason: 'the system takes the tray icon');
+    }
+
+    // The shortcut Show NeoPBX opens the column from wherever the person
+    // is: pressed for real through the X server (Linux) or SendInput
+    // (Windows). macOS sends keys to apps only with accessibility rights.
+    container.listen(shortcutsProvider, (_, _) {});
+    final canPress =
+        defaultTargetPlatform == TargetPlatform.windows ||
+        (defaultTargetPlatform == TargetPlatform.linux && caps.mode == DockMode.x11Dock);
+    if (canPress) {
+      expect(await pumpWhileWaiting(tester, container.read(globalShortcutsSupportedProvider.future)), isTrue);
+      await tester.pump(const Duration(milliseconds: 500));
+      container.read(stripProvider.notifier).fold();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(container.read(stripProvider).expanded, isFalse);
+      final press = defaultTargetPlatform == TargetPlatform.linux
+          ? Process.run('xdotool', ['key', 'ctrl+shift+space'])
+          : Process.run('powershell', [
+              '-NoProfile',
+              '-Command',
+              r"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^+ ')",
+            ]);
+      final pressed = await pumpWhileWaiting(tester, press);
+      expect(pressed.exitCode, 0, reason: '${pressed.stderr}');
+      final shortcutEnd = DateTime.now().add(const Duration(seconds: 10));
+      while (!container.read(stripProvider).expanded && DateTime.now().isBefore(shortcutEnd)) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(container.read(stripProvider).expanded, isTrue, reason: 'Ctrl+Shift+Space opens the column');
+      debugPrint('desktop smoke: the global shortcut Ctrl+Shift+Space opened the column');
+    }
+
     // 4. A second start hands its link to this app, which asks before it
     // calls: one NeoPBX per session.
     final exe = Platform.resolvedExecutable;
@@ -217,6 +262,31 @@ void main() {
         expect(undocked!['appBar'], isFalse);
         expect(undocked['workArea'], before!['workArea'], reason: 'the shell has its edge back');
       }
+    }
+
+    // Closing the window (a window again) with the tray there: Windows
+    // sends WM_CLOSE, the runner hands it to the app (onClose), and the
+    // first close asks once whether NeoPBX keeps running. Keep running
+    // hides the window.
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final close = await pumpWhileWaiting(
+        tester,
+        Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          r'$t = Add-Type -PassThru -Name W -Namespace N -MemberDefinition '
+              "'[DllImport(\"user32.dll\")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'; "
+              r'[void]$t::PostMessage((Get-Process -Id '
+              '$pid'
+              r').MainWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)',
+        ]),
+      );
+      expect(close.exitCode, 0, reason: '${close.stderr}');
+      await waitForFinder(tester, find.byKey(const ValueKey('tray-close')), timeout: const Duration(seconds: 10));
+      await tapWhenReachable(tester, find.byKey(const ValueKey('tray-close-keep')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(container.read(desktopSettingsProvider).value?.keepInTray, isTrue);
+      await pumpWhileWaiting(tester, container.read(desktopWindowProvider).show());
     }
 
     // The rest needs no phone system: stop the call service now, so that a
