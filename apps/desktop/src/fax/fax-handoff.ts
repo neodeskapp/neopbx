@@ -10,7 +10,12 @@
  *   the window brought up from the tray.
  * - Printouts that waited (printed while the app was closed or the person
  *   signed out, P93 and P94) are offered: the page says how many and since
- *   when, and opens them only when the person asks (takeFaxPrintout).
+ *   when, and opens them only when the person asks (takeFaxPrintout). The
+ *   print system hands those over only once the printer program runs again
+ *   (CUPS retries the job within half a minute, the program restarts
+ *   Windows' spooler jobs at once), so printouts that come in the first 45
+ *   seconds after the program started, and in the 20 seconds after each of
+ *   them, count as waiting too.
  * - The sender adds the next waiting printout when the person asks ("Add
  *   its pages to this fax", takeFaxPrintout), and says when it sent them or
  *   was closed (faxPrintoutDone): they go, and a printout made while the
@@ -48,13 +53,29 @@ export interface HandoffDeps {
 	toPage: (systemId: string, e: PrintoutsEvent) => void;
 	/** The sender sent them: follow the fax and say how it went */
 	sent: (systemId: string, faxId: string, pages: number) => void;
+	/** The clock, in milliseconds */
+	now?: () => number;
 }
+
+/** How long after the printer program started printouts count as ones that waited */
+export const BACKLOG_MS = 45_000;
+/** And after each of them, for the next one the print system hands over */
+export const BACKLOG_NEXT_MS = 20_000;
 
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The ids and the result faxPrintoutDone sends, checked; null for anything else */
-export function readPrintoutDone(ids: unknown, result: unknown): { ids: string[]; sent: boolean; faxId: string } | null {
-	if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every((x) => typeof x === 'string' && ID_RE.test(x))) return null;
+export function readPrintoutDone(
+	ids: unknown,
+	result: unknown
+): { ids: string[]; sent: boolean; faxId: string } | null {
+	if (
+		!Array.isArray(ids) ||
+		ids.length === 0 ||
+		ids.length > 50 ||
+		!ids.every((x) => typeof x === 'string' && ID_RE.test(x))
+	)
+		return null;
 	if (!result || typeof result !== 'object') return null;
 	const r = result as Record<string, unknown>;
 	if (typeof r.sent !== 'boolean') return null;
@@ -70,9 +91,20 @@ export class PrintoutHandoff {
 	private readonly known = new Set<string>();
 	/** Printed while the sender was open: they come next, not only offered */
 	private readonly next: string[] = [];
+	/** Until then a printout that comes is one that waited while the program was away */
+	private backlogUntil = 0;
 
 	constructor(d: HandoffDeps) {
 		this.d = d;
+	}
+
+	private now(): number {
+		return this.d.now?.() ?? Date.now();
+	}
+
+	/** The printer program started: what the print system kept for it comes now, and waits to be offered */
+	programStarted(): void {
+		this.backlogUntil = this.now() + BACKLOG_MS;
 	}
 
 	listens(systemId: string): boolean {
@@ -109,8 +141,13 @@ export class PrintoutHandoff {
 	 * waits. Without a listening page the printouts wait in the printer.
 	 */
 	async changed(list: PrintoutView[]): Promise<void> {
-		const fresh = list.filter((p) => !this.known.has(p.id));
+		let fresh = list.filter((p) => !this.known.has(p.id));
 		for (const p of fresh) this.known.add(p.id);
+		if (fresh.length && this.now() < this.backlogUntil) {
+			// Printed while the program was away: offered, not opened
+			this.backlogUntil = Math.max(this.backlogUntil, this.now() + BACKLOG_NEXT_MS);
+			fresh = [];
+		}
 		const present = new Set(list.map((p) => p.id));
 		for (let i = this.next.length - 1; i >= 0; i--) if (!present.has(this.next[i]!)) this.next.splice(i, 1);
 		if (this.handed) {
@@ -120,7 +157,8 @@ export class PrintoutHandoff {
 			if (!held.ids.length) this.handed = null;
 			else {
 				this.next.push(...fresh.map((p) => p.id));
-				if (this.listening.has(held.systemId)) this.d.toPage(held.systemId, { ...this.counts(list), open: null });
+				if (this.listening.has(held.systemId))
+					this.d.toPage(held.systemId, { ...this.counts(list), open: null });
 				return;
 			}
 		}

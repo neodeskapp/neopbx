@@ -1,6 +1,6 @@
 /**
- * Print to fax in the Electron app (docs/desktop-fax.md): the window and
- * the notifications. The printer itself is the program neopbx-fax-printer
+ * Print to fax in the Electron app (docs/desktop-fax.md): printouts to the
+ * web caller's fax sender (fax-handoff.ts) and the notifications. The printer itself is the program neopbx-fax-printer
  * (fax-printer-link.ts): it takes the printouts, holds them and their
  * pages, and puts the printer into the system when the app asks. The app
  * asks for it while the setting is on, the administrator's policy allows
@@ -9,10 +9,10 @@
  * asks for it to go. A system that cannot be reached changes nothing.
  *
  * What a native app must provide to take this over: start the program and
- * read its first line, follow its events, show the window (the pages from
- * the channel, the number, the system and box, the cover note, Send and
- * Cancel), send the TIFF from the channel through the person's session
- * (POST /api/faxes) and then drop the printout, and say how the fax went.
+ * read its first line, follow its events, hand a printout's TIFF to its
+ * fax sender (offering the ones that waited, never sending them by
+ * itself), drop the printout once the sender sent it or was closed, and
+ * say how the fax went.
  */
 
 import { Notification } from 'electron';
@@ -211,10 +211,12 @@ export class FaxService {
 			this.status = { state: 'signed-out' };
 			return;
 		}
+		const was = this.link.running;
 		if (!(await this.link.start())) {
 			this.status = { state: 'failed', message: 'the printer program did not start' };
 			return;
 		}
+		if (!was) this.handoff.programStarted();
 		const st = await this.link.apply(true, admin).catch((e: Error) => ({ state: 'failed' as const, message: e.message, name: undefined }));
 		this.status =
 			st.state === 'ready'

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFaxPrintoutsEvent } from '../../src/bridge.ts';
-import { PrintoutHandoff, readPrintoutDone, type PrintoutsEvent } from '../../src/fax/fax-handoff.ts';
+import {
+	BACKLOG_MS,
+	BACKLOG_NEXT_MS,
+	PrintoutHandoff,
+	readPrintoutDone,
+	type PrintoutsEvent
+} from '../../src/fax/fax-handoff.ts';
 import type { PrintoutView } from '../../src/fax/fax-printer-link.ts';
 
 function printout(id: string, pages = 2, at = '2026-12-14T09:00:00.000Z'): PrintoutView {
@@ -9,6 +15,7 @@ function printout(id: string, pages = 2, at = '2026-12-14T09:00:00.000Z'): Print
 
 function setup(active = 'sys-a') {
 	let list: PrintoutView[] = [];
+	const clock = { now: 1_000_000 };
 	const dropped: string[] = [];
 	const shown: string[] = [];
 	const events: { systemId: string; e: PrintoutsEvent }[] = [];
@@ -23,13 +30,24 @@ function setup(active = 'sys-a') {
 		activeSystem: () => active,
 		bringUp: (id) => shown.push(id),
 		toPage: (systemId, e) => events.push({ systemId, e }),
-		sent: (systemId, faxId, n) => sent.push({ systemId, faxId, pages: n })
+		sent: (systemId, faxId, n) => sent.push({ systemId, faxId, pages: n }),
+		now: () => clock.now
 	});
 	const print = async (p: PrintoutView) => {
 		list = [...list, p];
 		await h.changed(list);
 	};
-	return { h, print, list: () => list, dropped, shown, events, sent, opened: () => events.filter((x) => x.e.open).map((x) => x.e.open!.id) };
+	return {
+		h,
+		print,
+		clock,
+		list: () => list,
+		dropped,
+		shown,
+		events,
+		sent,
+		opened: () => events.filter((x) => x.e.open).map((x) => x.e.open!.id)
+	};
 }
 
 describe("a printout for the web caller's fax sender", () => {
@@ -56,6 +74,25 @@ describe("a printout for the web caller's fax sender", () => {
 		// Only when asked: the oldest first
 		expect((await t.h.take('sys-a'))?.id).toBe('p1');
 		expect(t.dropped).toEqual([]);
+	});
+
+	it('printed while the app was closed: the print system hands them over once the program runs, and they are offered, not opened', async () => {
+		const t = setup();
+		t.h.programStarted();
+		await t.h.listen('sys-a');
+		// CUPS retries the first job a while after the start; the next follows it
+		t.clock.now += BACKLOG_MS - 5_000;
+		await t.print(printout('p1', 1, '2026-12-14T08:15:00.000Z'));
+		t.clock.now += BACKLOG_NEXT_MS - 1_000;
+		await t.print(printout('p2', 1, '2026-12-14T08:15:20.000Z'));
+		expect(t.opened()).toEqual([]);
+		expect(t.shown).toEqual([]);
+		expect(t.events.at(-1)!.e).toEqual({ open: null, waiting: 2, since: '2026-12-14T08:15:00.000Z' });
+		// Printed now, once the print system is through: it opens
+		t.clock.now += BACKLOG_NEXT_MS + 1;
+		await t.print(printout('p3'));
+		expect(t.opened()).toEqual(['p3']);
+		expect(t.shown).toEqual(['sys-a']);
 	});
 
 	it('a second printout while the sender holds one waits, and joins the same fax when asked', async () => {
@@ -124,7 +161,11 @@ describe("a printout for the web caller's fax sender", () => {
 
 describe("the bridge's values", () => {
 	it('faxPrintoutDone takes printout ids and a result, nothing else', () => {
-		expect(readPrintoutDone(['p1', 'p2'], { sent: true, faxId: '41' })).toEqual({ ids: ['p1', 'p2'], sent: true, faxId: '41' });
+		expect(readPrintoutDone(['p1', 'p2'], { sent: true, faxId: '41' })).toEqual({
+			ids: ['p1', 'p2'],
+			sent: true,
+			faxId: '41'
+		});
 		expect(readPrintoutDone(['p1'], { sent: false })).toEqual({ ids: ['p1'], sent: false, faxId: '' });
 		expect(readPrintoutDone([], { sent: true })).toBeNull();
 		expect(readPrintoutDone(['../x'], { sent: true })).toBeNull();
@@ -137,11 +178,17 @@ describe("the bridge's values", () => {
 		const file = new Uint8Array([73, 73, 42, 0]);
 		const open = { id: 'p1', name: 'Invoice', pages: 2, file };
 		expect(readFaxPrintoutsEvent({ open, waiting: 0, since: '' })).toMatchObject({ open: { id: 'p1' } });
-		expect(readFaxPrintoutsEvent({ open: null, waiting: 2, since: '2026-12-14T08:15:00.000Z' })).toMatchObject({ waiting: 2 });
+		expect(
+			readFaxPrintoutsEvent({ open: null, waiting: 2, since: '2026-12-14T08:15:00.000Z' })
+		).toMatchObject({ waiting: 2 });
 		expect(readFaxPrintoutsEvent({ open: { ...open, pages: 0 }, waiting: 0, since: '' })).toBeNull();
-		expect(readFaxPrintoutsEvent({ open: { ...open, file: 'C:/Users/x.tif' }, waiting: 0, since: '' })).toBeNull();
+		expect(
+			readFaxPrintoutsEvent({ open: { ...open, file: 'C:/Users/x.tif' }, waiting: 0, since: '' })
+		).toBeNull();
 		expect(readFaxPrintoutsEvent({ open: { ...open, id: 'p 1' }, waiting: 0, since: '' })).toBeNull();
-		expect(readFaxPrintoutsEvent({ open: { ...open, file: new Uint8Array() }, waiting: 0, since: '' })).toBeNull();
+		expect(
+			readFaxPrintoutsEvent({ open: { ...open, file: new Uint8Array() }, waiting: 0, since: '' })
+		).toBeNull();
 		expect(readFaxPrintoutsEvent({ open: null, waiting: -1, since: '' })).toBeNull();
 		expect(readFaxPrintoutsEvent({ open: null, waiting: 0, since: 'yesterday' })).toBeNull();
 	});
