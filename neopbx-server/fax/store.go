@@ -161,6 +161,33 @@ func Reads(ctx context.Context, q store.Querier, accountID int64, box Box) (bool
 	return n > 0, err
 }
 
+// ReadsBoxes is Reads for several boxes at once: the ids of those the
+// account reads itself, by the same rule (readable).
+func ReadsBoxes(ctx context.Context, q store.Querier, accountID int64, ids []int64) (map[int64]bool, error) {
+	out := map[int64]bool{}
+	if len(ids) == 0 || accountID == 0 {
+		return out, nil
+	}
+	cond, args := readable(accountID)
+	marks := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	rows, err := q.Query(ctx, `SELECT b.id FROM fax_boxes b WHERE `+cond+` AND b.id IN (`+marks+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // boxName is the name of fax box b: its own, else for a box whose name
 // follows (an automatic box without a name of its own) the name of its
 // person (first and last name, else the username) or of its department.

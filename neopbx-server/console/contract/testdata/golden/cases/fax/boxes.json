@@ -62,6 +62,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -81,6 +91,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -135,6 +155,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -154,6 +184,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -210,6 +250,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -229,6 +279,16 @@
         "user_id": null
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -285,6 +345,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -304,6 +374,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -323,6 +403,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": false,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": false,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -345,6 +435,16 @@
         "user_id": null
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -364,6 +464,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -393,7 +503,190 @@
   },
   {
    "roles": [
-    "system_admin",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Accounting",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       },
+       {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Ada Kim",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "+493023125004",
+        "header": "Fernhill IT Support",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Ben Schulz",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Clara Fernhill",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
+        "automatic": false,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "+493023125089",
+        "header": "",
+        "id": "{fax_box}",
+        "kind": "shared",
+        "mail_members": true,
+        "mail_to": [
+         "fax@fernhill.example"
+        ],
+        "member_ids": [],
+        "name": "Contract fax",
+        "number": "889",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 16
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
     "owner"
    ],
    "status": 200,
@@ -421,6 +714,16 @@
      "data": {
       "items": [
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -440,6 +743,16 @@
         "user_id": null
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -459,6 +772,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": false,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -478,6 +801,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
@@ -497,6 +830,16 @@
         "user_id": "<id>"
        },
        {
+        "allowed": {
+         "cancel": true,
+         "delete": true,
+         "edit": true,
+         "forward": true,
+         "read": true,
+         "retry": true,
+         "send": true,
+         "unread": true
+        },
         "automatic": false,
         "created_at": "<time>",
         "department_id": "<id>",

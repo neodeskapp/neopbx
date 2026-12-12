@@ -128,6 +128,16 @@
     "kind": "json",
     "json": {
      "data": {
+      "allowed": {
+       "cancel": true,
+       "delete": true,
+       "edit": true,
+       "forward": true,
+       "read": true,
+       "retry": true,
+       "send": true,
+       "unread": true
+      },
       "automatic": false,
       "created_at": "<time>",
       "department_id": "<id>",

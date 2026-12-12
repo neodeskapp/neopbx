@@ -58,6 +58,17 @@ box's mail addresses. A box the request may not reach answers 404 on every route
 leave it out. Sending also needs an extension of one's own, whose outbound rules decide whether the
 number may be dialled, and for an API token on a box one reads `fax.send`.
 
+Every box answer (`GET /api/fax/boxes`, `GET/POST/PATCH /api/fax/boxes/{id}`) carries `allowed`: what
+the request may do with that box and its faxes (`read`, `send`, `retry`, `cancel`, `delete`,
+`unread`, `forward`, `edit`). Each value comes from the one function the route itself runs before it
+acts (`console/routes/fax/allowed.go`), so a page that offers what `allowed` says is not refused;
+`console/fax_allowed_routes_test.go` tries every action against its route for each role and box in
+two departments and compares. It is only on boxes the request sees. `send` follows the sendable list:
+a person's own box needs its person's extension; from a department or shared box a person without one
+reaches the server's other boxes and is refused an outside number when sending. The shared fax store
+of the console and the web caller offers an action when the box's `allowed` and the fax's state both
+permit it.
+
 Deleting a fax, received or sent, follows the same rule as sending: `fax.edit` in the box's
 department, or reading the box. The boxes one reads are a session's to change; an API token deletes
 from them only when it holds `fax.send`, so a token made to read faxes deletes none.
