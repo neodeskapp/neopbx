@@ -15,7 +15,8 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { confirm, dialog, open } from '../people/actions.ts';
-import { UI, e2ePassword } from '../roles.ts';
+import { LIVE, LIVE_PASSWORD } from '../call-pages/actions.ts';
+import { ROLES, UI, e2ePassword } from '../roles.ts';
 import { csrfOf, signInApi } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -229,6 +230,8 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		page,
 		baseURL
 	}) => {
+		// Two browsers, a sign-in as someone else and back: more than the usual half minute on a busy runner
+		test.setTimeout(60_000);
 		const subject = `Caller forward ${Date.now()}`;
 		await sendByAPI(page.request, own.a, '882', subject);
 		await receivedWith(page.request, subject);
@@ -400,6 +403,50 @@ test.describe('the sender', () => {
 		await expect(sent).toContainText('Waiting to be sent');
 	});
 
+	test('opens a page of the preview large enough to read, moves with the arrow keys, and goes back with Escape (#1214)', async ({
+		page
+	}) => {
+		await open(page, '/phone/fax', 'Fax');
+		await page.getByRole('button', { name: 'Send fax' }).click();
+		const sender = dialog(page, 'New fax');
+		await sender.getByLabel('To').fill('030 23125951');
+		await sender
+			.locator('input[type=file]')
+			.setInputFiles(
+				['one', 'two', 'three'].map((n) => ({ name: `${n}.png`, mimeType: 'image/png', buffer: PNG }))
+			);
+		await expect(sender.getByRole('img', { name: /^Page \d of 3$/ })).toHaveCount(3);
+		// The large pages are asked once, at the width the viewer shows
+		const large = page.waitForResponse(
+			async (r) =>
+				r.url().endsWith('/api/faxes/preview') &&
+				r.ok() &&
+				((await r.json()) as { data: { width: number } }).data.width > 640
+		);
+		await sender.getByRole('img', { name: 'Page 2 of 3' }).click();
+		await large;
+		const reader = sender.getByRole('region', { name: 'Page 2 of 3' });
+		await expect(reader).toBeFocused();
+		await expect(reader.getByRole('img', { name: 'Page 2 of 3' })).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expect(sender.getByRole('region', { name: 'Page 3 of 3' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		// Escape: back to the sender, nothing lost
+		await page.keyboard.press('Escape');
+		await expect(sender).toBeVisible();
+		await expect(sender.getByText('three.png')).toBeVisible();
+		await expect(sender.getByLabel('To')).toHaveValue('030 23125951');
+		const sentReq = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && r.url().endsWith('/api/faxes')
+		);
+		await sender.getByRole('button', { name: 'Send 3 pages' }).click();
+		expect((await sentReq).status()).toBe(201);
+		const res = await page.request.get('/api/faxes?mine=true&direction=out&status=queued&limit=50');
+		const items = ((await res.json()) as { data: { items: { id: string; remote_number: string }[] } }).data
+			.items;
+		made.push(...items.filter((f) => f.remote_number === '03023125951').map((f) => f.id));
+	});
+
 	test('opens from a contact with a fax number', async ({ page }) => {
 		await open(page, '/phone/contacts', /Contacts/);
 		await page.getByRole('button', { name: 'Company', exact: true }).click();
@@ -437,6 +484,187 @@ test.describe('the fax tab of a person', () => {
 		});
 		expect(add.status()).toBe(403);
 		await expectNoAxeViolations(page);
+	});
+});
+
+test.describe('the stages a fax keeps', () => {
+	test.use({ role: 'user', viewport: { width: 1440, height: 900 } });
+
+	// Seeded faxes no other test changes (the console's fax test sends Hotel am See again)
+	test('names each reason in a sentence, and offers Send again only where a new try can work', async ({
+		page
+	}) => {
+		await open(page, '/phone/fax', 'Fax');
+		const detail = page.locator('.np-fax-detail');
+		await expect(row(page, 'Stadtwerke')).toContainText('Waiting to be sent');
+		await expect(row(page, 'Caller from Berlin')).toContainText(
+			/Nobody answered\. Trying again at .+ \(2 of 3\)/
+		);
+		// A number that is no fax machine: a new try changes nothing
+		await row(page, 'Reception').getByRole('button').click();
+		await expect(detail.getByRole('status')).toHaveText(
+			'Not sent. The number did not answer as a fax machine.'
+		);
+		await expect(detail.getByRole('button', { name: 'Send again' })).toHaveCount(0);
+		// Stopped by hand: it can go again
+		await row(page, 'Druckerei Weber').getByRole('button').click();
+		await expect(detail.getByRole('status')).toHaveText('Cancelled');
+		await expect(detail.getByRole('button', { name: 'Send again' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+});
+
+test.describe('the stages a fax keeps in a shared box', () => {
+	test.use({ role: 'owner', viewport: { width: 1440, height: 900 } });
+
+	test('names the page the line dropped at, and offers Send again', async ({ page }) => {
+		await open(page, '/phone/fax', 'Fax');
+		const detail = page.locator('.np-fax-detail');
+		await row(page, 'Archive service').getByRole('button').click();
+		await expect(detail.getByRole('status')).toHaveText('Not sent. The line dropped at page 2.');
+		await expect(detail.getByRole('button', { name: 'Send again' })).toBeVisible();
+	});
+});
+
+test.describe('a cancel in the moment the queue starts the fax', () => {
+	test.use({
+		role: 'user',
+		viewport: { width: 1440, height: 900 },
+		allowProblems: /\/ws\/sip|WebSocket connection|http 409: POST .*\/cancel|status of 409/
+	});
+
+	test('says the fax has just started and keeps Cancel (#1518)', async ({ page }) => {
+		await page.route('**/api/faxes/*/cancel', (route) =>
+			route.fulfill({
+				status: 409,
+				json: {
+					success: false,
+					error: 'Only a fax that waits in the queue can be cancelled.',
+					code: 'fax_not_cancellable'
+				}
+			})
+		);
+		await open(page, '/phone/fax', 'Fax');
+		await row(page, 'Stadtwerke').getByRole('button').click();
+		const detail = page.locator('.np-fax-detail');
+		await detail.getByRole('button', { name: 'Cancel' }).click();
+		await confirm(page, 'Stop this fax?', 'Stop fax');
+		await expect(page.getByText('The fax has just started. Cancel it again to stop it.')).toBeVisible();
+		await expect(detail.getByRole('button', { name: 'Cancel' })).toBeVisible();
+	});
+});
+
+test.describe('a fax on its way, against the simulated phone system', () => {
+	test.skip(
+		!LIVE || !LIVE_PASSWORD,
+		'E2E_LIVE_URL and E2E_LIVE_SECRETS_DIR name no server with a simulated Asterisk'
+	);
+	test.describe.configure({ mode: 'serial', timeout: 90_000 });
+	test.use({
+		role: 'anonymous',
+		baseURL: LIVE,
+		viewport: { width: 1440, height: 900 },
+		// Each sign-in is a browser of its own; on a shared server the owner may have as many web callers as allowed,
+		// which the fax tab does not need
+		allowProblems:
+			/\/ws\/sip|WebSocket connection|http 409: POST .*\/api\/webcaller\/credentials|status of 409/
+	});
+
+	// The seeded server's main trunk is off: a rule of its own takes the test's one number out on the line
+	// that is on, and goes again afterwards
+	let rule = '';
+	test.beforeAll(async () => {
+		const owner = await signInApi(LIVE, ROLES.owner, LIVE_PASSWORD);
+		const trunks = (await (await owner.ctx.get('/api/trunks?limit=100')).json()) as {
+			data: { items: { id: string; enabled: boolean }[] };
+		};
+		const on = trunks.data.items.find((x) => x.enabled);
+		expect(on, 'a trunk that is on').toBeTruthy();
+		const res = await owner.ctx.post('/api/outbound-rules', {
+			headers: { 'X-CSRF-Token': await csrfOf(owner.ctx) },
+			data: {
+				name: 'Fax test line',
+				position: 0,
+				prefix: '03023125950',
+				min_length: 11,
+				max_length: 11,
+				trunk_ids: [on!.id]
+			}
+		});
+		expect(res.status(), await res.text()).toBe(201);
+		rule = ((await res.json()) as { data: { id: string } }).data.id;
+		await owner.ctx.dispose();
+	});
+	test.afterAll(async () => {
+		if (!rule) return;
+		const owner = await signInApi(LIVE, ROLES.owner, LIVE_PASSWORD);
+		await owner.ctx.delete(`/api/outbound-rules/${rule}`, {
+			headers: { 'X-CSRF-Token': await csrfOf(owner.ctx) }
+		});
+		await owner.ctx.dispose();
+	});
+
+	/** Sends a fax of three pages from the owner's own box to an outside number; it plays 2 s, then 4 s a page */
+	async function sendThree(api: APIRequestContext, name: string): Promise<void> {
+		const form = new FormData();
+		form.append('number', '03023125950');
+		form.append('recipient_name', name);
+		form.append('subject', name);
+		for (const n of ['a', 'b', 'c']) form.append('file', new Blob([PNG], { type: 'image/png' }), `${n}.png`);
+		const res = await api.post('/api/faxes', {
+			headers: { 'X-CSRF-Token': await csrfOf(api) },
+			multipart: form
+		});
+		expect(res.status(), await res.text()).toBe(201);
+	}
+
+	async function signedIn(page: Page) {
+		const owner = await signInApi(LIVE, ROLES.owner, LIVE_PASSWORD);
+		await page.context().addCookies((await owner.ctx.storageState()).cookies);
+		await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+		return owner;
+	}
+
+	test('shows each page as it goes, then the fax as sent, without a reload', async ({ page }) => {
+		const owner = await signedIn(page);
+		await page.goto(`${LIVE}/phone/fax`);
+		const name = `Live ${Date.now()}`;
+		await sendThree(owner.ctx, name);
+		const r = row(page, name);
+		await expect(r).toContainText(/Sending page 1 of 3, [\d.,]+ kbit\/s/, { timeout: 20_000 });
+		await expect(r).toContainText(/Sending page 2 of 3/, { timeout: 15_000 });
+		await expect(r).toContainText(/Sending page 3 of 3/, { timeout: 15_000 });
+		// Sent whole: the line names what it is again
+		await expect(r).not.toContainText('Sending', { timeout: 15_000 });
+		await expect(r).not.toContainText(/Not sent|Waiting|Cancelled/);
+		await owner.ctx.dispose();
+	});
+
+	test('stops a fax mid-page with Cancel, and deletes one on its way after stopping it', async ({ page }) => {
+		const owner = await signedIn(page);
+		await page.goto(`${LIVE}/phone/fax`);
+		const detail = page.locator('.np-fax-detail');
+		const stop = `Stop ${Date.now()}`;
+		await sendThree(owner.ctx, stop);
+		await expect(row(page, stop)).toContainText(/Sending page 1 of 3/, { timeout: 20_000 });
+		await row(page, stop).getByRole('button').click();
+		await detail.getByRole('button', { name: 'Cancel' }).click();
+		await confirm(page, 'Stop this fax?', 'Stop fax');
+		await expect(detail.getByRole('status')).toHaveText('Cancelled', { timeout: 15_000 });
+		await expect(detail.getByRole('button', { name: 'Send again' })).toBeVisible();
+
+		const gone = `Gone ${Date.now()}`;
+		await sendThree(owner.ctx, gone);
+		await expect(row(page, gone)).toContainText(/Sending page 1 of 3/, { timeout: 20_000 });
+		await row(page, gone).getByRole('button').click();
+		await detail.getByRole('button', { name: /^More for the fax/ }).click();
+		await page.getByRole('menuitem', { name: 'Delete…' }).click();
+		await expect(page.getByRole('alertdialog').or(page.getByRole('dialog'))).toContainText(
+			'The fax is stopped first.'
+		);
+		await confirm(page, /^Delete the fax with/, 'Delete');
+		await expect(row(page, gone)).toHaveCount(0, { timeout: 15_000 });
+		await owner.ctx.dispose();
 	});
 });
 

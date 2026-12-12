@@ -319,9 +319,19 @@ export class FaxStore {
 	}
 
 	async remove(f: Fax): Promise<void> {
-		await deleteFax(f.id);
+		// Out of the list and closed first, so nothing opens it or asks for its pages while it goes;
+		// back as it was if the delete fails
+		const before = this.items;
+		const wasOpen = this.openId === f.id;
 		this.items = this.items.filter((x) => x.id !== f.id);
-		if (this.openId === f.id) this.openId = null;
+		if (wasOpen) this.openId = null;
+		try {
+			await deleteFax(f.id);
+		} catch (err) {
+			this.items = before;
+			if (wasOpen) this.openId = f.id;
+			throw err;
+		}
 	}
 
 	async retry(f: Fax): Promise<void> {

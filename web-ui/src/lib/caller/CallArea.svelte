@@ -22,6 +22,7 @@
 	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
 	import {
 		callView,
+		faxCallView,
 		moveAway,
 		withFarParty,
 		conferenceName,
@@ -77,17 +78,12 @@
 			!caller.colleagues.some((x) => sameNumber(x.number, current.remote.number))
 	);
 	const ownCall = $derived(current ? caller.ownCallOf(current) : null);
-	const faxView = $derived.by(() => {
-		const fx = ownCall?.kind === 'fax' ? ownCall.fax : null;
-		if (!fx) return null;
-		const box = callerFax.boxes.find((b) => b.id === fx.box_id);
-		return {
-			direction: fx.direction,
-			box: box ? callerFax.boxName(box) : '',
-			page: fx.page > 0 ? fx.page : null,
-			pages: fx.page_count
-		};
-	});
+	const faxView = $derived(
+		faxCallView(ownCall, (id) => {
+			const box = callerFax.boxes.find((b) => b.id === id);
+			return box ? callerFax.boxName(box) : '';
+		})
+	);
 	let takingFax = $state(false);
 
 	async function takeFax() {

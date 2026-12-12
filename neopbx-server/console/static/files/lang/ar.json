@@ -1769,6 +1769,7 @@
       "arrived_other": "فاكس من {name}، {count} صفحات",
       "arrived_title": "وصل فاكس",
       "back": "العودة إلى الفاكسات",
+      "back_to_sender": "العودة إلى الفاكس",
       "boxes": "صناديق الفاكس",
       "call": "اتصال",
       "cancel": "إلغاء",
@@ -1814,7 +1815,9 @@
       "note": "ملاحظة على صفحة الغلاف",
       "note_placeholder": "ملاحظة للمستلم",
       "page": "الصفحة {page}",
+      "page_fit": "الصفحة كاملة",
       "page_of": "الصفحة {page} من {pages}",
+      "page_zoom": "تكبير",
       "pages_one": "{count} صفحة",
       "pages_other": "{count} صفحات",
       "pages_strip": "الصفحات",
@@ -1832,7 +1835,7 @@
         "sending_of": "إرسال الصفحة {page} من {pages}، {speed} كيلوبت/ث",
         "waiting": "بانتظار الإرسال"
       },
-      "queued_one": "الفاكس ذو الصفحة الواحدة في الطريق.",
+      "queued_one": "الفاكس ذو {count} صفحة في الطريق.",
       "queued_other": "الفاكس ذو {count} صفحات في الطريق.",
       "received": "مستلم",
       "refuse": {

@@ -6,8 +6,8 @@
  */
 
 import type { Fax } from '#lib/api/fax.ts';
-import { formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
-import { has, t } from '#lib/i18n/i18n.svelte.ts';
+import { LANGUAGE_FORMATS, formatLocale, formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
+import { has, i18n, t } from '#lib/i18n/i18n.svelte.ts';
 
 /**
  * Where a fax that goes out or comes in stands. The server reports the
@@ -123,8 +123,18 @@ export function matches(f: Fax, name: string, box: string, query: string): boole
 	return numberKey(f.remote_number).includes(numberKey(q));
 }
 
-function kbit(bps: number): string {
-	return formatNumber(bps / 1000, { maximumFractionDigits: 1 });
+/**
+ * The speed in the page's language: "14.4" on an English page, "14,4" on a
+ * German one, also in a browser set to another region. The Formats
+ * setting's region counts when its language is the page's.
+ */
+export function kbit(bps: number): string {
+	const formats = formatLocale();
+	const lang = i18n.lang || 'en';
+	const base = (tag: string) => tag.split('-')[0]?.toLowerCase() ?? '';
+	const locale =
+		base(formats) === base(lang) ? formats : (LANGUAGE_FORMATS[lang] ?? LANGUAGE_FORMATS[base(lang)] ?? lang);
+	return formatNumber(bps / 1000, { maximumFractionDigits: 1, locale });
 }
 
 /** The one line that says where a fax stands, in plain words; empty for a fax that is simply there */

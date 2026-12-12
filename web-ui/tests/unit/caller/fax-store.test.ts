@@ -6,8 +6,11 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { Fax } from '../../../src/lib/api/fax.ts';
-import { progressOf, share, stateText } from '../../../src/lib/fax/faxes.ts';
+import { kbit, progressOf, share, stateText } from '../../../src/lib/fax/faxes.ts';
+import de from '../../../../neopbx-server/console/static/files/lang/de.json';
+import { formatPrefs } from '#lib/i18n/prefs.svelte.ts';
 import { FaxStore } from '../../../src/lib/fax/store.svelte.ts';
+import { faxCallView } from '../../../src/lib/caller/views.ts';
 import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -174,5 +177,47 @@ describe('the progress fax.changed carries', () => {
 		expect(progressOf({ stage: 'failed', error: 'busy' })).toBeNull();
 		expect(progressOf({ stage: 'cancelled' })).toBeNull();
 		expect(progressOf({})).toBeNull();
+	});
+});
+
+describe('a fax call on the call screen', () => {
+	const fx = {
+		box_id: '4',
+		direction: 'out' as const,
+		stage: 'connected' as const,
+		page: 0,
+		pages_done: 0,
+		page_count: 7,
+		rate_bps: 0,
+		t38: true
+	};
+	const box = (id: string) => (id === '4' ? 'Office fax' : '');
+
+	test('is drawn from kind fax with its box, direction and pages; a voice call is not', () => {
+		expect(faxCallView({ kind: 'voice', fax: null }, box)).toBeNull();
+		expect(faxCallView({ kind: 'fax', fax: fx }, box)).toEqual({
+			direction: 'out',
+			box: 'Office fax',
+			page: null,
+			pages: 7
+		});
+		expect(faxCallView({ kind: 'fax', fax: { ...fx, page: 3 } }, box)).toMatchObject({ page: 3, pages: 7 });
+		expect(faxCallView(null, box)).toBeNull();
+	});
+});
+
+describe("a fax's speed", () => {
+	test("follows the page's language: 14.4 in English, 14,4 in German, also with Formats of another region", () => {
+		formatPrefs.formats = 'de-DE';
+		try {
+			setStrings('en', 'ltr', en as unknown as Strings);
+			expect(kbit(14400)).toBe('14.4');
+			setStrings('de', 'ltr', de as unknown as Strings);
+			expect(kbit(14400)).toBe('14,4');
+			formatPrefs.formats = 'en-GB';
+			expect(kbit(9600)).toBe('9,6');
+		} finally {
+			formatPrefs.formats = 'auto';
+		}
 	});
 });
