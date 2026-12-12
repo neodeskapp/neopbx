@@ -51,7 +51,6 @@
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Table from '#lib/ui/Table.svelte';
-	import Tabs from '#lib/ui/Tabs.svelte';
 	import Toolbar from '#lib/ui/Toolbar.svelte';
 	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
@@ -219,11 +218,6 @@
 		void loadDeliveries();
 	}
 
-	const tabs = $derived([
-		{ id: 'faxes', label: t('server.nav.faxes') },
-		{ id: 'boxes', label: t('fax.tab_boxes') }
-	]);
-
 	const boxOptions = $derived.by(() => {
 		const { shared, people } = boxGroups(store.boxes);
 		return [
@@ -307,8 +301,6 @@
 	</div>
 	{#if area && entry}<EntryTabs {area} {entry} />{/if}
 
-	<Tabs {tabs} value={tab} label={t('fax.tabs_label')} onchange={(id) => show({ tab: id })} />
-
 	{#if tab === 'faxes'}
 		{#if store.state === 'loading'}
 			<States kind="loading" message={t('fax.loading')} />
@@ -388,23 +380,22 @@
 			</div>
 		{/if}
 	{:else}
+		<!-- The entry's tab "Fax boxes" names the view: its heading is for screen readers (#1548) -->
 		<section class="section" aria-labelledby="fax-boxes-title">
-			<div class="section-head">
-				<h2 id="fax-boxes-title">{t('fax.boxes_title')}</h2>
-				{#if canEditBoxes}
-					<Button class="fax-add-box" icon={ICONS.add} onclick={() => (editing = null)}
-						>{t('fax.add_box')}</Button
-					>
-				{/if}
-			</div>
-			{#if store.boxes.length > 5}
+			<h2 id="fax-boxes-title" class="sr-only">{t('fax.boxes_title')}</h2>
+			{#if store.boxes.length > 5 || canEditBoxes}
 				<Toolbar>
-					{#snippet search()}<SearchField
-							class="fax-box-search"
-							label={t('fax.search_boxes')}
-							placeholder={t('fax.search_boxes_placeholder')}
-							bind:value={boxQuery}
-						/>{/snippet}
+					{#snippet search()}{#if store.boxes.length > 5}<SearchField
+								class="fax-box-search"
+								label={t('fax.search_boxes')}
+								placeholder={t('fax.search_boxes_placeholder')}
+								bind:value={boxQuery}
+							/>{/if}{/snippet}
+					{#snippet end()}{#if canEditBoxes}<Button
+								class="fax-add-box"
+								icon={ICONS.add}
+								onclick={() => (editing = null)}>{t('fax.add_box')}</Button
+							>{/if}{/snippet}
 				</Toolbar>
 			{/if}
 			<Table
@@ -476,16 +467,6 @@
 		margin: 0;
 		padding: var(--space-4) 0;
 		color: var(--text-muted);
-	}
-	.section-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-	}
-	.section-head h2 {
-		margin: 0;
 	}
 	.arrives {
 		display: block;

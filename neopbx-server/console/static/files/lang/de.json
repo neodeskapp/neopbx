@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} nimmt Faxe in {box} an.",
     "switch_person_label_one": "Nimmt Faxe auf der eigenen Nummer an",
     "switch_person_label_other": "Nimmt Faxe auf den eigenen Nummern an",
-    "tab_boxes": "Postfächer",
-    "tabs_label": "Faxlisten",
     "unknown_number": "Unbekannte Nummer"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Personen",
       "extensions": "Nebenstellen",
       "fax": "Fax",
+      "fax_boxes": "Faxpostfächer",
       "faxes": "Faxe",
       "hot_desking": "Hot Desking",
       "integrations": "Integrationen",

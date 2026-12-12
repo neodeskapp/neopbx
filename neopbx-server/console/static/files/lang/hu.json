@@ -4361,8 +4361,6 @@
     "switch_on_done": "A(z) {number} faxot fogad ide: {box}.",
     "switch_person_label_one": "Faxot fogad a saját számán",
     "switch_person_label_other": "Faxot fogad a saját számain",
-    "tab_boxes": "Dobozok",
-    "tabs_label": "Faxlisták",
     "unknown_number": "Ismeretlen szám"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Személyek",
       "extensions": "Mellékek",
       "fax": "Fax",
+      "fax_boxes": "Faxdobozok",
       "faxes": "Faxok",
       "hot_desking": "Közös munkaállomások",
       "integrations": "Integrációk",

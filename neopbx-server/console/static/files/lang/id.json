@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} menerima faks ke {box}.",
     "switch_person_label_one": "Menerima faks di nomornya",
     "switch_person_label_other": "Menerima faks di nomor-nomornya",
-    "tab_boxes": "Kotak",
-    "tabs_label": "Daftar faks",
     "unknown_number": "Nomor tidak dikenal"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Orang",
       "extensions": "Ekstensi",
       "fax": "Faks",
+      "fax_boxes": "Kotak faks",
       "faxes": "Faks",
       "hot_desking": "Meja bersama",
       "integrations": "Integrasi",

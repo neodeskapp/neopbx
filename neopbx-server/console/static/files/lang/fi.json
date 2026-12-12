@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} ottaa fakseja vastaan laatikkoon {box}.",
     "switch_person_label_one": "Ottaa fakseja vastaan omassa numerossaan",
     "switch_person_label_other": "Ottaa fakseja vastaan omissa numeroissaan",
-    "tab_boxes": "Laatikot",
-    "tabs_label": "Faksiluettelot",
     "unknown_number": "Tuntematon numero"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Henkilöt",
       "extensions": "Alanumerot",
       "fax": "Faksi",
+      "fax_boxes": "Faksilaatikot",
       "faxes": "Faksit",
       "hot_desking": "Vuorotyöpisteet",
       "integrations": "Integraatiot",

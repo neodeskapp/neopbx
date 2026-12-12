@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} приймає факси в {box}.",
     "switch_person_label_one": "Приймає факси на своєму номері",
     "switch_person_label_other": "Приймає факси на своїх номерах",
-    "tab_boxes": "Скриньки",
-    "tabs_label": "Списки факсів",
     "unknown_number": "Невідомий номер"
   },
   "forwarding": {
@@ -9197,6 +9195,7 @@
       "entry_people": "Люди",
       "extensions": "Внутрішні номери",
       "fax": "Факс",
+      "fax_boxes": "Факсові скриньки",
       "faxes": "Факси",
       "hot_desking": "Спільні робочі місця",
       "integrations": "Інтеграції",

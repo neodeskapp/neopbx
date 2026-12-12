@@ -4361,8 +4361,6 @@
     "switch_on_done": "يستقبل {number} الفاكسات في {box}.",
     "switch_person_label_one": "يستقبل الفاكسات على رقمه",
     "switch_person_label_other": "يستقبل الفاكسات على أرقامه",
-    "tab_boxes": "الصناديق",
-    "tabs_label": "قوائم الفاكس",
     "unknown_number": "رقم غير معروف"
   },
   "forwarding": {
@@ -9197,6 +9195,7 @@
       "entry_people": "الأشخاص",
       "extensions": "التحويلات الداخلية",
       "fax": "الفاكس",
+      "fax_boxes": "صناديق الفاكس",
       "faxes": "الفاكسات",
       "hot_desking": "المكاتب المشتركة",
       "integrations": "التكاملات",

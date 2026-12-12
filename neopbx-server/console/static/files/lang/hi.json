@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} फ़ैक्स {box} में लेता है।",
     "switch_person_label_one": "अपने नंबर पर फ़ैक्स लेता है",
     "switch_person_label_other": "अपने नंबरों पर फ़ैक्स लेता है",
-    "tab_boxes": "बॉक्स",
-    "tabs_label": "फ़ैक्स सूचियाँ",
     "unknown_number": "अज्ञात नंबर"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "लोग",
       "extensions": "एक्सटेंशन",
       "fax": "फ़ैक्स",
+      "fax_boxes": "फ़ैक्स बॉक्स",
       "faxes": "फ़ैक्स",
       "hot_desking": "साझा डेस्क",
       "integrations": "इंटीग्रेशन",

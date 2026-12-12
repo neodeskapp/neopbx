@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number}은(는) 팩스를 {box}(으)로 받습니다.",
     "switch_person_label_one": "본인 번호로 팩스 받음",
     "switch_person_label_other": "본인 번호로 팩스 받음",
-    "tab_boxes": "팩스함",
-    "tabs_label": "팩스 목록",
     "unknown_number": "알 수 없는 번호"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "구성원",
       "extensions": "내선",
       "fax": "팩스",
+      "fax_boxes": "팩스함",
       "faxes": "팩스",
       "hot_desking": "공유 데스크",
       "integrations": "통합",

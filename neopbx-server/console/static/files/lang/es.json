@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} recibe faxes en {box}.",
     "switch_person_label_one": "Recibe faxes en su número",
     "switch_person_label_other": "Recibe faxes en sus números",
-    "tab_boxes": "Buzones",
-    "tabs_label": "Listas de fax",
     "unknown_number": "Número desconocido"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Personas",
       "extensions": "Extensiones",
       "fax": "Fax",
+      "fax_boxes": "Buzones de fax",
       "faxes": "Faxes",
       "hot_desking": "Puesto compartido",
       "integrations": "Integraciones",

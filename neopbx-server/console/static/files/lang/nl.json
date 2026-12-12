@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} ontvangt faxen in {box}.",
     "switch_person_label_one": "Ontvangt faxen op het eigen nummer",
     "switch_person_label_other": "Ontvangt faxen op de eigen nummers",
-    "tab_boxes": "Boxen",
-    "tabs_label": "Faxlijsten",
     "unknown_number": "Onbekend nummer"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Personen",
       "extensions": "Toestellen",
       "fax": "Fax",
+      "fax_boxes": "Faxboxen",
       "faxes": "Faxen",
       "hot_desking": "Flexplekken",
       "integrations": "Integraties",

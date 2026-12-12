@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} 将传真接收到 {box}。",
     "switch_person_label_one": "在自己的号码上接收传真",
     "switch_person_label_other": "在自己的号码上接收传真",
-    "tab_boxes": "传真箱",
-    "tabs_label": "传真列表",
     "unknown_number": "未知号码"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "人员",
       "extensions": "分机",
       "fax": "传真",
+      "fax_boxes": "传真箱",
       "faxes": "传真",
       "hot_desking": "共享工位",
       "integrations": "集成",

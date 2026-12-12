@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} přijímá faxy do schránky {box}.",
     "switch_person_label_one": "Přijímá faxy na svém čísle",
     "switch_person_label_other": "Přijímá faxy na svých číslech",
-    "tab_boxes": "Schránky",
-    "tabs_label": "Seznamy faxů",
     "unknown_number": "Neznámé číslo"
   },
   "forwarding": {
@@ -9195,6 +9193,7 @@
       "entry_people": "Lidé",
       "extensions": "Linky pobočky",
       "fax": "Fax",
+      "fax_boxes": "Faxové schránky",
       "faxes": "Faxy",
       "hot_desking": "Sdílená pracoviště",
       "integrations": "Integrace",

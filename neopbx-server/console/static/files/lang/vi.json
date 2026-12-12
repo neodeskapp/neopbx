@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} nhận fax vào {box}.",
     "switch_person_label_one": "Nhận fax trên số của họ",
     "switch_person_label_other": "Nhận fax trên các số của họ",
-    "tab_boxes": "Hộp",
-    "tabs_label": "Danh sách fax",
     "unknown_number": "Số không xác định"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Nhân sự",
       "extensions": "Số máy lẻ",
       "fax": "Fax",
+      "fax_boxes": "Hộp fax",
       "faxes": "Fax",
       "hot_desking": "Bàn làm việc chung",
       "integrations": "Tích hợp",

@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} tar imot faks i {box}.",
     "switch_person_label_one": "Tar imot faks på nummeret sitt",
     "switch_person_label_other": "Tar imot faks på numrene sine",
-    "tab_boxes": "Bokser",
-    "tabs_label": "Fakslister",
     "unknown_number": "Ukjent nummer"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Personer",
       "extensions": "Internnumre",
       "fax": "Faks",
+      "fax_boxes": "Faksbokser",
       "faxes": "Fakser",
       "hot_desking": "Hot desking",
       "integrations": "Integrasjoner",

@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} はファクスを {box} に受信します。",
     "switch_person_label_one": "自分の番号でファクスを受信",
     "switch_person_label_other": "自分の番号でファクスを受信",
-    "tab_boxes": "ボックス",
-    "tabs_label": "ファクス一覧",
     "unknown_number": "不明な番号"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "メンバー",
       "extensions": "内線",
       "fax": "FAX",
+      "fax_boxes": "ファクスボックス",
       "faxes": "FAX",
       "hot_desking": "ホットデスク",
       "integrations": "連携",

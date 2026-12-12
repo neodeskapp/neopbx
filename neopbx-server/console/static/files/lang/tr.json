@@ -4361,8 +4361,6 @@
     "switch_on_done": "{number} faksları {box} kutusuna alır.",
     "switch_person_label_one": "Kendi numarasında faks alır",
     "switch_person_label_other": "Kendi numaralarında faks alır",
-    "tab_boxes": "Kutular",
-    "tabs_label": "Faks listeleri",
     "unknown_number": "Bilinmeyen numara"
   },
   "forwarding": {
@@ -9194,6 +9192,7 @@
       "entry_people": "Kişiler",
       "extensions": "Dahililer",
       "fax": "Faks",
+      "fax_boxes": "Faks kutuları",
       "faxes": "Fakslar",
       "hot_desking": "Ortak masalar",
       "integrations": "Entegrasyonlar",
