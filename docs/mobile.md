@@ -478,8 +478,10 @@ action and setting is left out.
   subject, the box and three or more digits of the number in either form, and a box filter only
   for someone who reads more than one box. Wider than 720 px the opened fax sits beside the list.
 - **Live**: `faxLiveChangesProvider` takes `fax.changed` from the live socket. A known fax takes
-  the members the message carries (its stage, page, speed, tries); a new fax, and one read or
-  unread elsewhere, is read whole; `resync` loads the list again. The unread count reloads after
+  the members the message carries (its stage, page, speed, tries); a new fax of one of the
+  person's own boxes, and one read or unread elsewhere, is read whole (the socket also brings faxes
+  that `fax.view` and `fax.edit` reach, which the list leaves out); `resync` loads the list again
+  and reads each fax the person follows in the sending line. The unread count reloads after
   every message that is no page.
 - **Progress** (`fax_progress.dart`): one line drawn from the stage model alone, in the web
   caller's words: "Waiting to be sent", "Dialling", "Connected", "Sending page 3 of 7, 14,4
@@ -492,7 +494,9 @@ action and setting is left out.
   at the server's next width step, swipe and pinch on a phone; where there is room a strip of
   pages beside it and the arrow keys. Opening a received fax marks it read. Answer by fax, Call,
   Share PDF, and under More: Download as PDF, Forward by mail, Mark unread, Delete. Stop on a fax
-  that runs, Send again on one that failed or was stopped.
+  that runs, Send again on one that failed or was stopped. Share PDF and Download write the PDF to
+  the app's cache (`fax/` in the chat's cache folder, which no backup takes); only the latest stays,
+  and signing out of any phone system removes it. Pages and scans stay in memory.
 - **The sender** (`FaxSenderScreen`): a number, or a phonebook contact with a fax number found by
   name; the box when the person may send from more than one; PDFs and pictures from the files
   (`FaxFilePlatform`: the chat's pickers on a phone, the system's file dialog on a computer),
