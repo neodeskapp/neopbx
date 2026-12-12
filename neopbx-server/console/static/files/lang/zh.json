@@ -6264,7 +6264,6 @@
       "strip_search": "姓名或号码",
       "tray_call": "拨打 {name}",
       "tray_call_from": "通过 {system} 拨打",
-      "tray_close_text": "关闭窗口后来电仍会响铃。",
       "tray_keep_running": "继续运行",
       "voicemail_mic_denied": "NeoPBX 需要麦克风来录制问候语。请在电脑设置中允许 NeoPBX 使用麦克风，然后重试。"
     },

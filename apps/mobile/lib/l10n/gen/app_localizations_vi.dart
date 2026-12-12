@@ -1692,9 +1692,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.';
-
-  @override
   String get desktopTrayInCall => 'Đang gọi';
 
   @override

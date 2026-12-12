@@ -6264,7 +6264,6 @@
       "strip_search": "Jméno nebo číslo",
       "tray_call": "Volat {name}",
       "tray_call_from": "Volat přes {system}",
-      "tray_close_text": "Hovory zvoní, i když je okno zavřené.",
       "tray_keep_running": "Nechat běžet",
       "voicemail_mic_denied": "NeoPBX potřebuje mikrofon, aby mohl nahrát pozdrav. Povolte mikrofon pro NeoPBX v nastavení počítače a zkuste to znovu."
     },

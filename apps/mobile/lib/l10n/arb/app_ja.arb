@@ -501,7 +501,6 @@
   "desktopStripSearch": "名前または番号",
   "desktopTrayCall": "{name} に発信",
   "desktopTrayCallFrom": "{system} から発信",
-  "desktopTrayCloseText": "ウィンドウを閉じていても着信は鳴ります。",
   "desktopTrayInCall": "通話中",
   "desktopTrayKeepRunning": "動作を続ける",
   "desktopTrayQuit": "終了",

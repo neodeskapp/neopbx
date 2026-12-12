@@ -6264,7 +6264,6 @@
       "strip_search": "Nome o numero",
       "tray_call": "Chiama {name}",
       "tray_call_from": "Chiama da {system}",
-      "tray_close_text": "Le chiamate squillano anche a finestra chiusa.",
       "tray_keep_running": "Continua",
       "voicemail_mic_denied": "NeoPBX ha bisogno del microfono per registrare un messaggio di benvenuto. Consenti il microfono per NeoPBX nelle impostazioni del computer, poi riprova."
     },

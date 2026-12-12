@@ -6264,7 +6264,6 @@
       "strip_search": "Nombre o número",
       "tray_call": "Llamar a {name}",
       "tray_call_from": "Llamar desde {system}",
-      "tray_close_text": "Las llamadas siguen sonando con la ventana cerrada.",
       "tray_keep_running": "Seguir activo",
       "voicemail_mic_denied": "NeoPBX necesita el micrófono para grabar un saludo. Permite el micrófono para NeoPBX en los ajustes del ordenador y vuelve a intentarlo."
     },
