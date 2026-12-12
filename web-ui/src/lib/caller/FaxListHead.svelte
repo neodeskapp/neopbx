@@ -19,8 +19,14 @@
 			label={t('caller.fax.search')}
 			placeholder={t('caller.fax.search_placeholder')}
 		/>
-		<Btn variant="primary" glyph="fax" haspopup onclick={oncompose}>{t('caller.fax.send')}</Btn>
+		{#if callerFax.canSend}
+			<Btn variant="primary" glyph="fax" haspopup onclick={oncompose}>{t('caller.fax.send')}</Btn>
+		{/if}
 	</div>
+	{#if !callerFax.canSend}
+		<!-- A person without an extension reads their box but sends nothing: said once, where Send fax would be -->
+		<p class="quiet">{t('caller.fax.refuse.no_extension')}</p>
+	{/if}
 	{#if callerFax.boxes.length > 1}
 		<Chips
 			label={t('caller.fax.boxes')}
@@ -42,6 +48,10 @@
 		display: flex;
 		align-items: center;
 		gap: var(--np-space-2);
+	}
+	.quiet {
+		margin: var(--np-space-2) 0 0;
+		color: var(--np-ink-2);
 	}
 	.np-fax-head :global(.np-chips) {
 		padding-block-end: var(--np-space-2);

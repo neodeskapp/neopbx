@@ -334,8 +334,14 @@ test.describe('the sender', () => {
 		await open(page, '/phone/fax', 'Fax');
 		await page.getByRole('button', { name: 'Send fax' }).click();
 		const sender = dialog(page, 'New fax');
-		// One box to send from: no choice
-		await expect(sender.getByLabel('From')).toHaveCount(0);
+		// From only when the person may send from more than one box; their own box comes first
+		const sendable = (
+			(await (await page.request.get('/api/fax/boxes?sendable=true&limit=100')).json()) as {
+				data: { items: unknown[] };
+			}
+		).data.items.length;
+		if (sendable > 1) await expect(sender.getByLabel('From')).toHaveValue(/.+/);
+		else await expect(sender.getByLabel('From')).toHaveCount(0);
 		await sender.getByLabel('To').fill('Fern');
 		await sender.getByRole('button', { name: /Fernhill Supplies/ }).click();
 		await sender.locator('input[type=file]').setInputFiles([

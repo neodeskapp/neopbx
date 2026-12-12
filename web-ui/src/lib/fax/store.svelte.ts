@@ -26,7 +26,16 @@ import {
 	type FaxBox
 } from '#lib/api/fax.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
-import { isFailed, isLive, isUnread, matches, nameOf as nameOfWith, type FaxProgress } from './faxes.ts';
+import {
+	isFailed,
+	isLive,
+	isUnread,
+	matches,
+	nameOf as nameOfWith,
+	progressOf,
+	type FaxProgress,
+	type FaxStageMembers
+} from './faxes.ts';
 
 /** What a fax to send starts with: a number and a name, from a contact or a fax being answered, and documents handed in */
 export interface FaxDraft {
@@ -37,13 +46,11 @@ export interface FaxDraft {
 	files: File[];
 }
 
-/** A fax.changed event of the console's socket */
-export interface FaxEvent {
+/** A fax.changed message of the console's socket, with how far the fax got */
+export interface FaxEvent extends FaxStageMembers {
 	id: string;
 	box_id: string;
 	event: string;
-	/** Where a fax on its way stands, when the event carries it */
-	progress?: FaxProgress;
 }
 
 /** What can be done with a fax */
@@ -64,8 +71,10 @@ export interface FaxScope {
 
 export class FaxStore {
 	boxes = $state.raw<FaxBox[]>([]);
-	/** The boxes the person may send from, read when the sender opens */
+	/** The boxes the person may send from, read with the list and when the sender opens */
 	sendable = $state.raw<FaxBox[]>([]);
+	/** The person may send at all: someone without an extension reads their box but sends nothing */
+	canSend = $state(true);
 	items = $state.raw<Fax[]>([]);
 	state = $state<'loading' | 'ready' | 'error' | 'none'>('loading');
 	error = $state('');
@@ -154,13 +163,13 @@ export class FaxStore {
 			case 'retry':
 				return f.direction === 'out' && !live && (isFailed(f, p) || f.status === 'cancelled');
 			case 'answer':
-				return f.direction === 'in' && !!f.remote_number;
+				return f.direction === 'in' && !!f.remote_number && this.canSend;
 			case 'forward':
 				return f.has_document && this.forward !== 'off';
 			case 'unread':
 				return f.direction === 'in' && !!f.read_at;
 			case 'new_to':
-				return f.direction === 'out' && f.status === 'sent' && !!f.remote_number;
+				return f.direction === 'out' && f.status === 'sent' && !!f.remote_number && this.canSend;
 			case 'delete':
 				return !live;
 		}
@@ -168,7 +177,17 @@ export class FaxStore {
 
 	async loadBoxes(): Promise<void> {
 		try {
-			this.boxes = (await listBoxes({ limit: 100, offset: 0, mine: this.scope.mine || undefined })).items;
+			const first = !this.loadedBoxes;
+			const [boxes, sendable] = await Promise.all([
+				listBoxes({ limit: 100, offset: 0, mine: this.scope.mine || undefined }),
+				// Whether the person may send at all, once: it changes only with their extension
+				first ? listBoxes({ limit: 100, offset: 0, sendable: true }).catch(() => null) : null
+			]);
+			this.boxes = boxes.items;
+			if (sendable) {
+				this.sendable = sendable.items;
+				this.canSend = sendable.items.length > 0;
+			}
 			this.loadedBoxes = true;
 		} catch {
 			// The list stays away until the boxes load
@@ -206,7 +225,15 @@ export class FaxStore {
 
 	/** A fax.changed event: progress as it comes, the count and the list again; a fax that arrived is handed on */
 	async changed(ev: FaxEvent): Promise<void> {
-		if (ev.progress) this.progress = { ...this.progress, [ev.id]: ev.progress };
+		// How far it got, as it comes; at rest the fax's own status says it
+		const p = progressOf(ev);
+		if (p) this.progress = { ...this.progress, [ev.id]: p };
+		else if (this.progress[ev.id]) {
+			const { [ev.id]: _gone, ...rest } = this.progress;
+			this.progress = rest;
+		}
+		// A step of a running fax needs no reload: the line and the meter follow the message
+		if (ev.event === 'progress' && p) return;
 		// Decided before anything loads: another event of the same moment may load the list first
 		const arrived = ev.event === 'received' && !this.known.has(ev.id);
 		if (arrived) this.known.add(ev.id);

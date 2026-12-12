@@ -31,6 +31,51 @@ export interface FaxProgress {
 	reason: string;
 }
 
+/** The members of a fax.changed message that say how far a fax got (docs/fax.md, Progress) */
+export interface FaxStageMembers {
+	direction?: 'in' | 'out';
+	stage?: string;
+	page?: number;
+	pages?: number;
+	rate_bps?: number;
+	attempts?: number;
+	max_attempts?: number;
+	next_attempt_at?: string | null;
+	error?: string;
+}
+
+/**
+ * The live progress a fax.changed message carries, or null when the fax
+ * is at rest (done, failed, cancelled, or no stage): then the fax's own
+ * status, loaded again, says where it stands.
+ */
+export function progressOf(m: FaxStageMembers): FaxProgress | null {
+	const base = {
+		page: m.page ?? 0,
+		pages: m.direction === 'in' ? 0 : (m.pages ?? 0),
+		rateBps: m.rate_bps ?? 0,
+		retryAt: null,
+		attempt: (m.attempts ?? 0) + 1,
+		attempts: m.max_attempts ?? 0,
+		reason: m.error ?? ''
+	};
+	switch (m.stage) {
+		case 'queued':
+			return { ...base, phase: 'waiting' };
+		case 'retry_wait':
+			return { ...base, phase: 'retry', retryAt: m.next_attempt_at ?? null };
+		case 'dialling':
+			return { ...base, phase: 'dialling' };
+		case 'connected':
+			return { ...base, phase: 'connected' };
+		case 'sending':
+		case 'receiving':
+			return { ...base, phase: 'pages' };
+		default:
+			return null;
+	}
+}
+
 /** A received fax nobody opened */
 export function isUnread(f: Fax): boolean {
 	return f.direction === 'in' && f.status === 'received' && !f.read_at;

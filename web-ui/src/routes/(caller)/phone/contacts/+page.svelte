@@ -449,7 +449,7 @@
 					<span>{t('webcaller.contacts.call_kind', { kind: t(KIND_KEY[x.kind]) })}</span>
 				</button>
 			{/each}
-			{#if callerFax.available}
+			{#if callerFax.available && callerFax.canSend}
 				{#each entry.numbers.filter((x) => x.kind === 'fax') as x (x.number)}
 					<button
 						type="button"

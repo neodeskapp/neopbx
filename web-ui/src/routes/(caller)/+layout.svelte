@@ -30,6 +30,7 @@
 	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
 	import DialPad from '#lib/caller/DialPad.svelte';
 	import { callerFax } from '#lib/caller/fax.svelte.ts';
+	import type { FaxEvent } from '#lib/fax/store.svelte.ts';
 	import FirstRun from '#lib/caller/FirstRun.svelte';
 	import Glyph from '#lib/caller/Glyph.svelte';
 	import { keyAction } from '#lib/caller/keyboard.ts';
@@ -349,7 +350,7 @@
 	$effect(() =>
 		onConsoleEvents((ev) => {
 			if (ev.type === 'fax.changed' && ev.fax && typeof ev.fax === 'object') {
-				void callerFax.changed(ev.fax as { id: string; box_id: string; event: string });
+				void callerFax.changed(ev.fax as FaxEvent);
 			} else if (ev.type === 'resync') {
 				void callerFax.loadBoxes();
 				if (callerFax.state === 'ready') void callerFax.load();
