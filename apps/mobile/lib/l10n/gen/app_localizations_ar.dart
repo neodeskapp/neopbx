@@ -1688,9 +1688,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'تظل المكالمات ترن والنافذة مغلقة.';
-
-  @override
   String get desktopTrayInCall => 'في مكالمة';
 
   @override

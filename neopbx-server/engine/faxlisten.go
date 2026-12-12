@@ -257,7 +257,7 @@ func (c *Call) faxHeard() {
 	}
 	c.stopListening(FaxHeard)
 	c.Logger().Info("fax machine detected")
-	l.diverted = c.turnIntoFax(l.leg) > 0
+	l.diverted = c.turnIntoFax(l.leg, l.box) > 0
 	c.Enter(&faxArrival{})
 }
 
@@ -266,8 +266,8 @@ func (c *Call) faxHeard() {
 // no missed call while the fax may still come), a recording stops and
 // listening in ends, and nothing of the call is recorded from now on. It
 // returns how many devices that rang it stopped.
-func (c *Call) turnIntoFax(keep *Leg) int {
-	c.markFax()
+func (c *Call) turnIntoFax(keep *Leg, box Ref) int {
+	c.markFax(box.ID, FaxIn)
 	c.abortMove()
 	rang := 0
 	for _, l := range c.legs {
@@ -295,39 +295,15 @@ func (c *Call) noteFaxMissed(last Application) {
 	if l == nil || !l.diverted || l.missed {
 		return
 	}
-	pages := 0
-	if fr, ok := last.(*FaxReceive); ok && fr.s != nil {
-		pages = fr.s.result.Pages
-	}
-	if pages > 0 {
+	// A fax whose first page began is a fax, failed or not, also with no
+	// page whole: the box shows it, so it is no missed call
+	// (FaxResult.PageStarted).
+	if fr, ok := last.(*FaxReceive); ok && fr.s != nil && (fr.s.result.Pages > 0 || fr.s.result.PageStarted) {
 		return
 	}
 	l.missed = true
 	c.UpdateSpan(l.span, func(s *Segment) { s.Detail = FaxMissed })
 	c.Logger().Info("a call taken from ringing phones as a fax brought no page: a missed call")
-}
-
-// markFax makes c a fax call: its companions end (a recording that runs
-// is dropped, docs/fax.md), no companion starts again, the calls that
-// listen in on it end, and the listening stops.
-func (c *Call) markFax() {
-	if c.fax {
-		return
-	}
-	c.fax = true
-	c.stopListening(FaxNotHeard)
-	if len(c.companions) > 0 {
-		c.endCompanions()
-		c.companions = nil
-	}
-	c.companionsAsked = true
-	c.companionsDue = false
-	for _, o := range c.e.order {
-		if m := o.MonitorOf(); m != nil && m.CallID == c.ID && !o.ended {
-			o.End(OutcomeAnswered, EndedBySystem, 0)
-		}
-	}
-	c.dirty = true
 }
 
 // faxArrival waits for the caller's channel to come back from the "fax"
@@ -602,7 +578,7 @@ func (e *Engine) takeAsFax(callID, extensionID string, box Ref) error {
 	if c.segment >= 0 {
 		c.closeSegment(SegmentTakenAsFax)
 	}
-	c.turnIntoFax(other)
+	c.turnIntoFax(other, box)
 	if c.caller != other {
 		c.caller = other
 	}
