@@ -206,7 +206,7 @@ func init() {
 		contract.Case{
 			Name: "settings-forward-domains", Method: "PATCH", Path: "/api/fax/settings", Roles: contract.Roles("owner"),
 			Headers: forwardBearer, NoCookies: true,
-			Body:    map[string]any{"forward": "domains", "forward_domains": []string{"Fernhill.Example"}},
+			Body: map[string]any{"forward": "domains", "forward_domains": []string{"Fernhill.Example"}},
 		},
 		contract.Case{Name: "limits-forward-domains", Path: "/api/fax/limits", Roles: contract.Roles("owner"), Volatile: []string{"data.pdf", "data.types"}},
 		contract.Case{Name: "fax-forward-other-domain", Method: "POST", Path: "/api/faxes/{fax_in}/forward", Roles: contract.Roles("owner"),
