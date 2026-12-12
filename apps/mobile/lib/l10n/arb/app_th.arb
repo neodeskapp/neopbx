@@ -501,7 +501,6 @@
   "desktopStripSearch": "ชื่อหรือหมายเลข",
   "desktopTrayCall": "โทรหา {name}",
   "desktopTrayCallFrom": "โทรจาก {system}",
-  "desktopTrayCloseText": "สายเรียกเข้ายังดังแม้ปิดหน้าต่างแล้ว",
   "desktopTrayInCall": "อยู่ในสาย",
   "desktopTrayKeepRunning": "ทำงานต่อ",
   "desktopTrayQuit": "ออก",

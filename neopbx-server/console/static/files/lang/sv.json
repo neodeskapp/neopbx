@@ -6242,7 +6242,6 @@
       "strip_search": "Namn eller nummer",
       "tray_call": "Ring {name}",
       "tray_call_from": "Ring från {system}",
-      "tray_close_text": "Samtal ringer även när fönstret är stängt.",
       "tray_keep_running": "Fortsätt köra",
       "voicemail_mic_denied": "NeoPBX behöver mikrofonen för att spela in en hälsning. Tillåt mikrofonen för NeoPBX i datorns inställningar och försök igen."
     },

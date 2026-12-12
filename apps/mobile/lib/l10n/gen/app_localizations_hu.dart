@@ -1699,9 +1699,6 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'A hívások akkor is csörögnek, ha az ablak zárva van.';
-
-  @override
   String get desktopTrayInCall => 'Hívásban';
 
   @override

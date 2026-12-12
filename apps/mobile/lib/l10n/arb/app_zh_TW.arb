@@ -501,7 +501,6 @@
   "desktopStripSearch": "姓名或號碼",
   "desktopTrayCall": "撥打 {name}",
   "desktopTrayCallFrom": "透過 {system} 撥打",
-  "desktopTrayCloseText": "關閉視窗後來電仍會響鈴。",
   "desktopTrayInCall": "通話中",
   "desktopTrayKeepRunning": "繼續執行",
   "desktopTrayQuit": "結束",

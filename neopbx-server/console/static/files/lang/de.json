@@ -6242,7 +6242,6 @@
       "strip_search": "Name oder Nummer",
       "tray_call": "{name} anrufen",
       "tray_call_from": "Anrufen über {system}",
-      "tray_close_text": "Anrufe klingeln weiter, auch wenn das Fenster zu ist.",
       "tray_keep_running": "Weiterlaufen lassen",
       "voicemail_mic_denied": "NeoPBX braucht das Mikrofon, um eine Ansage aufzunehmen. Erlaube das Mikrofon für NeoPBX in den Einstellungen des Computers und versuche es erneut."
     },
