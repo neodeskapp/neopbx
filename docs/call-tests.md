@@ -196,6 +196,11 @@ NEOPBX_CALL_TESTS_SLOW=1 NEOPBX_TAKE_AS_FAX_AFTER=60s go test -tags calls -run T
 seconds after the answer, or after `NEOPBX_TAKE_AS_FAX_AFTER`: it passes at 30 and 50 seconds and
 fails at 60, when the fax peer gave up ([fax.md](fax.md#take-as-fax)).
 
+`TestAFaxToAListeningNumberWithVoicemailLeavesNoMessage` sends a page from the fax peer to a
+listening number whose destination is a voicemail box that records at once (no sound pack): the
+fax lands, and the box and Asterisk's recording folder stay empty. It fails without the discard of
+#1491.
+
 `TestFaxDetectionTakesAFaxOnAVoiceNumber` sends a page to a voice number that listens; it is slow
 only so the `calls` package stays under go test's ten minutes (#1465), since
 `TestAFaxStopsTheRingingPhoneAndLandsInTheBox` proves the same on every pull request.
