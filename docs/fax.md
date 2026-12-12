@@ -698,6 +698,11 @@ A call that became a fax says so wherever the API answers calls:
 | A person's own calls (`GET /api/me/calls`) | the same `kind` and `fax` |
 | The call log (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`) | `kind` `fax` and `fax_box_id` |
 
+No phone of a person is in a fax call, so it is nobody's call on the people's side: presence, the
+people list of Supervisor > Live and the switchboard leave it out, a person whose fax goes out
+stays idle and counts as free for their queues (the queue engine never counted the fax's trunk
+legs), and a fax call never waits on the switchboard. The active calls show it as a fax.
+
 Every other call has `kind` `voice` and `fax` null. A call is a fax call when it is received into a
 box, when its fax machine is detected, when a person takes it as a fax, and from its first moment
 when the server sends a fax (#1452). While the fax runs, each change of its fax (a page, the speed,
