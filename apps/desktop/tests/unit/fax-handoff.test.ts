@@ -151,6 +151,37 @@ describe("a printout for the web caller's fax sender", () => {
 		expect((await t.h.listen('sys-a')).open?.id).toBe('p1');
 	});
 
+	it('a system in the background takes nothing, though its page listens', async () => {
+		const t = setup('sys-a');
+		await t.h.listen('sys-a');
+		await t.h.listen('sys-b');
+		await t.print(printout('old'));
+		t.h.unlisten('sys-a');
+		await t.h.done('sys-a', ['old'], false, '');
+		await t.print(printout('p1'));
+		expect(await t.h.take('sys-b')).toBeNull();
+		expect(t.events.filter((x) => x.systemId === 'sys-b')).toEqual([]);
+		// The system on screen still can
+		await t.h.listen('sys-a');
+		expect((await t.h.take('sys-a'))?.id).toBe('p1');
+	});
+
+	it('a page that loads again gets the first printout it held; one joined to it is not let go unseen', async () => {
+		const t = setup();
+		await t.h.listen('sys-a');
+		await t.print(printout('p1', 2));
+		await t.print(printout('p2', 3));
+		await t.h.take('sys-a');
+		// The page loads again: its sender gets p1's pages, not p2's
+		t.h.unlisten('sys-a');
+		expect((await t.h.listen('sys-a')).open?.id).toBe('p1');
+		expect(await t.h.done('sys-a', ['p1'], true, '41')).toBe(true);
+		expect(t.dropped).toEqual(['p1']);
+		expect(t.sent).toEqual([{ systemId: 'sys-a', faxId: '41', pages: 2 }]);
+		expect(t.events.at(-1)!.e).toMatchObject({ open: null, waiting: 1 });
+		expect((await t.h.take('sys-a'))?.id).toBe('p2');
+	});
+
 	it('a page that does not listen gets nothing, also when asked', async () => {
 		const t = setup();
 		await t.print(printout('p1'));

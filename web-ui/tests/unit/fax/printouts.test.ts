@@ -82,6 +82,23 @@ describe('printouts of the desktop app for the fax sender', () => {
 		expect(b.bridge.faxPrintoutDone).toHaveBeenCalledTimes(2);
 	});
 
+	it('listening again while the sender has the pages adds them no second time', async () => {
+		const opened: File[][] = [];
+		const p = new FaxPrintouts((files) => opened.push(files));
+		const b = fakeBridge();
+		const stop = p.start(b.bridge);
+		b.send({ open: { id: 'p1', name: 'Invoice', pages: 2, file: tiff }, waiting: 1, since: '' });
+		await p.take();
+		stop();
+		// The layout mounts again; the app hands it the printout its sender held
+		p.start(b.bridge);
+		b.send({ open: { id: 'p1', name: 'Invoice', pages: 2, file: tiff }, waiting: 0, since: '' });
+		expect(opened).toHaveLength(1);
+		expect(p.held).toEqual(['p1', 'p2']);
+		p.done(true, '41');
+		expect(b.bridge.faxPrintoutDone).toHaveBeenLastCalledWith(['p1', 'p2'], { sent: true, faxId: '41' });
+	});
+
 	it("a printout's name never becomes a path", () => {
 		const f = printoutFile({ id: 'p1', name: '../../etc/passwd', pages: 1, file: tiff });
 		expect(f.name).not.toMatch(/[\\/]/);

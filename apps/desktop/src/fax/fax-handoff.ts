@@ -182,7 +182,8 @@ export class PrintoutHandoff {
 	 * first.
 	 */
 	async take(systemId: string): Promise<PrintoutForPage | null> {
-		if (!this.listening.has(systemId)) return null;
+		// Only the page on screen, where the person asks: a system in the background takes nothing
+		if (!this.listening.has(systemId) || systemId !== this.d.activeSystem()) return null;
 		if (this.handed && this.handed.systemId !== systemId) return null;
 		const list = await this.d.printouts();
 		const held = this.handed?.ids ?? [];
@@ -198,13 +199,19 @@ export class PrintoutHandoff {
 		return this.payload(p);
 	}
 
-	/** The sender sent the printouts or was closed: they go, and one printed meanwhile comes next */
+	/**
+	 * The sender sent the printouts or was closed: the ones it names go, and
+	 * one printed meanwhile comes next. One it held but does not name (its
+	 * page loaded again and got only the first) waits again, offered.
+	 */
 	async done(systemId: string, ids: string[], sent: boolean, faxId: string): Promise<boolean> {
 		const held = this.handed;
 		if (!held || held.systemId !== systemId || !ids.every((id) => held.ids.includes(id))) return false;
 		this.handed = null;
-		for (const id of held.ids) await this.d.drop(id).catch(() => undefined);
-		if (sent && faxId) this.d.sent(systemId, faxId, held.pages);
+		const named = (await this.d.printouts()).filter((p) => ids.includes(p.id));
+		const pages = held.ids.length === ids.length ? held.pages : named.reduce((n, p) => n + p.pages, 0);
+		for (const id of ids) await this.d.drop(id).catch(() => undefined);
+		if (sent && faxId) this.d.sent(systemId, faxId, pages);
 		await this.changed(await this.d.printouts());
 		return true;
 	}

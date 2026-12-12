@@ -69,7 +69,9 @@ export class FaxPrintouts {
 		const before = this.waiting;
 		this.waiting = e.waiting;
 		this.since = e.since;
-		if (e.open) {
+		if (e.open && this.held.includes(e.open.id)) {
+			// The layout listens again while its sender still has these pages
+		} else if (e.open) {
 			this.held = [e.open.id];
 			this.open([printoutFile(e.open)]);
 		} else if (!this.held.length && e.waiting > 0 && before === 0) {
