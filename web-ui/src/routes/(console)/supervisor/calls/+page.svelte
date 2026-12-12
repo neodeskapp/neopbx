@@ -6,6 +6,7 @@
   call.ended over /ws/console-events (no polling loop).
 -->
 <script lang="ts">
+	import Icon from '#lib/ui/Icon.svelte';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -672,7 +673,8 @@
 				<div class="list-rows" bind:this={listEl} tabindex="-1">
 					{#each rows as c (c.id)}
 						{@const primary = callPrimaryParty(c, t('calls.anonymous'), t('calls.help_line'))}
-						{@const missed = isMissedCall(c)}
+						{@const fax = c.kind === 'fax'}
+						{@const missed = !fax && isMissedCall(c)}
 						{@const subParts = callRowSummaryParts(c, names, t)}
 						{@const durSec = callDurationSeconds(c)}
 						<a
@@ -682,12 +684,16 @@
 						>
 							<span
 								class={['dir-ic', missed && 'is-missed']}
-								title={missed
-									? t('supervisor.calls_filter_missed')
-									: t(DIRECTION_KEY[c.direction] ?? 'calls.direction_inbound')}
+								title={fax
+									? t('fax.call_fax')
+									: missed
+										? t('supervisor.calls_filter_missed')
+										: t(DIRECTION_KEY[c.direction] ?? 'calls.direction_inbound')}
 								aria-hidden="true"
 							>
-								{#if missed}
+								{#if fax}
+									<Icon name="fax" />
+								{:else if missed}
 									<svg
 										viewBox="0 0 24 24"
 										width="16"

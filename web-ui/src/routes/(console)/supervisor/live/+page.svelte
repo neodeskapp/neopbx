@@ -97,6 +97,8 @@
 	import { initials } from '#lib/util/display.ts';
 	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import SupervisorsDialog from './queues/SupervisorsDialog.svelte';
+	import { listBoxes } from '#lib/api/fax.ts';
+	import { faxCallAllows, faxCallLine, isFaxCall } from '#lib/fax/calls.ts';
 
 	const baseAllowed = $derived(
 		session.isOwner ||
@@ -351,7 +353,25 @@
 		return t('supervisor.live_call_calling', { from, to });
 	}
 
+	// The names of the fax boxes in reach, for fax calls; read once a fax call shows
+	let faxBoxNames = $state.raw(new Map<string, string>());
+	let faxBoxesAsked = false;
+	$effect(() => {
+		if (faxBoxesAsked || !board?.calls.some((c) => isFaxCall(c))) return;
+		faxBoxesAsked = true;
+		listBoxes({ limit: 500, offset: 0 }).then(
+			(p) => (faxBoxNames = new Map(p.items.map((b) => [b.id, b.name]))),
+			() => {}
+		);
+	});
+
 	function callSubtitle(c: SupervisorLiveCall): string {
+		// A fax call: its box and direction and how far the fax got
+		if (isFaxCall(c)) {
+			const other = partyNumber(c.direction === 'outbound' ? c.to : c.from);
+			const line = faxCallLine(c.fax, faxBoxNames.get(c.fax?.box_id ?? '') ?? '', t);
+			return [other, line].filter(Boolean).join(', ');
+		}
 		const parts: string[] = [];
 		const fromNum = partyNumber(c.from);
 		if (fromNum && fromNum !== c.from.name) parts.push(fromNum);
@@ -1015,14 +1035,20 @@
 											{@const callSessions = sessionsForCall(board.sessions, c.id)}
 											{@const ownSess = callSessions.find((s) => s.own) ?? null}
 											{@const otherSess = callSessions.filter((s) => !s.own)}
-											{@const hasActions = !!ownSess || c.may_listen || c.may_control || c.may_park}
-											<article class={['call-card', c.emergency && 'emergency-card']} data-call-id={c.id}>
+											{@const fax = isFaxCall(c)}
+											{@const hasActions =
+												!!ownSess || (c.may_listen && !fax) || c.may_control || (c.may_park && !fax)}
+											<article
+												class={['call-card', c.emergency && 'emergency-card', fax && 'fax-card']}
+												data-call-id={c.id}
+											>
 												<div class="call-card-top">
 													<div class="call-parties">
 														{#if c.emergency}<Status
 																tone="danger"
 																label={t('calls.direction_emergency')}
 															/>{/if}
+														{#if fax}<span class="fax-kind"><Icon name="fax" />{t('fax.call_fax')}</span>{/if}
 														<strong>{callTitle(c)}</strong>
 														<span class="num">{callSubtitle(c)}</span>
 													</div>
@@ -1030,7 +1056,7 @@
 														<span class="call-timer num">
 															{formatTimer(secondsSince(c.answered_at ?? c.started_at, now))}
 														</span>
-														{#if c.recording}
+														{#if c.recording && !fax}
 															<span class="rec-pill">
 																<span class="rec-dot" aria-hidden="true"></span>
 																{t('supervisor.live_recording')}
@@ -1048,7 +1074,7 @@
 													<div class="call-actions-row">
 														{#if ownSess}
 															{@render modeKeys(ownSess)}
-														{:else if c.may_listen}
+														{:else if c.may_listen && faxCallAllows(c, 'listen')}
 															<CallKey
 																icon="volume_up"
 																label={t('supervisor.mode_listen')}
@@ -1068,7 +1094,9 @@
 																onclick={() => void onStartListen(c, 'barge')}
 															/>
 														{/if}
-														{#if c.may_control && (c.state === 'ringing' || c.state === 'routing') && !c.emergency && c.direction !== 'outbound'}
+														{#if !faxCallAllows(c, 'transfer')}
+															<!-- A fax call: holding, moving or listening in would break it -->
+														{:else if c.may_control && (c.state === 'ringing' || c.state === 'routing') && !c.emergency && c.direction !== 'outbound'}
 															{#if board.own_extension}
 																<CallKey
 																	icon="call"
@@ -1090,7 +1118,7 @@
 																onclick={() => openTransferForCall(c)}
 															/>
 														{/if}
-														{#if c.may_park && c.state === 'talking'}
+														{#if c.may_park && c.state === 'talking' && faxCallAllows(c, 'park')}
 															<CallKey
 																park
 																label={t('supervisor.live_park')}
@@ -1767,6 +1795,16 @@
 	}
 	.call-timer.warn {
 		color: var(--np-amber);
+	}
+	.fax-kind {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.fax-kind :global(.material-icons) {
+		font-size: 18px;
 	}
 	.rec-pill {
 		display: inline-flex;

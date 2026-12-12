@@ -173,6 +173,30 @@ describe('call presentation helpers', () => {
 		]);
 	});
 
+	test('a fax call says fax, never missed; a call that only sounded like a fax machine is a missed call', () => {
+		const fax = sampleCall({
+			kind: 'fax',
+			fax_box_id: '3',
+			outcome: 'no_answer',
+			answered_at: null,
+			has_recording: false,
+			has_transcript: false
+		});
+		const parts = callRowSummaryParts(fax, NAMES, T);
+		expect(parts).toContain(T('fax.call_fax'));
+		expect(parts).not.toContain(T('calls.outcome_no_answer'));
+		const missed = sampleCall({
+			missed_as_fax: true,
+			outcome: 'no_answer',
+			answered_at: null,
+			has_recording: false,
+			has_transcript: false
+		});
+		const missedParts = callRowSummaryParts(missed, NAMES, T);
+		expect(missedParts).toContain(T('caller.recent.missed_fax'));
+		expect(missedParts).not.toContain(T('calls.outcome_no_answer'));
+	});
+
 	test('shows called party as primary on outbound calls and omits callback for anonymous callers', () => {
 		const out = sampleCall({
 			direction: 'outbound',

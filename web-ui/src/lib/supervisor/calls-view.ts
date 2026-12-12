@@ -271,7 +271,12 @@ export function callRowSummaryParts(
 		parts.push(t('calls.direction_internal'));
 	}
 
-	if (isMissedCall(c)) {
+	if (c.kind === 'fax') {
+		// A fax call is a fax, never a missed or answered voice call
+		parts.push(t('fax.call_fax'));
+	} else if (c.missed_as_fax) {
+		parts.push(t('caller.recent.missed_fax'));
+	} else if (isMissedCall(c)) {
 		const outcomeKey = OUTCOME_KEY[c.outcome];
 		if (outcomeKey) parts.push(t(outcomeKey));
 	}
