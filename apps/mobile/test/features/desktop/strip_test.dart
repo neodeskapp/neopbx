@@ -2,6 +2,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
@@ -9,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/logging/app_log.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
@@ -127,6 +130,33 @@ Future<void> _resize(WidgetTester tester, Size size) async {
 }
 
 void main() {
+  testWidgets('a saved dock: the strip docks, and the log says so once', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('neopbx-dock-log');
+    final log = appLog = AppLog(dir.path);
+    addTearDown(() {
+      appLog = null;
+      dir.deleteSync(recursive: true);
+    });
+    final (container, window) = await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('strip-call')));
+    await _settle(tester);
+    expect(window.docks, hasLength(greaterThanOrEqualTo(2)), reason: 'docked at the start, wider for the column');
+    final records = await tester.runAsync(() async {
+      await log.flush();
+      return [for (final l in File(log.path).readAsLinesSync()) jsonDecode(l) as Map<String, Object?>];
+    });
+    expect(
+      [
+        for (final r in records!)
+          if (r['event'] == 'dock') ({...r}..remove('t')),
+      ],
+      [
+        {'event': 'dock', 'on': true, 'edge': 'right'},
+      ],
+    );
+    await tester.runAsync(log.close);
+  }, variant: _desktop);
+
   testWidgets('folded, only the strip; Call opens the column with the field', (tester) async {
     final (container, window) = await _pump(tester);
     expect(find.byKey(const ValueKey('strip')), findsOneWidget);

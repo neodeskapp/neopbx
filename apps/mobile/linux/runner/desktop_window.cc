@@ -18,6 +18,8 @@ struct State {
   gboolean dock_type = FALSE;
   // The tray is there: closing the window hides it instead.
   gboolean close_to_tray = FALSE;
+  // The app was asked to finish before it quits (its log), or is quitting.
+  bool quitting = false;
   // The strip's edge, also for the incoming-call window.
   bool right = true;
   // The window is the incoming-call window.
@@ -325,6 +327,7 @@ void MethodCall(FlMethodChannel* channel, FlMethodCall* call, gpointer) {
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(name, "quit") == 0) {
     g_state.close_to_tray = FALSE;
+    g_state.quitting = true;
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
     fl_method_call_respond(call, response, nullptr);
     g_application_quit(g_application_get_default());
@@ -349,8 +352,35 @@ void OnCloseAnswered(GObject* object, GAsyncResult* result, gpointer) {
 // Closing the window while the tray is there asks the app, which keeps it
 // running in the tray or quits as the person's setting says
 // (lib/features/desktop/tray/tray_providers.dart).
+gboolean CloseNow(gpointer) {
+  // Once: the answer or the time limit, whichever comes first.
+  static bool closed = false;
+  if (!closed && g_state.window != nullptr) {
+    closed = true;
+    gtk_window_close(g_state.window);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+void OnQuitAnswered(GObject* object, GAsyncResult* result, gpointer) {
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(FlMethodResponse) response =
+      fl_method_channel_invoke_method_finish(FL_METHOD_CHANNEL(object), result, &error);
+  // Answered or not, the app has had its chance.
+  (void)response;
+  CloseNow(nullptr);
+}
+
 gboolean OnDelete(GtkWidget*, GdkEvent*, gpointer) {
-  if (!g_state.close_to_tray) return FALSE;
+  if (!g_state.close_to_tray) {
+    if (g_state.quitting) return FALSE;
+    // Without the tray a close quits: the app first writes what its log
+    // still holds (lib/core/platform/desktop_window.dart), at most 1.5 s.
+    g_state.quitting = true;
+    g_timeout_add(1500, CloseNow, nullptr);
+    fl_method_channel_invoke_method(g_state.channel, "beforeQuit", nullptr, nullptr, OnQuitAnswered, nullptr);
+    return TRUE;
+  }
   fl_method_channel_invoke_method(g_state.channel, "onClose", nullptr, nullptr, OnCloseAnswered, nullptr);
   return TRUE;
 }

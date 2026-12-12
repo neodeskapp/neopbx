@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart' show Rect, Size;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/logging/app_log.dart';
 import '../../../core/platform/desktop_platform.dart';
 import '../../../core/platform/desktop_window.dart';
 import '../../calls/call_providers.dart';
@@ -171,7 +172,10 @@ final stripDockedProvider = Provider<bool>((ref) {
 /// screen the person picked. A window that does not dock is left to the
 /// person.
 final stripWindowProvider = Provider<void>((ref) {
-  if (!ref.watch(stripDockedProvider)) return;
+  if (!ref.watch(stripDockedProvider)) {
+    _dockLogged = false;
+    return;
+  }
   final strip = ref.watch(stripProvider);
   // The incoming-call window places itself (incomingPopupProvider).
   if (strip.popup) return;
@@ -190,8 +194,16 @@ final stripWindowProvider = Provider<void>((ref) {
       }
     }
     await window.dock(edge: settings.edge, width: width, reserve: StripSize.strip, focus: strip.expanded);
+    // Once each time it docks, the saved dock at the start too.
+    if (!_dockLogged) {
+      _dockLogged = true;
+      appLog?.log('dock', {'on': true, 'edge': settings.edge.name, if (target != null) 'screen': rectText(target)});
+    }
   }());
 });
+
+/// Whether the log has the dock that holds now.
+bool _dockLogged = false;
 
 /// The incoming-call window's size, as concept C draws it.
 const popupSize = Size(360, 104);
