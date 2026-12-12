@@ -1523,6 +1523,15 @@ class AppLocalizationsCs extends AppLocalizations {
       'Na obou stranách této obrazovky začínají další monitory. Vyberte obrazovku a okraj.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Než budete pokračovat, ověřte, že této telefonní ústředně důvěřujete. Tento počítač se přihlásí k účtu, který kód vytvořil.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Na tomto počítači je už k této telefonní ústředně přihlášen účet $account. Pokračováním toto přihlášení nahradíte.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Příchozí hovor';
 
   @override
@@ -1546,6 +1555,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopLinkTitle => 'Volat z telefonního odkazu';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX potřebuje mikrofon, aby mohl volat a přijímat hovory. Povolte mikrofon pro NeoPBX v nastavení počítače a pak se vraťte.';
+
+  @override
+  String get desktopMoveBack => 'Přesunout zpět na tento počítač';
+
+  @override
   String get desktopNameOnComputer => 'Název na tomto počítači';
 
   @override
@@ -1558,9 +1574,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Otevřít nastavení systému';
 
   @override
+  String get desktopPasskeyNone => 'Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Na $line';
   }
+
+  @override
+  String get desktopRecoveryText =>
+      'Každý kód vás jednou přihlásí, pokud už tento počítač nebudete moci používat. Uložte je na bezpečné místo. Vidíte je jen teď.';
 
   @override
   String get desktopRemoveFromComputer => 'Odebrat z tohoto počítače';
@@ -1577,6 +1600,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Tento počítač';
+
+  @override
+  String get desktopSetupPasskey => 'Použít přístupový klíč na tomto počítači';
 
   @override
   String get desktopShortcutCallSelection => 'Zavolat na označené číslo';
@@ -1688,6 +1714,10 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Zobrazit NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX potřebuje mikrofon, aby mohl nahrát pozdrav. Povolte mikrofon pro NeoPBX v nastavení počítače a zkuste to znovu.';
 
   @override
   String dialCallAgain(String name, String number) {

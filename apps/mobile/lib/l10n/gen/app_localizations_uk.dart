@@ -1525,6 +1525,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopDockWhereText => 'По обидва боки цього екрана починаються інші монітори. Виберіть екран і край.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Перш ніж продовжити, переконайтеся, що довіряєте цій телефонній системі. Цей комп\'ютер увійде в обліковий запис, який створив код.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'На цьому комп\'ютері вже виконано вхід як $account у цю телефонну систему. Якщо продовжити, цей вхід буде замінено.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Вхідний дзвінок';
 
   @override
@@ -1548,6 +1557,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopLinkTitle => 'Виклик за телефонним посиланням';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX потрібен мікрофон, щоб телефонувати й приймати дзвінки. Дозвольте мікрофон для NeoPBX у налаштуваннях комп\'ютера й поверніться.';
+
+  @override
+  String get desktopMoveBack => 'Повернути на цей комп\'ютер';
+
+  @override
   String get desktopNameOnComputer => 'Назва на цьому комп\'ютері';
 
   @override
@@ -1560,9 +1576,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Відкрити налаштування системи';
 
   @override
+  String get desktopPasskeyNone => 'На цьому комп\'ютері не знайдено ключа доступу для цієї телефонної системи.';
+
+  @override
   String desktopPopupOn(String line) {
     return 'На $line';
   }
+
+  @override
+  String get desktopRecoveryText =>
+      'Кожен код один раз впустить вас, якщо ви більше не зможете користуватися цим комп\'ютером. Зберігайте їх у безпечному місці. Ви бачите їх лише зараз.';
 
   @override
   String get desktopRemoveFromComputer => 'Вилучити з цього комп\'ютера';
@@ -1579,6 +1602,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Цей комп\'ютер';
+
+  @override
+  String get desktopSetupPasskey => 'Використати ключ доступу на цьому комп\'ютері';
 
   @override
   String get desktopShortcutCallSelection => 'Подзвонити на виділений номер';
@@ -1690,6 +1716,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Показати NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX потрібен мікрофон, щоб записати привітання. Дозвольте мікрофон для NeoPBX у налаштуваннях комп\'ютера й спробуйте ще раз.';
 
   @override
   String dialCallAgain(String name, String number) {

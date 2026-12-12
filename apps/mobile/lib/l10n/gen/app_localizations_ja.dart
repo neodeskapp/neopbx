@@ -1516,6 +1516,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopDockWhereText => 'この画面の両側に別のモニターがあります。画面と端を選んでください。';
 
   @override
+  String get desktopEnrolAccountNote => '続行する前に、この電話システムを信頼できることを確認してください。このコンピューターはコードを作成したアカウントでサインインします。';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'このコンピューターは既にこの電話システムに $account でサインインしています。続行するとそのサインインが置き換えられます。';
+  }
+
+  @override
   String get desktopIncomingTitle => '着信';
 
   @override
@@ -1539,6 +1547,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopLinkTitle => '電話リンクから発信';
 
   @override
+  String get desktopMicText => '通話の発信と着信には NeoPBX にマイクが必要です。コンピューターの設定で NeoPBX にマイクを許可してから戻ってください。';
+
+  @override
+  String get desktopMoveBack => 'このコンピューターに戻す';
+
+  @override
   String get desktopNameOnComputer => 'このコンピューターでの名前';
 
   @override
@@ -1551,9 +1565,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopOpenSystemSettings => 'システム設定を開く';
 
   @override
+  String get desktopPasskeyNone => 'このコンピューターにこの電話システムのパスキーが見つかりませんでした。';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line へ';
   }
+
+  @override
+  String get desktopRecoveryText => 'このコンピューターを使えなくなったとき、各コードで 1 回サインインできます。安全な場所に保管してください。表示されるのは今だけです。';
 
   @override
   String get desktopRemoveFromComputer => 'このコンピューターから削除';
@@ -1569,6 +1589,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'このコンピューター';
+
+  @override
+  String get desktopSetupPasskey => 'このコンピューターでパスキーを使う';
 
   @override
   String get desktopShortcutCallSelection => '選択した番号に発信';
@@ -1676,6 +1699,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'NeoPBX を表示';
+
+  @override
+  String get desktopVoicemailMicDenied => 'あいさつを録音するには NeoPBX にマイクが必要です。コンピューターの設定で NeoPBX にマイクを許可してから、もう一度お試しください。';
 
   @override
   String dialCallAgain(String name, String number) {
