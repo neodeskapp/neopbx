@@ -320,6 +320,66 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		await expect(row(page, subject)).toHaveCount(2);
 		await expect(tabLink(page)).toHaveAccessibleName(tabName(before + 1));
 	});
+
+	test('says that a fax to another box arrived at once, without a call', async ({ page }) => {
+		// The line is short-lived and the fax's arrival in B follows at once: every line is kept
+		await page.addInitScript(() => {
+			const seen: string[] = [];
+			(window as unknown as { faxLines: string[] }).faxLines = seen;
+			new MutationObserver(() => {
+				const text = document.querySelector('.np-notice')?.textContent ?? '';
+				if (text && seen.at(-1) !== text) seen.push(text);
+			}).observe(document, { subtree: true, childList: true, characterData: true });
+		});
+		await open(page, '/phone/fax', 'Fax');
+		await page.getByRole('button', { name: 'Send fax' }).click();
+		const sender = dialog(page, 'New fax');
+		await sender.getByLabel('From').selectOption({ label: 'Caller test A' });
+		await sender.getByLabel('To').fill('882');
+		await sender
+			.locator('input[type=file]')
+			.setInputFiles([{ name: 'one.png', mimeType: 'image/png', buffer: PNG }]);
+		await sender.getByRole('button', { name: 'Send 1 page' }).click();
+		await expect(sender).toBeHidden();
+		await expect
+			.poll(() => page.evaluate(() => (window as unknown as { faxLines: string[] }).faxLines))
+			.toContain('The fax arrived in the fax box 882.');
+	});
+
+	test('a long fax asks for the pictures of the pages in view, not all of its pages at once', async ({
+		page
+	}) => {
+		const limits = (await (await page.request.get('/api/fax/limits')).json()) as { data: { pdf: boolean } };
+		test.skip(!limits.data.pdf, 'this server draws no pages');
+		const subject = `Caller long ${Date.now()}`;
+		const form = new FormData();
+		form.append('box_id', own.a);
+		form.append('number', '882');
+		form.append('subject', subject);
+		for (let n = 1; n <= 20; n++) form.append('file', new Blob([PNG], { type: 'image/png' }), `p${n}.png`);
+		const res = await page.request.post('/api/faxes', {
+			headers: { 'X-CSRF-Token': await csrfOf(page.request) },
+			multipart: form
+		});
+		expect(res.status(), await res.text()).toBe(201);
+		const id = await receivedWith(page.request, subject);
+		const asked = new Set<number>();
+		page.on('request', (r) => {
+			const m = new RegExp(`/api/faxes/${id}/pages/(\\d+)`).exec(r.url());
+			if (m) asked.add(Number(m[1]));
+		});
+		await open(page, '/phone/fax', 'Fax');
+		await receivedRow(page, subject).click();
+		const strip = page.getByRole('list', { name: 'Pages' });
+		await expect(strip.getByRole('button', { name: 'Page 20' })).toBeAttached();
+		await expect.poll(() => asked.has(1)).toBe(true);
+		await page.waitForTimeout(1000);
+		expect(asked.size).toBeLessThan(20);
+		expect(asked.has(20)).toBe(false);
+		// Scrolled into view, the last page is asked for
+		await strip.getByRole('button', { name: 'Page 20' }).scrollIntoViewIfNeeded();
+		await expect.poll(() => asked.has(20)).toBe(true);
+	});
 });
 
 test.describe('the sender', () => {

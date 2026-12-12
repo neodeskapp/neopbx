@@ -35,10 +35,15 @@
 	async function go() {
 		if (!send) return;
 		const pages = send.pages;
-		if (await send.send()) {
-			callerFax.draft = null;
-			ui.say(tn('caller.fax.queued_one', 'caller.fax.queued_other', pages));
-		}
+		const sent = await send.send();
+		if (!sent) return;
+		callerFax.draft = null;
+		// To another box's internal number it arrived at once, without a call
+		ui.say(
+			sent.status === 'sent'
+				? t('fax.sent_delivered', { number: sent.remote_number })
+				: tn('caller.fax.queued_one', 'caller.fax.queued_other', pages)
+		);
 	}
 </script>
 

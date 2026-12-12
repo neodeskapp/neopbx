@@ -8,7 +8,7 @@
  */
 
 import { ApiError } from '#lib/api/client.ts';
-import { getLimits, previewFax, sendFax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
+import { getLimits, previewFax, sendFax, type Fax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
 import { listPhonebook } from '#lib/api/phonebook.ts';
 import { formatPhone } from '#lib/i18n/format.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -229,17 +229,17 @@ export class FaxSend {
 		};
 	}
 
-	/** Sends the fax; true when the server took it */
-	async send(): Promise<boolean> {
-		if (!this.ready) return false;
+	/** Sends the fax; the fax when the server took it (status sent: it went straight into an internal box), else null */
+	async send(): Promise<Fax | null> {
+		if (!this.ready) return null;
 		this.sending = true;
 		try {
 			const f = await sendFax(this.fields());
 			this.store.add(f);
-			return true;
+			return f;
 		} catch (err) {
 			this.problem = this.refuse(err);
-			return false;
+			return null;
 		} finally {
 			this.sending = false;
 		}
