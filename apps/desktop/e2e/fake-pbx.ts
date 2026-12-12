@@ -10,8 +10,9 @@
  * tests drive the real one against the test stack): it listens for
  * printouts through the app's bridge as the web caller does, opens a
  * sender with them ("New fax", To, "Send 2 pages", Cancel), offers the
- * ones that waited with "Open", adds the next with "Add its pages to this
- * fax", and sends the pages with POST /api/faxes.
+ * ones that waited with "Open" and "Discard", adds the next with "Add its
+ * pages to this fax", and sends the pages with POST /api/faxes. Cancel lets
+ * the printouts wait again, as the web caller's sender does.
  *
  *   node e2e/fake-pbx.ts --port=18700
  */
@@ -57,7 +58,7 @@ const PHONE_PAGE = `<!doctype html>
 <title>Fernhill fake PBX</title>
 <h1>Phone</h1>
 <nav><a href="/phone/recent">Recent</a> <a href="/phone/fax">Fax</a></nav>
-<p id="offer" hidden><span id="offer-text"></span> <button id="offer-open">Open</button></p>
+<p id="offer" hidden><span id="offer-text"></span> <button id="offer-discard">Discard</button> <button id="offer-open">Open</button></p>
 <section id="sender" role="dialog" aria-label="New fax" hidden>
 	<ol id="files" aria-label="Documents"></ol>
 	<p id="more" hidden><span id="more-text"></span> <button id="join">Add its pages to this fax</button></p>
@@ -102,6 +103,10 @@ if (b && typeof b.onFaxPrintouts === 'function') {
 	});
 }
 $('offer-open').onclick = take;
+$('offer-discard').onclick = async () => {
+	if (await b.discardFaxPrintouts()) waiting = 0;
+	draw();
+};
 $('join').onclick = take;
 $('cancel').onclick = () => {
 	b.faxPrintoutDone(held, { sent: false });

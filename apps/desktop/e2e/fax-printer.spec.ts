@@ -210,6 +210,8 @@ test('a printout the print system kept until the printer program ran is offered 
 	const said = phone.getByText(/^1 printout waiting since \d/).first().waitFor({ timeout: 60_000 });
 	lp(path.join(docs, 'letter-2.pdf'));
 	await said;
+	// Not opened, so said outside the page too: the window may be in the tray
+	await expect.poll(notes).toContainEqual({ title: '1 printout waiting', body: 'Open the Fax tab to send or discard them.' });
 	quietAt = Math.max(quietAt, Date.now() + 22_000);
 	await phone.waitForTimeout(2000);
 	await expect(sheet()).toBeHidden();
@@ -349,8 +351,12 @@ test('a printout made while Ben is signed out waits, and is offered at his sign-
 	await phone.reload();
 	await phone.waitForURL(/\/login/);
 	// The branch office keeps the printer: the printout reaches the printer program and waits there
+	const waitingNotes = async () => (await notes()).filter((n) => n.title === '1 printout waiting').length;
+	const before = await waitingNotes();
 	lp(path.join(docs, 'note-1.pdf'));
 	await expect.poll(jobs, { timeout: 60_000 }).toBe('');
+	// No page listens (the sign-in page): said outside the page
+	await expect.poll(waitingNotes, { timeout: 30_000 }).toBe(before + 1);
 	await phone.waitForTimeout(3000);
 	const said = phone.getByText(/^1 printout waiting since \d/).first().waitFor({ timeout: 60_000 });
 	await signIn();
@@ -369,6 +375,25 @@ test('a printout made while Ben is signed out waits, and is offered at his sign-
 		}
 		await phone.emulateMedia({ colorScheme: null });
 	}
+	// A script on the page cannot take it: taking needs a click (#1550). Playwright's evaluate counts as
+	// one, so the page's script asks only once that activation ran out (Chromium keeps it 5 seconds).
+	expect(
+		await phone.evaluate(async () => {
+			await new Promise((r) => setTimeout(r, 6000));
+			const activation = navigator.userActivation.isActive;
+			const taken = await (
+				window as unknown as { neopbxDesktop: { takeFaxPrintout(): Promise<unknown> } }
+			).neopbxDesktop.takeFaxPrintout();
+			return { activation, taken };
+		})
+	).toEqual({ activation: false, taken: null });
+	await expect(phone.getByText(/^1 printout waiting since \d/).first()).toBeVisible();
+	// Closing the sender without Send loses nothing: the printout is offered again (#1549)
+	await phone.getByRole('button', { name: 'Open', exact: true }).click();
+	await expect(documents()).toHaveCount(1);
+	await sheet().getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(sheet()).toBeHidden();
+	await expect(phone.getByText(/^1 printout waiting since \d/).first()).toBeVisible();
 	await phone.getByRole('button', { name: 'Open', exact: true }).click();
 	await expect(documents()).toHaveCount(1);
 	await sheet().getByLabel('To').fill('+49 30 23125 944');

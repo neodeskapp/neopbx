@@ -327,8 +327,12 @@ test('three documents printed in a row arrive as three printouts', async () => {
 	await w.getByRole('button', { name: 'Add its pages to this fax' }).click();
 	await expect(w.locator('#files li')).toHaveCount(3);
 	await expect(w.locator('#more')).toBeHidden();
+	// Cancel loses nothing: the three wait again, offered, until they are discarded (#1549)
 	await w.getByRole('button', { name: 'Cancel' }).click();
 	await expect(w.getByRole('dialog', { name: 'New fax' })).toBeHidden();
+	await expect(w.getByText(/^3 printouts waiting since /)).toBeVisible();
+	await w.getByRole('button', { name: 'Discard' }).click();
+	await expect(w.locator('#offer')).toBeHidden();
 });
 
 test('documents printed while the app is closed wait, and are offered with how many and since when once it runs again', async () => {
@@ -357,6 +361,8 @@ test('documents printed while the app is closed wait, and are offered with how m
 	await expect(w.locator('#files li')).toHaveCount(2);
 	await w.getByRole('button', { name: 'Cancel' }).click();
 	await expect(w.getByRole('dialog', { name: 'New fax' })).toBeHidden();
+	await w.getByRole('button', { name: 'Discard' }).click();
+	await expect(w.locator('#offer')).toBeHidden();
 });
 
 /** Runs a PowerShell script as another local account (a scheduled task) and returns what it printed. */
@@ -449,6 +455,8 @@ test('a second, standard account gets its own printer from an administrator, pri
 		const w = await sender();
 		await expect(w.locator('#files li')).toHaveCount(1);
 		await w.getByRole('button', { name: 'Cancel' }).click();
+		await w.getByRole('button', { name: 'Discard' }).click();
+		await expect(w.locator('#offer')).toBeHidden();
 		expect(fs.statSync(file).mtimeMs).toBe(before);
 		expect(fs.readdirSync(path.join(dir, 'spool'))).toEqual(['printout.pdf']);
 		// An administrator's own app aimed at this account's folder removes nothing: the elevated step acts
