@@ -582,7 +582,7 @@ the target type `did` or `trunk`) and
 also writes `fax_detection.set` for a number that listens from its start (`new_number: true`) or
 whose picked box follows whom it leads to (`follows: true`), and `fax_box.deleted` for the box of a
 deleted account. `fax_detection.set` and `fax_detection.removed` from a person's page
-carry `person: true`, from the switch without a box `chosen: true`; `fax.queued` without a box
+carry `person: true`, from the switch without a box `picked: true`; `fax.queued` without a box
 `own_box: true`.
 
 ## Tests

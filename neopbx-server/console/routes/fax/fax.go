@@ -984,7 +984,7 @@ func (h *handlers) setDetection(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return audit(r, tx, auditlog.Entry{Action: "fax_detection.set", TargetType: "did", TargetID: idText(d.ID), DepartmentID: d.DepartmentID,
-			Details: map[string]any{"did": d.Number, "box": b.Name, "chosen": in.BoxID == ""}})
+			Details: map[string]any{"did": d.Number, "box": b.Name, "picked": in.BoxID == ""}})
 	})
 	if err != nil {
 		fail(w, r, "set detection", err)
