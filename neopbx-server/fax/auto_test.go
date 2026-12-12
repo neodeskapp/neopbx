@@ -2,13 +2,16 @@ package fax
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
 // boxNames lists the names of the boxes an account reads itself, and with
@@ -110,7 +113,8 @@ func TestEveryPersonAndDepartmentHasABoxOfTheirOwn(t *testing.T) {
 		if got := f.boxNames(kim, access.Scope{}); got != "Kim's fax, Sales orders" {
 			t.Errorf("kim reads %q", got)
 		}
-		if got := f.boxNames(0, access.Scope{IDs: []int64{f.sales}}); got != "Kim's fax, Sales orders" {
+		// fax.view reaches the department's box, not a person's (P107).
+		if got := f.boxNames(0, access.Scope{IDs: []int64{f.sales}}); got != "Sales orders" {
 			t.Errorf("fax.view in Sales sees %q", got)
 		}
 
@@ -197,42 +201,241 @@ func TestEveryPersonAndDepartmentHasABoxOfTheirOwn(t *testing.T) {
 	})
 }
 
-// A person's box goes with their extension, like their voicemail box, in
-// the hourly sweep, with its faxes; a box made by hand stays. A
-// department's box goes with the department, which an automatic box does
-// not keep from being deleted. Neither can be deleted on its own.
-func TestABoxGoesWithItsPersonOrDepartment(t *testing.T) {
+// personBox is a person's automatic box.
+func (f *fixture) personBox(account int64) Box {
+	f.t.Helper()
+	var id int64
+	if err := f.db.QueryRow(f.ctx, `SELECT id FROM fax_boxes WHERE automatic = 1 AND kind = 'user' AND account_id = ?`, account).Scan(&id); err != nil {
+		f.t.Fatalf("the box of account %d: %v", account, err)
+	}
+	b, err := GetBox(f.ctx, f.db, id)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return b
+}
+
+// giveExtension links an extension to an account, or to nobody with 0.
+func (f *fixture) giveExtension(ext, account int64) {
+	f.t.Helper()
+	x, err := calling.GetExtension(f.ctx, f.db, ext)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	x.AccountID = nil
+	if account != 0 {
+		x.AccountID = &account
+	}
+	f.tx(func(tx *store.Tx) error { _, err := f.calls.UpdateExtension(f.ctx, tx, x); return err })
+}
+
+func (f *fixture) receivedFax(box Box) int64 {
+	f.t.Helper()
+	var id int64
+	f.tx(func(tx *store.Tx) error {
+		var err error
+		id, err = tx.Insert(f.ctx, `INSERT INTO faxes (box_id, department_id, direction, status, created_at) VALUES (?, ?, 'in', 'received', ?)`,
+			box.ID, box.DepartmentID, store.TimeValue(f.now))
+		return err
+	})
+	return id
+}
+
+// A person's box belongs to the person, not to the extension (decision
+// P108): the next person on an extension starts with an empty box of
+// their own and never sees the previous person's faxes; the previous
+// person keeps theirs without an extension (they read, they cannot send)
+// and has it back as theirs with another extension; deleting the
+// extension deletes no fax.
+func TestAPersonsBoxBelongsToThePerson(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
+		WatchNumbers(f.calls)
 		jana := f.account("jana", "jana@fernhill.example", f.main)
 		kim := f.account("kim", "kim@fernhill.example", f.main)
-		janaExt := f.extension("201", f.main, jana)
-		kimExt := f.extension("202", f.main, kim)
-		kimsOwn := f.box(Box{DepartmentID: f.main, Name: "Kim's fax", Kind: KindUser, ExtensionID: &kimExt})
+		ext := f.extension("201", f.main, jana)
 		f.ensure()
-		own := f.ownBox(janaExt)
-		f.tx(func(tx *store.Tx) error {
-			_, err := tx.Exec(f.ctx, `INSERT INTO faxes (box_id, department_id, direction, status, created_at) VALUES (?, ?, 'in', 'received', ?)`,
-				own.ID, f.main, store.TimeValue(f.now))
-			return err
-		})
-		for _, x := range []int64{janaExt, kimExt} {
-			f.tx(func(tx *store.Tx) error { _, err := f.calls.DeleteExtension(f.ctx, tx, x); return err })
+		janas := f.personBox(jana)
+		fax := f.receivedFax(janas)
+
+		// The extension goes to kim.
+		f.giveExtension(ext, kim)
+		f.ensure()
+		kims := f.personBox(kim)
+		if kims.ID == janas.ID {
+			t.Fatal("kim got jana's box with the extension")
 		}
+		if list, _, _ := ListFaxes(f.ctx, db, FaxFilter{AccountID: kim}, 10, 0); len(list) != 0 {
+			t.Errorf("kim sees %d faxes of jana's", len(list))
+		}
+		if ok, _ := Reads(f.ctx, db, kim, janas); ok {
+			t.Error("kim reads jana's box")
+		}
+		if b, err := OwnBox(f.ctx, db, kim); err != nil || b.ID != kims.ID || b.Unread != 0 {
+			t.Errorf("kim's own box %+v %v", b, err)
+		}
+		// Jana keeps her box and its fax without an extension, reads it and
+		// cannot send from it.
+		if list, _, _ := ListFaxes(f.ctx, db, FaxFilter{AccountID: jana}, 10, 0); len(list) != 1 || list[0].ID != fax {
+			t.Errorf("jana sees %+v", list)
+		}
+		own, err := OwnBox(f.ctx, db, jana)
+		if err != nil || own.ID != janas.ID || own.ExtensionID != nil || own.UserID == nil || *own.UserID != jana {
+			t.Fatalf("jana's own box without an extension %+v %v", own, err)
+		}
+		if _, err := f.submit(jana, own, "03023125950", pngUpload(t), false); !errors.Is(err, ErrNoExtension) {
+			t.Errorf("jana sends without an extension: %v", err)
+		}
+
+		// With another extension the box is hers again, and no second one
+		// is made.
+		other := f.extension("202", f.main, jana)
+		f.ensure()
+		if n := f.count(`SELECT COUNT(*) FROM fax_boxes WHERE kind = 'user' AND account_id = ?`, jana); n != 1 {
+			t.Errorf("jana has %d boxes", n)
+		}
+		if b, _ := OwnBox(f.ctx, db, jana); b.ID != janas.ID || b.ExtensionID == nil || *b.ExtensionID != other {
+			t.Errorf("jana's box with her new extension %+v", b)
+		}
+		if _, err := f.submit(jana, own, "03023125950", pngUpload(t), false); err != nil {
+			t.Errorf("jana sends with her new extension: %v", err)
+		}
+
+		// Deleting the extension alone deletes no fax.
+		f.tx(func(tx *store.Tx) error { _, err := f.calls.DeleteExtension(f.ctx, tx, other); return err })
 		f.s.sweep(f.ctx)
-		if n := f.count(`SELECT COUNT(*) FROM fax_boxes WHERE id = ?`, own.ID); n != 0 {
-			t.Error("the box of a deleted extension stayed")
+		if n := f.count(`SELECT COUNT(*) FROM faxes WHERE box_id = ?`, janas.ID); n != 2 {
+			t.Errorf("%d faxes left in jana's box after her extension went", n)
 		}
-		if n := f.count(`SELECT COUNT(*) FROM faxes WHERE box_id = ?`, own.ID); n != 0 {
+
+		// The account goes, and the box with its faxes.
+		f.tx(func(tx *store.Tx) error { return lifecycle.Delete(f.ctx, tx, jana) })
+		if n := f.count(`SELECT COUNT(*) FROM fax_boxes WHERE id = ?`, janas.ID); n != 0 {
+			t.Error("the box of a deleted account stayed")
+		}
+		if n := f.count(`SELECT COUNT(*) FROM faxes WHERE box_id = ?`, janas.ID); n != 0 {
 			t.Error("its faxes stayed")
-		}
-		if n := f.count(`SELECT COUNT(*) FROM fax_boxes WHERE id = ?`, kimsOwn.ID); n != 1 {
-			t.Error("a box made by hand went with its extension")
 		}
 		if f.audits("fax_box.deleted") != 1 {
 			t.Error("no audit entry for the deleted box")
 		}
+	})
+}
 
+// A number that takes faxes into the own box of the person it leads to
+// takes them into the next person's box once the extension changes hands;
+// a box an admin chose stays; a fax being received lands where it
+// started; when the person is deleted the number goes on into the
+// department's box.
+func TestANumberFollowsThePersonItLeadsTo(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		WatchNumbers(f.calls)
+		jana := f.account("jana", "jana@fernhill.example", f.main)
+		kim := f.account("kim", "kim@fernhill.example", f.main)
+		ext := f.extension("201", f.main, jana)
+		f.ensure()
+		janas := f.personBox(jana)
+		toJana := &calling.Destination{Kind: calling.KindExtension, ID: idText(ext)}
+		picked := f.did("+493023125021", f.main, toJana)
+		chosen := f.did("+493023125022", f.main, toJana)
+		f.tx(func(tx *store.Tx) error {
+			if err := PickDetection(f.ctx, tx, picked, janas, f.now); err != nil {
+				return err
+			}
+			return SetDetection(f.ctx, tx, chosen, janas, f.now)
+		})
+		box := func(d calling.DID) int64 {
+			t.Helper()
+			x, found, err := GetDetection(f.ctx, db, d.ID)
+			if err != nil || !found {
+				t.Fatalf("%s: %v %v", d.Number, found, err)
+			}
+			return x.BoxID
+		}
+		// A fax starts arriving into jana's box.
+		if err := f.s.Reload(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		token := newToken()
+		f.s.enqueue(job{kind: jobStart, token: token, boxID: janas.ID, from: "+493023125950", callID: "c1", at: f.now})
+		f.s.RunOnce(f.ctx)
+
+		f.giveExtension(ext, kim)
+		f.ensure()
+		kims := f.personBox(kim)
+		if got := box(picked); got != kims.ID {
+			t.Errorf("the number kim's extension leads to takes faxes into box %d, want kim's %d", got, kims.ID)
+		}
+		if got := box(chosen); got != janas.ID {
+			t.Errorf("the box an admin chose moved to %d", got)
+		}
+		if err := os.WriteFile(f.s.spoolFile(token), faxTIFF(t, 1), 0o640); err != nil {
+			t.Fatal(err)
+		}
+		f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{CallID: "c1", Success: true, Status: "SUCCESS", Pages: 1,
+			Outcome: engine.OutcomeAnswered}})
+		f.s.RunOnce(f.ctx)
+		if n := f.count(`SELECT COUNT(*) FROM faxes WHERE box_id = ? AND status = 'received'`, janas.ID); n != 1 {
+			t.Errorf("the fax being received landed elsewhere: %d in jana's box", n)
+		}
+
+		// Kim is deleted: the number takes faxes into the department's box.
+		f.tx(func(tx *store.Tx) error { return lifecycle.Delete(f.ctx, tx, kim) })
+		dept, err := departmentBox(f.ctx, db, f.main)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := box(picked); got != dept.ID {
+			t.Errorf("after kim went the number takes faxes into box %d, want the department's %d", got, dept.ID)
+		}
+	})
+}
+
+// A fax in the queue of a person who lost their extension stays home
+// (no_extension); one of a person who only changed extension goes out
+// with the new one.
+func TestAQueuedFaxOfAPersonWhoChangedExtension(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana := f.account("jana", "jana@fernhill.example", f.main)
+		ext := f.extension("201", f.main, jana)
+		f.ensure()
+		own := f.personBox(jana)
+		x, err := f.submit(jana, own, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.giveExtension(ext, 0)
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		f.s.RunOnce(f.ctx)
+		if got, _ := GetFax(f.ctx, db, x.ID); len(snd.reqs) != 0 || got.Error != "no_extension" {
+			t.Fatalf("a fax of a person without an extension: %d calls, %s %s", len(snd.reqs), got.Status, got.Error)
+		}
+		f.giveExtension(ext, jana)
+		y, err := f.submit(jana, own, "03023125950", pngUpload(t), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.giveExtension(ext, 0)
+		other := f.extension("202", f.main, jana)
+		f.s.RunOnce(f.ctx)
+		if len(snd.reqs) != 1 || snd.reqs[0].ExtensionID != idText(other) {
+			t.Fatalf("a fax of a person who changed extension: %+v", snd.reqs)
+		}
+		if got, _ := GetFax(f.ctx, db, y.ID); got.Status != StatusSending {
+			t.Errorf("status %s", got.Status)
+		}
+	})
+}
+
+// A department's box goes with the department, which an automatic box
+// does not keep from being deleted.
+func TestADepartmentsBoxGoesWithIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
 		var dept int64
 		f.tx(func(tx *store.Tx) error {
 			var err error

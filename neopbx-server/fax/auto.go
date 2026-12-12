@@ -8,20 +8,22 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
 // Fax works without setup (docs/fax.md#fax-boxes): every person with an
 // extension and every department has a box of their own, made by the
 // server the first time it needs it, and a number can take faxes with
-// one switch that picks the box itself.
+// one switch that picks the box itself. A person's box belongs to the
+// person, not to the extension (decision P108).
 
 func init() {
 	// A department that is deleted takes its automatic box with it, and
-	// the boxes of people whose extension went before it.
+	// the automatic boxes of people that are gone.
 	access.RegisterDepartmentCleanup(func(ctx context.Context, tx *store.Tx, department int64) error {
 		ids, err := boxIDs(ctx, tx, `SELECT id FROM fax_boxes WHERE department_id = ? AND automatic = 1
-			AND (kind = 'department' OR extension_id IS NULL) ORDER BY id`, department)
+			AND (kind = 'department' OR account_id IS NULL) ORDER BY id`, department)
 		if err != nil {
 			return err
 		}
@@ -32,6 +34,8 @@ func init() {
 		}
 		return nil
 	})
+	// A person who is deleted takes their boxes and faxes with them.
+	lifecycle.RegisterDeleteCleanup(DeletePersonBoxes)
 }
 
 func boxIDs(ctx context.Context, q store.Querier, query string, args ...any) ([]int64, error) {
@@ -55,16 +59,17 @@ func boxIDs(ctx context.Context, q store.Querier, query string, args ...any) ([]
 // only, so the routes that call it on every request write nothing while
 // every box is there.
 const missingBoxes = `SELECT 1 FROM extensions e WHERE e.account_id IS NOT NULL
-		AND NOT EXISTS (SELECT 1 FROM fax_boxes b WHERE b.kind = 'user' AND b.extension_id = e.id)
+		AND NOT EXISTS (SELECT 1 FROM fax_boxes b WHERE b.kind = 'user' AND b.account_id = e.account_id)
 	UNION ALL SELECT 1 FROM departments d
 		WHERE NOT EXISTS (SELECT 1 FROM fax_boxes b WHERE b.kind = 'department' AND b.department_id = d.id)
-	UNION ALL SELECT 1 FROM fax_boxes b JOIN extensions e ON e.id = b.extension_id
+	UNION ALL SELECT 1 FROM fax_boxes b JOIN extensions e ON e.account_id = b.account_id
 		WHERE b.automatic = 1 AND b.kind = 'user' AND b.department_id <> e.department_id`
 
 // EnsureBoxes makes the box of every person with an extension who has no
 // box of the kind user, and of every department without a box of the
 // kind department, and keeps a person's automatic box in their
-// extension's department (with its faxes). It never changes another box.
+// extension's department (with its faxes). A person who has a box keeps
+// it, also with another extension or none. It never changes another box.
 // It reports whether it changed anything.
 func EnsureBoxes(ctx context.Context, q store.Querier, now time.Time) (bool, error) {
 	var one int
@@ -75,9 +80,9 @@ func EnsureBoxes(ctx context.Context, q store.Querier, now time.Time) (bool, err
 	ts := store.TimeValue(now)
 	changed := int64(0)
 	for _, stmt := range []string{
-		`INSERT INTO fax_boxes (department_id, name, kind, extension_id, automatic, mail_members, created_at, updated_at)
-			SELECT e.department_id, '', 'user', e.id, 1, 1, ?, ? FROM extensions e
-			WHERE e.account_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fax_boxes b WHERE b.kind = 'user' AND b.extension_id = e.id)
+		`INSERT INTO fax_boxes (department_id, name, kind, extension_id, account_id, automatic, mail_members, created_at, updated_at)
+			SELECT e.department_id, '', 'user', e.id, e.account_id, 1, 1, ?, ? FROM extensions e
+			WHERE e.account_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fax_boxes b WHERE b.kind = 'user' AND b.account_id = e.account_id)
 			ORDER BY e.id ON CONFLICT DO NOTHING`,
 		`INSERT INTO fax_boxes (department_id, name, kind, automatic, mail_members, created_at, updated_at)
 			SELECT d.id, '', 'department', 1, 1, ?, ? FROM departments d
@@ -93,13 +98,13 @@ func EnsureBoxes(ctx context.Context, q store.Querier, now time.Time) (bool, err
 	}
 	// A person who moved to another department takes their box along;
 	// the faxes follow it, so the department scope stays right.
-	moved, err := boxIDs(ctx, q, `SELECT b.id FROM fax_boxes b JOIN extensions e ON e.id = b.extension_id
+	moved, err := boxIDs(ctx, q, `SELECT b.id FROM fax_boxes b JOIN extensions e ON e.account_id = b.account_id
 		WHERE b.automatic = 1 AND b.kind = 'user' AND b.department_id <> e.department_id ORDER BY b.id`)
 	if err != nil {
 		return false, err
 	}
 	for _, id := range moved {
-		if _, err := q.Exec(ctx, `UPDATE fax_boxes SET department_id = (SELECT e.department_id FROM extensions e WHERE e.id = fax_boxes.extension_id),
+		if _, err := q.Exec(ctx, `UPDATE fax_boxes SET department_id = (SELECT e.department_id FROM extensions e WHERE e.account_id = fax_boxes.account_id),
 			updated_at = ? WHERE id = ?`, ts, id); err != nil {
 			return false, err
 		}
@@ -112,12 +117,14 @@ func EnsureBoxes(ctx context.Context, q store.Querier, now time.Time) (bool, err
 	return changed > 0, nil
 }
 
-// OwnBox is the person's own box: the box of the kind user of their
-// extension, the automatic one first. Call EnsureBoxes before it.
+// OwnBox is the person's own box: their box of the kind user, the
+// automatic one first. A person keeps theirs without an extension; one
+// who never had an extension has none (ErrNoExtension). Call EnsureBoxes
+// before it.
 func OwnBox(ctx context.Context, q store.Querier, accountID int64) (Box, error) {
 	var id int64
-	err := q.QueryRow(ctx, `SELECT b.id FROM fax_boxes b JOIN extensions e ON e.id = b.extension_id
-		WHERE b.kind = 'user' AND e.account_id = ? ORDER BY e.id, b.automatic DESC, b.id LIMIT 1`, accountID).Scan(&id)
+	err := q.QueryRow(ctx, `SELECT id FROM fax_boxes WHERE kind = 'user' AND account_id = ? ORDER BY automatic DESC, id LIMIT 1`,
+		accountID).Scan(&id)
 	if isNoRows(err) {
 		if _, err := senderExtension(ctx, q, accountID); err != nil {
 			return Box{}, err
@@ -130,13 +137,13 @@ func OwnBox(ctx context.Context, q store.Querier, accountID int64) (Box, error) 
 	return GetBox(ctx, q, id)
 }
 
-// extensionBox is the box of the kind user of an extension with a
-// person, the automatic one first; found is false for an extension
-// without a person or a box.
+// extensionBox is the own box of the person an extension has now, the
+// automatic one first; found is false for an extension without a person
+// or a person without a box.
 func extensionBox(ctx context.Context, q store.Querier, extensionID int64) (Box, bool, error) {
 	var id int64
-	err := q.QueryRow(ctx, `SELECT b.id FROM fax_boxes b JOIN extensions e ON e.id = b.extension_id
-		WHERE b.kind = 'user' AND e.id = ? AND e.account_id IS NOT NULL ORDER BY b.automatic DESC, b.id LIMIT 1`, extensionID).Scan(&id)
+	err := q.QueryRow(ctx, `SELECT b.id FROM fax_boxes b JOIN extensions e ON e.account_id = b.account_id
+		WHERE b.kind = 'user' AND e.id = ? ORDER BY b.automatic DESC, b.id LIMIT 1`, extensionID).Scan(&id)
 	if isNoRows(err) {
 		return Box{}, false, nil
 	}
@@ -180,8 +187,8 @@ func DirectExtension(ctx context.Context, q store.Querier, d calling.DID) (int64
 }
 
 // DetectionBox is the box a number's fax machines go to when nobody chose
-// one: the person's own box when the number leads straight to a person,
-// else the box of the number's department. Call EnsureBoxes before it.
+// one: the own box of the person the number leads straight to, else the
+// box of the number's department. Call EnsureBoxes before it.
 func DetectionBox(ctx context.Context, q store.Querier, d calling.DID) (Box, error) {
 	ext, direct, err := DirectExtension(ctx, q, d)
 	if err != nil {
@@ -198,8 +205,9 @@ func DetectionBox(ctx context.Context, q store.Querier, d calling.DID) (Box, err
 
 // NewNumber is calling.Store's hook for a number just entered
 // (Store.OnDIDCreated): with the setting detect_new_numbers it listens
-// for fax machines from the start, into the box DetectionBox picks. The
-// audit log names the server as who switched it on.
+// for fax machines from the start, into the box DetectionBox picks, and
+// follows the number from then on (FollowNumbers). The audit log names
+// the server as who switched it on.
 func NewNumber(ctx context.Context, tx *store.Tx, d calling.DID, now time.Time) error {
 	set, err := LoadSettings(ctx, tx)
 	if err != nil {
@@ -224,7 +232,7 @@ func NewNumber(ctx context.Context, tx *store.Tx, d calling.DID, now time.Time) 
 	if err != nil {
 		return err
 	}
-	if err := SetDetection(ctx, tx, d, b, now); err != nil {
+	if err := PickDetection(ctx, tx, d, b, now); err != nil {
 		// A box another company's: the number does not listen rather
 		// than fail.
 		if errors.Is(err, calling.ErrDestinationInvalid) {
@@ -236,15 +244,120 @@ func NewNumber(ctx context.Context, tx *store.Tx, d calling.DID, now time.Time) 
 		DepartmentID: d.DepartmentID, Details: map[string]any{"did": d.Number, "box": b.Name, "new_number": true}})
 }
 
-// WatchNumbers lets numbers entered through cs listen for fax machines
-// as the setting detect_new_numbers says (NewNumber).
-func WatchNumbers(cs *calling.Store) { cs.OnDIDCreated(NewNumber) }
+// FollowNumbers points every number whose box the server picked at the
+// box it would pick now (DetectionBox): when an extension changes hands,
+// its direct numbers take faxes into the new person's own box from then
+// on, and a number that leads to nobody any more into its department's.
+// A box an admin chose stays. A fax being received keeps the box it
+// started in. It returns how many numbers it moved.
+func FollowNumbers(ctx context.Context, tx *store.Tx, now time.Time) (int, error) {
+	dids, err := boxIDs(ctx, tx, `SELECT did_id FROM fax_detection WHERE follows = 1 ORDER BY did_id`)
+	if err != nil || len(dids) == 0 {
+		return 0, err
+	}
+	if _, err := EnsureBoxes(ctx, tx, now); err != nil {
+		return 0, err
+	}
+	multi, err := access.MultiCompany(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	moved := 0
+	for _, id := range dids {
+		var current int64
+		if err := tx.QueryRow(ctx, `SELECT box_id FROM fax_detection WHERE did_id = ?`, id).Scan(&current); err != nil {
+			return moved, err
+		}
+		d, err := calling.GetDID(ctx, tx, id)
+		if err != nil {
+			return moved, err
+		}
+		b, err := DetectionBox(ctx, tx, d)
+		if errors.Is(err, ErrBoxNotFound) {
+			continue
+		}
+		if err != nil {
+			return moved, err
+		}
+		if b.ID == current || (multi && b.DepartmentID != d.DepartmentID) {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE fax_detection SET box_id = ?, updated_at = ? WHERE did_id = ?`, b.ID, store.TimeValue(now), id); err != nil {
+			return moved, err
+		}
+		if err := auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax_detection.set", TargetType: "did", TargetID: idText(d.ID),
+			DepartmentID: d.DepartmentID, Details: map[string]any{"did": d.Number, "box": b.Name, "follows": true}}); err != nil {
+			return moved, err
+		}
+		moved++
+	}
+	return moved, nil
+}
 
-// removeOrphans deletes the automatic boxes of people whose extension was
-// deleted, with their faxes, like voicemail deletes the box of a deleted
-// extension. It returns the folders to remove.
+// DeletePersonBoxes deletes a person's boxes with their faxes before the
+// account goes (lifecycle.RegisterDeleteCleanup). The numbers that took
+// faxes into them because they led to the person go on into their
+// department's box; numbers an admin pointed at one of the boxes stop
+// listening. The hourly sweep removes the folders of the faxes.
+func DeletePersonBoxes(ctx context.Context, tx *store.Tx, accountID int64) error {
+	ids, err := boxIDs(ctx, tx, `SELECT id FROM fax_boxes WHERE kind = 'user' AND account_id = ? ORDER BY id`, accountID)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	for _, id := range ids {
+		follow, err := boxIDs(ctx, tx, `SELECT did_id FROM fax_detection WHERE box_id = ? AND follows = 1`, id)
+		if err != nil {
+			return err
+		}
+		for _, did := range follow {
+			d, err := calling.GetDID(ctx, tx, did)
+			if err != nil {
+				return err
+			}
+			dept, err := departmentBox(ctx, tx, d.DepartmentID)
+			if errors.Is(err, ErrBoxNotFound) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE fax_detection SET box_id = ? WHERE did_id = ?`, dept.ID, did); err != nil {
+				return err
+			}
+		}
+		b, err := GetBox(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		f, _, err := DeleteBox(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax_box.deleted", TargetType: "fax_box", TargetID: idText(id),
+			DepartmentID: b.DepartmentID, Details: map[string]any{"faxes": len(f), "reason": "account_deleted"}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// WatchNumbers lets numbers entered through cs listen for fax machines
+// as the setting detect_new_numbers says (NewNumber), and keeps the
+// numbers whose box the server picked following who they lead to after
+// every change of an extension or a number (FollowNumbers).
+func WatchNumbers(cs *calling.Store) {
+	cs.OnDIDCreated(NewNumber)
+	cs.OnDirectoryWritten(func(ctx context.Context, tx *store.Tx, now time.Time) error {
+		_, err := FollowNumbers(ctx, tx, now)
+		return err
+	})
+}
+
+// removeOrphanBoxes deletes the automatic boxes of people whose account
+// went without the cleanup (DeletePersonBoxes), with their faxes. It
+// returns the folders to remove.
 func (s *Service) removeOrphanBoxes(ctx context.Context) ([]string, int, error) {
-	ids, err := boxIDs(ctx, s.o.DB, `SELECT id FROM fax_boxes WHERE automatic = 1 AND kind = 'user' AND extension_id IS NULL ORDER BY id`)
+	ids, err := boxIDs(ctx, s.o.DB, `SELECT id FROM fax_boxes WHERE automatic = 1 AND kind = 'user' AND account_id IS NULL ORDER BY id`)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -262,7 +375,7 @@ func (s *Service) removeOrphanBoxes(ctx context.Context) ([]string, int, error) 
 			}
 			files = append(files, f...)
 			return auditlog.Write(ctx, tx, systemActor, auditlog.Entry{Action: "fax_box.deleted", TargetType: "fax_box", TargetID: idText(id),
-				DepartmentID: b.DepartmentID, Details: map[string]any{"faxes": len(f), "reason": "extension_deleted"}})
+				DepartmentID: b.DepartmentID, Details: map[string]any{"faxes": len(f), "reason": "account_deleted"}})
 		})
 		switch {
 		case errors.Is(err, ErrBoxNotFound), errors.Is(err, ErrBoxInUse):

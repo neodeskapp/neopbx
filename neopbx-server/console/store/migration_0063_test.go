@@ -81,6 +81,23 @@ func TestMigration0063KeepsWhatAnInstallHas(t *testing.T) {
 		if err := db.QueryRow(ctx, `SELECT name || fax_number || CAST(updated_at AS TEXT) FROM fax_boxes WHERE id = ?`, kimsOwn).Scan(&after); err != nil || after != before {
 			t.Errorf("kim's box changed: %q, was %q (%v)", after, before, err)
 		}
+		// Kim's box is hers now, not her extension's (decision P108); Jana's new box is hers.
+		for name, c := range map[string]struct {
+			query string
+			want  int64
+		}{
+			"kim":  {`SELECT account_id FROM fax_boxes WHERE id = ?`, kim},
+			"jana": {`SELECT account_id FROM fax_boxes WHERE automatic = 1 AND kind = 'user' AND extension_id = ?`, jana},
+		} {
+			arg := kimsOwn
+			if name == "jana" {
+				arg = janaExt
+			}
+			var owner int64
+			if err := db.QueryRow(ctx, c.query, arg).Scan(&owner); err != nil || owner != c.want {
+				t.Errorf("%s's box belongs to %d (%v), want %d", name, owner, err, c.want)
+			}
+		}
 		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM fax_detection WHERE did_id = ?`, did).Scan(&n)
 		if n != 0 {
 			t.Error("the update turned listening on for a number")

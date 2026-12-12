@@ -92,8 +92,10 @@ func LoadPerson(ctx context.Context, q store.Querier, accountID int64) (Person, 
 }
 
 // SetPersonDetection lets every direct number of a person listen for fax
-// machines into their own box. It returns the numbers it changed: those
-// that did not listen yet or listened into another box.
+// machines into their own box, following the number from then on (when
+// the extension changes hands, into the next person's box). It returns
+// the numbers it changed: those that did not listen yet or listened into
+// another box.
 func SetPersonDetection(ctx context.Context, tx *store.Tx, p Person, now time.Time) ([]calling.DID, error) {
 	var changed []calling.DID
 	for _, d := range p.Numbers {
@@ -101,13 +103,12 @@ func SetPersonDetection(ctx context.Context, tx *store.Tx, p Person, now time.Ti
 		if err != nil {
 			return nil, err
 		}
-		if found && x.BoxID == p.Box.ID {
-			continue
-		}
-		if err := SetDetection(ctx, tx, d, p.Box, now); err != nil {
+		if err := PickDetection(ctx, tx, d, p.Box, now); err != nil {
 			return nil, err
 		}
-		changed = append(changed, d)
+		if !found || x.BoxID != p.Box.ID {
+			changed = append(changed, d)
+		}
 	}
 	return changed, nil
 }

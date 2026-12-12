@@ -222,7 +222,9 @@ func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store
 		}
 	}
 	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
-	if err != nil && !internal {
+	// A person without an extension reads their box but sends from none
+	// (decision P108); a box of the server is reached without one.
+	if err != nil && (!internal || in.Box.Kind == KindUser) {
 		return Fax{}, err
 	}
 	pages, err := s.pagesOf(ctx, in, set, ext, number)
@@ -426,9 +428,10 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 }
 
 // MaySendFrom reports whether an account may still send from a box: it
-// is active, and it reads the box itself or holds fax.send with fax.view
-// or fax.edit in the box's department. A fax in the queue goes out only
-// while this holds for its sender.
+// is active, and it reads the box itself or, for a department or shared
+// box, holds fax.send with fax.view or fax.edit in the box's department.
+// A person's own box is sent from by that person only (decision P107). A
+// fax in the queue goes out only while this holds for its sender.
 func MaySendFrom(ctx context.Context, q store.Querier, accountID int64, b Box) (bool, error) {
 	var n int
 	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE id = ? AND status = 'active'`, accountID).Scan(&n); err != nil || n == 0 {
@@ -445,7 +448,7 @@ func MaySendFrom(ctx context.Context, q store.Querier, accountID int64, b Box) (
 	if err != nil {
 		return false, err
 	}
-	return g.HasIn("fax.send", b.DepartmentID) && (g.HasIn("fax.view", b.DepartmentID) || g.HasIn("fax.edit", b.DepartmentID)), nil
+	return b.Kind != KindUser && g.HasIn("fax.send", b.DepartmentID) && (g.HasIn("fax.view", b.DepartmentID) || g.HasIn("fax.edit", b.DepartmentID)), nil
 }
 
 // retryable reports whether a fax that failed this way may go again.

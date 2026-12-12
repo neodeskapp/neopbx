@@ -16,6 +16,8 @@ export const FaxBox = v.object({
 	name: v.string(),
 	kind: v.picklist(['user', 'department', 'shared']),
 	extension_id: v.nullable(v.string()),
+	/** The person a user's box belongs to; it stays theirs without an extension */
+	user_id: v.nullable(v.string()),
 	number: v.string(),
 	fax_number: v.string(),
 	station_id: v.string(),

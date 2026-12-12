@@ -277,3 +277,34 @@ func TestAPersonSendsALimitedNumberOfFaxesInARow(t *testing.T) {
 		t.Error("still held back after the wait")
 	}
 }
+
+// The queue sends a fax from a person's own box only for that person: a
+// colleague with fax.send in the department may send from its department
+// and shared boxes, not from the person's (decision P107).
+func TestOnlyThePersonSendsFromTheirBox(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		jana := f.account("jana", "jana@fernhill.example", f.main)
+		rita := f.account("rita", "rita@fernhill.example", f.main)
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE memberships SET role = 'receptionist' WHERE account_id = ?`, rita)
+			return err
+		})
+		f.extension("201", f.main, jana)
+		f.ensure()
+		team := f.box(Box{DepartmentID: f.main, Name: "Team fax", Kind: KindShared})
+		for _, c := range []struct {
+			who  int64
+			box  Box
+			want bool
+		}{
+			{jana, f.personBox(jana), true},
+			{rita, f.personBox(jana), false},
+			{rita, team, true},
+		} {
+			if got, err := MaySendFrom(f.ctx, db, c.who, c.box); err != nil || got != c.want {
+				t.Errorf("account %d from %s: %v %v, want %v", c.who, c.box.Name, got, err, c.want)
+			}
+		}
+	})
+}

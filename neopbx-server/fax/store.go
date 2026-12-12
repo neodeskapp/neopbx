@@ -90,21 +90,26 @@ func checkMail(list []string) ([]string, error) {
 }
 
 // readable is the condition on fax_boxes b for the boxes an account reads
-// itself: its own user box, the department boxes of its departments and
-// the shared boxes it is a member of.
+// itself: its own boxes of the kind user (the box belongs to the person,
+// not to the extension, decision P108), the department boxes of its
+// departments and the shared boxes it is a member of.
 func readable(accountID int64) (string, []any) {
-	return `((b.kind = 'user' AND b.extension_id IN (SELECT id FROM extensions WHERE account_id = ?))
+	return `((b.kind = 'user' AND b.account_id = ?)
 		OR (b.kind = 'department' AND b.department_id IN (SELECT department_id FROM memberships WHERE account_id = ?))
 		OR (b.kind = 'shared' AND b.id IN (SELECT box_id FROM fax_box_members WHERE account_id = ?)))`,
 		[]any{accountID, accountID, accountID}
 }
 
-// visible is the condition for boxes an account sees: those it reads, and
-// those of the departments scope reaches.
-func visible(scope access.Scope, accountID int64) (string, []any) {
+// visible is the condition for boxes an account sees (decision P107):
+// those it reads, the department and shared boxes of the departments
+// scope reaches, and every box of the departments edit reaches. A
+// person's own box is never in scope: only its person and fax.edit see it.
+func visible(scope, edit access.Scope, accountID int64) (string, []any) {
 	sc, sargs := scope.SQL("b.department_id")
+	ec, eargs := edit.SQL("b.department_id")
 	rc, rargs := readable(accountID)
-	return "(" + sc + " OR " + rc + ")", append(sargs, rargs...)
+	args := append(append(sargs, eargs...), rargs...)
+	return "((b.kind <> 'user' AND " + sc + ") OR " + ec + " OR " + rc + ")", args
 }
 
 // Reads reports whether the account reads the box itself.
@@ -117,27 +122,36 @@ func Reads(ctx context.Context, q store.Querier, accountID int64, box Box) (bool
 
 // boxName is the name of fax box b: its own, else for a box whose name
 // follows (an automatic box without a name of its own) the name of its
-// person (first and last name, else the username, else the extension's
-// name) or of its department.
+// person (first and last name, else the username) or of its department.
 const boxName = `(CASE WHEN b.name <> '' THEN b.name
 	WHEN b.kind = 'user' THEN COALESCE(
 		(SELECT COALESCE(NULLIF(TRIM(TRIM(a.first_name) || ' ' || TRIM(a.last_name)), ''), a.username)
-			FROM extensions e JOIN accounts a ON a.id = e.account_id WHERE e.id = b.extension_id),
+			FROM accounts a WHERE a.id = b.account_id),
 		(SELECT e.name FROM extensions e WHERE e.id = b.extension_id), '')
 	ELSE COALESCE((SELECT d.name FROM departments d WHERE d.id = b.department_id), '') END)`
 
-const boxColumns = `b.id, b.department_id, ` + boxName + `, b.name, b.kind, b.extension_id, b.number, b.fax_number, b.station_id, b.header,
+// boxExtension is the extension of a user's box: its person's now, null
+// while they have none. A box made before people owned their boxes, whose
+// extension had no person, keeps the extension it names.
+const boxExtension = `(CASE WHEN b.kind <> 'user' THEN NULL WHEN b.account_id IS NULL THEN b.extension_id
+	ELSE (SELECT e.id FROM extensions e WHERE e.account_id = b.account_id ORDER BY e.id LIMIT 1) END)`
+
+const boxColumns = `b.id, b.department_id, ` + boxName + `, b.name, b.kind, ` + boxExtension + `, b.account_id, b.number, b.fax_number, b.station_id, b.header,
 	b.mail_to, b.mail_members, b.automatic, b.created_at, b.updated_at,
 	(SELECT COUNT(*) FROM faxes f WHERE f.box_id = b.id AND f.direction = 'in' AND f.status = 'received' AND f.read_at IS NULL)`
 
 func scanBox(s interface{ Scan(...any) error }) (Box, error) {
 	var b Box
-	var ext sql.NullInt64
+	var ext, owner sql.NullInt64
 	var mailTo string
 	var members, automatic int
-	err := s.Scan(&b.ID, &b.DepartmentID, &b.Name, &b.stored, &b.Kind, &ext, &b.Number, &b.FaxNumber, &b.StationID, &b.Header,
+	err := s.Scan(&b.ID, &b.DepartmentID, &b.Name, &b.stored, &b.Kind, &ext, &owner, &b.Number, &b.FaxNumber, &b.StationID, &b.Header,
 		&mailTo, &members, &automatic, &b.CreatedAt, &b.UpdatedAt, &b.Unread)
 	b.Automatic = automatic != 0
+	if owner.Valid {
+		v := owner.Int64
+		b.UserID = &v
+	}
 	if ext.Valid {
 		v := ext.Int64
 		b.ExtensionID = &v
@@ -174,18 +188,23 @@ func loadMembers(ctx context.Context, q store.Querier, b *Box) error {
 
 // BoxFilter narrows a list of boxes.
 type BoxFilter struct {
-	// Scope is where fax.view reaches; AccountID adds the boxes the
-	// account reads itself.
+	// Scope is where fax.view reaches (department and shared boxes),
+	// EditScope where fax.edit reaches (every box); AccountID adds the
+	// boxes the account reads itself.
 	Scope     access.Scope
+	EditScope access.Scope
 	AccountID int64
 	// Kind and DepartmentID filter when set.
 	Kind         string
 	DepartmentID int64
+	// Sending leaves out the boxes of people without an extension, who
+	// read their box but send from none (decision P108).
+	Sending bool
 }
 
 // ListBoxes lists the boxes an account sees, by name.
 func ListBoxes(ctx context.Context, q store.Querier, f BoxFilter, limit, offset int) ([]Box, int, error) {
-	cond, args := visible(f.Scope, f.AccountID)
+	cond, args := visible(f.Scope, f.EditScope, f.AccountID)
 	if f.Kind != "" {
 		cond += ` AND b.kind = ?`
 		args = append(args, f.Kind)
@@ -193,6 +212,9 @@ func ListBoxes(ctx context.Context, q store.Querier, f BoxFilter, limit, offset 
 	if f.DepartmentID != 0 {
 		cond += ` AND b.department_id = ?`
 		args = append(args, f.DepartmentID)
+	}
+	if f.Sending {
+		cond += ` AND (b.kind <> 'user' OR EXISTS (SELECT 1 FROM extensions e WHERE e.account_id = b.account_id))`
 	}
 	var total int
 	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM fax_boxes b WHERE `+cond, args...).Scan(&total); err != nil {
@@ -235,8 +257,9 @@ func GetBox(ctx context.Context, q store.Querier, id int64) (Box, error) {
 	return b, loadMembers(ctx, q, &b)
 }
 
-// checkBox checks a box before it is written.
-func checkBox(ctx context.Context, q store.Querier, b *Box) error {
+// checkBox checks a box before it is written; old is the box as it is
+// stored, nil for a new one.
+func checkBox(ctx context.Context, q store.Querier, b *Box, old *Box) error {
 	// An automatic box may go without a name of its own: it has its
 	// person's or department's.
 	if !checkText(b.stored, 80, !b.Automatic) || !checkText(b.Header, 50, false) {
@@ -265,18 +288,27 @@ func checkBox(ctx context.Context, q store.Querier, b *Box) error {
 	}
 	switch b.Kind {
 	case KindUser:
+		// The box keeps its person while nobody names another extension,
+		// also when the person has no extension now.
+		if old != nil && old.Kind == KindUser && sameExtension(b.ExtensionID, old.ExtensionID) {
+			b.UserID = old.UserID
+			break
+		}
+		// It belongs to the person of the extension named, of the box's
+		// department.
 		if b.ExtensionID == nil {
 			return ErrExtensionInvalid
 		}
 		x, err := calling.GetExtension(ctx, q, *b.ExtensionID)
-		if errors.Is(err, calling.ErrExtensionNotFound) || (err == nil && x.DepartmentID != b.DepartmentID) {
+		if errors.Is(err, calling.ErrExtensionNotFound) || (err == nil && (x.DepartmentID != b.DepartmentID || x.AccountID == nil)) {
 			return ErrExtensionInvalid
 		}
 		if err != nil {
 			return err
 		}
+		b.UserID = x.AccountID
 	case KindDepartment, KindShared:
-		b.ExtensionID = nil
+		b.ExtensionID, b.UserID = nil, nil
 	default:
 		return ErrKindInvalid
 	}
@@ -349,12 +381,12 @@ func extensionValue(id *int64) any {
 // Boxes made here are never automatic; EnsureBoxes makes those.
 func CreateBox(ctx context.Context, tx *store.Tx, b Box, now time.Time) (int64, error) {
 	b.Automatic, b.stored = false, b.Name
-	if err := checkBox(ctx, tx, &b); err != nil {
+	if err := checkBox(ctx, tx, &b, nil); err != nil {
 		return 0, err
 	}
-	id, err := tx.Insert(ctx, `INSERT INTO fax_boxes (department_id, name, kind, extension_id, number, fax_number, station_id, header,
-		mail_to, mail_members, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		b.DepartmentID, b.stored, b.Kind, extensionValue(b.ExtensionID), b.Number, b.FaxNumber, b.StationID, b.Header,
+	id, err := tx.Insert(ctx, `INSERT INTO fax_boxes (department_id, name, kind, extension_id, account_id, number, fax_number, station_id, header,
+		mail_to, mail_members, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		b.DepartmentID, b.stored, b.Kind, extensionValue(b.ExtensionID), extensionValue(b.UserID), b.Number, b.FaxNumber, b.StationID, b.Header,
 		strings.Join(b.MailTo, ","), boolInt(b.MailMembers), store.TimeValue(now), store.TimeValue(now))
 	if err != nil {
 		return 0, err
@@ -379,7 +411,7 @@ func UpdateBox(ctx context.Context, tx *store.Tx, b Box, now time.Time) error {
 	if old.Automatic && (b.Kind != old.Kind || b.DepartmentID != old.DepartmentID || !sameExtension(b.ExtensionID, old.ExtensionID)) {
 		return ErrBoxAutomatic
 	}
-	if err := checkBox(ctx, tx, &b); err != nil {
+	if err := checkBox(ctx, tx, &b, &old); err != nil {
 		return err
 	}
 	switch {
@@ -393,9 +425,9 @@ func UpdateBox(ctx context.Context, tx *store.Tx, b Box, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE fax_boxes SET department_id = ?, name = ?, kind = ?, extension_id = ?, number = ?, fax_number = ?,
+	if _, err := tx.Exec(ctx, `UPDATE fax_boxes SET department_id = ?, name = ?, kind = ?, extension_id = ?, account_id = ?, number = ?, fax_number = ?,
 		station_id = ?, header = ?, mail_to = ?, mail_members = ?, updated_at = ? WHERE id = ?`,
-		b.DepartmentID, b.stored, b.Kind, extensionValue(b.ExtensionID), b.Number, b.FaxNumber, b.StationID, b.Header,
+		b.DepartmentID, b.stored, b.Kind, extensionValue(b.ExtensionID), extensionValue(b.UserID), b.Number, b.FaxNumber, b.StationID, b.Header,
 		strings.Join(b.MailTo, ","), boolInt(b.MailMembers), store.TimeValue(now), b.ID); err != nil {
 		return err
 	}
@@ -485,7 +517,9 @@ func scanFax(s interface{ Scan(...any) error }) (Fax, error) {
 
 // FaxFilter narrows a list of faxes.
 type FaxFilter struct {
+	// Scope and EditScope reach boxes as in BoxFilter.
 	Scope     access.Scope
+	EditScope access.Scope
 	AccountID int64
 	BoxID     int64
 	Direction string
@@ -495,7 +529,7 @@ type FaxFilter struct {
 
 // ListFaxes lists the faxes of the boxes an account sees, newest first.
 func ListFaxes(ctx context.Context, q store.Querier, f FaxFilter, limit, offset int) ([]Fax, int, error) {
-	cond, args := visible(f.Scope, f.AccountID)
+	cond, args := visible(f.Scope, f.EditScope, f.AccountID)
 	if f.BoxID != 0 {
 		cond += ` AND f.box_id = ?`
 		args = append(args, f.BoxID)
@@ -710,9 +744,21 @@ func fillLineCalls(ctx context.Context, q store.Querier, x *LineDetection) error
 	return nil
 }
 
-// SetDetection makes a DID listen for fax machines and send them to box.
-// In multi-company mode the box must be of the DID's department.
+// SetDetection makes a DID listen for fax machines and send them to the
+// box someone chose; it stays there. In multi-company mode the box must be
+// of the DID's department.
 func SetDetection(ctx context.Context, tx *store.Tx, did calling.DID, box Box, now time.Time) error {
+	return setDetection(ctx, tx, did, box, false, now)
+}
+
+// PickDetection is SetDetection for a box the server picked
+// (DetectionBox): the number follows who it leads to from then on
+// (FollowNumbers).
+func PickDetection(ctx context.Context, tx *store.Tx, did calling.DID, box Box, now time.Time) error {
+	return setDetection(ctx, tx, did, box, true, now)
+}
+
+func setDetection(ctx context.Context, tx *store.Tx, did calling.DID, box Box, follows bool, now time.Time) error {
 	multi, err := access.MultiCompany(ctx, tx)
 	if err != nil {
 		return err
@@ -720,9 +766,9 @@ func SetDetection(ctx context.Context, tx *store.Tx, did calling.DID, box Box, n
 	if multi && box.DepartmentID != did.DepartmentID {
 		return calling.ErrDestinationInvalid
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO fax_detection (did_id, box_id, updated_at) VALUES (?, ?, ?)
-		ON CONFLICT (did_id) DO UPDATE SET box_id = excluded.box_id, updated_at = excluded.updated_at`,
-		did.ID, box.ID, store.TimeValue(now))
+	_, err = tx.Exec(ctx, `INSERT INTO fax_detection (did_id, box_id, follows, updated_at) VALUES (?, ?, ?, ?)
+		ON CONFLICT (did_id) DO UPDATE SET box_id = excluded.box_id, follows = excluded.follows, updated_at = excluded.updated_at`,
+		did.ID, box.ID, boolInt(follows), store.TimeValue(now))
 	return err
 }
 

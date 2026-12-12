@@ -17,8 +17,9 @@ import (
 // whether each takes faxes; PUT lets all of them listen for fax machines
 // into the person's own box; DELETE stops them listening and keeps the
 // box and its faxes. The numbers are changed with number.edit in their
-// departments, as one number at a time is; the box is one the request
-// may see, as for PUT /api/fax/detection/{did}.
+// departments, as one number at a time is. The box is the person's own,
+// which the request need not read (decision P107): the switch only sends
+// the person's faxes to the person.
 
 type personNumber struct {
 	DIDID        string      `json:"did_id"`
@@ -135,9 +136,6 @@ func (h *handlers) setPerson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.covers(w, r, p) {
-		return
-	}
-	if _, ok := h.box(w, r, p.Box.ID); !ok {
 		return
 	}
 	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {

@@ -38,6 +38,10 @@ type Store struct {
 	// onDIDCreated runs in the transaction of every DID made (fax
 	// detection on new numbers).
 	onDIDCreated []func(ctx context.Context, tx *store.Tx, d DID, now time.Time) error
+	// onDirectoryWritten runs in the transaction of a write that can
+	// change whom an extension or a number leads to (fax detection that
+	// follows the person).
+	onDirectoryWritten []func(ctx context.Context, tx *store.Tx, now time.Time) error
 
 	dirOnce sync.Once
 	dir     *Directory
@@ -117,6 +121,24 @@ func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
 // Register it before the store is used.
 func (s *Store) OnDIDCreated(fn func(ctx context.Context, tx *store.Tx, d DID, now time.Time) error) {
 	s.onDIDCreated = append(s.onDIDCreated, fn)
+}
+
+// OnDirectoryWritten adds a function that runs at the end of the
+// transaction of every UpdateExtension, DeleteExtension and UpdateDID: an
+// extension that changes hands or goes, or a number that leads elsewhere.
+// An error refuses the write. Register it before the store is used.
+func (s *Store) OnDirectoryWritten(fn func(ctx context.Context, tx *store.Tx, now time.Time) error) {
+	s.onDirectoryWritten = append(s.onDirectoryWritten, fn)
+}
+
+// directoryWritten runs the OnDirectoryWritten functions.
+func (s *Store) directoryWritten(ctx context.Context, tx *store.Tx) error {
+	for _, fn := range s.onDirectoryWritten {
+		if err := fn(ctx, tx, s.now()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type guardBox struct{ g engine.CallGuard }

@@ -364,3 +364,182 @@ func TestTheFaxCommandsNeedNoBox(t *testing.T) {
 		}
 	})
 }
+
+// A person's own box is read and sent from by that person only
+// (decision P107), in two departments: a front desk role with fax.view and
+// fax.send reads and sends from its department's box and gets 404 for a
+// colleague's own box on every route, and the lists leave it out; a
+// number admin may not choose it, but the switch without a box sends the
+// person's number's faxes to it; fax.edit still manages it.
+func TestAPersonsBoxIsTheirsAlone(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		owner.do("POST", "/api/roles", map[string]any{"key": "front_desk", "name": "Front desk", "base_role": "receptionist",
+			"permissions": []string{"fax.view", "fax.send", "token.create"}}).want(t, 201, "a front desk role")
+		owner.do("POST", "/api/roles", map[string]any{"key": "numbers", "name": "Numbers", "base_role": "group_admin",
+			"permissions": []string{"number.view", "number.edit", "fax.view", "fax.send"}}).want(t, 201, "a numbers role")
+		ben := s.addUser(owner, "ben", main, "user")
+		s.addUser(owner, "rita", main, "front_desk")
+		s.addUser(owner, "nils", main, "numbers")
+		tina := s.addUser(owner, "tina", sales, "user")
+		benExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Tina", "account_id": tina, "department_id": sales}).want(t, 201, "tina's extension")
+		all := owner.do("GET", "/api/fax/boxes", nil).want(t, 200, "every box").items()
+		var bens, office, salesBox string
+		for _, it := range all {
+			b := it.(map[string]any)
+			switch {
+			case b["kind"] == "user" && b["extension_id"] == benExt:
+				bens = b["id"].(string)
+			case b["kind"] == "department" && b["department_id"] == main:
+				office = b["id"].(string)
+			case b["kind"] == "department" && b["department_id"] == sales:
+				salesBox = b["id"].(string)
+			}
+		}
+		if bens == "" || office == "" || salesBox == "" {
+			t.Fatalf("boxes %v", all)
+		}
+		received := func(box, dept string) string {
+			id, err := db.Insert(t.Context(), `INSERT INTO faxes (box_id, department_id, direction, status, created_at) VALUES (?, ?, 'in', 'received', ?)`,
+				box, dept, store.TimeValue(time.Now()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return strconv.FormatInt(id, 10)
+		}
+		benFax, officeFax := received(bens, main), received(office, main)
+		received(salesBox, sales)
+		var benOut string
+		{
+			id, err := db.Insert(t.Context(), `INSERT INTO faxes (box_id, department_id, direction, status, created_at) VALUES (?, ?, 'out', 'failed', ?)`,
+				bens, main, store.TimeValue(time.Now()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			benOut = strconv.FormatInt(id, 10)
+		}
+
+		rita := s.login("rita", "rita-password", "192.0.2.241")
+		ritaToken := s.client("192.0.2.242")
+		ritaToken.bearer = rita.do("POST", "/api/tokens", map[string]any{"name": "desk", "permissions": []string{"fax.view", "fax.send"}}).
+			want(t, 201, "rita's token").data()["token"].(string)
+		for _, c := range []struct {
+			name string
+			who  *client
+		}{{"rita", rita}, {"rita's token", ritaToken}} {
+			if got := namesOf(c.who.do("GET", "/api/fax/boxes", nil).want(t, 200, c.name).items()); got != "Head office" {
+				t.Errorf("%s sees %q", c.name, got)
+			}
+			if got := namesOf(c.who.do("GET", "/api/fax/boxes?sendable=true", nil).want(t, 200, c.name).items()); got != "Head office" {
+				t.Errorf("%s may send from %q", c.name, got)
+			}
+			if items := c.who.do("GET", "/api/faxes", nil).want(t, 200, c.name).items(); len(items) != 1 || items[0].(map[string]any)["id"] != officeFax {
+				t.Errorf("%s sees the faxes %v", c.name, items)
+			}
+			for _, r := range []struct{ method, path string }{
+				{"GET", "/api/fax/boxes/" + bens},
+				{"GET", "/api/faxes/" + benFax},
+				{"GET", "/api/faxes/" + benFax + "/document"},
+				{"POST", "/api/faxes/" + benFax + "/read"},
+				{"DELETE", "/api/faxes/" + benFax},
+				{"POST", "/api/faxes/" + benOut + "/retry"},
+				{"POST", "/api/faxes/" + benOut + "/cancel"},
+			} {
+				if a := c.who.do(r.method, r.path, nil); a.status != 404 {
+					t.Errorf("%s: %s %s: %d %s", c.name, r.method, r.path, a.status, a.raw)
+				}
+			}
+			if a := c.who.sendFax(map[string]string{"box_id": bens, "number": "030 23125950"}, faxPNG()); a.status != 404 {
+				t.Errorf("%s sends from ben's box: %d %s", c.name, a.status, a.raw)
+			}
+			if a := c.who.do("GET", "/api/faxes/"+officeFax, nil); a.status != 200 {
+				t.Errorf("%s reads the department's fax: %d", c.name, a.status)
+			}
+		}
+		if a := rita.sendFax(map[string]string{"box_id": office, "number": "030 23125950"}, faxPNG()); a.status != 409 || a.code() != "fax_no_extension" {
+			t.Errorf("rita sends from the department's box (she has no extension): %d %s", a.status, a.raw)
+		}
+
+		// The number admin may not choose ben's box, but the switch picks
+		// it for ben's own number.
+		trunk := newTrunk(t, owner)
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"detect_new_numbers": "off"}).want(t, 200, "off")
+		did := owner.do("POST", "/api/dids", map[string]any{"number": "+493023125021", "trunk_id": trunk,
+			"destination": map[string]any{"kind": "extension", "id": benExt}}).want(t, 201, "ben's number").data()["id"].(string)
+		nils := s.login("nils", "nils-password", "192.0.2.243")
+		if a := nils.do("PUT", "/api/fax/detection/"+did, map[string]any{"box_id": bens}); a.status != 404 {
+			t.Errorf("nils chooses ben's box: %d %s", a.status, a.raw)
+		}
+		if got := nils.do("PUT", "/api/fax/detection/"+did, nil).want(t, 200, "nils switches ben's number on").data(); got["box_id"] != bens {
+			t.Errorf("the switch picked %v", got)
+		}
+		if got := nils.do("PUT", "/api/users/"+ben+"/fax", nil).want(t, 200, "ben's numbers").data(); got["box_id"] != bens {
+			t.Errorf("ben's numbers %v", got)
+		}
+
+		// fax.edit manages it and helps with a failed fax; ben reads it.
+		owner.do("GET", "/api/fax/boxes/"+bens, nil).want(t, 200, "the owner reads ben's box")
+		if a := owner.sendFax(map[string]string{"box_id": bens, "number": "030 23125950"}, faxPNG()); a.status != 403 {
+			t.Errorf("the owner sends from ben's box: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/faxes/"+benOut+"/retry", nil); a.status == 404 || a.status == 403 {
+			t.Errorf("the owner retries ben's failed fax: %d %s", a.status, a.raw)
+		}
+		b := s.login("ben", "ben-password", "192.0.2.244")
+		b.do("GET", "/api/faxes/"+benFax, nil).want(t, 200, "ben reads his fax")
+	})
+}
+
+// A person without an extension keeps their box and reads it, cannot
+// send from it and is told why; the next person on the extension starts
+// with an empty box of their own (decision P108).
+func TestAPersonKeepsTheirBoxWithoutAnExtension(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		ben := s.addUser(owner, "ben", main, "user")
+		kim := s.addUser(owner, "kim", main, "user")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		b := s.login("ben", "ben-password", "192.0.2.251")
+		own := boxOf(t, b.do("GET", "/api/fax/boxes", nil).want(t, 200, "ben's boxes").items(), "user")
+		b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "ben sends")
+
+		owner.do("PATCH", "/api/extensions/"+ext, map[string]any{"account_id": kim}).want(t, 200, "the extension goes to kim")
+		got := boxOf(t, b.do("GET", "/api/fax/boxes", nil).want(t, 200, "ben's boxes").items(), "user")
+		if got["id"] != own["id"] || got["extension_id"] != nil || got["user_id"] != ben {
+			t.Errorf("ben's box without an extension %v", got)
+		}
+		if items := b.do("GET", "/api/faxes", nil).want(t, 200, "ben's faxes").items(); len(items) != 1 {
+			t.Errorf("ben sees %d faxes", len(items))
+		}
+		for _, it := range b.do("GET", "/api/fax/boxes?sendable=true", nil).want(t, 200, "ben sends from").items() {
+			if it.(map[string]any)["kind"] == "user" {
+				t.Errorf("ben may send from his box without an extension: %v", it)
+			}
+		}
+		if a := b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()); a.status != 409 || a.code() != "fax_no_extension" {
+			t.Errorf("ben sends without an extension: %d %s", a.status, a.raw)
+		}
+		// Not even to a box of the server, which needs no line.
+		office := boxOf(t, owner.do("GET", "/api/fax/boxes?kind=department", nil).want(t, 200, "the office box").items(), "department")
+		owner.do("PATCH", "/api/fax/boxes/"+office["id"].(string), map[string]any{"number": "888"}).want(t, 200, "a number for the office box")
+		if a := b.sendFax(map[string]string{"number": "888"}, faxPNG()); a.status != 409 || a.code() != "fax_no_extension" {
+			t.Errorf("ben sends to the office box without an extension: %d %s", a.status, a.raw)
+		}
+		k := s.login("kim", "kim-password", "192.0.2.252")
+		kims := boxOf(t, k.do("GET", "/api/fax/boxes", nil).want(t, 200, "kim's boxes").items(), "user")
+		if kims["id"] == own["id"] || kims["extension_id"] != ext {
+			t.Errorf("kim's box %v", kims)
+		}
+		if items := k.do("GET", "/api/faxes", nil).want(t, 200, "kim's faxes").items(); len(items) != 0 {
+			t.Errorf("kim sees %d of ben's faxes", len(items))
+		}
+	})
+}

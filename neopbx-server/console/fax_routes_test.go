@@ -271,7 +271,8 @@ func TestFaxBoxesOnesMaySendFrom(t *testing.T) {
 			{lea, "lea, who may send from every sales box", "Invoices, Sales fax", "Invoices, Sales fax"},
 			// The send route takes no box sam cannot see, so the list names none either
 			{sam, "sam, who may send but sees only his department's boxes", "Head office, Office fax", "Head office, Office fax"},
-			{owner, "the owner, everywhere", "Ben's fax, Board, Head office, Invoices, Office fax, Sales fax", "Ben's fax, Board, Head office, Invoices, Office fax, Sales fax"},
+			// The owner manages every box with fax.edit, and sends from nobody's own box but their own (P107)
+			{owner, "the owner, everywhere", "Ben's fax, Board, Head office, Invoices, Office fax, Sales fax", "Board, Head office, Invoices, Office fax, Sales fax"},
 		} {
 			if got := namesOf(c.who.do("GET", "/api/fax/boxes", nil).want(t, 200, c.name).items()); got != c.all {
 				t.Errorf("%s sees %q, want %q", c.name, got, c.all)

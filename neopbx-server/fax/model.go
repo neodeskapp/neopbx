@@ -46,8 +46,13 @@ type Box struct {
 	DepartmentID int64  `json:"department_id,string"`
 	Name         string `json:"name"`
 	Kind         string `json:"kind"`
-	// ExtensionID is the extension of the box's owner, for a user's box.
+	// ExtensionID is the extension of the box's owner now, for a user's
+	// box; null when the owner has none (they read it, they cannot send
+	// from it).
 	ExtensionID *int64 `json:"extension_id,string"`
+	// UserID is the person a user's box belongs to (decision P108): the
+	// box stays theirs when the extension changes hands.
+	UserID *int64 `json:"user_id,string"`
 	// Number is the box's internal number, "" for none.
 	Number string `json:"number"`
 	// FaxNumber is the outside number of the box (E.164).

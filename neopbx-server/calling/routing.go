@@ -136,7 +136,10 @@ func (s *Store) UpdateDID(ctx context.Context, tx *store.Tx, d DID) error {
 	_, err := tx.Exec(ctx, `UPDATE dids SET number = ?, trunk_id = ?, department_id = ?, name = ?, destination_kind = ?,
 		destination_id = ?, schedule_id = ?, closed_kind = ?, closed_id = ?, break_kind = ?, break_id = ?, holiday_kind = ?,
 		holiday_id = ?, updated_at = ? WHERE id = ?`, append(args, store.TimeValue(s.now()), d.ID)...)
-	return err
+	if err != nil {
+		return err
+	}
+	return s.directoryWritten(ctx, tx)
 }
 
 // DeleteDID removes a DID with its inbound rules.

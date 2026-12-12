@@ -320,10 +320,14 @@ func (h *handlers) takeAsFax(w http.ResponseWriter, r *http.Request) {
 	box := engine.Ref{}
 	var err error = fax.ErrNoOwnBox
 	if h.d.Fax != nil {
-		box, err = h.d.Fax.OwnBox(own.ID)
+		box, err = h.d.Fax.OwnBox(r.Context(), own.ID)
 	}
 	if p, ok := fax.AsProblem(err); ok {
 		routeutil.Fail(w, r, p.Status, "api_errors."+p.Code, p.Code)
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "own fax box", err)
 		return
 	}
 	if err := h.d.PBX.TakeAsFax(r.Context(), call.ID, idText(own.ID), box); err != nil {
