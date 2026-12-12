@@ -1941,6 +1941,7 @@
       "line_missed": "Gọi nhỡ, {number}",
       "line_missed_on": "Gọi nhỡ qua {line}",
       "line_outgoing": "Gọi đi, {number}",
+      "missed_fax": "Cuộc gọi nhỡ, nghe như máy fax",
       "no_extension_title": "Chưa có số máy lẻ",
       "none_incoming": "Không có cuộc gọi đến.",
       "none_missed": "Không có cuộc gọi nhỡ.",

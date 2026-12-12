@@ -1941,6 +1941,7 @@
       "line_missed": "Nieodebrane, {number}",
       "line_missed_on": "Nieodebrane na {line}",
       "line_outgoing": "Wychodzące, {number}",
+      "missed_fax": "Nieodebrane połączenie, brzmiało jak faks",
       "no_extension_title": "Jeszcze brak numeru wewnętrznego",
       "none_incoming": "Brak połączeń przychodzących.",
       "none_missed": "Brak nieodebranych połączeń.",

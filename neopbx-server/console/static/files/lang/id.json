@@ -1941,6 +1941,7 @@
       "line_missed": "Tak terjawab, {number}",
       "line_missed_on": "Tak terjawab di {line}",
       "line_outgoing": "Keluar, {number}",
+      "missed_fax": "Panggilan tak terjawab, terdengar seperti mesin faks",
       "no_extension_title": "Belum ada ekstensi",
       "none_incoming": "Tidak ada panggilan masuk.",
       "none_missed": "Tidak ada panggilan tak terjawab.",

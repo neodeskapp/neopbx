@@ -1941,6 +1941,7 @@
       "line_missed": "Nem fogadott, {number}",
       "line_missed_on": "Nem fogadott itt: {line}",
       "line_outgoing": "Kimenő, {number}",
+      "missed_fax": "Nem fogadott hívás, faxnak hangzott",
       "no_extension_title": "Még nincs mellék",
       "none_incoming": "Nincsenek bejövő hívások.",
       "none_missed": "Nincsenek nem fogadott hívások.",

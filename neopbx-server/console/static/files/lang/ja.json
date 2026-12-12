@@ -1941,6 +1941,7 @@
       "line_missed": "不在着信、{number}",
       "line_missed_on": "{line}への不在着信",
       "line_outgoing": "発信、{number}",
+      "missed_fax": "不在着信（ファクスの音でした）",
       "no_extension_title": "まだ内線がありません",
       "none_incoming": "着信はありません。",
       "none_missed": "不在着信はありません。",

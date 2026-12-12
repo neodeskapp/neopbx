@@ -1941,6 +1941,7 @@
       "line_missed": "Пропущений, {number}",
       "line_missed_on": "Пропущений на {line}",
       "line_outgoing": "Вихідний, {number}",
+      "missed_fax": "Пропущений дзвінок, звучав як факс",
       "no_extension_title": "Ще немає внутрішнього номера",
       "none_incoming": "Немає вхідних викликів.",
       "none_missed": "Немає пропущених викликів.",

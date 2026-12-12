@@ -1941,6 +1941,7 @@
       "line_missed": "छूटी हुई, {number}",
       "line_missed_on": "{line} पर छूटी हुई",
       "line_outgoing": "जाने वाली, {number}",
+      "missed_fax": "छूटी हुई कॉल, फ़ैक्स मशीन जैसी लगी",
       "no_extension_title": "अभी कोई एक्सटेंशन नहीं",
       "none_incoming": "कोई आने वाली कॉल नहीं।",
       "none_missed": "कोई छूटी हुई कॉल नहीं।",

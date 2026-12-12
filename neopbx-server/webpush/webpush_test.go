@@ -345,7 +345,7 @@ func TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo(t *testi
 		ended.State, ended.Ringing = engine.CallEnded, nil
 		n.Publish(engine.LiveEvent{Type: engine.LiveCallEnded, At: time.Now(), Call: &ended})
 		n.Drain(o.ctx)
-		if got := o.push.received(); len(got) != 2 || got[1].message.Type != "missed" || got[1].message.CallID != "c1" {
+		if got := o.push.received(); len(got) != 2 || got[1].message.Type != "missed" || got[1].message.CallID != "c1" || got[1].message.AsFax {
 			t.Fatalf("after the end %+v", got)
 		}
 		// With the setting on, the caller comes along.
@@ -495,6 +495,10 @@ func TestACallDivertedAsAFaxIsPushedAsMissedOnlyWithoutAPage(t *testing.T) {
 			for _, p := range o.push.received() {
 				if p.message.CallID == call.ID {
 					types = append(types, p.message.Type)
+					// The missed message says it sounded like a fax machine
+					if p.message.Type == "missed" && !p.message.AsFax {
+						t.Fatalf("missed %v: the missed message has no as_fax", missed)
+					}
 				}
 			}
 			want := "call"

@@ -1941,6 +1941,7 @@
       "line_missed": "Cevapsız, {number}",
       "line_missed_on": "{line} hattından cevapsız",
       "line_outgoing": "Giden, {number}",
+      "missed_fax": "Cevapsız arama, faks makinesi gibi duyuldu",
       "no_extension_title": "Henüz dahili yok",
       "none_incoming": "Gelen arama yok.",
       "none_missed": "Cevapsız arama yok.",

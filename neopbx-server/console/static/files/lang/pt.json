@@ -1941,6 +1941,7 @@
       "line_missed": "Perdida, {number}",
       "line_missed_on": "Perdida em {line}",
       "line_outgoing": "Realizada, {number}",
+      "missed_fax": "Chamada perdida, parecia um fax",
       "no_extension_title": "Ainda sem ramal",
       "none_incoming": "Nenhuma chamada recebida.",
       "none_missed": "Nenhuma chamada perdida.",

@@ -306,6 +306,7 @@
 					incoming: t('webcaller.incoming.title'),
 					open_to_answer: t('webcaller.push.open_to_answer'),
 					missed: t('webcaller.push.missed'),
+					missed_fax: t('caller.recent.missed_fax'),
 					test: t('webcaller.push.test_title'),
 					test_body: t('webcaller.push.test_body'),
 					chat: t('webcaller.push.chat_title'),

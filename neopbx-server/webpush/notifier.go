@@ -136,6 +136,7 @@ func (n *Notifier) handle(ctx context.Context, ev engine.LiveEvent) error {
 		if err != nil {
 			return err
 		}
+		m.AsFax = c.MissedAsFax
 		_, _, err = n.s.SendTo(ctx, accounts, m)
 		return err
 	}

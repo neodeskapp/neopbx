@@ -253,11 +253,12 @@ whose phones rang would never learn that someone called. So such a call is a mis
 after all:
 
 - the listening segment's `detail` is `missed`, and the call log answers `missed_as_fax: true`
-  (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`); the lists can say "Missed
-  call, sounded like a fax machine";
+  (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`); the web caller's Recent
+  list and the call's detail say "Missed call, sounded like a fax machine";
 - it counts in `GET /api/me/missed-calls` and `GET /api/calls?missed=true` where an unanswered call
   would count: for the extension the call was for (`to_extension_id`);
-- the browsers and phone apps that got the ringing call's push get the push of a missed call; the
+- the browsers and phone apps that got the ringing call's push get the push of a missed call (in
+  the browser with `as_fax`, so the notification says it sounded like a fax machine); the
   fax's own answer does not end that push, its end decides (`FaxDiverted`, `MissedAsFax` on the
   live call).
 

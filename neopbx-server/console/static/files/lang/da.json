@@ -1941,6 +1941,7 @@
       "line_missed": "Ubesvaret, {number}",
       "line_missed_on": "Ubesvaret på {line}",
       "line_outgoing": "Udgående, {number}",
+      "missed_fax": "Ubesvaret opkald, lød som en fax",
       "no_extension_title": "Intet lokalnummer endnu",
       "none_incoming": "Ingen indgående opkald.",
       "none_missed": "Ingen ubesvarede opkald.",

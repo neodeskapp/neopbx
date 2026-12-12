@@ -1941,6 +1941,7 @@
       "line_missed": "Persa, {number}",
       "line_missed_on": "Persa su {line}",
       "line_outgoing": "In uscita, {number}",
+      "missed_fax": "Chiamata persa, sembrava un fax",
       "no_extension_title": "Ancora nessun interno",
       "none_incoming": "Nessuna chiamata in arrivo.",
       "none_missed": "Nessuna chiamata persa.",

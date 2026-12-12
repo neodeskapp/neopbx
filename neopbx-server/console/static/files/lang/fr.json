@@ -1941,6 +1941,7 @@
       "line_missed": "Manqué, {number}",
       "line_missed_on": "Manqué sur {line}",
       "line_outgoing": "Sortant, {number}",
+      "missed_fax": "Appel manqué, ressemblait à un fax",
       "no_extension_title": "Pas encore de poste",
       "none_incoming": "Aucun appel entrant.",
       "none_missed": "Aucun appel manqué.",

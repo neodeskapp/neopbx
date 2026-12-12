@@ -1941,6 +1941,7 @@
       "line_missed": "부재중, {number}",
       "line_missed_on": "{line} 부재중",
       "line_outgoing": "발신, {number}",
+      "missed_fax": "부재중 전화, 팩스 기기 소리였습니다",
       "no_extension_title": "아직 내선이 없습니다",
       "none_incoming": "수신 통화가 없습니다.",
       "none_missed": "부재중 통화가 없습니다.",
