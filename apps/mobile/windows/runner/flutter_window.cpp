@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "desktop_headset.h"
 #include "desktop_shortcuts.h"
 #include "desktop_sound.h"
 #include "desktop_tray.h"
@@ -37,6 +38,7 @@ bool FlutterWindow::OnCreate() {
   RegisterDesktopSoundChannel(flutter_controller_->engine()->messenger());
   RegisterDesktopTrayChannel(flutter_controller_->engine()->messenger(), GetHandle());
   RegisterDesktopShortcutsChannel(flutter_controller_->engine()->messenger(), GetHandle());
+  RegisterDesktopHeadsetChannel(flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -79,6 +81,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   if (auto handled = HandleDesktopShortcutsMessage(hwnd, message, wparam, lparam)) {
+    return *handled;
+  }
+  if (auto handled = HandleDesktopHeadsetMessage(hwnd, message, wparam, lparam)) {
     return *handled;
   }
   if (auto handled = HandleDesktopTrayMessage(hwnd, message, wparam, lparam)) {

@@ -31,6 +31,7 @@ import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
+import 'package:neopbx/features/desktop/headset/headset_buttons.dart';
 import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/desktop/shortcuts/global_shortcuts.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
@@ -440,6 +441,48 @@ void main() {
       } else {
         debugPrint('desktop smoke: no root\'s policy file made on this runner');
       }
+    }
+
+    // A headset's buttons (#1482): Windows sends them as WM_APPCOMMAND to
+    // the window in front. The app takes them only while a call rings or
+    // runs; posted before, they are not the app's.
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final buttons = container.read(headsetButtonsProvider);
+      final pressed = <HeadsetButton>[];
+      final sub = buttons.pressed.listen(pressed.add);
+      Future<void> appCommand(int command) async {
+        final posted = await pumpWhileWaiting(
+          tester,
+          Process.run('powershell', [
+            '-NoProfile',
+            '-Command',
+            r'$t = Add-Type -PassThru -Name A -Namespace N -MemberDefinition '
+                "'[DllImport(\"user32.dll\")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'; "
+                r'[void]$t::PostMessage((Get-Process -Id '
+                '$pid'
+                r').MainWindowHandle, 0x319, [IntPtr]::Zero, [IntPtr]'
+                '${command << 16})',
+          ]),
+        );
+        expect(posted.exitCode, 0, reason: '${posted.stderr}');
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      // APPCOMMAND_MEDIA_PLAY_PAUSE (14), APPCOMMAND_MIC_ON_OFF_TOGGLE (44),
+      // APPCOMMAND_MEDIA_STOP (13).
+      await appCommand(14);
+      expect(pressed, isEmpty, reason: 'no call: the buttons are not the app\'s');
+      await pumpWhileWaiting(tester, buttons.setActive(true));
+      await appCommand(14);
+      await appCommand(44);
+      await appCommand(13);
+      await pumpWhileWaiting(tester, buttons.setActive(false));
+      await appCommand(14);
+      await sub.cancel();
+      expect(pressed, [HeadsetButton.call, HeadsetButton.mute, HeadsetButton.hangUp]);
+      debugPrint('desktop smoke: a headset\'s play/pause, microphone and stop reached the app as app commands');
     }
 
     // The rest needs no phone system: stop the call service now, so that a
