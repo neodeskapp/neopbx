@@ -4296,6 +4296,7 @@
       "incomplete": "Non sono arrivate tutte le pagine.",
       "interrupted": "Il server si è riavviato durante il fax.",
       "line_dropped": "La linea è caduta alla pagina {page}.",
+      "maybe_sent": "Il server si è riavviato durante questo fax, quindi potrebbe essere arrivato al destinatario. Verifica con lui prima di inviarlo di nuovo.",
       "negotiation_failed": "I fax non sono riusciti ad accordarsi su come inviare.",
       "no_answer": "Nessuno ha risposto.",
       "no_extension": "Il mittente non ha un interno.",

@@ -4296,6 +4296,7 @@
       "incomplete": "並非所有頁面都已送達。",
       "interrupted": "傳真進行中伺服器重新啟動。",
       "line_dropped": "線路在第 {page} 頁中斷。",
+      "maybe_sent": "傳送此傳真期間伺服器重新啟動，傳真可能已送達收件人。再次傳送前請先向對方確認。",
       "negotiation_failed": "兩台傳真機無法協商傳送方式。",
       "no_answer": "無人接聽。",
       "no_extension": "寄件者沒有分機。",

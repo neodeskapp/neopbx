@@ -4296,6 +4296,7 @@
       "incomplete": "并非所有页面都已送达。",
       "interrupted": "传真进行中服务器重新启动。",
       "line_dropped": "线路在第 {page} 页断开。",
+      "maybe_sent": "发送此传真期间服务器重新启动，传真可能已送达收件人。再次发送前请先向对方确认。",
       "negotiation_failed": "两台传真机无法商定发送方式。",
       "no_answer": "无人接听。",
       "no_extension": "发件人没有分机。",

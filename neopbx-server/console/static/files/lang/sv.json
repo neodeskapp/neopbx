@@ -4296,6 +4296,7 @@
       "incomplete": "Alla sidor kom inte fram.",
       "interrupted": "Servern startades om medan faxet pågick.",
       "line_dropped": "Linjen bröts vid sida {page}.",
+      "maybe_sent": "Servern startade om under det här faxet, så det kan ha kommit fram till mottagaren. Fråga mottagaren innan du skickar det igen.",
       "negotiation_failed": "Faxen kunde inte komma överens om hur de skulle skicka.",
       "no_answer": "Ingen svarade.",
       "no_extension": "Avsändaren har ingen anknytning.",

@@ -4296,6 +4296,7 @@
       "incomplete": "Nicht alle Seiten sind angekommen.",
       "interrupted": "Der Server wurde während des Faxes neu gestartet.",
       "line_dropped": "Die Verbindung brach bei Seite {page} ab.",
+      "maybe_sent": "Der Server wurde während dieses Faxes neu gestartet, es kann also beim Empfänger angekommen sein. Frag dort nach, bevor du es noch einmal sendest.",
       "negotiation_failed": "Die Faxgeräte konnten sich nicht einigen, wie sie senden.",
       "no_answer": "Niemand hat abgenommen.",
       "no_extension": "Der Absender hat keine Nebenstelle.",

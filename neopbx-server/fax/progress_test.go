@@ -406,6 +406,12 @@ func TestARestartFinishesFaxesWhoseCallEndedAndWaitsForTheOthers(t *testing.T) {
 		snd := &fakeSender{}
 		f.s.Attach(snd)
 		f.s.RunOnce(f.ctx)
+		// A third fax the queue took but whose call was never placed.
+		unplaced, _ := f.submit(jana, b, "03023125952", pngUpload(t), false)
+		f.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(f.ctx, `UPDATE faxes SET status = 'sending', attempts = 1, started_at = ? WHERE id = ?`, store.TimeValue(f.now), unplaced.ID)
+			return err
+		})
 		token := newToken()
 		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: "c9", at: f.now})
 		f.s.RunOnce(f.ctx)
@@ -425,9 +431,15 @@ func TestARestartFinishesFaxesWhoseCallEndedAndWaitsForTheOthers(t *testing.T) {
 		f.s.stale.Store(true)
 		f.s.RunOnce(f.ctx)
 		f.s.RunOnce(f.ctx)
+		// Its call was placed: it may have reached the recipient, so it
+		// is not sent again on its own (#1497).
 		g, _ := GetFax(f.ctx, db, gone.ID)
-		if g = f.s.Overlay(g); g.Stage != StageRetryWait || g.Error != ReasonInterrupted || g.Attempts != 1 {
+		if g.Status != StatusFailed || g.Error != ReasonMaybeSent || g.Attempts != 1 {
 			t.Fatalf("the fax whose call ended %+v", g)
+		}
+		u, _ := GetFax(f.ctx, db, unplaced.ID)
+		if u = f.s.Overlay(u); u.Stage != StageRetryWait || u.Error != ReasonInterrupted {
+			t.Fatalf("the fax whose call was never placed %+v", u)
 		}
 		r, _ := GetFax(f.ctx, db, runs.ID)
 		if r.Status != StatusSending {

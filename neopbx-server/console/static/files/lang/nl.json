@@ -4296,6 +4296,7 @@
       "incomplete": "Niet alle pagina's zijn aangekomen.",
       "interrupted": "De server is tijdens de fax opnieuw gestart.",
       "line_dropped": "De verbinding viel weg bij pagina {page}.",
+      "maybe_sent": "De server is tijdens deze fax opnieuw gestart, dus hij kan bij de ontvanger zijn aangekomen. Vraag het na voordat je hem opnieuw verstuurt.",
       "negotiation_failed": "De faxapparaten konden het niet eens worden over het versturen.",
       "no_answer": "Niemand nam op.",
       "no_extension": "De afzender heeft geen toestel.",

@@ -4296,6 +4296,7 @@
       "incomplete": "Toutes les pages ne sont pas arrivées.",
       "interrupted": "Le serveur a redémarré pendant le fax.",
       "line_dropped": "La ligne a coupé à la page {page}.",
+      "maybe_sent": "Le serveur a redémarré pendant ce fax, il est donc peut-être arrivé chez le destinataire. Vérifiez auprès de lui avant de le renvoyer.",
       "negotiation_failed": "Les fax ne se sont pas mis d’accord sur la façon d’envoyer.",
       "no_answer": "Personne n'a répondu.",
       "no_extension": "L'expéditeur n'a pas de poste.",

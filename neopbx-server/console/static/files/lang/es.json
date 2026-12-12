@@ -4296,6 +4296,7 @@
       "incomplete": "No llegaron todas las páginas.",
       "interrupted": "El servidor se reinició durante el fax.",
       "line_dropped": "La línea se cortó en la página {page}.",
+      "maybe_sent": "El servidor se reinició durante este fax, así que puede haber llegado al destinatario. Compruébalo con él antes de volver a enviarlo.",
       "negotiation_failed": "Los faxes no pudieron ponerse de acuerdo para enviar.",
       "no_answer": "Nadie contestó.",
       "no_extension": "El remitente no tiene extensión.",

@@ -4296,6 +4296,7 @@
       "incomplete": "Not every page arrived.",
       "interrupted": "The server restarted while the fax ran.",
       "line_dropped": "The line dropped at page {page}.",
+      "maybe_sent": "The server restarted during this fax, so it may have reached the recipient. Check with them before you send it again.",
       "negotiation_failed": "The fax machines could not agree on how to send.",
       "no_answer": "Nobody answered.",
       "no_extension": "The sender has no extension.",

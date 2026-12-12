@@ -747,7 +747,7 @@ func (s *Service) convertReceived(path string) ([]byte, int, error) {
 // is finished: a fax sent counts the try as interrupted and is tried again
 // as its tries allow, a fax received keeps the pages that arrived.
 func (s *Service) finishStale(ctx context.Context) {
-	rows, err := s.o.DB.Query(ctx, `SELECT id, direction, file, started_at FROM faxes WHERE status IN ('sending', 'receiving', 'connecting')
+	rows, err := s.o.DB.Query(ctx, `SELECT id, direction, file, call_id, started_at FROM faxes WHERE status IN ('sending', 'receiving', 'connecting')
 		AND started_at < ?`, store.TimeValue(s.runStart))
 	if err != nil {
 		return
@@ -756,12 +756,13 @@ func (s *Service) finishStale(ctx context.Context) {
 		id        int64
 		direction string
 		file      string
+		callID    string
 		started   httpx.Time
 	}
 	var list []stale
 	for rows.Next() {
 		var x stale
-		if err := rows.Scan(&x.id, &x.direction, &x.file, &x.started); err == nil {
+		if err := rows.Scan(&x.id, &x.direction, &x.file, &x.callID, &x.started); err == nil {
 			list = append(list, x)
 		}
 	}
@@ -783,6 +784,12 @@ func (s *Service) finishStale(ctx context.Context) {
 		}
 		logging.Logf("fax", "fax %d: its call ended while the server restarted", x.id)
 		result := engine.FaxResult{Status: "FAILED", Error: "INTERRUPTED"}
+		if x.direction == DirectionOut && x.callID != "" {
+			// Its result went with the call, and the far end may have the
+			// pages: not sent again on its own, the person decides (#1497).
+			// A fax whose call was never placed goes again.
+			result.Error = "MAYBE_SENT"
+		}
 		if x.direction == DirectionOut {
 			s.enqueue(job{kind: jobSent, faxID: x.id, result: result})
 		} else {

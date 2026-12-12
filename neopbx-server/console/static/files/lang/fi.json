@@ -4296,6 +4296,7 @@
       "incomplete": "Kaikki sivut eivät tulleet perille.",
       "interrupted": "Palvelin käynnistyi uudelleen faksin aikana.",
       "line_dropped": "Yhteys katkesi sivulla {page}.",
+      "maybe_sent": "Palvelin käynnistyi uudelleen tämän faksin aikana, joten se on ehkä mennyt perille. Tarkista vastaanottajalta ennen kuin lähetät sen uudelleen.",
       "negotiation_failed": "Faksit eivät päässeet sopuun lähetystavasta.",
       "no_answer": "Kukaan ei vastannut.",
       "no_extension": "Lähettäjällä ei ole alanumeroa.",

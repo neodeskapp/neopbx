@@ -4296,6 +4296,7 @@
       "incomplete": "Nu au sosit toate paginile.",
       "interrupted": "Serverul a repornit în timpul faxului.",
       "line_dropped": "Linia a căzut la pagina {page}.",
+      "maybe_sent": "Serverul a repornit în timpul acestui fax, deci poate a ajuns la destinatar. Verifică la el înainte să îl trimiți din nou.",
       "negotiation_failed": "Faxurile nu au putut cădea de acord asupra trimiterii.",
       "no_answer": "Nu a răspuns nimeni.",
       "no_extension": "Expeditorul nu are extensie.",

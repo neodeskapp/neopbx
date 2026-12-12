@@ -4296,6 +4296,7 @@
       "incomplete": "Nie wszystkie strony dotarły.",
       "interrupted": "Serwer uruchomił się ponownie w trakcie faksu.",
       "line_dropped": "Połączenie zerwało się na stronie {page}.",
+      "maybe_sent": "Serwer uruchomił się ponownie podczas tego faksu, więc mógł on dotrzeć do odbiorcy. Sprawdź u niego, zanim wyślesz go ponownie.",
       "negotiation_failed": "Faksy nie uzgodniły sposobu wysyłania.",
       "no_answer": "Nikt nie odebrał.",
       "no_extension": "Nadawca nie ma numeru wewnętrznego.",

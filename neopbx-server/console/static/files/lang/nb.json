@@ -4296,6 +4296,7 @@
       "incomplete": "Ikke alle sidene kom fram.",
       "interrupted": "Serveren startet på nytt mens faksen pågikk.",
       "line_dropped": "Linjen falt ut ved side {page}.",
+      "maybe_sent": "Serveren startet på nytt under denne faksen, så den kan ha kommet fram til mottakeren. Sjekk med mottakeren før du sender den igjen.",
       "negotiation_failed": "Faksene ble ikke enige om hvordan de skulle sende.",
       "no_answer": "Ingen svarte.",
       "no_extension": "Avsenderen har ikke internnummer.",

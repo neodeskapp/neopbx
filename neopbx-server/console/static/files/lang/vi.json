@@ -4296,6 +4296,7 @@
       "incomplete": "Không phải tất cả các trang đều đến.",
       "interrupted": "Máy chủ khởi động lại khi fax đang chạy.",
       "line_dropped": "Đường dây bị ngắt ở trang {page}.",
+      "maybe_sent": "Máy chủ đã khởi động lại trong lúc gửi fax này nên fax có thể đã đến người nhận. Hãy hỏi họ trước khi gửi lại.",
       "negotiation_failed": "Các máy fax không thống nhất được cách gửi.",
       "no_answer": "Không ai trả lời.",
       "no_extension": "Người gửi không có máy nhánh.",

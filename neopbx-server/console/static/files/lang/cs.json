@@ -4296,6 +4296,7 @@
       "incomplete": "Nedorazily všechny strany.",
       "interrupted": "Server se během faxu restartoval.",
       "line_dropped": "Spojení se přerušilo na straně {page}.",
+      "maybe_sent": "Server se během tohoto faxu restartoval, takže mohl k příjemci dorazit. Než ho pošlete znovu, ověřte si to u něj.",
       "negotiation_failed": "Faxy se nedohodly, jak odesílat.",
       "no_answer": "Nikdo to nevzal.",
       "no_extension": "Odesílatel nemá linku.",

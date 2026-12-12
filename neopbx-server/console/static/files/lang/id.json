@@ -4296,6 +4296,7 @@
       "incomplete": "Tidak semua halaman sampai.",
       "interrupted": "Server dimulai ulang saat faks berjalan.",
       "line_dropped": "Sambungan terputus di halaman {page}.",
+      "maybe_sent": "Server dimulai ulang saat faks ini, jadi faks mungkin sudah sampai ke penerima. Tanyakan kepada mereka sebelum Anda mengirimnya lagi.",
       "negotiation_failed": "Mesin faks tidak sepakat cara mengirim.",
       "no_answer": "Tidak ada yang menjawab.",
       "no_extension": "Pengirim tidak memiliki ekstensi.",

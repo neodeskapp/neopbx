@@ -420,7 +420,11 @@ const (
 	ReasonDocument           = "document_error"
 	ReasonTimeout            = "timeout"
 	ReasonInterrupted        = "interrupted"
-	ReasonFailed             = "fax_failed"
+	// ReasonMaybeSent is a fax sent whose call ended while the server was
+	// down, after the call was placed (#1497): it may have reached the
+	// recipient, so it is not sent again on its own; the person decides.
+	ReasonMaybeSent = "maybe_sent"
+	ReasonFailed    = "fax_failed"
 	// Only for a fax received.
 	ReasonIncomplete = "incomplete"
 	ReasonNoPages    = "no_pages"
@@ -482,6 +486,7 @@ var t30Reasons = map[string]string{
 	"FILE_ERROR":                                            ReasonDocument,
 	"TIMEOUT":                                               ReasonTimeout,
 	"INTERRUPTED":                                           ReasonInterrupted,
+	"MAYBE_SENT":                                            ReasonMaybeSent,
 }
 
 // reasonOfFaxError is the reason of res_fax's error word: by the table,

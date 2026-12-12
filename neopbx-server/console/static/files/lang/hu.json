@@ -4296,6 +4296,7 @@
       "incomplete": "Nem érkezett meg minden oldal.",
       "interrupted": "A szerver a fax közben újraindult.",
       "line_dropped": "A vonal a(z) {page}. oldalnál megszakadt.",
+      "maybe_sent": "A szerver újraindult a fax közben, így lehet, hogy megérkezett a címzetthez. Mielőtt újra elküldöd, kérdezd meg őket.",
       "negotiation_failed": "A faxok nem tudtak megegyezni a küldés módjáról.",
       "no_answer": "Senki sem vette fel.",
       "no_extension": "A feladónak nincs melléke.",

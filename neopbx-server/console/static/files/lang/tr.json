@@ -4296,6 +4296,7 @@
       "incomplete": "Sayfaların hepsi ulaşmadı.",
       "interrupted": "Faks sürerken sunucu yeniden başladı.",
       "line_dropped": "Hat {page}. sayfada koptu.",
+      "maybe_sent": "Bu faks sırasında sunucu yeniden başladı, bu yüzden alıcıya ulaşmış olabilir. Yeniden göndermeden önce alıcıya sorun.",
       "negotiation_failed": "Faks cihazları nasıl gönderileceğinde anlaşamadı.",
       "no_answer": "Kimse cevap vermedi.",
       "no_extension": "Gönderenin dahili hattı yok.",
