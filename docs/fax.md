@@ -71,6 +71,17 @@ a route runs, so on its boxes only `read` is true. The shared fax store
 of the console and the web caller offers an action when the box's `allowed` and the fax's state both
 permit it.
 
+Every fax answer of the fax routes (`GET /api/faxes`, `GET /api/faxes/{id}`, and the answers of
+sending, reading, marking unread, Send again and Stop) carries `retryable`: whether
+`POST /api/faxes/{id}/retry` would go through for the request. It comes from the checks the route
+runs (`fax.Service.RetryCheck` after the box's `mayResend`): a sent fax that failed or was
+cancelled, whose sender may still send from the box and has an extension, and whose pages are
+still there. It is true only for a request that may send the fax again itself, so it tells nobody
+about a sender more than Send again would. Events and webhooks do not carry it. The shared store
+offers Send again when `retryable` and the fax's reason (a new try can work) both permit it;
+`console/fax_retryable_routes_test.go` compares it with the route for the sender and `fax.edit`
+while the sender has an extension, loses it, and leaves.
+
 Deleting a fax, received or sent, follows the same rule as sending: `fax.edit` in the box's
 department, or reading the box. The boxes one reads are a session's to change; an API token deletes
 from them only when it holds `fax.send`, so a token made to read faxes deletes none.

@@ -84857,6 +84857,10 @@
             "type": "integer",
             "minimum": 0,
             "description": "The page going over now, 1 for the first; 0 when none does. A sent fax's page never goes past pages."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether Send again (POST /api/faxes/{id}/retry) would go through for this request: a sent fax that failed or was cancelled, which the request may send again (whoever may send from its box, and fax.edit in its department), whose sender may still send from the box and has an extension, and whose pages are still there. From the same checks the route runs. Set on the answers of the fax routes; absent elsewhere, such as in events."
           }
         },
         "description": "A fax received or sent."

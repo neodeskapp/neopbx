@@ -183,6 +183,9 @@ export class FaxStore {
 	allows(f: Fax, action: FaxAction): boolean {
 		const said = this.scope.allows?.(f, action);
 		if (said !== undefined) return said;
+		// Send again: the server says per fax whether it goes through, also for a colleague's
+		// sender who lost their extension (#1576); the reason still decides whether a new try can work
+		if (action === 'retry' && f.retryable !== undefined) return f.retryable && this.triesAgain(f);
 		return this.allowedByBox(f, action) && this.allowedByState(f, action);
 	}
 
@@ -211,6 +214,19 @@ export class FaxStore {
 		}
 	}
 
+	/**
+	 * A sent fax that stopped where a new try can get through: not for a refused number, a sender who
+	 * left or a bad document
+	 */
+	private triesAgain(f: Fax): boolean {
+		const p = this.progressFor(f);
+		return (
+			f.direction === 'out' &&
+			!isLive(f, p) &&
+			(f.status === 'cancelled' || (isFailed(f, p) && retryable(f.error)))
+		);
+	}
+
 	/** What the fax's state permits */
 	private allowedByState(f: Fax, action: FaxAction): boolean {
 		const p = this.progressFor(f);
@@ -219,16 +235,10 @@ export class FaxStore {
 			case 'cancel':
 				return live && f.direction === 'out';
 			case 'retry':
-				// Only where a new try can get through: not for a refused number, a sender who left or a bad document
-				// and for who may send: a person without an extension reads their box but sends nothing.
-				// A fax whose sender is gone (no sent_by) the server refuses up front (#1530)
-				return (
-					f.direction === 'out' &&
-					!live &&
-					this.canSend &&
-					f.sent_by !== null &&
-					(f.status === 'cancelled' || (isFailed(f, p) && retryable(f.error)))
-				);
+				// Without the fax's retryable (an older server): only for who may send, since a person
+				// without an extension reads their box but sends nothing, and a fax whose sender is gone
+				// (no sent_by) the server refuses up front (#1530)
+				return this.triesAgain(f) && this.canSend && f.sent_by !== null;
 			case 'answer':
 				return f.direction === 'in' && !!f.remote_number && this.canSend;
 			case 'forward':
