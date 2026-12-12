@@ -61,14 +61,17 @@ func (h *handlers) page(w http.ResponseWriter, r *http.Request) {
 }
 
 // holderOf names who asks for page pictures and previews, which each
-// draw one at a time: the API token, else the account.
+// draw one at a time: the account, whether it asks with a session, the
+// app or any of its API tokens, so more tokens give no more turns. An
+// admin signed in as a person asks as the admin and leaves the person's
+// turn to the person.
 func holderOf(r *http.Request) string {
 	p := authn.From(r)
 	if p == nil {
 		return ""
 	}
-	if p.Token != nil {
-		return "token:" + p.Token.ID
+	if p.Impersonator != nil {
+		return "account:" + strconv.FormatInt(p.Impersonator.ID, 10)
 	}
 	return "account:" + strconv.FormatInt(p.Account.ID, 10)
 }
