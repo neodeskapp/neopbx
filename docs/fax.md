@@ -310,9 +310,12 @@ somewhere the line does not read, or a number of a block is not entered
 ### New numbers
 
 The setting `detect_new_numbers` says which numbers listen from the moment they are entered (through
-the API, the console or a range, `fax.NewNumber` in the transaction of the number): `all` (every
-one), `direct` (one that leads straight to a person) or `off`. The box is the one the switch without
-`box_id` picks, and the audit log names the server (`fax_detection.set` with `new_number`). The
+the API, the console, a range or a new line's numbers, `fax.NewNumbers` in the transaction of the
+numbers): `all` (every one), `direct` (one that leads straight to a person) or `off`. The box is the
+one the switch without `box_id` picks, and the audit log names the server (`fax_detection.set` with
+`new_number`), once per box: a range of numbers into one box is one entry with its `first`, `last`
+and `dids`. A range is done in a few statements, so 1,000 numbers take as long with the setting
+`all` as with `off`. The
 switch of the number turns it off, and it stays off. Numbers entered before are never changed by
 the setting. A new server has `all` (decision P104, `fax.DefaultDetectNewNumbers`); a server updated
 from before has `off` after migration 0063, so its numbers entered after the update behave as before

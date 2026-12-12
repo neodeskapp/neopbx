@@ -1,12 +1,16 @@
 package fax
 
 import (
+	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
@@ -178,6 +182,62 @@ func TestTheBoxListHasOneOrder(t *testing.T) {
 		page, _, _ := ListBoxes(f.ctx, db, BoxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 3, 3)
 		if len(page) != 3 || page[0].Name != "zeta shared" || page[2].Name != "Anna" {
 			t.Fatalf("page %+v", page)
+		}
+	})
+}
+
+// A range of new numbers listens as single numbers do, written in a few
+// statements with one audit entry per box (#1495): the range's numbers to
+// a person into their own box, those of a range without a destination
+// into the department's.
+func TestARangeOfNewNumbersListensInFewStatements(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		WatchNumbers(f.calls)
+		jana := f.account("jana", "jana@fernhill.example", f.main)
+		ext := f.extension("201", f.main, jana)
+		var trunk int64
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			trunk, err = f.calls.CreateTrunk(f.ctx, tx, calling.Trunk{Name: "Carrier", TemplateID: calling.GenericTemplate, Transport: "udp", Enabled: true, Inbound: true,
+				Settings: calling.GenericSettings{Mode: "address", Host: "198.51.100.7"}}, "")
+			return err
+		})
+		toJana := &calling.Destination{Kind: calling.KindExtension, ID: idText(ext)}
+		var statements atomic.Int64
+		restore := db.SetQueryHook(func(ctx context.Context, q string) {
+			if strings.Contains(q, "fax_detection") {
+				statements.Add(1)
+			}
+		})
+		f.tx(func(tx *store.Tx) error {
+			if _, err := f.calls.CreateDIDs(f.ctx, tx, []string{"+493023125100", "+493023125101", "+493023125102"}, calling.DID{TrunkID: trunk, DepartmentID: f.main, Destination: toJana}); err != nil {
+				return err
+			}
+			numbers, err := calling.DIDRange("+493023125200", "+493023125449")
+			if err != nil {
+				return err
+			}
+			_, err = f.calls.CreateDIDs(f.ctx, tx, numbers, calling.DID{TrunkID: trunk, DepartmentID: f.main})
+			return err
+		})
+		restore()
+		if n := statements.Load(); n > 4 {
+			t.Errorf("%d statements on fax_detection for 253 numbers", n)
+		}
+		janas := f.personBox(jana)
+		if n := f.count(`SELECT COUNT(*) FROM fax_detection WHERE box_id = ? AND follows = 1`, janas.ID); n != 3 {
+			t.Errorf("%d of jana's numbers listen into her box", n)
+		}
+		dept, err := departmentBox(f.ctx, db, f.main)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := f.count(`SELECT COUNT(*) FROM fax_detection WHERE box_id = ? AND follows = 1`, dept.ID); n != 250 {
+			t.Errorf("%d numbers of the range listen into the department's box", n)
+		}
+		if n := f.audits("fax_detection.set"); n != 2 {
+			t.Errorf("%d audit entries for two boxes", n)
 		}
 	})
 }

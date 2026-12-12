@@ -35,9 +35,9 @@ type Store struct {
 	// onChange runs after Changed: the directory's cache and the link to
 	// Asterisk (pbx.Service.Changed) hang here.
 	onChange []func()
-	// onDIDCreated runs in the transaction of every DID made (fax
-	// detection on new numbers).
-	onDIDCreated []func(ctx context.Context, tx *store.Tx, d DID, now time.Time) error
+	// onDIDsCreated runs in the transaction of the DIDs made (fax
+	// detection on new numbers), once for a range.
+	onDIDsCreated []func(ctx context.Context, tx *store.Tx, dids []DID, now time.Time) error
 	// onDirectoryWritten runs in the transaction of a write that can
 	// change whom an extension or a number leads to (fax detection that
 	// follows the person).
@@ -116,11 +116,23 @@ func (s *Store) Open(sealed string) (string, error) { return s.sealer.Open(seale
 // OnChange adds a function Changed runs.
 func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
 
-// OnDIDCreated adds a function that runs in the transaction of every DID
-// CreateDID makes, with the DID and its id; an error refuses the DID.
-// Register it before the store is used.
-func (s *Store) OnDIDCreated(fn func(ctx context.Context, tx *store.Tx, d DID, now time.Time) error) {
-	s.onDIDCreated = append(s.onDIDCreated, fn)
+// OnDIDsCreated adds a function that runs in the transaction of the DIDs
+// CreateDID and CreateDIDs make, with the DIDs and their ids: once for
+// one DID, and once for all of a range, so it can do in a few statements
+// what a range needs (#1495). An error refuses the DIDs. Register it
+// before the store is used.
+func (s *Store) OnDIDsCreated(fn func(ctx context.Context, tx *store.Tx, dids []DID, now time.Time) error) {
+	s.onDIDsCreated = append(s.onDIDsCreated, fn)
+}
+
+// didsCreated runs the OnDIDsCreated functions.
+func (s *Store) didsCreated(ctx context.Context, tx *store.Tx, dids []DID) error {
+	for _, fn := range s.onDIDsCreated {
+		if err := fn(ctx, tx, dids, s.now()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // OnDirectoryWritten adds a function that runs at the end of the
