@@ -165,6 +165,16 @@ type Audience struct {
 	// OwnOnly excludes sockets where an admin is viewing the account via
 	// "sign in as".
 	OwnOnly bool
+	// Reach, when set, also reaches every non-restricted account whose
+	// grants it accepts: a feature's own rule of who may see the thing
+	// (a fax box's, fax.Reaches).
+	Reach func(g Granter) bool
+}
+
+// Granter is what an Audience's Reach asks of an account's grants
+// (*access.Grants).
+type Granter interface {
+	HasIn(permission string, department int64) bool
 }
 
 // ExtensionStatus is a change to an extension's user-selected status

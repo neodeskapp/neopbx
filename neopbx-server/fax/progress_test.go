@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -253,20 +254,15 @@ func TestARunningFaxGoesOnlyToWhoMaySeeIt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// A running fax goes to whoever reads its box and whoever its
+		// box's rule reaches (Readers, Reaches), as every fax event.
 		_, m := w.lastLive(t)
 		a := m.Audience
-		if a.Permission != "fax.view" || !slices.Equal(a.Permissions, []string{"fax.edit"}) || a.Department != f.main ||
-			!slices.Equal(a.Accounts, []int64{jana}) || m.Fax.ID != idText(x.ID) || m.Fax.Stage != StageQueued {
-			t.Fatalf("audience %+v", a)
+		if !slices.Equal(a.Accounts, []int64{jana}) || a.Reach == nil || m.Fax.ID != idText(x.ID) || m.Fax.Stage != StageQueued {
+			t.Fatalf("audience %+v of %+v", a, m.Fax)
 		}
-		// A department's box reaches its department's members.
-		dept := f.box(Box{DepartmentID: f.main, Name: "Office", Kind: KindDepartment})
-		readers, err := liveReaders(f.ctx, f.s, dept)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Equal(readers.Departments, []int64{f.main}) || len(readers.Accounts) != 0 {
-			t.Fatalf("readers %+v", readers)
+		if !a.Reach(access.TestGrants(map[int64][]string{f.main: {"fax.edit"}})) || a.Reach(access.TestGrants(map[int64][]string{f.sales: {"fax.edit"}})) {
+			t.Fatal("the reach rule")
 		}
 	})
 }

@@ -112,6 +112,12 @@ func accountID(r *http.Request) int64 {
 	return 0
 }
 
+// reaches reports whether the request's permissions reach box b
+// (fax.Reaches, which the live audience of its faxes asks too).
+func reaches(r *http.Request, b fax.Box) bool {
+	return fax.Reaches(authn.Grants(r), b)
+}
+
 // box reads a box the request may see: one it reads, or one of a
 // department fax.view reaches. Anything else answers 404.
 func (h *handlers) box(w http.ResponseWriter, r *http.Request, id int64) (fax.Box, bool) {
@@ -120,7 +126,7 @@ func (h *handlers) box(w http.ResponseWriter, r *http.Request, id int64) (fax.Bo
 		fail(w, r, "read box", err)
 		return b, false
 	}
-	if authn.Grants(r).HasIn("fax.view", b.DepartmentID) || authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+	if reaches(r, b) {
 		return b, true
 	}
 	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
@@ -449,7 +455,7 @@ func (h *handlers) fax(w http.ResponseWriter, r *http.Request, id int64) (fax.Fa
 		fail(w, r, "read box", err)
 		return f, b, false
 	}
-	if authn.Grants(r).HasIn("fax.view", b.DepartmentID) || authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+	if reaches(r, b) {
 		return f, b, true
 	}
 	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
@@ -637,10 +643,16 @@ func sendsOwnBoxes(r *http.Request) bool {
 	return true
 }
 
+// sendsByPermission reports whether fax.send reaches box b, without
+// reading it oneself. Sending and forwarding ask it.
+func sendsByPermission(r *http.Request, b fax.Box) bool {
+	return authn.Grants(r).HasIn("fax.send", b.DepartmentID)
+}
+
 // sendable checks that the request may send from a box: one it reads
 // itself (sendsOwnBoxes), or fax.send in the box's department.
 func (h *handlers) sendable(w http.ResponseWriter, r *http.Request, b fax.Box) bool {
-	if authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
+	if sendsByPermission(r, b) {
 		return true
 	}
 	if !sendsOwnBoxes(r) {
