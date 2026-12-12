@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "không thể kiểm tra",
   "desktopPolicyReasonOwner": "chủ sở hữu không phải quản trị viên",
   "desktopPolicyReasonSize": "tệp quá lớn",
+  "desktopPolicyReasonUnchecked": "không thể kiểm tra tệp trên máy tính này",
   "desktopPolicyReasonWritable": "tài khoản khác có thể thay đổi tệp hoặc thư mục của nó",
   "desktopPolicyRefused": "Đã tìm thấy tệp chính sách nhưng không được dùng: {reason}.",
   "desktopPolicySet": "Do quản trị viên của bạn đặt",

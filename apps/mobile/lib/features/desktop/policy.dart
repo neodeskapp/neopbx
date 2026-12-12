@@ -406,15 +406,26 @@ class _PolicyJob {
   // ---- Windows --------------------------------------------------------------
 
   Future<PolicyFile> _readWindows(PolicyRunner run) async {
+    // No file, no helper: most computers have none, and the check starts
+    // PowerShell only for one that is there.
+    if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.notFound) return PolicyFile.none;
     final system = Platform.environment['SystemRoot'] ?? r'C:\Windows';
-    final r = await run('$system\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      _windowsScript.replaceAll('__MAX__', '$maxBytes'),
-    ]);
+    final ({int exitCode, String stdout, String stderr}) r;
+    try {
+      r = await run('$system\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        _windowsScript.replaceAll('__MAX__', '$maxBytes'),
+      ]);
+    } on Object {
+      // PowerShell is not there.
+      return const PolicyFile.refused('file_unchecked');
+    }
     final out = r.stdout.trim().split('\n').last.trim();
-    if (r.exitCode != 0) return const PolicyFile.refused('file_unreadable');
+    // The check could not run here (PowerShell's Constrained Language mode
+    // refuses its helper): not the file's fault.
+    if (r.exitCode != 0) return const PolicyFile.refused('file_unchecked');
     if (out == 'NONE') return PolicyFile.none;
     if (out.startsWith('REFUSED ')) {
       final code = out.substring(8).trim();
@@ -429,7 +440,7 @@ class _PolicyJob {
         return const PolicyFile.refused('file_not_utf8');
       }
     }
-    return const PolicyFile.refused('file_unreadable');
+    return const PolicyFile.refused('file_unchecked');
   }
 }
 

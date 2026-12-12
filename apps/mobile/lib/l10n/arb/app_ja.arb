@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "確認できませんでした",
   "desktopPolicyReasonOwner": "所有者が管理者ではありません",
   "desktopPolicyReasonSize": "ファイルが大きすぎます",
+  "desktopPolicyReasonUnchecked": "このコンピューターではファイルを確認できませんでした",
   "desktopPolicyReasonWritable": "他のアカウントがファイルまたはそのフォルダーを変更できます",
   "desktopPolicyRefused": "ポリシーファイルが見つかりましたが、使われていません: {reason}。",
   "desktopPolicySet": "管理者が設定",

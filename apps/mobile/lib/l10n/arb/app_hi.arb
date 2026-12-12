@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "इसकी जाँच नहीं हो सकी",
   "desktopPolicyReasonOwner": "इसका स्वामी व्यवस्थापक नहीं है",
   "desktopPolicyReasonSize": "फ़ाइल बहुत बड़ी है",
+  "desktopPolicyReasonUnchecked": "इस कंप्यूटर पर फ़ाइल की जाँच नहीं हो सकी",
   "desktopPolicyReasonWritable": "अन्य खाते फ़ाइल या उसका फ़ोल्डर बदल सकते हैं",
   "desktopPolicyRefused": "एक नीति फ़ाइल मिली, लेकिन उसका उपयोग नहीं होता: {reason}।",
   "desktopPolicySet": "आपके व्यवस्थापक ने सेट किया",

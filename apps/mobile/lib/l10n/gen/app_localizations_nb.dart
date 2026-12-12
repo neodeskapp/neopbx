@@ -1598,6 +1598,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopPolicyReasonSize => 'filen er for stor';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'filen kunne ikke kontrolleres på denne datamaskinen';
+
+  @override
   String get desktopPolicyReasonWritable => 'andre kontoer kan endre filen eller mappen';
 
   @override

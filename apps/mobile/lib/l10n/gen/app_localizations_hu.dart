@@ -1604,6 +1604,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopPolicyReasonSize => 'a fájl túl nagy';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'a fájlt nem sikerült ellenőrizni ezen a számítógépen';
+
+  @override
   String get desktopPolicyReasonWritable => 'más fiókok módosíthatják a fájlt vagy a mappáját';
 
   @override

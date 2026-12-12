@@ -336,6 +336,22 @@ void main() {
       final programData = Platform.environment['ProgramData'] ?? r'C:\ProgramData';
       final folder = Directory('$programData\\NeoPBX');
       expect(folder.existsSync(), isFalse, reason: 'the runner has no policy of its own');
+      // No file: the check starts no PowerShell, as at every start without one.
+      final started = <String>[];
+      final none = await pumpWhileWaiting(
+        tester,
+        readPolicyFile(
+          '${folder.path}\\policy.json',
+          platform: TargetPlatform.windows,
+          run: (exe, args) async {
+            started.add(exe);
+            return (exitCode: 0, stdout: 'NONE', stderr: '');
+          },
+        ),
+      );
+      expect(none, same(PolicyFile.none));
+      expect(started, isEmpty);
+      debugPrint('desktop smoke: no policy file, no PowerShell started');
       folder.createSync();
       final file = File('${folder.path}\\policy.json')..writeAsStringSync('{"open_phone_links": false}');
       addTearDown(() {

@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "sitä ei voitu tarkistaa",
   "desktopPolicyReasonOwner": "sen omistaja ei ole ylläpitäjä",
   "desktopPolicyReasonSize": "tiedosto on liian suuri",
+  "desktopPolicyReasonUnchecked": "tiedostoa ei voitu tarkistaa tällä tietokoneella",
   "desktopPolicyReasonWritable": "muut tilit voivat muuttaa tiedostoa tai sen kansiota",
   "desktopPolicyRefused": "Käytäntötiedosto löytyi, mutta sitä ei käytetä: {reason}.",
   "desktopPolicySet": "Ylläpitäjäsi asettama",

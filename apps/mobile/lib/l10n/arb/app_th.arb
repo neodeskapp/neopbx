@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "ตรวจสอบไม่ได้",
   "desktopPolicyReasonOwner": "เจ้าของไม่ใช่ผู้ดูแลระบบ",
   "desktopPolicyReasonSize": "ไฟล์ใหญ่เกินไป",
+  "desktopPolicyReasonUnchecked": "ตรวจสอบไฟล์บนคอมพิวเตอร์เครื่องนี้ไม่ได้",
   "desktopPolicyReasonWritable": "บัญชีอื่นแก้ไขไฟล์หรือโฟลเดอร์ได้",
   "desktopPolicyRefused": "พบไฟล์นโยบาย แต่ไม่ได้ใช้: {reason}",
   "desktopPolicySet": "ผู้ดูแลระบบของคุณตั้งค่าไว้",

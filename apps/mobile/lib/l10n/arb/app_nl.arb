@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "het kon niet worden gecontroleerd",
   "desktopPolicyReasonOwner": "de eigenaar is geen beheerder",
   "desktopPolicyReasonSize": "het bestand is te groot",
+  "desktopPolicyReasonUnchecked": "het bestand kon op deze computer niet worden gecontroleerd",
   "desktopPolicyReasonWritable": "andere accounts kunnen het bestand of de map wijzigen",
   "desktopPolicyRefused": "Er is een beleidsbestand gevonden, maar het wordt niet gebruikt: {reason}.",
   "desktopPolicySet": "Ingesteld door je beheerder",

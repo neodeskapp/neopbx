@@ -6243,6 +6243,7 @@
       "policy_reason_other": "nem sikerült ellenőrizni",
       "policy_reason_owner": "a tulajdonosa nem rendszergazda",
       "policy_reason_size": "a fájl túl nagy",
+      "policy_reason_unchecked": "a fájlt nem sikerült ellenőrizni ezen a számítógépen",
       "policy_reason_writable": "más fiókok módosíthatják a fájlt vagy a mappáját",
       "policy_refused": "Találtunk egy házirendfájlt, de nincs használatban: {reason}.",
       "policy_set": "A rendszergazda állította be",

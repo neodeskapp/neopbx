@@ -56,6 +56,7 @@ class DesktopSettingsSection extends ConsumerWidget {
                 'file_writable' || 'file_access_list' => l10n.desktopPolicyReasonWritable,
                 'file_link' => l10n.desktopPolicyReasonLink,
                 'file_too_large' => l10n.desktopPolicyReasonSize,
+                'file_unchecked' => l10n.desktopPolicyReasonUnchecked,
                 'not_json' || 'not_object' || 'file_not_utf8' => l10n.desktopPolicyReasonJson,
                 _ => l10n.desktopPolicyReasonOther,
               }),

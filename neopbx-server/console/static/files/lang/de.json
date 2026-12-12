@@ -6243,6 +6243,7 @@
       "policy_reason_other": "sie konnte nicht geprüft werden",
       "policy_reason_owner": "sie gehört keiner Administration",
       "policy_reason_size": "die Datei ist zu groß",
+      "policy_reason_unchecked": "die Datei konnte auf diesem Computer nicht geprüft werden",
       "policy_reason_writable": "andere Konten können die Datei oder ihren Ordner ändern",
       "policy_refused": "Eine Richtliniendatei wurde gefunden, wird aber nicht verwendet: {reason}.",
       "policy_set": "Von deiner Administration festgelegt",

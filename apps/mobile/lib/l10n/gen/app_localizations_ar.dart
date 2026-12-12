@@ -1596,6 +1596,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopPolicyReasonSize => 'الملف كبير جدًا';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'تعذّر فحص الملف على هذا الكمبيوتر';
+
+  @override
   String get desktopPolicyReasonWritable => 'يمكن لحسابات أخرى تغيير الملف أو مجلده';
 
   @override

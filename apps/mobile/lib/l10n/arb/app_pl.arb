@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "nie udało się go sprawdzić",
   "desktopPolicyReasonOwner": "jego właściciel nie jest administratorem",
   "desktopPolicyReasonSize": "plik jest za duży",
+  "desktopPolicyReasonUnchecked": "nie udało się sprawdzić pliku na tym komputerze",
   "desktopPolicyReasonWritable": "inne konta mogą zmienić plik lub jego folder",
   "desktopPolicyRefused": "Znaleziono plik zasad, ale nie jest używany: {reason}.",
   "desktopPolicySet": "Ustawione przez administratora",

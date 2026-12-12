@@ -2330,6 +2330,10 @@
   "@desktopPolicyReasonSize": {
     "description": "Product key mobile.desktop.policy_reason_size"
   },
+  "desktopPolicyReasonUnchecked": "the file could not be checked on this computer",
+  "@desktopPolicyReasonUnchecked": {
+    "description": "Product key mobile.desktop.policy_reason_unchecked"
+  },
   "desktopPolicyReasonWritable": "other accounts can change the file or its folder",
   "@desktopPolicyReasonWritable": {
     "description": "Product key mobile.desktop.policy_reason_writable"

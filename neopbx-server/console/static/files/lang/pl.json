@@ -6243,6 +6243,7 @@
       "policy_reason_other": "nie udało się go sprawdzić",
       "policy_reason_owner": "jego właściciel nie jest administratorem",
       "policy_reason_size": "plik jest za duży",
+      "policy_reason_unchecked": "nie udało się sprawdzić pliku na tym komputerze",
       "policy_reason_writable": "inne konta mogą zmienić plik lub jego folder",
       "policy_refused": "Znaleziono plik zasad, ale nie jest używany: {reason}.",
       "policy_set": "Ustawione przez administratora",

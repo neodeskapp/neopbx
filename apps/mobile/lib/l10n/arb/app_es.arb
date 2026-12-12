@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "no se pudo comprobar",
   "desktopPolicyReasonOwner": "su propietario no es un administrador",
   "desktopPolicyReasonSize": "el archivo es demasiado grande",
+  "desktopPolicyReasonUnchecked": "no se pudo comprobar el archivo en este ordenador",
   "desktopPolicyReasonWritable": "otras cuentas pueden cambiar el archivo o su carpeta",
   "desktopPolicyRefused": "Se encontró un archivo de política, pero no se usa: {reason}.",
   "desktopPolicySet": "Lo fija tu administrador",

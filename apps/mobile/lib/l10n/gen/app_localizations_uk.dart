@@ -1600,6 +1600,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopPolicyReasonSize => 'файл завеликий';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'файл не вдалося перевірити на цьому комп’ютері';
+
+  @override
   String get desktopPolicyReasonWritable => 'інші облікові записи можуть змінити файл або його папку';
 
   @override

@@ -1605,6 +1605,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopPolicyReasonSize => 'plik jest za duży';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'nie udało się sprawdzić pliku na tym komputerze';
+
+  @override
   String get desktopPolicyReasonWritable => 'inne konta mogą zmienić plik lub jego folder';
 
   @override

@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "nu a putut fi verificat",
   "desktopPolicyReasonOwner": "proprietarul nu este administrator",
   "desktopPolicyReasonSize": "fișierul este prea mare",
+  "desktopPolicyReasonUnchecked": "fișierul nu a putut fi verificat pe acest computer",
   "desktopPolicyReasonWritable": "alte conturi pot modifica fișierul sau dosarul său",
   "desktopPolicyRefused": "A fost găsit un fișier de politică, dar nu este folosit: {reason}.",
   "desktopPolicySet": "Setat de administrator",

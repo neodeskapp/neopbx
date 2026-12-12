@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "nepodařilo se ho ověřit",
   "desktopPolicyReasonOwner": "jeho vlastník není správce",
   "desktopPolicyReasonSize": "soubor je příliš velký",
+  "desktopPolicyReasonUnchecked": "soubor se na tomto počítači nepodařilo ověřit",
   "desktopPolicyReasonWritable": "jiné účty mohou soubor nebo jeho složku změnit",
   "desktopPolicyRefused": "Byl nalezen soubor zásad, ale nepoužívá se: {reason}.",
   "desktopPolicySet": "Nastavil správce",

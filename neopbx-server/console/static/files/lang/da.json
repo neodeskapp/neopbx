@@ -6243,6 +6243,7 @@
       "policy_reason_other": "den kunne ikke kontrolleres",
       "policy_reason_owner": "dens ejer er ikke administrator",
       "policy_reason_size": "filen er for stor",
+      "policy_reason_unchecked": "filen kunne ikke kontrolleres på denne computer",
       "policy_reason_writable": "andre konti kan ændre filen eller dens mappe",
       "policy_refused": "Der blev fundet en politikfil, men den bruges ikke: {reason}.",
       "policy_set": "Fastsat af din administrator",

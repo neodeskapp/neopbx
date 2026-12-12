@@ -101,6 +101,13 @@ void main() {
       await home.delete(recursive: true);
     });
 
+    /// The settings once the policy file has been looked at, as the app
+    /// shows them then.
+    Future<DesktopSettings> settingsOf(ProviderContainer c) async {
+      await c.read(desktopPolicyProvider.future);
+      return c.read(desktopSettingsProvider.future);
+    }
+
     ProviderContainer start(
       String? policy, {
       String? startServer,
@@ -133,7 +140,7 @@ void main() {
 
     test('start at sign-in and phone links as fixed; the person cannot change them', () async {
       final c = start('{"start_at_sign_in": true, "open_phone_links": false}');
-      final s = await c.read(desktopSettingsProvider.future);
+      final s = await settingsOf(c);
       expect(s.startAtSignIn, isTrue);
       expect(
         File('${home.path}/.config/autostart/org.neopbx.app.desktop').existsSync(),
@@ -144,7 +151,7 @@ void main() {
 
       await c.read(desktopSettingsProvider.notifier).setStartAtSignIn(false);
       await c.read(desktopSettingsProvider.notifier).setOpenPhoneLinks(true);
-      final after = await c.read(desktopSettingsProvider.future);
+      final after = await settingsOf(c);
       expect(after.startAtSignIn, isTrue);
       expect(after.openPhoneLinks, isFalse);
       expect(File('${home.path}/.config/autostart/org.neopbx.app.desktop').existsSync(), isTrue);
@@ -153,9 +160,9 @@ void main() {
     test('without a file the person decides', () async {
       final c = start(null);
       await c.read(desktopSettingsProvider.notifier).setStartAtSignIn(true);
-      expect((await c.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+      expect((await settingsOf(c)).startAtSignIn, isTrue);
       await c.read(desktopSettingsProvider.notifier).setStartAtSignIn(false);
-      expect((await c.read(desktopSettingsProvider.future)).startAtSignIn, isFalse);
+      expect((await settingsOf(c)).startAtSignIn, isFalse);
     });
 
     test('shortcuts as fixed; keys they take leave the person\'s action', () async {
@@ -200,14 +207,14 @@ void main() {
       () async {
         final integration = _Integration()..enabled = false;
         final fixed = start('{"start_at_sign_in": true}', integration: integration);
-        expect((await fixed.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+        expect((await settingsOf(fixed)).startAtSignIn, isTrue);
         expect(await prefs.getString(autostartBeforePolicyKey), 'false');
         fixed.dispose();
 
         // The system will not take it back the first time.
         integration.failSet = true;
         final first = start(null, integration: integration);
-        await first.read(desktopSettingsProvider.future);
+        await settingsOf(first);
         expect(integration.enabled, isTrue);
         expect(await prefs.getString(autostartBeforePolicyKey), 'false', reason: 'kept for the next start');
         first.dispose();
@@ -217,13 +224,13 @@ void main() {
           ..failSet = false
           ..ignoreSet = true;
         final second = start(null, integration: integration);
-        await second.read(desktopSettingsProvider.future);
+        await settingsOf(second);
         expect(await prefs.getString(autostartBeforePolicyKey), 'false', reason: 'not back yet');
         second.dispose();
 
         integration.ignoreSet = false;
         final third = start(null, integration: integration);
-        expect((await third.read(desktopSettingsProvider.future)).startAtSignIn, isFalse);
+        expect((await settingsOf(third)).startAtSignIn, isFalse);
         expect(integration.enabled, isFalse);
         expect(await prefs.getString(autostartBeforePolicyKey), isNull);
         third.dispose();
@@ -231,12 +238,12 @@ void main() {
         // The system could not say what it had: kept as unknown, then left.
         final unknown = _Integration()..failRead = true;
         final u1 = start('{"start_at_sign_in": true}', integration: unknown);
-        await u1.read(desktopSettingsProvider.future);
+        await settingsOf(u1);
         expect(await prefs.getString(autostartBeforePolicyKey), 'unknown');
         u1.dispose();
         unknown.failRead = false;
         final u2 = start(null, integration: unknown);
-        await u2.read(desktopSettingsProvider.future);
+        await settingsOf(u2);
         expect(unknown.enabled, isTrue, reason: 'not turned off on a guess');
         expect(await prefs.getString(autostartBeforePolicyKey), isNull);
       },
@@ -272,12 +279,12 @@ void main() {
     test('with the policy gone, start at sign-in is the person\'s own again', () async {
       final entry = File('${home.path}/.config/autostart/org.neopbx.app.desktop');
       final fixed = start('{"start_at_sign_in": true}');
-      expect((await fixed.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+      expect((await settingsOf(fixed)).startAtSignIn, isTrue);
       expect(entry.existsSync(), isTrue, reason: 'the policy turned it on');
       fixed.dispose();
 
       final gone = start(null);
-      expect((await gone.read(desktopSettingsProvider.future)).startAtSignIn, isFalse, reason: 'it was off before');
+      expect((await settingsOf(gone)).startAtSignIn, isFalse, reason: 'it was off before');
       expect(entry.existsSync(), isFalse);
       expect(await prefs.getString(autostartBeforePolicyKey), isNull);
 
@@ -285,17 +292,17 @@ void main() {
       await gone.read(desktopSettingsProvider.notifier).setStartAtSignIn(true);
       gone.dispose();
       final off = start('{"start_at_sign_in": false}');
-      expect((await off.read(desktopSettingsProvider.future)).startAtSignIn, isFalse);
+      expect((await settingsOf(off)).startAtSignIn, isFalse);
       expect(entry.existsSync(), isFalse);
       off.dispose();
       final back = start(null);
-      expect((await back.read(desktopSettingsProvider.future)).startAtSignIn, isTrue);
+      expect((await settingsOf(back)).startAtSignIn, isTrue);
       expect(entry.existsSync(), isTrue);
     });
 
     test('with the policy gone, phone links and shortcuts are the person\'s own again', () async {
       final fixed = start('{"open_phone_links": false, "shortcuts": {"answer": "Ctrl+Shift+E", "show": ""}}');
-      expect((await fixed.read(desktopSettingsProvider.future)).openPhoneLinks, isFalse);
+      expect((await settingsOf(fixed)).openPhoneLinks, isFalse);
       expect(
         (await fixed.read(hotkeySettingsProvider.future))[ShortcutAction.answer],
         defaultHotkeys[ShortcutAction.hangUp],
@@ -303,8 +310,33 @@ void main() {
       fixed.dispose();
 
       final gone = start(null);
-      expect((await gone.read(desktopSettingsProvider.future)).openPhoneLinks, isTrue);
+      expect((await settingsOf(gone)).openPhoneLinks, isTrue);
       expect(await gone.read(hotkeySettingsProvider.future), defaultHotkeys);
+    });
+
+    test('the settings do not wait for the policy file; its values apply when it answers', () async {
+      final file = Completer<PolicyFile>();
+      final c = ProviderContainer(
+        overrides: [
+          preferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(MemorySecretStore()),
+          desktopLinksProvider.overrideWithValue(_Links(const Stream.empty())),
+          policyReaderProvider.overrideWithValue(() => file.future),
+          desktopIntegrationProvider.overrideWithValue(_Integration()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(desktopSettingsProvider, (_, _) {});
+      final first = await c.read(desktopSettingsProvider.future).timeout(const Duration(seconds: 2));
+      expect(first.startAtSignIn, isFalse, reason: 'there before the file was looked at');
+      expect(first.openPhoneLinks, isTrue);
+      expect(await prefs.getString(autostartBeforePolicyKey), isNull, reason: 'nothing kept or put back yet');
+
+      file.complete(const PolicyFile.text('{"start_at_sign_in": true, "open_phone_links": false}'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final then = await c.read(desktopSettingsProvider.future);
+      expect(then.startAtSignIn, isTrue);
+      expect(then.openPhoneLinks, isFalse);
     });
 
     test('macOS: phone links off hands the ones this app has to another program', () async {
@@ -381,6 +413,7 @@ void main() {
     ('file_too_large', 'the file is too large'),
     ('not_json', 'the file is not valid JSON'),
     ('file_timeout', 'it could not be checked'),
+    ('file_unchecked', 'the file could not be checked on this computer'),
   ]) {
     testWidgets('Settings say a policy file is not used, and why: $code', (tester) async {
       final container = await pumpApp(
@@ -609,19 +642,32 @@ void main() {
       expect(read.startAtSignIn, isTrue);
     });
 
-    test('Windows: what the check answers', () async {
-      PolicyRunner answering(String out, {int code = 0}) =>
-          (_, _) async => (exitCode: code, stdout: out, stderr: '');
+    test('Windows: no file, no helper; what the check answers; a helper that cannot run is said so', () async {
+      final started = <String>[];
+      PolicyRunner answering(String out, {int code = 0}) => (exe, _) async {
+        started.add(exe);
+        return (exitCode: code, stdout: out, stderr: '');
+      };
+      final missing = '${dir.path}/none.json';
+      expect(
+        await readPolicyFile(missing, platform: TargetPlatform.windows, run: answering('NONE')),
+        same(PolicyFile.none),
+      );
+      expect(started, isEmpty, reason: 'without a file PowerShell is not started');
+
+      final there = File('${dir.path}/policy.json')..writeAsStringSync('{}');
       Future<PolicyFile> win(PolicyRunner run) =>
-          readPolicyFile(r'C:\ProgramData\NeoPBX\policy.json', platform: TargetPlatform.windows, run: run);
+          readPolicyFile(there.path, platform: TargetPlatform.windows, run: run);
       final ok = base64.encode(utf8.encode('{"server":"pbx.example.com"}'));
-      expect(await win(answering('NONE\r\n')), same(PolicyFile.none));
       expect((await win(answering('OK $ok\r\n'))).text, '{"server":"pbx.example.com"}');
+      expect(started.single, endsWith(r'\System32\WindowsPowerShell\v1.0\powershell.exe'));
       expect((await win(answering('REFUSED file_writable\r\n'))).problem, 'file_writable');
       expect((await win(answering('REFUSED <script>\r\n'))).problem, 'file_unreadable');
-      expect((await win(answering('', code: 1))).problem, 'file_unreadable');
       final huge = base64.encode(List.filled(maxPolicyBytes + 1, 32));
       expect((await win(answering('OK $huge'))).problem, 'file_too_large');
+      // Constrained Language mode stops the helper; PowerShell missing.
+      expect((await win(answering('Cannot add type.', code: 1))).problem, 'file_unchecked');
+      expect((await win((_, _) async => throw const ProcessException('powershell.exe', []))).problem, 'file_unchecked');
     });
   }, skip: Platform.isWindows);
 }

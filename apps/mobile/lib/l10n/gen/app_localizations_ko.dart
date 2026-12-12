@@ -1589,6 +1589,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopPolicyReasonSize => '파일이 너무 큽니다';
 
   @override
+  String get desktopPolicyReasonUnchecked => '이 컴퓨터에서 파일을 확인할 수 없습니다';
+
+  @override
   String get desktopPolicyReasonWritable => '다른 계정이 파일이나 폴더를 변경할 수 있습니다';
 
   @override

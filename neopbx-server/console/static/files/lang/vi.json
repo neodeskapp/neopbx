@@ -6243,6 +6243,7 @@
       "policy_reason_other": "không thể kiểm tra",
       "policy_reason_owner": "chủ sở hữu không phải quản trị viên",
       "policy_reason_size": "tệp quá lớn",
+      "policy_reason_unchecked": "không thể kiểm tra tệp trên máy tính này",
       "policy_reason_writable": "tài khoản khác có thể thay đổi tệp hoặc thư mục của nó",
       "policy_refused": "Đã tìm thấy tệp chính sách nhưng không được dùng: {reason}.",
       "policy_set": "Do quản trị viên của bạn đặt",

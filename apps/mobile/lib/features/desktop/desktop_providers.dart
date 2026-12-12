@@ -147,11 +147,17 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
       known = false;
     }
     // What the administrator fixed wins, and the system follows it. The
-    // person's own choice is kept and comes back with the policy gone.
-    final policy = await ref.watch(desktopPolicyProvider.future);
+    // person's own choice is kept and comes back with the policy gone. The
+    // settings do not wait for the policy file (the window draws first):
+    // they are built again when it has been looked at, and nothing is put
+    // back before that.
+    final looked = ref.watch(desktopPolicyProvider);
+    final policy = looked.value ?? DesktopPolicy.none;
     final fixedStart = policy.startAtSignIn;
-    final before = await prefs.getString(autostartBeforePolicyKey);
-    if (fixedStart != null) {
+    final before = looked.hasValue ? await prefs.getString(autostartBeforePolicyKey) : null;
+    if (!looked.hasValue) {
+      // Not looked at yet.
+    } else if (fixedStart != null) {
       if (before == null) await prefs.setString(autostartBeforePolicyKey, known ? '$start' : 'unknown');
       if (fixedStart != start) {
         try {

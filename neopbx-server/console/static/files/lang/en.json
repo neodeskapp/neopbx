@@ -6243,6 +6243,7 @@
       "policy_reason_other": "it could not be checked",
       "policy_reason_owner": "its owner is not an administrator",
       "policy_reason_size": "the file is too large",
+      "policy_reason_unchecked": "the file could not be checked on this computer",
       "policy_reason_writable": "other accounts can change the file or its folder",
       "policy_refused": "A policy file was found but is not used: {reason}.",
       "policy_set": "Set by your administrator",

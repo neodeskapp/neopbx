@@ -1602,6 +1602,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopPolicyReasonSize => 'filen är för stor';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'filen kunde inte kontrolleras på den här datorn';
+
+  @override
   String get desktopPolicyReasonWritable => 'andra konton kan ändra filen eller dess mapp';
 
   @override

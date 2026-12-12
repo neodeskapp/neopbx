@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "його не вдалося перевірити",
   "desktopPolicyReasonOwner": "його власник не адміністратор",
   "desktopPolicyReasonSize": "файл завеликий",
+  "desktopPolicyReasonUnchecked": "файл не вдалося перевірити на цьому комп’ютері",
   "desktopPolicyReasonWritable": "інші облікові записи можуть змінити файл або його папку",
   "desktopPolicyRefused": "Знайдено файл політики, але він не використовується: {reason}.",
   "desktopPolicySet": "Встановлено адміністратором",

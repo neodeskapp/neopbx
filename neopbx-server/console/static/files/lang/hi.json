@@ -6243,6 +6243,7 @@
       "policy_reason_other": "इसकी जाँच नहीं हो सकी",
       "policy_reason_owner": "इसका स्वामी व्यवस्थापक नहीं है",
       "policy_reason_size": "फ़ाइल बहुत बड़ी है",
+      "policy_reason_unchecked": "इस कंप्यूटर पर फ़ाइल की जाँच नहीं हो सकी",
       "policy_reason_writable": "अन्य खाते फ़ाइल या उसका फ़ोल्डर बदल सकते हैं",
       "policy_refused": "एक नीति फ़ाइल मिली, लेकिन उसका उपयोग नहीं होता: {reason}।",
       "policy_set": "आपके व्यवस्थापक ने सेट किया",

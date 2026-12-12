@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "تعذّر فحصه",
   "desktopPolicyReasonOwner": "مالكه ليس مسؤولًا",
   "desktopPolicyReasonSize": "الملف كبير جدًا",
+  "desktopPolicyReasonUnchecked": "تعذّر فحص الملف على هذا الكمبيوتر",
   "desktopPolicyReasonWritable": "يمكن لحسابات أخرى تغيير الملف أو مجلده",
   "desktopPolicyRefused": "عُثر على ملف سياسة لكنه غير مستخدم: {reason}.",
   "desktopPolicySet": "حدّده المسؤول",

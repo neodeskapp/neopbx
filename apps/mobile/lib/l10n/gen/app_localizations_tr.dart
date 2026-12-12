@@ -1599,6 +1599,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopPolicyReasonSize => 'dosya çok büyük';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'dosya bu bilgisayarda denetlenemedi';
+
+  @override
   String get desktopPolicyReasonWritable => 'başka hesaplar dosyayı veya klasörünü değiştirebilir';
 
   @override

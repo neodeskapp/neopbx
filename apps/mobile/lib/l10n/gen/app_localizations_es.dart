@@ -1604,6 +1604,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopPolicyReasonSize => 'el archivo es demasiado grande';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'no se pudo comprobar el archivo en este ordenador';
+
+  @override
   String get desktopPolicyReasonWritable => 'otras cuentas pueden cambiar el archivo o su carpeta';
 
   @override

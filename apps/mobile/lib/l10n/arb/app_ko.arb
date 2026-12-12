@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "확인할 수 없습니다",
   "desktopPolicyReasonOwner": "소유자가 관리자가 아닙니다",
   "desktopPolicyReasonSize": "파일이 너무 큽니다",
+  "desktopPolicyReasonUnchecked": "이 컴퓨터에서 파일을 확인할 수 없습니다",
   "desktopPolicyReasonWritable": "다른 계정이 파일이나 폴더를 변경할 수 있습니다",
   "desktopPolicyRefused": "정책 파일을 찾았지만 사용하지 않습니다: {reason}.",
   "desktopPolicySet": "관리자가 설정함",

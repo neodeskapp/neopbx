@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "無法檢查",
   "desktopPolicyReasonOwner": "擁有者不是管理員",
   "desktopPolicyReasonSize": "檔案太大",
+  "desktopPolicyReasonUnchecked": "無法在這台電腦上檢查檔案",
   "desktopPolicyReasonWritable": "其他帳戶可以變更檔案或其資料夾",
   "desktopPolicyRefused": "找到原則檔案，但未使用：{reason}。",
   "desktopPolicySet": "由管理員設定",

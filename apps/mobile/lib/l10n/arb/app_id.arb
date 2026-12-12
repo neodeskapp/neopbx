@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "file tidak dapat diperiksa",
   "desktopPolicyReasonOwner": "pemiliknya bukan administrator",
   "desktopPolicyReasonSize": "file terlalu besar",
+  "desktopPolicyReasonUnchecked": "file tidak dapat diperiksa di komputer ini",
   "desktopPolicyReasonWritable": "akun lain dapat mengubah file atau foldernya",
   "desktopPolicyRefused": "File kebijakan ditemukan, tetapi tidak dipakai: {reason}.",
   "desktopPolicySet": "Diatur oleh administrator Anda",

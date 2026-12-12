@@ -1600,6 +1600,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopPolicyReasonSize => 'फ़ाइल बहुत बड़ी है';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'इस कंप्यूटर पर फ़ाइल की जाँच नहीं हो सकी';
+
+  @override
   String get desktopPolicyReasonWritable => 'अन्य खाते फ़ाइल या उसका फ़ोल्डर बदल सकते हैं';
 
   @override

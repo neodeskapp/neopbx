@@ -1589,6 +1589,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopPolicyReasonSize => '文件太大';
 
   @override
+  String get desktopPolicyReasonUnchecked => '无法在此电脑上检查该文件';
+
+  @override
   String get desktopPolicyReasonWritable => '其他账户可以更改该文件或其文件夹';
 
   @override
@@ -5190,6 +5193,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopPolicyReasonSize => '檔案太大';
+
+  @override
+  String get desktopPolicyReasonUnchecked => '無法在這台電腦上檢查檔案';
 
   @override
   String get desktopPolicyReasonWritable => '其他帳戶可以變更檔案或其資料夾';

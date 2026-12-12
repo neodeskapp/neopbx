@@ -1595,6 +1595,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopPolicyReasonSize => 'ไฟล์ใหญ่เกินไป';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'ตรวจสอบไฟล์บนคอมพิวเตอร์เครื่องนี้ไม่ได้';
+
+  @override
   String get desktopPolicyReasonWritable => 'บัญชีอื่นแก้ไขไฟล์หรือโฟลเดอร์ได้';
 
   @override

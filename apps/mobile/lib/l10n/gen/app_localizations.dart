@@ -2989,6 +2989,12 @@ abstract class AppLocalizations {
   /// **'the file is too large'**
   String get desktopPolicyReasonSize;
 
+  /// Product key mobile.desktop.policy_reason_unchecked
+  ///
+  /// In en, this message translates to:
+  /// **'the file could not be checked on this computer'**
+  String get desktopPolicyReasonUnchecked;
+
   /// Product key mobile.desktop.policy_reason_writable
   ///
   /// In en, this message translates to:

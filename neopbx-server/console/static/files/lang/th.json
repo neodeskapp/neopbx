@@ -6243,6 +6243,7 @@
       "policy_reason_other": "ตรวจสอบไม่ได้",
       "policy_reason_owner": "เจ้าของไม่ใช่ผู้ดูแลระบบ",
       "policy_reason_size": "ไฟล์ใหญ่เกินไป",
+      "policy_reason_unchecked": "ตรวจสอบไฟล์บนคอมพิวเตอร์เครื่องนี้ไม่ได้",
       "policy_reason_writable": "บัญชีอื่นแก้ไขไฟล์หรือโฟลเดอร์ได้",
       "policy_refused": "พบไฟล์นโยบาย แต่ไม่ได้ใช้: {reason}",
       "policy_set": "ผู้ดูแลระบบของคุณตั้งค่าไว้",

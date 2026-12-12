@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "nem sikerült ellenőrizni",
   "desktopPolicyReasonOwner": "a tulajdonosa nem rendszergazda",
   "desktopPolicyReasonSize": "a fájl túl nagy",
+  "desktopPolicyReasonUnchecked": "a fájlt nem sikerült ellenőrizni ezen a számítógépen",
   "desktopPolicyReasonWritable": "más fiókok módosíthatják a fájlt vagy a mappáját",
   "desktopPolicyRefused": "Találtunk egy házirendfájlt, de nincs használatban: {reason}.",
   "desktopPolicySet": "A rendszergazda állította be",

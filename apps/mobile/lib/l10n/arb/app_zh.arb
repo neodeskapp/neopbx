@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "无法检查",
   "desktopPolicyReasonOwner": "所有者不是管理员",
   "desktopPolicyReasonSize": "文件太大",
+  "desktopPolicyReasonUnchecked": "无法在此电脑上检查该文件",
   "desktopPolicyReasonWritable": "其他账户可以更改该文件或其文件夹",
   "desktopPolicyRefused": "找到了策略文件，但未使用：{reason}。",
   "desktopPolicySet": "由管理员设置",

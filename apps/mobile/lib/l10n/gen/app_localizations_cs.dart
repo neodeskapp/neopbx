@@ -1598,6 +1598,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopPolicyReasonSize => 'soubor je příliš velký';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'soubor se na tomto počítači nepodařilo ověřit';
+
+  @override
   String get desktopPolicyReasonWritable => 'jiné účty mohou soubor nebo jeho složku změnit';
 
   @override

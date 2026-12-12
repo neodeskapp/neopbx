@@ -6243,6 +6243,7 @@
       "policy_reason_other": "nu a putut fi verificat",
       "policy_reason_owner": "proprietarul nu este administrator",
       "policy_reason_size": "fișierul este prea mare",
+      "policy_reason_unchecked": "fișierul nu a putut fi verificat pe acest computer",
       "policy_reason_writable": "alte conturi pot modifica fișierul sau dosarul său",
       "policy_refused": "A fost găsit un fișier de politică, dar nu este folosit: {reason}.",
       "policy_set": "Setat de administrator",

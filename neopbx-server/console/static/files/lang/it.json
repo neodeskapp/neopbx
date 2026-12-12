@@ -6243,6 +6243,7 @@
       "policy_reason_other": "non è stato possibile verificarlo",
       "policy_reason_owner": "il proprietario non è un amministratore",
       "policy_reason_size": "il file è troppo grande",
+      "policy_reason_unchecked": "non è stato possibile verificare il file su questo computer",
       "policy_reason_writable": "altri account possono modificare il file o la sua cartella",
       "policy_refused": "È stato trovato un file di criteri, ma non viene usato: {reason}.",
       "policy_set": "Impostato dall'amministratore",

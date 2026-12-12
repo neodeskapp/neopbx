@@ -1605,6 +1605,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopPolicyReasonSize => 'het bestand is te groot';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'het bestand kon op deze computer niet worden gecontroleerd';
+
+  @override
   String get desktopPolicyReasonWritable => 'andere accounts kunnen het bestand of de map wijzigen';
 
   @override

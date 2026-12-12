@@ -6243,6 +6243,7 @@
       "policy_reason_other": "sitä ei voitu tarkistaa",
       "policy_reason_owner": "sen omistaja ei ole ylläpitäjä",
       "policy_reason_size": "tiedosto on liian suuri",
+      "policy_reason_unchecked": "tiedostoa ei voitu tarkistaa tällä tietokoneella",
       "policy_reason_writable": "muut tilit voivat muuttaa tiedostoa tai sen kansiota",
       "policy_refused": "Käytäntötiedosto löytyi, mutta sitä ei käytetä: {reason}.",
       "policy_set": "Ylläpitäjäsi asettama",

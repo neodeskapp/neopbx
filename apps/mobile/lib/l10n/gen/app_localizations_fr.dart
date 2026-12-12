@@ -1608,6 +1608,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopPolicyReasonSize => 'le fichier est trop volumineux';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'le fichier n’a pas pu être vérifié sur cet ordinateur';
+
+  @override
   String get desktopPolicyReasonWritable => 'd’autres comptes peuvent modifier le fichier ou son dossier';
 
   @override

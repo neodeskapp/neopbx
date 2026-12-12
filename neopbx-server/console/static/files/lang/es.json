@@ -6243,6 +6243,7 @@
       "policy_reason_other": "no se pudo comprobar",
       "policy_reason_owner": "su propietario no es un administrador",
       "policy_reason_size": "el archivo es demasiado grande",
+      "policy_reason_unchecked": "no se pudo comprobar el archivo en este ordenador",
       "policy_reason_writable": "otras cuentas pueden cambiar el archivo o su carpeta",
       "policy_refused": "Se encontró un archivo de política, pero no se usa: {reason}.",
       "policy_set": "Lo fija tu administrador",

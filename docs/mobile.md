@@ -1056,6 +1056,10 @@ Who else can use the install key and the session on the same computer:
   folder above it, none lets group or others write or is a link, and an access list (Linux: any;
   macOS: one that lets another account write, append, delete or change it) is refused. The check
   and the read run off the app's thread within five seconds, and a file over 64 KiB is not used.
+  The window does not wait for them: the managed values apply when the check answers. On Windows
+  the check starts PowerShell only when a file is there; where it cannot run (PowerShell's
+  Constrained Language mode, no PowerShell), Settings says the file could not be checked on this
+  computer.
   A file that is there and not used shows one line in Settings with the reason
   ("A policy file was found but is not used: its owner is not an administrator"), and the
   diagnostics carry its code (`file_owner`, `file_writable`, `file_link`, `file_too_large`,

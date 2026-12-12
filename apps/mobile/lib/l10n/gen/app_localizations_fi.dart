@@ -1600,6 +1600,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopPolicyReasonSize => 'tiedosto on liian suuri';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'tiedostoa ei voitu tarkistaa tällä tietokoneella';
+
+  @override
   String get desktopPolicyReasonWritable => 'muut tilit voivat muuttaa tiedostoa tai sen kansiota';
 
   @override

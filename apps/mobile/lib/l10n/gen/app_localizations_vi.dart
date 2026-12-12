@@ -1598,6 +1598,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopPolicyReasonSize => 'tệp quá lớn';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'không thể kiểm tra tệp trên máy tính này';
+
+  @override
   String get desktopPolicyReasonWritable => 'tài khoản khác có thể thay đổi tệp hoặc thư mục của nó';
 
   @override

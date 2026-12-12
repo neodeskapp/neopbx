@@ -6243,6 +6243,7 @@
       "policy_reason_other": "確認できませんでした",
       "policy_reason_owner": "所有者が管理者ではありません",
       "policy_reason_size": "ファイルが大きすぎます",
+      "policy_reason_unchecked": "このコンピューターではファイルを確認できませんでした",
       "policy_reason_writable": "他のアカウントがファイルまたはそのフォルダーを変更できます",
       "policy_refused": "ポリシーファイルが見つかりましたが、使われていません: {reason}。",
       "policy_set": "管理者が設定",

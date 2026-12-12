@@ -6243,6 +6243,7 @@
       "policy_reason_other": "den kunne ikke kontrolleres",
       "policy_reason_owner": "eieren er ikke administrator",
       "policy_reason_size": "filen er for stor",
+      "policy_reason_unchecked": "filen kunne ikke kontrolleres på denne datamaskinen",
       "policy_reason_writable": "andre kontoer kan endre filen eller mappen",
       "policy_refused": "Det ble funnet en policyfil, men den brukes ikke: {reason}.",
       "policy_set": "Satt av administratoren din",

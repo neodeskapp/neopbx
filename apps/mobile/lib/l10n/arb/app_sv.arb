@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "den kunde inte kontrolleras",
   "desktopPolicyReasonOwner": "ägaren är inte administratör",
   "desktopPolicyReasonSize": "filen är för stor",
+  "desktopPolicyReasonUnchecked": "filen kunde inte kontrolleras på den här datorn",
   "desktopPolicyReasonWritable": "andra konton kan ändra filen eller dess mapp",
   "desktopPolicyRefused": "En policyfil hittades men används inte: {reason}.",
   "desktopPolicySet": "Inställt av din administratör",

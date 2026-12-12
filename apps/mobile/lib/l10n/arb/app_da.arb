@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "den kunne ikke kontrolleres",
   "desktopPolicyReasonOwner": "dens ejer er ikke administrator",
   "desktopPolicyReasonSize": "filen er for stor",
+  "desktopPolicyReasonUnchecked": "filen kunne ikke kontrolleres på denne computer",
   "desktopPolicyReasonWritable": "andre konti kan ændre filen eller dens mappe",
   "desktopPolicyRefused": "Der blev fundet en politikfil, men den bruges ikke: {reason}.",
   "desktopPolicySet": "Fastsat af din administrator",

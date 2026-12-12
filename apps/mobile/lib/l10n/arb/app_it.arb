@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "non è stato possibile verificarlo",
   "desktopPolicyReasonOwner": "il proprietario non è un amministratore",
   "desktopPolicyReasonSize": "il file è troppo grande",
+  "desktopPolicyReasonUnchecked": "non è stato possibile verificare il file su questo computer",
   "desktopPolicyReasonWritable": "altri account possono modificare il file o la sua cartella",
   "desktopPolicyRefused": "È stato trovato un file di criteri, ma non viene usato: {reason}.",
   "desktopPolicySet": "Impostato dall'amministratore",

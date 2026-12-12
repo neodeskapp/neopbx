@@ -6243,6 +6243,7 @@
       "policy_reason_other": "تعذّر فحصه",
       "policy_reason_owner": "مالكه ليس مسؤولًا",
       "policy_reason_size": "الملف كبير جدًا",
+      "policy_reason_unchecked": "تعذّر فحص الملف على هذا الكمبيوتر",
       "policy_reason_writable": "يمكن لحسابات أخرى تغيير الملف أو مجلده",
       "policy_refused": "عُثر على ملف سياسة لكنه غير مستخدم: {reason}.",
       "policy_set": "حدّده المسؤول",

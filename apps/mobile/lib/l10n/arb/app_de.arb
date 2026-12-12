@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "sie konnte nicht geprüft werden",
   "desktopPolicyReasonOwner": "sie gehört keiner Administration",
   "desktopPolicyReasonSize": "die Datei ist zu groß",
+  "desktopPolicyReasonUnchecked": "die Datei konnte auf diesem Computer nicht geprüft werden",
   "desktopPolicyReasonWritable": "andere Konten können die Datei oder ihren Ordner ändern",
   "desktopPolicyRefused": "Eine Richtliniendatei wurde gefunden, wird aber nicht verwendet: {reason}.",
   "desktopPolicySet": "Von deiner Administration festgelegt",

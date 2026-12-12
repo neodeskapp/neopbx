@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "denetlenemedi",
   "desktopPolicyReasonOwner": "sahibi bir yönetici değil",
   "desktopPolicyReasonSize": "dosya çok büyük",
+  "desktopPolicyReasonUnchecked": "dosya bu bilgisayarda denetlenemedi",
   "desktopPolicyReasonWritable": "başka hesaplar dosyayı veya klasörünü değiştirebilir",
   "desktopPolicyRefused": "Bir ilke dosyası bulundu ancak kullanılmıyor: {reason}.",
   "desktopPolicySet": "Yöneticiniz belirledi",

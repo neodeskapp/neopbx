@@ -6243,6 +6243,7 @@
       "policy_reason_other": "denetlenemedi",
       "policy_reason_owner": "sahibi bir yönetici değil",
       "policy_reason_size": "dosya çok büyük",
+      "policy_reason_unchecked": "dosya bu bilgisayarda denetlenemedi",
       "policy_reason_writable": "başka hesaplar dosyayı veya klasörünü değiştirebilir",
       "policy_refused": "Bir ilke dosyası bulundu ancak kullanılmıyor: {reason}.",
       "policy_set": "Yöneticiniz belirledi",

@@ -6243,6 +6243,7 @@
       "policy_reason_other": "无法检查",
       "policy_reason_owner": "所有者不是管理员",
       "policy_reason_size": "文件太大",
+      "policy_reason_unchecked": "无法在此电脑上检查该文件",
       "policy_reason_writable": "其他账户可以更改该文件或其文件夹",
       "policy_refused": "找到了策略文件，但未使用：{reason}。",
       "policy_set": "由管理员设置",

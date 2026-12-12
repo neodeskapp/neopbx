@@ -6243,6 +6243,7 @@
       "policy_reason_other": "il n’a pas pu être vérifié",
       "policy_reason_owner": "son propriétaire n’est pas un administrateur",
       "policy_reason_size": "le fichier est trop volumineux",
+      "policy_reason_unchecked": "le fichier n’a pas pu être vérifié sur cet ordinateur",
       "policy_reason_writable": "d’autres comptes peuvent modifier le fichier ou son dossier",
       "policy_refused": "Un fichier de stratégie a été trouvé, mais il n’est pas utilisé : {reason}.",
       "policy_set": "Défini par votre administrateur",

@@ -1604,6 +1604,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopPolicyReasonSize => 'fișierul este prea mare';
 
   @override
+  String get desktopPolicyReasonUnchecked => 'fișierul nu a putut fi verificat pe acest computer';
+
+  @override
   String get desktopPolicyReasonWritable => 'alte conturi pot modifica fișierul sau dosarul său';
 
   @override

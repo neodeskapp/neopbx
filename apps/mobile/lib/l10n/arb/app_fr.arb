@@ -475,6 +475,7 @@
   "desktopPolicyReasonOther": "il n’a pas pu être vérifié",
   "desktopPolicyReasonOwner": "son propriétaire n’est pas un administrateur",
   "desktopPolicyReasonSize": "le fichier est trop volumineux",
+  "desktopPolicyReasonUnchecked": "le fichier n’a pas pu être vérifié sur cet ordinateur",
   "desktopPolicyReasonWritable": "d’autres comptes peuvent modifier le fichier ou son dossier",
   "desktopPolicyRefused": "Un fichier de stratégie a été trouvé, mais il n’est pas utilisé : {reason}.",
   "desktopPolicySet": "Défini par votre administrateur",
