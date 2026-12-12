@@ -113,8 +113,39 @@ export const ERROR_KEY: Readonly<Record<string, string>> = {
 	no_extension: 'fax.error.no_extension',
 	recipient_invalid: 'fax.error.recipient_invalid',
 	cancelled: 'fax.error.cancelled',
-	failed: 'fax.error.failed'
+	failed: 'fax.error.failed',
+	not_a_fax: 'fax.error.not_a_fax',
+	negotiation_failed: 'fax.error.negotiation_failed',
+	line_dropped: 'fax.error.line_dropped',
+	transmission_failed: 'fax.error.transmission_failed',
+	document_error: 'fax.error.document_error',
+	interrupted: 'fax.error.interrupted',
+	// The refusals of a number take the texts of the API's refusals.
+	number_not_allowed: 'api_errors.fax_number_not_allowed',
+	number_unreachable: 'api_errors.fax_number_unreachable',
+	recipient_emergency: 'api_errors.fax_recipient_emergency',
+	recipient_internal: 'api_errors.fax_recipient_internal'
 };
+
+/** The text keys of a fax's stage (fax.Fax.stage), named literally */
+export const STAGE_KEY = {
+	queued: 'fax.stage.queued',
+	retry_wait: 'fax.stage.retry_wait',
+	dialling: 'fax.stage.dialling',
+	connected: 'fax.stage.connected',
+	sending: 'fax.stage.sending',
+	receiving: 'fax.stage.receiving',
+	done: 'fax.stage.done',
+	failed: 'fax.stage.failed',
+	cancelled: 'fax.stage.cancelled'
+} as const;
+
+/** The text keys of a running fax's page and of its next try */
+export const PROGRESS_KEY = {
+	pageOf: 'fax.progress.page_of',
+	page: 'fax.progress.page',
+	retryAt: 'fax.progress.retry_at'
+} as const;
 
 /** The text key of why a fax failed, '' when it went well */
 export function errorKey(code: string): string {

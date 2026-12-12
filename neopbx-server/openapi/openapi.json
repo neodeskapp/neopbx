@@ -70137,9 +70137,7 @@
           "movable",
           "move",
           "started_at",
-          "answered_at",
-          "kind",
-          "fax"
+          "answered_at"
         ],
         "properties": {
           "id": {
@@ -73120,9 +73118,7 @@
           "talk_ms",
           "outcome",
           "ended_by",
-          "cause",
-          "kind",
-          "fax_box_id"
+          "cause"
         ],
         "additionalProperties": false,
         "properties": {
@@ -73402,9 +73398,7 @@
           "trunk_name",
           "ended_at",
           "outcome",
-          "ended_by",
-          "kind",
-          "fax"
+          "ended_by"
         ],
         "additionalProperties": false,
         "properties": {
@@ -84281,10 +84275,7 @@
           "read_at",
           "created_at",
           "started_at",
-          "finished_at",
-          "stage",
-          "pages_done",
-          "page"
+          "finished_at"
         ],
         "additionalProperties": false,
         "properties": {
@@ -91528,9 +91519,7 @@
           "recording",
           "may_control",
           "may_listen",
-          "may_park",
-          "kind",
-          "fax"
+          "may_park"
         ],
         "additionalProperties": false,
         "properties": {
