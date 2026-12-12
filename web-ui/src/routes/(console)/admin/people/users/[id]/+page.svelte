@@ -1049,15 +1049,10 @@
 				<h2 id="person-fax-title" class="section-title">{t('fax.section')}</h2>
 				<FaxSwitch
 					class="person-fax"
-					label={t('fax.switch_label')}
+					label={t(ownNumbers.length === 1 ? 'fax.switch_person_label_one' : 'fax.switch_person_label_other')}
 					value={personFax}
 					editable={canWrite('number.edit')}
-					covers={t(
-						ownNumbers.length === 1 ? 'fax.switch_person_covers_one' : 'fax.switch_person_covers_other',
-						{
-							numbers: formatWords(ownNumbers.map((d) => formatPhone(d.number)))
-						}
-					)}
+					covers={formatWords(ownNumbers.map((d) => formatPhone(d.number)))}
 					turnOn={async () => {
 						const r = keepFax(await setPersonFax(p.user.id));
 						if (!r) throw new Error(t('fax.action_failed'));

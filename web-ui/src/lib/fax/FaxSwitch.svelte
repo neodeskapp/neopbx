@@ -1,9 +1,9 @@
 <!--
   The one switch that lets a number, a line or a person's numbers take faxes
-  too (docs/fax.md, "Fax detection"), with the same label everywhere
-  ("Takes faxes") under a heading of its own, apart from the page's form
-  and its Save; `covers` says what it covers where that is not the page's
-  number. It acts at once, without a dialog, and says so:
+  too (docs/fax.md, "Fax detection"), under a heading of its own, apart
+  from the page's form and its Save, with a label that says what takes
+  faxes ("This number also takes faxes" on a number). It acts at once,
+  without a dialog, and says so:
   turned on, the server picks the box (`turnOn()` without a box) and the
   line under the switch names it, with Change to pick another box from
   `loadBoxes`: the box in use first, then the department and team boxes;

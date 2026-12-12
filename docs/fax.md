@@ -818,10 +818,10 @@ the same label everywhere and says under it that it applies at once:
 
 | Where | Switch | Route |
 |---|---|---|
-| A number's page | Takes faxes, under the heading Fax apart from the path and its Save; the line under it names the box the server picked, and Change picks another | `PUT/DELETE /api/fax/detection/{did}` |
+| A number's page | This number also takes faxes, under the heading Fax apart from the path and its Save; the line under it names the box the server picked, and Change picks another | `PUT/DELETE /api/fax/detection/{did}` |
 | The number list | The fax mark on a number that takes faxes; Takes faxes in its row menu, ticked or not, turns it on or off | the same |
-| A line's page | Takes faxes, for calls for numbers not entered here, into the own box of the line's first department (else the default department's) | `PUT/DELETE /api/fax/detection/lines/{trunk}` |
-| A person's page | Takes faxes, shown when the person has a number that leads straight to them, with the numbers it covers | `PUT/DELETE /api/users/{id}/fax` |
+| A line's page | Calls for numbers not entered here also take faxes, into the own box of the line's first department (else the default department's) | `PUT/DELETE /api/fax/detection/lines/{trunk}` |
+| A person's page | Takes faxes on their number (numbers), shown when the person has a number that leads straight to them, with the numbers it covers | `PUT/DELETE /api/users/{id}/fax` |
 
 The Boxes tab lists each box with who reads it (a person's or a department's own box says so) and
 the numbers and lines whose faxes arrive in it: department and team boxes first, the people's own

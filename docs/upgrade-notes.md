@@ -19,8 +19,8 @@ has one place for faxes ([fax.md](fax.md#in-the-console)). Nothing needs doing; 
   under Settings, Mail and fax. Numbers that took faxes before keep doing so.
 - In the console, faxes and boxes are under Supervisor, Calls, Faxes, with the tabs Faxes and
   Boxes. The page Incoming calls, Fax numbers is gone: its address leads to the Boxes tab, and a
-  number, a line and a person each have the switch **Takes faxes** on their own page, which acts
-  at once. The fax settings stay under Settings, Mail and fax. People read and send their faxes in
+  number, a line and a person each have a fax switch on their own page (**This number also takes
+  faxes** on a number), which acts at once. The fax settings stay under Settings, Mail and fax. People read and send their faxes in
   the web caller's Fax tab, where Settings shows their fax number and mail to fax address.
 
 ## A fax shows how far it got, and fax calls count as faxes (migration 0064)

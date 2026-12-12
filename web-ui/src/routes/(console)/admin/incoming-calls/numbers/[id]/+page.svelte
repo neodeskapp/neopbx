@@ -628,7 +628,7 @@
 			<h2 id="number-fax-title" class="path-preview-label">{t('fax.section')}</h2>
 			<FaxSwitch
 				class="number-fax"
-				label={t('fax.switch_label')}
+				label={t('fax.switch_number_label')}
 				bind:value={fax}
 				editable={canNumber}
 				turnOn={(box) => setDetection(did?.id ?? '', box)}

@@ -774,8 +774,7 @@
 				<h2 id="line-fax-title" class="section-title">{t('fax.section')}</h2>
 				<FaxSwitch
 					class="line-fax"
-					label={t('fax.switch_label')}
-					covers={t('fax.switch_line_covers')}
+					label={t('fax.switch_line_label')}
 					bind:value={fax}
 					editable={canWrite('number.edit')}
 					turnOn={faxOn}

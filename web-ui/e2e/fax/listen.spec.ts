@@ -1,6 +1,6 @@
 /**
  * Taking faxes where the number is, against a seeded server
- * (.github/test-stack/up.sh): the one switch "Takes faxes" on a number's
+ * (.github/test-stack/up.sh): the one switch "This number also takes faxes" on a number's
  * page (on with the box the server picks, another box chosen, off, and it
  * stays), the mark and the same words in the row menu of the number list, the switch for a line's calls that
  * match no entered number, the one switch on a person's page, and the one
@@ -32,7 +32,7 @@ async function openNumber(page: Page, number: string) {
 test.describe('taking faxes as the owner', () => {
 	test('a number takes faxes with one switch, into the box the server picks', async ({ page }) => {
 		await openNumber(page, '+49 30 23125 006');
-		const { box, lines } = faxSwitch(page, 'Takes faxes');
+		const { box, lines } = faxSwitch(page, 'This number also takes faxes');
 		await expect(box).not.toBeChecked();
 		const on = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/\d+$/);
 		await box.click();
@@ -43,7 +43,7 @@ test.describe('taking faxes as the owner', () => {
 		// Under a heading of its own, apart from the path and its Save, and it says it acts at once
 		await expect(page.getByRole('heading', { level: 2, name: 'Fax', exact: true })).toBeVisible();
 		await expect(
-			page.locator('form').getByRole('checkbox', { name: 'Takes faxes', exact: true })
+			page.locator('form').getByRole('checkbox', { name: 'This number also takes faxes', exact: true })
 		).toHaveCount(0);
 		await expect(lines).toContainText('Applies at once.');
 		await expectNoAxeViolations(page);
@@ -61,15 +61,17 @@ test.describe('taking faxes as the owner', () => {
 		expect(bodyOf(await chosen)).toMatchObject({ box_id: expect.any(String) });
 		await expect(lines).toContainText('Faxes go to Invoices.');
 		await page.reload();
-		await expect(faxSwitch(page, 'Takes faxes').lines).toContainText('Faxes go to Invoices.');
+		await expect(faxSwitch(page, 'This number also takes faxes').lines).toContainText(
+			'Faxes go to Invoices.'
+		);
 
 		// Off, and it stays off
 		const off = nextRequest(page, 'DELETE', /^\/api\/fax\/detection\/\d+$/);
-		await faxSwitch(page, 'Takes faxes').box.click();
+		await faxSwitch(page, 'This number also takes faxes').box.click();
 		await off;
-		await expect(faxSwitch(page, 'Takes faxes').box).not.toBeChecked();
+		await expect(faxSwitch(page, 'This number also takes faxes').box).not.toBeChecked();
 		await page.reload();
-		await expect(faxSwitch(page, 'Takes faxes').box).not.toBeChecked();
+		await expect(faxSwitch(page, 'This number also takes faxes').box).not.toBeChecked();
 		await expect(page.getByText(/^Faxes go to/)).toHaveCount(0);
 	});
 
@@ -102,9 +104,8 @@ test.describe('taking faxes as the owner', () => {
 		await open(page, '/admin/lines', 'Lines');
 		await page.getByRole('link', { name: 'Fernhill backup line' }).first().click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Fernhill backup line' })).toBeVisible();
-		const name = 'Takes faxes';
+		const name = 'Calls for numbers not entered here also take faxes';
 		const { box, lines } = faxSwitch(page, name);
-		await expect(lines).toContainText('Calls for numbers not entered here');
 		await expect(page.locator('form').getByRole('checkbox', { name, exact: true })).toHaveCount(0);
 		// A run cut short may have left it on: start from off
 		if (await box.isChecked()) {
@@ -133,8 +134,8 @@ test.describe('taking faxes as the owner', () => {
 		await open(page, '/admin/people', 'People');
 		await page.getByRole('link', { name: 'Ben Schulz' }).first().click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Ben Schulz' })).toBeVisible();
-		const { box, lines } = faxSwitch(page, 'Takes faxes');
-		await expect(lines).toContainText('Their number: +49 30 23125 004');
+		const { box, lines } = faxSwitch(page, 'Takes faxes on their number');
+		await expect(lines).toContainText('+49 30 23125 004');
 		// Another spec of this folder may have let the number take faxes: start from off
 		if (await box.isChecked()) {
 			await box.click();
@@ -147,20 +148,20 @@ test.describe('taking faxes as the owner', () => {
 		await expect(lines).toContainText('Faxes go to Ben Schulz.');
 		await expectNoAxeViolations(page);
 		await page.reload();
-		await expect(faxSwitch(page, 'Takes faxes').box).toBeChecked();
+		await expect(faxSwitch(page, 'Takes faxes on their number').box).toBeChecked();
 
 		const off = nextRequest(page, 'DELETE', /^\/api\/users\/\d+\/fax$/);
-		await faxSwitch(page, 'Takes faxes').box.click();
+		await faxSwitch(page, 'Takes faxes on their number').box.click();
 		await off;
 		await page.reload();
-		await expect(faxSwitch(page, 'Takes faxes').box).not.toBeChecked();
+		await expect(faxSwitch(page, 'Takes faxes on their number').box).not.toBeChecked();
 	});
 
 	test('a person without a number of their own has no switch', async ({ page }) => {
 		await open(page, '/admin/people', 'People');
 		await page.getByRole('link', { name: 'Lukas Meyer' }).first().click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Lukas Meyer' })).toBeVisible();
-		await expect(page.getByRole('checkbox', { name: 'Takes faxes', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('checkbox', { name: /^Takes faxes/ })).toHaveCount(0);
 	});
 
 	test('fax has one entry: Supervisor, Calls, Faxes, and the old address leads there', async ({ page }) => {
