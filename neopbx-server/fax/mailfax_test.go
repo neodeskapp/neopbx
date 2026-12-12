@@ -356,14 +356,6 @@ func TestRefusedMailsAreAnsweredWithTheReason(t *testing.T) {
 			mail: func(m *mailFixture) msg {
 				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
 			}},
-		{name: "sender without a fax box", outcome: MailNotAllowed, reason: "server.mail.fax_mail_refused.reason.not_allowed",
-			setup: func(m *mailFixture) {
-				ole := m.account("ole", "ole@example.com", m.sales)
-				m.extension("301", m.sales, ole)
-			},
-			mail: func(m *mailFixture) msg {
-				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
-			}},
 		{name: "sender without an extension", outcome: MailNotAllowed, reason: "server.mail.fax_mail_refused.reason.not_allowed",
 			setup: func(m *mailFixture) {
 				_ = m.account("ole", "ole@example.com", m.main) // reads the department's box, has no extension
@@ -513,6 +505,29 @@ func TestAMailBombSendsAtMostTheLimitAndAnswersOnce(t *testing.T) {
 		m.poll()
 		if n := len(refusals(m.sinkMails())); n != 2 {
 			t.Fatalf("strangers were answered: %d answers", n)
+		}
+	})
+}
+
+// A person with an extension sends by mail from the box the server made
+// for them, without an admin making one first.
+func TestANewPersonSendsByMailFromTheirOwnBox(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		ole := m.account("ole", "ole@example.com", m.sales)
+		m.extension("301", m.sales, ole)
+		m.add(msg{from: "ole@example.com", auth: []string{dkimPass}, subject: "Offer", atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}})
+		m.poll()
+		out, _, err := ListFaxes(m.ctx, db, FaxFilter{AccountID: ole, Direction: DirectionOut}, 10, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := m.outcomes(); len(got) != 1 || got[0] != MailQueued || len(out) != 1 {
+			t.Fatalf("outcomes %v, faxes %d", got, len(out))
+		}
+		b, err := GetBox(m.ctx, db, out[0].BoxID)
+		if err != nil || !b.Automatic || b.Kind != KindUser || b.DepartmentID != m.sales || b.Name != "ole" {
+			t.Fatalf("the fax went out from %+v (%v)", b, err)
 		}
 	})
 }

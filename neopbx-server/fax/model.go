@@ -46,8 +46,13 @@ type Box struct {
 	DepartmentID int64  `json:"department_id,string"`
 	Name         string `json:"name"`
 	Kind         string `json:"kind"`
-	// ExtensionID is the extension of the box's owner, for a user's box.
+	// ExtensionID is the extension of the box's owner now, for a user's
+	// box; null when the owner has none (they read it, they cannot send
+	// from it).
 	ExtensionID *int64 `json:"extension_id,string"`
+	// UserID is the person a user's box belongs to (decision P108): the
+	// box stays theirs when the extension changes hands.
+	UserID *int64 `json:"user_id,string"`
 	// Number is the box's internal number, "" for none.
 	Number string `json:"number"`
 	// FaxNumber is the outside number of the box (E.164).
@@ -62,10 +67,26 @@ type Box struct {
 	MailMembers bool `json:"mail_members"`
 	// MemberIDs are the accounts that read a shared box.
 	MemberIDs []string `json:"member_ids"`
+	// Automatic marks the box the server made for a person or a
+	// department (EnsureBoxes). It goes with them: it cannot be deleted
+	// or given to someone else, and its name follows theirs until it is
+	// given one of its own.
+	Automatic bool `json:"automatic"`
 	// Unread counts the received faxes nobody opened yet.
 	Unread    int        `json:"unread"`
 	CreatedAt httpx.Time `json:"created_at"`
 	UpdatedAt httpx.Time `json:"updated_at"`
+
+	// stored is the name as saved: "" for a box whose name follows its
+	// person or department.
+	stored string
+}
+
+// Rename gives the box a name of its own; "" lets the name of an
+// automatic box follow its person or department again.
+func (b *Box) Rename(name string) {
+	b.Name = name
+	b.stored = name
 }
 
 // Fax is one fax received or sent.
@@ -183,7 +204,20 @@ var (
 	ErrSettingsInvalid   = problem(http.StatusUnprocessableEntity, "fax_settings_invalid")
 	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
 	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
-	ErrDIDNotFound       = problem(http.StatusNotFound, "did_not_found")
+	// ErrBoxAutomatic refuses deleting a box the server made for a person
+	// or a department, or giving it to someone else.
+	ErrBoxAutomatic = problem(http.StatusConflict, "fax_box_automatic")
+	// ErrNoDirectNumber answers a person's fax switch when no entered
+	// number leads straight to their extension.
+	ErrNoDirectNumber = problem(http.StatusConflict, "fax_no_direct_number")
+	// ErrNumbersNotCovered refuses a person's fax switch to an account
+	// whose number.edit misses the department of one of their numbers.
+	ErrNumbersNotCovered = problem(http.StatusForbidden, "fax_numbers_not_covered")
+	// ErrBusy answers an upload that found the converters busy for too
+	// long; ErrRateLimited a person who sent too many faxes in a row.
+	ErrBusy        = problem(http.StatusServiceUnavailable, "fax_busy")
+	ErrRateLimited = problem(http.StatusTooManyRequests, "fax_rate_limited")
+	ErrDIDNotFound = problem(http.StatusNotFound, "did_not_found")
 	// ErrLineNotCovered refuses a change of a line's detection to an
 	// account whose number.edit misses a department of the line.
 	ErrLineNotCovered = problem(http.StatusForbidden, "fax_line_not_covered")

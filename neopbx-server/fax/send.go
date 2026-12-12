@@ -92,6 +92,14 @@ func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext c
 	if total > set.MaxUploadBytes {
 		return nil, ErrUploadTooLarge
 	}
+	if len(uploads) > 0 {
+		// Converting is the costly part: only a few run at once (#490).
+		release, err := s.convertTurn(ctx)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+	}
 	for _, u := range uploads {
 		room := set.MaxPages - len(pages)
 		if room <= 0 {
@@ -115,9 +123,17 @@ func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext c
 		pages = append(pages, got...)
 	}
 	if in.Cover {
+		id, err := sendIdentity(ctx, s.o.DB, in.Box, in.AccountID)
+		if err != nil {
+			return nil, err
+		}
+		company, err := companyName(ctx, s.o.DB, in.Box.DepartmentID)
+		if err != nil {
+			return nil, err
+		}
 		text := s.coverText(set.CoverTemplate, in.Language, CoverFields{
 			ToName: in.RecipientName, ToNumber: number, FromName: ext.Name, FromExtension: ext.Number,
-			FromFax: in.Box.FaxNumber, Company: s.departmentName(ctx, in.Box.DepartmentID),
+			FromFax: id.CallerID, Company: company,
 			Date: s.now().In(s.o.Zone).Format("2006-01-02 15:04"), Subject: in.Subject, Note: in.Note, Pages: len(pages) + 1,
 		})
 		cover, err := document.Cover(text, set.YRes())
@@ -130,12 +146,6 @@ func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext c
 		return nil, ErrUploadMissing
 	}
 	return pages, nil
-}
-
-func (s *Service) departmentName(ctx context.Context, id int64) string {
-	var name string
-	_ = s.o.DB.QueryRow(ctx, `SELECT name FROM departments WHERE id = ?`, id).Scan(&name)
-	return name
 }
 
 func pdfOf(pages []*document.Page, title string) ([]byte, error) {
@@ -237,7 +247,9 @@ func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
 		return prepared{}, err
 	}
 	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
-	if err != nil && !internal {
+	// A person without an extension reads their box but sends from none
+	// (decision P108); a box of the server is reached without one.
+	if err != nil && (!internal || in.Box.Kind == KindUser) {
 		return prepared{}, err
 	}
 	if !internal && !in.routeChecked {
@@ -411,15 +423,35 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 		fail("no_extension")
 		return
 	}
+	// The sender may have been disabled, or lost the box, since the fax
+	// was queued (#492).
+	may, err := MaySendFrom(ctx, s.o.DB, *f.SentBy, b)
+	if err != nil {
+		logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		fail("unavailable")
+		return
+	}
+	if !may {
+		fail("sender_left")
+		return
+	}
 	ext, err := senderExtension(ctx, s.o.DB, *f.SentBy)
 	if err != nil {
 		fail("no_extension")
 		return
 	}
+	who, err := sendIdentity(ctx, s.o.DB, b, *f.SentBy)
+	if err != nil {
+		logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		fail("unavailable")
+		return
+	}
+	settings := s.engineSettings(s.Settings(), b)
+	settings.StationID, settings.Header = who.StationID, who.Header
 	dir := s.folder(f.file)
 	req := engine.FaxSendRequest{
-		ExtensionID: idText(ext.ID), Number: f.RemoteNumber, CallerID: b.FaxNumber, File: filepath.Join(dir, tifName),
-		Settings: s.engineSettings(s.Settings(), b),
+		ExtensionID: idText(ext.ID), Number: f.RemoteNumber, CallerID: who.CallerID, File: filepath.Join(dir, tifName),
+		Settings: settings,
 		Done:     func(r engine.FaxResult) { s.enqueue(job{kind: jobSent, faxID: id, result: r}) },
 	}
 	callID, err := sender.SendFax(ctx, req)
@@ -437,6 +469,30 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 			logging.Logf("fax", "WARN: fax %d: %v", id, err)
 		}
 	}
+}
+
+// MaySendFrom reports whether an account may still send from a box: it
+// is active, and it reads the box itself or, for a department or shared
+// box, holds fax.send with fax.view or fax.edit in the box's department.
+// A person's own box is sent from by that person only (decision P107). A
+// fax in the queue goes out only while this holds for its sender.
+func MaySendFrom(ctx context.Context, q store.Querier, accountID int64, b Box) (bool, error) {
+	var n int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE id = ? AND status = 'active'`, accountID).Scan(&n); err != nil || n == 0 {
+		return false, err
+	}
+	reads, err := Reads(ctx, q, accountID, b)
+	if err != nil || reads {
+		return reads, err
+	}
+	g, err := access.Load(ctx, q, accountID)
+	if errors.Is(err, access.ErrNoAccount) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return b.Kind != KindUser && g.HasIn("fax.send", b.DepartmentID) && (g.HasIn("fax.view", b.DepartmentID) || g.HasIn("fax.edit", b.DepartmentID)), nil
 }
 
 // retryable reports whether a fax that failed this way may go again.

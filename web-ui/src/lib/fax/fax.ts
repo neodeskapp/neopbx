@@ -112,6 +112,7 @@ export const ERROR_KEY: Readonly<Record<string, string>> = {
 	too_large: 'fax.error.too_large',
 	no_extension: 'fax.error.no_extension',
 	recipient_invalid: 'fax.error.recipient_invalid',
+	sender_left: 'fax.error.sender_left',
 	cancelled: 'fax.error.cancelled',
 	failed: 'fax.error.failed'
 };

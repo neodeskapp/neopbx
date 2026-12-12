@@ -5,6 +5,9 @@ is kept as PDF, shows in the console and goes out by mail. People send faxes fro
 CLI by uploading a PDF or an image; the server turns it into a fax, queues it, retries it and reports
 how it went.
 
+Fax works without setup: every person with an extension and every department has a box of their
+own, sending needs nothing but a file and a number, and a number takes faxes with one switch.
+
 The code:
 
 | Package | What it is |
@@ -24,23 +27,79 @@ A fax box has faxes received and sent. It belongs to one of:
 
 | `kind` | Who reads it |
 |---|---|
-| `user` | The person whose extension it names (`extension_id`, an extension of the box's department) |
+| `user` | The person it belongs to (`user_id`): the person of the extension it was made for. `extension_id` is the extension they have now |
 | `department` | Every member of the department |
 | `shared` | The accounts in `members` (at most 200; in multi-company mode only accounts of the box's department) |
 
 | Member | What it holds |
 |---|---|
 | `name`, `department_id` | The name (at most 80 characters) |
+| `automatic` | The box the server made for a person or a department (below) |
 | `number` | The internal number, reserved in the number space (`calling.Reserve`, kind `fax`); empty for none. Devices and other boxes reach the box on it |
 | `fax_number` | The outside number in E.164. Faxes sent from the box carry it as caller ID |
 | `station_id` | What the box sends as its own number in the fax protocol (at most 20 digits, `+` and spaces); empty sends `fax_number` |
 | `header` | Printed at the top of every sent page (at most 50 plain characters) |
 | `mail_to`, `mail_members` | Addresses received faxes go to (at most 10), and whether the people who read the box get them too |
 
-DIDs, inbound rules and IVR keys send calls to a box as the destination kind `fax`. Who reads a box
-sees its faxes; `fax.view` sees the faxes of every box of the departments in reach. `fax.edit`
-changes boxes. Sending needs a box one reads (for an API token, only when the token holds `fax.send`), or `fax.send` for the boxes in reach, and an extension
-of one's own: its outbound rules decide whether the number may be dialled.
+DIDs, inbound rules and IVR keys send calls to a box as the destination kind `fax`.
+
+Who reaches a box (decision P107):
+
+| Box | Read by | Sent from by |
+|---|---|---|
+| A person's own (`user`) | The person, and `fax.edit` in its department | The person |
+| `department`, `shared` | Who reads it, and `fax.view` or `fax.edit` in its department | Who reads it, and `fax.send` together with `fax.view` or `fax.edit` in its department |
+
+`fax.edit` changes boxes and, for a person's box, manages it and helps when a fax fails: it sends a
+failed fax again and stops one in the queue. Nobody but the person reads or sends from a person's
+box through `fax.view` or `fax.send`; an assistant who reads someone's faxes uses a shared box or the
+box's mail addresses. A box the request may not reach answers 404 on every route, and the lists
+leave it out. Sending also needs an extension of one's own, whose outbound rules decide whether the
+number may be dialled, and for an API token on a box one reads `fax.send`.
+
+Deleting a fax, received or sent, follows the same rule as sending: `fax.edit` in the box's
+department, or reading the box. The boxes one reads are a session's to change; an API token deletes
+from them only when it holds `fax.send`, so a token made to read faxes deletes none.
+
+A box made by hand (`POST /api/fax/boxes`) needs only a name and who reads it: the kind (default
+`department`), the extension of the person it is for, for a box of the kind `user`, or the members
+of a shared box.
+A person's box goes into their extension's department, any other into the default department unless
+one is given; mails go to the people who read it.
+
+### Every person and department has a box
+
+The server makes a box of the kind `user` for every person with an extension and a box of the kind
+`department` for every department that has none of that kind yet (`fax.EnsureBoxes`), with
+`automatic` set. It does so at its start and once an hour, and before every request that lists or
+picks boxes, so a person new to the server finds their own box at their first sign-in. A person or
+department that has a box of that kind, made by hand before, gets no second one. An automatic box
+takes no internal number; an admin may give it one.
+
+- Its name is the person's (first and last name, else the username) or the department's, and follows
+  a rename, until an admin gives it a name of its own; an empty name follows again.
+- It is reached like any other box of its kind (the table above).
+- It goes with its person or department and cannot be deleted on its own or given to someone else
+  (`fax_box_automatic`, 409, for a delete or a change of the kind, the extension or the department).
+  A person who moves to another department takes their box with its faxes along. A department that
+  is deleted takes its automatic box with it (`access.RegisterDepartmentCleanup`).
+
+A person's box belongs to the person, not to the extension (decision P108):
+
+- When an extension changes hands, the next person starts with an empty box of their own and never
+  sees the previous person's faxes.
+- The previous person keeps their box and its faxes while their account exists, also without an
+  extension: they read it, they cannot send from it (`sendable=true` leaves it out, `extension_id` is
+  null, and sending answers `fax_no_extension`), and with another extension it is theirs to send
+  from again. A fax of theirs in the queue fails with `no_extension` while they have none; one of a
+  person who only changed extension goes out with the new one.
+- Deleting an extension deletes no fax. The box and its faxes go when the account is deleted
+  (`lifecycle.RegisterDeleteCleanup`, `fax_box.deleted` with the reason `account_deleted`), boxes
+  made by hand too.
+
+Migration 0063 adds the boxes to an install from before and gives each person's box made before the
+person its extension has (`account_id`), so who reads it does not change. It turns listening on for
+no number and moves no number to another box.
 
 ## Receiving
 
@@ -96,7 +155,15 @@ A voice number can listen for fax machines, so one number takes calls and faxes.
 on an entered number (a DID) or on a line.
 
 - **A number** (`GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}`): its calls are
-  listened to, and calls without a fax go to the number's own destination.
+  listened to, and calls without a fax go to the number's own destination. `PUT` without `box_id`
+  picks the box: the person's own box when the number leads straight to a person (its destination
+  is an extension with a person), else the box of the number's department. The answer names the
+  box. A picked box follows the number: when its extension changes hands, or it comes to lead to
+  someone else or nobody, the server picks again in the same transaction (`fax.FollowNumbers`), so
+  the faxes go to whom the number leads to now. A fax being received keeps the box it started in.
+  A box an admin chose stays. Choosing a box needs one the request reaches (above); the switch
+  without a box may pick the person's own box without the request reading it, since it only sends
+  the person's faxes to the person.
 - **A line** (`GET /api/fax/detection/lines`, `PUT/DELETE /api/fax/detection/lines/{trunk}`): the
   line's calls for a number that matches no entered number are listened to, and calls without a
   fax go to the line's default destination. This is for a line with no numbers entered, a number
@@ -172,6 +239,32 @@ all matched an entered number, so the line never listened. Both mean the called 
 somewhere the line does not read, or a number of a block is not entered
 ([lines.md](lines.md#where-the-called-number-arrives)).
 
+### New numbers
+
+The setting `detect_new_numbers` says which numbers listen from the moment they are entered (through
+the API, the console or a range, `fax.NewNumber` in the transaction of the number): `all` (every
+one), `direct` (one that leads straight to a person) or `off`. The box is the one the switch without
+`box_id` picks, and the audit log names the server (`fax_detection.set` with `new_number`). The
+switch of the number turns it off, and it stays off. Numbers entered before are never changed by
+the setting. A new server has `all` (decision P104, `fax.DefaultDetectNewNumbers`); a server updated
+from before has `off` after migration 0063, so its numbers entered after the update behave as before
+until an admin changes the setting.
+
+The answers of a number (`GET/POST /api/dids`, `GET/PATCH /api/dids/{id}`, `POST /api/dids/range`)
+carry `fax_detection`: the box it listens into (`box_id`, `box_name`), or null, so a page can say
+where the number is that it takes faxes too.
+
+### A person's numbers
+
+`GET/PUT/DELETE /api/users/{id}/fax` (#1300) work on every entered number that leads straight to a
+person's extension at once: `PUT` lets all of them listen into the person's own box, `DELETE` stops
+them and keeps the box and its faxes, `GET` says for each whether it listens. The numbers need
+`number.edit` in their departments, all of them or the request is refused
+(`fax_numbers_not_covered`, 403), and the box is one the request may see. A person whose extension is
+in no department `number.view` reaches answers 404; one without an extension
+`fax_person_no_extension`, one without such a number `fax_no_direct_number` (409). The CLI has them as
+`neopbx users fax`, `fax-on` and `fax-off`.
+
 Who may change it:
 
 | Detection on | Seen with | Changed with |
@@ -183,7 +276,7 @@ A line carries the calls of every department it is assigned to, so a department 
 line cannot send the other departments' faxes into a box of their own: the server refuses with
 `fax_line_not_covered` (403). A line assigned to no department (open to every department in
 single-company mode, to none in multi-company mode) needs the permission for all departments. The
-box is one the person reads or reaches with `fax.view` or `fax.edit`; in multi-company mode it must
+box is one the person reaches (the table under [Fax boxes](#fax-boxes)); in multi-company mode it must
 be of the number's department, or of a department the line is assigned to. The engine checks the
 line's departments again on every call, so a box whose department was taken off the line stops
 taking its faxes.
@@ -192,7 +285,7 @@ taking its faxes.
 
 A person who answers a call and hears a fax machine takes it as a fax: `POST /api/calls/{id}/fax`
 (`neopbx calls fax <id> --yes`). The other party's fax is received into the person's own fax box,
-the box of the kind `user` for their extension (the one with the lowest id when there are several),
+their box of the kind `user` (the automatic one first), which the server makes when it is missing,
 and the person's side of the call ends (`Engine.TakeAsFax`). The fax shows in the box like any
 received fax.
 
@@ -202,8 +295,8 @@ received fax.
 - The call must be answered and of two (`call_not_answered`, `call_has_three_parties`), and the
   other party must come from outside: another extension's device is no fax machine
   (`call_not_faxable`).
-- A person without a box of their own gets `fax_own_box_missing` (409), and the call stays as it
-  is.
+- Every person with an extension has a box of their own. `fax_own_box_missing` (409) is left for an
+  extension without a person, which cannot take part in this route.
 - The call log keeps the person as the one who answered; their talk segment ends with
   `taken_as_fax` and the `fax` segment follows. The audit log names `call.taken_as_fax` with the
   extension and the box.
@@ -232,8 +325,9 @@ that moment:
 ## Sending
 
 `POST /api/faxes` takes a multipart form: `box_id`, `number`, `recipient_name`, `subject`, `cover`,
-`note` and `file`. Several `file` parts (at most 20) become one fax, their pages in the order of the
-form; the size and page limits count them together. The server:
+`note` and `file`. Without `box_id` the fax goes out from the sender's own box. Several `file` parts
+(at most 20) become one fax, their pages in the order of the form; the size and page limits count
+them together. The server:
 
 1. Checks the box, the sender's extension and the number, and refuses before any dialling, each
    with a reason the sender can act on:
@@ -263,9 +357,29 @@ form; the size and page limits count them together. The server:
 4. Writes `fax.tif` (MH, the coding every fax machine reads) and `fax.pdf` into the media folder and
    queues the row with status `queued` (`fax.queued`).
 
-The queue runs two faxes at a time. For each, the engine places the call over the sender's outbound
-rules with the box's fax number as caller ID (`Engine.SendFax`), exactly as a call from the sender's
-extension would go: the rules, the trunks' failover, the barring and blocked numbers apply. The
+Two uploads are turned into pages at a time; another waits up to 30 seconds for its turn and is then
+refused with `fax_busy` (503, `Retry-After`); the preview waits for the same turn. A person sends at
+most `max_faxes_per_10_minutes` faxes (30 by default) in 10 minutes from the console or the API
+(`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit. Both are counted in the
+server's memory, so a restart starts them afresh.
+
+The queue runs two faxes at a time. Before each try it checks that the sender may still send from
+the box: their account is active, and they read the box or, for a department or shared box, hold
+`fax.send` with `fax.view` or `fax.edit` in its department. A fax whose sender was disabled or lost the box since fails with
+`sender_left` and no call is made. Otherwise the engine places the call over the sender's outbound
+rules (`Engine.SendFax`), exactly as a call from the sender's extension would go: the rules, the
+trunks' failover, the barring and blocked numbers apply.
+
+What the fax goes out as is the box's where it has a value, else worked out at each try, so a
+changed number or company name is followed:
+
+| | From |
+|---|---|
+| Caller ID | The box's `fax_number`; else the entered number whose faxes arrive in the box (one that points at it, else one whose detection sends to it); else the sender's number: the entered number that leads straight to their extension, else their extension's outbound caller ID; else what the extension's calls send |
+| Station ID | The box's `station_id`, else the caller ID |
+| Page header | The box's `header`, else the company's name: in multi-company mode the box's department, else the default department, in plain ASCII (marks dropped, ß as ss) and at most 50 characters |
+
+The cover page takes the same caller ID and company name. The
 channel is originated straight into the helper context `neopbx-fax-send` (ARI's one-step originate
 with a dialplan target), which runs `SendFAX` and returns the result like the receive helper.
 
@@ -403,8 +517,9 @@ A mail becomes a fax only when all of this holds, in this order:
 2. It is no automatic mail: `Auto-Submitted` other than `no`, `Precedence` bulk, list or junk,
    `List-Id`, `List-Unsubscribe`, an auto-reply header or an empty `Return-Path` (a bounce).
 3. The address belongs to exactly one active account (compared without case).
-4. The account reads a fax box and has an extension, as for sending from the console. The fax goes
-   out from their own box, else from the first box by id they read. `fax.send` alone, without a box
+4. The account reads a fax box and has an extension, as for sending from the console; a person with
+   an extension has their own box (the reading makes boxes that are missing first). The fax goes out
+   from their own box, else from the first box by id they read. `fax.send` alone, without a box
    one reads, does not send by mail.
 5. The person sent fewer faxes by mail in the last hour than `max_per_hour`.
 
@@ -491,50 +606,59 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `max_upload_bytes`, `max_pages` | 20 MB, 50 | The largest file and the most pages a file may have (1 to 50 MB, 1 to 200 pages) |
 | `cover_template` | empty | The cover page text with `{to_name}`, `{to_number}`, `{from_name}`, `{company}`, `{from_fax}`, `{date}`, `{pages}`, `{subject}`, `{note}`; empty uses the built-in text in the sender's language. A line whose placeholders are all empty is left out |
 | `detect_seconds` | 5 | How long a number or line with fax detection listens from the answer, at most; a person's answer ends it earlier. It never delays the call |
+| `max_faxes_per_10_minutes` | 30 | How many faxes a person sends from the console or the API in 10 minutes |
+| `detect_new_numbers` | `all`; `off` after the update of an install from before | Which newly entered numbers listen: `all`, `direct` (those that lead straight to a person) or `off` |
 | `retention_days` | 365 | How long faxes are kept |
 
 ## The API
 
 | Route | What it does |
 |---|---|
-| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
-| `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time; `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` reaches, as the web caller's Fax tab lists only the boxes one reads oneself |
+| `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, one's own only while one has an extension, and the department and shared boxes where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`); an automatic box is not deleted (`fax_box_automatic`) |
+| `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time; `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` and `fax.edit` reach, as the web caller's Fax tab lists only the boxes one reads oneself |
 | `POST /api/faxes` | Send a fax (multipart, one or more files) |
-| `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending |
+| `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending; without `box_id` from one's own box, like sending |
 | `GET /api/faxes/{id}/pages/{page}` | One page as a PNG |
 | `POST /api/faxes/{id}/unread`, `/forward` | Mark a received fax unread; mail it as PDF |
 | `GET/DELETE /api/faxes/{id}`, `POST /api/faxes/delete` | One fax; deleting several (1 to 500) |
 | `GET /api/faxes/{id}/document` | The PDF; `?download=1` as attachment. Opening a received fax marks it read |
 | `POST /api/faxes/{id}/read`, `/retry`, `/cancel` | Mark read, send again, stop sending |
 | `GET /api/fax/limits` | What uploads may be: size, pages, types, whether PDFs are read, the cover placeholders |
-| `GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}` | Fax detection of DIDs |
+| `GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}` | Fax detection of DIDs; `PUT` without a box picks it |
+| `GET/PUT/DELETE /api/users/{id}/fax` | Fax detection on all of a person's own numbers at once |
 | `GET /api/fax/detection/lines`, `PUT/DELETE /api/fax/detection/lines/{trunk}` | Fax detection of lines, for their calls that match no DID |
 | `POST /api/calls/{id}/fax` | Take one's own answered call as a fax into one's own box ([Take as fax](#take-as-fax)) |
 | `GET/PATCH /api/fax/settings` | The settings |
 | `GET/PATCH /api/fax/mail-to-fax`, `POST /api/fax/mail-to-fax/check` | Mail to fax: the mailbox and a check of it |
 | `GET /api/fax/mail-to-fax/me`, `POST /api/fax/mail-to-fax/me/secret` | The signed-in person's address for faxes by mail, and a new secret |
 
-The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`) ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
+The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`; `fax send` and `fax detection-set` without `--box`, the setting as `fax settings-set --detect-new-numbers`) and a person's numbers as `neopbx users fax`, `fax-on` and `fax-off`; the MCP server (`neopbx mcp`) offers these commands as tools, except `fax send`, since no tool reads local files ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
 `fax.retried`, `fax.cancelled`, `fax.deleted`, `fax.forwarded`, `fax_detection.set`, `fax_detection.removed` (with
 the target type `did` or `trunk`) and
 `fax_settings.updated`, `fax_settings.mail_updated`, `fax.mail_secret_renewed` and `call.taken_as_fax` for people,
 `fax.queued` and `fax.mail_refused` for faxes by mail with the person as actor, and `fax.received`,
-`fax.receive_failed`, `fax.sent`, `fax.retry_scheduled` and `fax.send_failed` for the server.
+`fax.receive_failed`, `fax.sent`, `fax.retry_scheduled` and `fax.send_failed` for the server, which
+also writes `fax_detection.set` for a number that listens from its start (`new_number: true`) or
+whose picked box follows whom it leads to (`follows: true`), and `fax_box.deleted` for the box of a
+deleted account. `fax_detection.set` and `fax_detection.removed` from a person's page
+carry `person: true`, from the switch without a box `picked: true`; `fax.queued` without a box
+`own_box: true`.
 
 ## Tests
 
 | Where | What |
 |---|---|
 | `fax/ccitt`, `fax/document` | The codings against the Go x/image test files, round trips, TIFF and PDF output, hostile files (truncated, looping offsets, huge sizes), uploads and the limits of the rasterizer |
-| `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver |
+| `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver; the automatic boxes, their names and moves, what goes with a person or department, new numbers under each setting, what a fax goes out as, the sender checked again at each try, the limits on conversions and sends |
+| `console/store` | Migration 0063 on an install from before and on a new one |
 | `fax/mailfax_test.go` | Mail to fax against the fake IMAP server `console/mail/imaptest`: a proven mail becomes a fax, each refusal (unknown sender, no box or extension, failed proof, forged headers, outbound rules, emergency numbers, too many pages, too large, an attachment of another kind, no number, nothing to send, automatic mails), a mail bomb, a mail fetched twice, the secret, STARTTLS |
 | `console/mail/imap`, `console/mail/inbound` | The IMAP client against the fake server (limits, certificates, link-local addresses); reading mails, `Authentication-Results` and automatic mails |
 | `engine` | Receiving, detection on a number and on a line and sending against the fake Asterisk: the destination rings at once, a tone stops the ringing phones as answered elsewhere, a person's answer ends the listening, a tone while two talk still takes the call, the busy and congestion tones of an answered caller, taking a call as a fax and its refusals, hold, transfer and listening in refused on a fax, the hangup during a fax and while a call listens |
 | `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
 | `recording` | A recorded call taken as a fax keeps no recording, and recording cannot start on it |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
-| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
+| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; a new person faxing without setup, the switch without a box, a person's numbers in two departments, deleting with a token, the CLI commands without a box; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
 | `calls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
 | `calls/faxlisten_test.go` | Real Asterisk, the fax peer and phones of the farm: a number that listens rings as fast as one that does not (within a second; it was five seconds late before), a fax stops a ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways and a ringback tone and a steady 1100 Hz tone in it, a person takes a call as a fax and someone not on the call cannot |

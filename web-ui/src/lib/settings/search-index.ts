@@ -1405,6 +1405,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'server.config'
 	],
 	[
+		'fax',
+		'fax-max-faxes-per-10-minutes',
+		'settings.fax.max_faxes_per_10_minutes',
+		'settings.fax.limits_title',
+		['settings.fax.max_faxes_per_10_minutes_help'],
+		'server.config'
+	],
+	[
 		'speech',
 		'speech-transcription',
 		'speech.transcription',

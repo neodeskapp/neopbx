@@ -62,6 +62,7 @@
      "data": {
       "items": [
        {
+        "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
         "extension_id": "<id>",
@@ -76,12 +77,32 @@
         "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Support",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -114,6 +135,26 @@
      "data": {
       "items": [
        {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Lea Brandt",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
         "extension_id": null,
@@ -130,12 +171,13 @@
         "number": "888",
         "station_id": "",
         "unread": 1,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -166,131 +208,44 @@
     "kind": "json",
     "json": {
      "data": {
-      "items": [],
-      "limit": 5,
-      "offset": 0,
-      "total": 0
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
-    "manager"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
       "items": [
        {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": null,
-        "fax_number": "+493023125008",
-        "header": "",
-        "id": "<id>",
-        "kind": "shared",
-        "mail_members": true,
-        "mail_to": [],
-        "member_ids": [
-         "<id>",
-         "<id>"
-        ],
-        "name": "Invoices",
-        "number": "887",
-        "station_id": "",
-        "unread": 1,
-        "updated_at": "<time>"
-       }
-      ],
-      "limit": 5,
-      "offset": 0,
-      "total": 1
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
-    "system_admin"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "items": [
-       {
+        "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
         "extension_id": null,
         "fax_number": "",
         "header": "",
-        "id": "{fax_box2}",
+        "id": "<id>",
         "kind": "department",
         "mail_members": true,
         "mail_to": [],
         "member_ids": [],
-        "name": "Contract inbox",
-        "number": "890",
+        "name": "Sales",
+        "number": "",
         "station_id": "",
         "unread": 0,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        },
        {
+        "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
-        "extension_id": null,
-        "fax_number": "+493023125009",
-        "header": "Fernhill IT",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
         "id": "<id>",
-        "kind": "department",
-        "mail_members": false,
-        "mail_to": [
-         "office@fernhill.example"
-        ],
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
         "member_ids": [],
-        "name": "Office fax",
-        "number": "888",
+        "name": "Tobias Lang",
+        "number": "",
         "station_id": "",
-        "unread": 1,
-        "updated_at": "<time>"
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
        }
       ],
       "limit": 5,
@@ -303,11 +258,12 @@
   },
   {
    "roles": [
-    "owner"
+    "manager"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -319,6 +275,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -328,23 +285,7 @@
      "data": {
       "items": [
        {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "extension_id": null,
-        "fax_number": "",
-        "header": "",
-        "id": "{fax_box2}",
-        "kind": "department",
-        "mail_members": true,
-        "mail_to": [],
-        "member_ids": [],
-        "name": "Contract inbox",
-        "number": "890",
-        "station_id": "",
-        "unread": 0,
-        "updated_at": "<time>"
-       },
-       {
+        "automatic": false,
         "created_at": "<time>",
         "department_id": "<id>",
         "extension_id": null,
@@ -362,9 +303,124 @@
         "number": "887",
         "station_id": "",
         "unread": 1,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        },
        {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Mira Novak",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Support",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "automatic": false,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "{fax_box2}",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Contract inbox",
+        "number": "890",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       },
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Jonas Weber",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "automatic": true,
         "created_at": "<time>",
         "department_id": "<id>",
         "extension_id": null,
@@ -381,12 +437,131 @@
         "number": "888",
         "station_id": "",
         "unread": 1,
-        "updated_at": "<time>"
+        "updated_at": "<time>",
+        "user_id": null
        }
       ],
       "limit": 5,
       "offset": 0,
       "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": "<id>",
+        "fax_number": "",
+        "header": "",
+        "id": "<id>",
+        "kind": "user",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Clara Fernhill",
+        "number": "",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": "<id>"
+       },
+       {
+        "automatic": false,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "",
+        "header": "",
+        "id": "{fax_box2}",
+        "kind": "department",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [],
+        "name": "Contract inbox",
+        "number": "890",
+        "station_id": "",
+        "unread": 0,
+        "updated_at": "<time>",
+        "user_id": null
+       },
+       {
+        "automatic": false,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "+493023125008",
+        "header": "",
+        "id": "<id>",
+        "kind": "shared",
+        "mail_members": true,
+        "mail_to": [],
+        "member_ids": [
+         "<id>",
+         "<id>"
+        ],
+        "name": "Invoices",
+        "number": "887",
+        "station_id": "",
+        "unread": 1,
+        "updated_at": "<time>",
+        "user_id": null
+       },
+       {
+        "automatic": true,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "extension_id": null,
+        "fax_number": "+493023125009",
+        "header": "Fernhill IT",
+        "id": "<id>",
+        "kind": "department",
+        "mail_members": false,
+        "mail_to": [
+         "office@fernhill.example"
+        ],
+        "member_ids": [],
+        "name": "Office fax",
+        "number": "888",
+        "station_id": "",
+        "unread": 1,
+        "updated_at": "<time>",
+        "user_id": null
+       }
+      ],
+      "limit": 5,
+      "offset": 0,
+      "total": 4
      },
      "success": true
     }

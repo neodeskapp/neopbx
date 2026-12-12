@@ -16,6 +16,8 @@ export const FaxBox = v.object({
 	name: v.string(),
 	kind: v.picklist(['user', 'department', 'shared']),
 	extension_id: v.nullable(v.string()),
+	/** The person a user's box belongs to; it stays theirs without an extension */
+	user_id: v.nullable(v.string()),
 	number: v.string(),
 	fax_number: v.string(),
 	station_id: v.string(),
@@ -23,6 +25,8 @@ export const FaxBox = v.object({
 	mail_to: v.array(v.string()),
 	mail_members: v.boolean(),
 	member_ids: v.array(v.string()),
+	/** The box the server made for a person or a department: it goes with them */
+	automatic: v.boolean(),
 	unread: v.number(),
 	created_at: v.string(),
 	updated_at: v.string()
@@ -129,7 +133,10 @@ export const FaxSettings = v.object({
 	attempts: v.number(),
 	retry_minutes: v.number(),
 	detect_seconds: v.number(),
-	cover_template: v.string()
+	max_faxes_per_10_minutes: v.number(),
+	cover_template: v.string(),
+	/** Which newly entered numbers listen for fax machines */
+	detect_new_numbers: v.picklist(['all', 'direct', 'off'])
 });
 export type FaxSettings = v.InferOutput<typeof FaxSettings>;
 

@@ -2370,6 +2370,55 @@
       ]
     },
     {
+      "name": "users fax",
+      "summary": "Show which of a person's numbers take faxes.",
+      "description": "Lists the entered numbers that lead straight to the person's extension, whether each listens for fax machines and into which box, and the person's own box.",
+      "route": "GET /api/users/{id}/fax",
+      "permission": "number.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users fax 15"
+      ]
+    },
+    {
+      "name": "users fax-on",
+      "summary": "Let a person's numbers take faxes into their own box.",
+      "description": "Every entered number that leads straight to the person's extension answers its calls, listens for a fax machine first and sends faxes into the person's own box; other calls go where they went. Needs number.edit in the department of each of the numbers.",
+      "route": "PUT /api/users/{id}/fax",
+      "permission": "number.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users fax-on 15"
+      ]
+    },
+    {
+      "name": "users fax-off",
+      "summary": "Stop a person's numbers taking faxes.",
+      "description": "The person's box and its faxes stay.",
+      "route": "DELETE /api/users/{id}/fax",
+      "permission": "number.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx users fax-off 15 --yes"
+      ]
+    },
+    {
       "name": "users system-role",
       "summary": "Give an account a system role, valid in every department, or take it away.",
       "description": "Only the owner may. An empty role takes it away; the last owner keeps the owner role.",
@@ -17481,7 +17530,7 @@
           "name": "mine",
           "in": "query",
           "type": "bool",
-          "help": "only the boxes you read yourself, without what fax.view reaches"
+          "help": "only the boxes you read yourself, without what fax.view and fax.edit reach"
         },
         {
           "name": "kind",
@@ -17517,7 +17566,7 @@
     {
       "name": "fax box-create",
       "summary": "Add a fax box.",
-      "description": "A user's box needs the extension of its owner. The internal number is reserved in the number space; point a DID at the box with neopbx dids update --destination '{\"kind\":\"fax\",\"id\":\"<box>\"}'.",
+      "description": "Only a name and who reads it are needed: a user's box needs the extension of its owner and goes into its department. Every person with an extension and every department has a box of their own already. The internal number is reserved in the number space; point a DID at the box with neopbx dids update --destination '{\"kind\":\"fax\",\"id\":\"<box>\"}'.",
       "route": "POST /api/fax/boxes",
       "permission": "fax.edit",
       "flags": [
@@ -17797,7 +17846,7 @@
     {
       "name": "fax send",
       "summary": "Send a PDF or an image as a fax.",
-      "description": "The files become fax pages on the server before anything is stored; repeat --file for several documents, which become one fax in that order. A number your outbound rules refuse is refused before anything is dialled. The fax goes out through the outbound rules with your extension's rights and the box's number, and is tried again as the fax settings say; to a fax box of this server it arrives at once.",
+      "description": "The files become fax pages on the server before anything is stored; repeat --file for several documents, which become one fax in that order. Without --box it goes out from your own box. A number your outbound rules refuse is refused before anything is dialled. The fax goes out through the outbound rules with your extension's rights and the box's number, else the number its faxes arrive on or your own, and is tried again as the fax settings say; to a fax box of this server it arrives at once.",
       "route": "POST /api/faxes",
       "upload": "file",
       "flags": [
@@ -17805,9 +17854,8 @@
           "name": "box",
           "in": "body",
           "type": "string",
-          "help": "the box it goes out from",
-          "field": "box_id",
-          "required": true
+          "help": "the box it goes out from; your own when left out",
+          "field": "box_id"
         },
         {
           "name": "number",
@@ -17843,6 +17891,7 @@
         }
       ],
       "examples": [
+        "neopbx fax send --number 030 23125950 --file invoice.pdf",
         "neopbx fax send --box 3 --number 030 23125950 --file invoice.pdf",
         "neopbx fax send --box 3 --number 030 23125950 --file contract.pdf --file signature.png",
         "neopbx fax send --box 3 --number +493023125950 --cover --subject Offer --file offer.png"
@@ -17859,9 +17908,8 @@
           "name": "box",
           "in": "body",
           "type": "string",
-          "help": "the box it would go out from",
-          "field": "box_id",
-          "required": true
+          "help": "the box it would go out from; your own when left out",
+          "field": "box_id"
         },
         {
           "name": "number",
@@ -18086,7 +18134,7 @@
     {
       "name": "fax detection-set",
       "summary": "Let a DID listen for fax machines and send them to a box.",
-      "description": "Calls to the DID are answered and checked for a fax machine's calling tone first; everything else goes to the DID's own destination.",
+      "description": "Calls to the DID are answered and checked for a fax machine's calling tone first; everything else goes to the DID's own destination. Without --box the faxes go to the person's own box when the DID leads straight to one, else to the box of the DID's department.",
       "route": "PUT /api/fax/detection/{did}",
       "permission": "number.edit",
       "args": [
@@ -18100,12 +18148,12 @@
           "name": "box",
           "in": "body",
           "type": "string",
-          "help": "the box faxes go to",
-          "field": "box_id",
-          "required": true
+          "help": "the box faxes go to; picked by the server when left out",
+          "field": "box_id"
         }
       ],
       "examples": [
+        "neopbx fax detection-set 4",
         "neopbx fax detection-set 4 --box 3"
       ]
     },
@@ -18299,6 +18347,25 @@
           "field": "detect_seconds"
         },
         {
+          "name": "max-faxes-per-10-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "how many faxes a person sends from the console or the API in 10 minutes",
+          "field": "max_faxes_per_10_minutes"
+        },
+        {
+          "name": "detect-new-numbers",
+          "in": "body",
+          "type": "string",
+          "help": "which newly entered numbers listen for fax machines; numbers entered before keep what they have",
+          "field": "detect_new_numbers",
+          "enum": [
+            "all",
+            "direct",
+            "off"
+          ]
+        },
+        {
           "name": "cover-template",
           "in": "body",
           "type": "string",
@@ -18308,7 +18375,8 @@
       ],
       "examples": [
         "neopbx fax settings-set --attempts 5 --retry-minutes 10",
-        "neopbx fax settings-set --t38=false"
+        "neopbx fax settings-set --t38=false",
+        "neopbx fax settings-set --detect-new-numbers direct"
       ]
     },
     {

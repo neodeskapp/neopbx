@@ -168,12 +168,9 @@ func TestCallControlRoutes(t *testing.T) {
 		if a := rita.do("POST", path+"/fax", map[string]any{"extension_id": x201}); a.status != 400 {
 			t.Errorf("fax for another extension: %d %s", a.status, a.raw)
 		}
-		if a := umaC.do("POST", path+"/fax", nil); a.status != 409 || a.code() != "fax_own_box_missing" {
-			t.Errorf("fax without a box of her own: %d %s", a.status, a.raw)
-		}
-		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Uma's fax", "kind": "user", "extension_id": x201,
-			"fax_number": "+493023125031"}).want(t, 201, "uma's box")
-		// Bob's phone is no fax machine: the call stays as it is.
+		// Uma has her own box without anyone making it, so the call is
+		// refused only because bob's phone is no fax machine: the call
+		// stays as it is.
 		if a := umaC.do("POST", path+"/fax", nil); a.status != 409 || a.code() != "call_not_faxable" {
 			t.Errorf("an internal call taken as fax: %d %s", a.status, a.raw)
 		}

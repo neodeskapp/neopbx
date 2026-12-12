@@ -25,6 +25,7 @@ export interface FaxValues {
 	max_pages: number;
 	cover_template: string;
 	detect_seconds: number;
+	max_faxes_per_10_minutes: number;
 	retention_days: number;
 	mail_enabled: boolean;
 	mail_host: string;
@@ -62,6 +63,7 @@ export function faxValues(s: FaxSettings | null, m: FaxMailSettings | null = nul
 		max_pages: s?.max_pages ?? 50,
 		cover_template: s?.cover_template ?? '',
 		detect_seconds: s?.detect_seconds ?? 5,
+		max_faxes_per_10_minutes: s?.max_faxes_per_10_minutes ?? 30,
 		retention_days: s?.retention_days ?? 365,
 		mail_enabled: m?.enabled ?? false,
 		mail_host: m?.host ?? '',
