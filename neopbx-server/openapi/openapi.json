@@ -48880,7 +48880,7 @@
           "fax"
         ],
         "summary": "Forward a fax by mail",
-        "description": "Mails the fax as PDF to the addresses in `to`: 1 to 5 plain addresses, any address. Who may read the fax may forward it; an API token needs fax.send as well, since the document leaves the system. A person forwards at most 20 faxes an hour. The mail names the person and carries the PDF; a fax larger than 10 MiB does not go by mail. Each forward is in the audit log with its addresses. 404 `fax_no_document` for a fax without pages; 409 `mail_not_configured` without mail settings; 413 `fax_forward_too_large`; 422 `fax_forward_invalid`; 429 `fax_forward_limited` with Retry-After.",
+        "description": "Mails the fax as PDF to the addresses in `to`: 1 to 5 plain addresses, any address. Who may read the fax may forward it; an API token needs fax.send as well, since the document leaves the system. A session signed in as someone else gets 403 `not_while_impersonating`, since the mail names the person. A person forwards at most 20 faxes an hour. The mail names the person and carries the PDF; a fax larger than 10 MiB does not go by mail. Each forward is in the audit log with its addresses. 404 `fax_no_document` for a fax without pages; 409 `mail_not_configured` without mail settings; 413 `fax_forward_too_large`; 422 `fax_forward_invalid`; 429 `fax_forward_limited` with Retry-After.",
         "security": [
           {
             "session": []

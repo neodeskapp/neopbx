@@ -415,6 +415,12 @@ func TestFaxUnreadAndForwardForWhoReadsTheFax(t *testing.T) {
 		if audits != 2 {
 			t.Errorf("%d audit entries for 2 forwards", audits)
 		}
+		// An admin signed in as tina forwards nothing in her name
+		w.owner.do("POST", "/api/impersonation/start", map[string]string{"user_id": w.tinaID, "reason": "support"}).want(t, 200, "sign in as tina")
+		if a := w.owner.do("POST", forward, map[string]any{"to": []string{"out@example.com"}}); a.status != 403 || a.code() != "not_while_impersonating" {
+			t.Errorf("forward signed in as tina: %d %s", a.status, a.raw)
+		}
+		w.owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
 		// At most 20 forwards an hour
 		for i := 1; i < 20; i++ {
 			w.tina.do("POST", forward, map[string]any{"to": []string{"orders@supplies.example"}}).want(t, 200, "forward within the limit")

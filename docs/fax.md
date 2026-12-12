@@ -320,7 +320,8 @@ The web caller's Fax tab reads faxes through the routes of the console and three
   `Retry-After`), and only a fax up to the 10 MiB a fax mail attaches (`fax_forward_too_large`,
   413). The mail names the person who forwarded it, in their language, and the audit log has
   `fax.forwarded` with the addresses. A session forwards what it may read; an API token needs
-  `fax.send` as well, since the document leaves the system. Without mail settings the answer is
+  `fax.send` as well, since the document leaves the system. An admin signed in as the person
+  forwards nothing in their name (403 `not_while_impersonating`). Without mail settings the answer is
   409 `mail_not_configured`.
 
 ## Files
