@@ -248,6 +248,54 @@ test.describe('fax as the owner', () => {
 			await expect(page.getByLabel('New numbers take faxes')).toHaveValue('direct');
 		});
 
+		test('forwarding goes to any address, only to listed domains, or nowhere, with its limits under Advanced', async ({
+			page
+		}) => {
+			await open(page, '/settings?tab=fax', 'Settings');
+			const forwarding = page.getByLabel('Forwarding by mail');
+			await expect(forwarding).toHaveValue('any');
+			// The list shows only for listed domains, and says what is wrong before Save
+			await expect(page.getByLabel('Domains', { exact: true })).toBeHidden();
+			await forwarding.selectOption({ label: 'Only to these domains' });
+			const domains = page.getByLabel('Domains', { exact: true });
+			await expect(page.getByText('Enter at least one domain.')).toBeVisible();
+			await domains.fill('fernhill.example\nlocalhost');
+			await expect(
+				page.getByText('localhost is not a domain name. Enter it like example.com.')
+			).toBeVisible();
+			// The caller's forward test mails to this domain, so it keeps working
+			await domains.fill('Fernhill.example\n@fernhill.example');
+			await expect(page.getByText(/is not a domain name/)).toBeHidden();
+			// The limits of forwarding are under Advanced
+			await expect(page.getByLabel('Forwards per person and hour')).toBeHidden();
+			await openMore(page, 'Advanced');
+			await page.getByLabel('Addresses per forward').fill('3');
+
+			const save = async (want: object) => {
+				const sent = nextRequest(page, 'PATCH', /^\/api\/fax\/settings$/);
+				const saved = page.waitForResponse(
+					(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/fax/settings') && r.ok()
+				);
+				await page.getByRole('button', { name: /^Save/ }).click();
+				const ask = dialog(page, 'Confirm it is you');
+				await Promise.race([saved, ask.waitFor()]);
+				if (await ask.isVisible()) await stepUp(page, e2ePassword());
+				await saved;
+				expect(bodyOf(await sent)).toEqual(want);
+			};
+			await save({ forward: 'domains', forward_domains: ['fernhill.example'], forward_addresses: 3 });
+			await page.reload();
+			await expect(page.getByLabel('Forwarding by mail')).toHaveValue('domains');
+			await expect(page.getByLabel('Domains', { exact: true })).toHaveValue('fernhill.example');
+			await expect(page.locator('#fax-more > summary')).toContainText('Addresses per forward');
+
+			// Back to any address with the default limit, as the other tests expect
+			await page.getByLabel('Forwarding by mail').selectOption({ label: 'To any address' });
+			await openMore(page, 'Advanced');
+			await page.getByLabel('Addresses per forward').fill('5');
+			await save({ forward: 'any', forward_addresses: 5 });
+		});
+
 		test('mail to fax saves its own settings and never shows the password', async ({ page }) => {
 			await open(page, '/settings?tab=fax', 'Settings');
 			await openMore(page, 'Mail to fax');

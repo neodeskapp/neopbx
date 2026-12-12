@@ -125,18 +125,6 @@ export const FaxLimits = v.object({
 });
 export type FaxLimits = v.InferOutput<typeof FaxLimits>;
 
-/**
- * The limits with the forwarding setting (P109): any address, listed
- * domains only, or not at all; absent means any. The server adds these
- * fields; once openapi.json describes them they move into FaxLimits.
- */
-const FaxLimitsForwarding = v.object({
-	...FaxLimits.entries,
-	forward: v.optional(v.picklist(['any', 'domains', 'off'])),
-	forward_domains: v.optional(v.array(v.string()))
-});
-export type FaxLimitsForwarding = v.InferOutput<typeof FaxLimitsForwarding>;
-
 export const FaxDetection = v.object({
 	did_id: v.string(),
 	did_number: v.string(),
@@ -339,8 +327,8 @@ export function deleteFaxes(ids: string[]): Promise<{ deleted: number }> {
 	return api(wrapped(DeleteCount), '/api/faxes/delete', { method: 'POST', body: { ids } });
 }
 
-export function getLimits(signal?: AbortSignal): Promise<FaxLimitsForwarding> {
-	return api(wrapped(FaxLimitsForwarding), '/api/fax/limits', { signal });
+export function getLimits(signal?: AbortSignal): Promise<FaxLimits> {
+	return api(wrapped(FaxLimits), '/api/fax/limits', { signal });
 }
 
 export function listDetection(signal?: AbortSignal): Promise<FaxDetection[]> {

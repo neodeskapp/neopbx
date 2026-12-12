@@ -1,10 +1,12 @@
 <!--
   Settings › Fax (server.config, GET and PATCH /api/fax/settings). On top
   what admins change: which new numbers take faxes (and what that costs a
-  caller), how long faxes are kept, the cover page text. Mail to fax and
+  caller), where faxes may be forwarded by mail (decision P109: any
+  address, only listed domains, or off), how long faxes are kept, the
+  cover page text. Mail to fax and
   Advanced are closed: Advanced holds how faxes go (error correction, T.38,
   speeds), how they are sent (resolution, tries, upload limits), the
-  listening time and the sending limit, each with a default that works.
+  listening time, the sending limit and the limits of forwarding, each with a default that works.
   The head of Advanced names the settings in it that are not at their
   default, so a changed one shows without opening it. A browser session
   proves the password again before a save (decision P26).
@@ -54,6 +56,7 @@
 		isMailField,
 		mailChange,
 		mailNeedsPassword,
+		badDomain,
 		type FaxValues
 	} from './fax-values.ts';
 
@@ -62,6 +65,13 @@
 		all: 'settings.fax.detect_new_all',
 		direct: 'settings.fax.detect_new_direct',
 		off: 'settings.fax.detect_new_off'
+	} as const;
+
+	/** The words of where faxes may be forwarded, named literally for the language check */
+	const FORWARD_KEY = {
+		any: 'settings.fax.forward_any',
+		domains: 'settings.fax.forward_domains_only',
+		off: 'settings.fax.forward_off'
 	} as const;
 
 	const draft = new SettingsDraft<FaxValues>(faxValues(null), {
@@ -83,6 +93,13 @@
 			label: t('settings.fax.detect_new_numbers'),
 			format: (v) => t(NEW_NUMBERS_KEY[v as FaxValues['detect_new_numbers']])
 		},
+		forward: {
+			label: t('settings.fax.forward'),
+			format: (v) => t(FORWARD_KEY[v as FaxValues['forward']])
+		},
+		forward_domains: { label: t('settings.fax.forward_domain_list') },
+		forward_addresses: { label: t('settings.fax.forward_addresses') },
+		forwards_per_hour: { label: t('settings.fax.forwards_per_hour') },
 		mail_enabled: { label: t('settings.fax.mail_enabled') },
 		mail_address: { label: t('settings.fax.mail_address') },
 		mail_number_in: {
@@ -141,8 +158,16 @@
 
 	const passwordNeeded = $derived(mailNeedsPassword(draft.values, mailSaved));
 
+	/** What is wrong with the domains of forward 'domains'; '' when they work */
+	const domainsError = $derived.by(() => {
+		if (draft.values.forward !== 'domains') return '';
+		if (!draft.values.forward_domains.trim()) return t('settings.fax.forward_domains_needed');
+		const bad = badDomain(draft.values.forward_domains);
+		return bad ? t('settings.fax.forward_domain_invalid', { domain: bad }) : '';
+	});
+
 	async function save() {
-		if (passwordNeeded) return;
+		if (passwordNeeded || domainsError) return;
 		await saveAndConfirm(draft, async (changes) => {
 			const fields = changes.map((c) => c.field as keyof FaxValues);
 			if (fields.some((f) => !isMailField(String(f)))) {
@@ -198,10 +223,15 @@
 		| 'detect_seconds'
 		| 'max_faxes_per_10_minutes'
 		| 'retention_days'
+		| 'forward_addresses'
+		| 'forwards_per_hour'
 		| 'mail_port'
 		| 'mail_max_per_hour'
 		| 'mail_poll_seconds';
 
+	const forwardOptions = $derived(
+		(['any', 'domains', 'off'] as const).map((v) => ({ value: v, label: t(FORWARD_KEY[v]) }))
+	);
 	const newNumberOptions = $derived(
 		(['all', 'direct', 'off'] as const).map((v) => ({ value: v, label: t(NEW_NUMBERS_KEY[v]) }))
 	);
@@ -290,6 +320,43 @@
 						}}
 					/>{/snippet}
 			</SettingRow>
+			<SettingRow
+				id="fax-forward"
+				label={t('settings.fax.forward')}
+				help={t('settings.fax.forward_help')}
+				changed={draft.isChanged('forward')}
+			>
+				{#snippet control(f)}<Select
+						id={f.id}
+						describedby={f.describedby}
+						width="host"
+						options={forwardOptions}
+						value={draft.values.forward}
+						onchange={(e) => {
+							const v = e.currentTarget.value;
+							draft.set('forward', v === 'domains' || v === 'off' ? v : 'any');
+						}}
+					/>{/snippet}
+			</SettingRow>
+			{#if draft.values.forward === 'domains'}
+				<SettingRow
+					id="fax-forward-domains"
+					label={t('settings.fax.forward_domain_list')}
+					help={t('settings.fax.forward_domain_list_help')}
+					changed={draft.isChanged('forward_domains')}
+					error={domainsError}
+				>
+					{#snippet control(f)}<Textarea
+							id={f.id}
+							describedby={f.describedby}
+							rows={3}
+							spellcheck={false}
+							placeholder={t('settings.fax.forward_domain_placeholder')}
+							value={draft.values.forward_domains}
+							oninput={(e) => draft.set('forward_domains', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+			{/if}
 			<SettingRow
 				id="fax-retention-days"
 				label={t('settings.fax.retention_days')}
@@ -625,6 +692,23 @@
 					error={range('max_faxes_per_10_minutes', 1, 1000)}
 				>
 					{#snippet control(f)}{@render number('max_faxes_per_10_minutes', 1, 1000, f)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="fax-forward-addresses"
+					label={t('settings.fax.forward_addresses')}
+					changed={draft.isChanged('forward_addresses')}
+					error={range('forward_addresses', 1, 20)}
+				>
+					{#snippet control(f)}{@render number('forward_addresses', 1, 20, f)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="fax-forwards-per-hour"
+					label={t('settings.fax.forwards_per_hour')}
+					help={t('settings.fax.forwards_per_hour_help')}
+					changed={draft.isChanged('forwards_per_hour')}
+					error={range('forwards_per_hour', 1, 1000)}
+				>
+					{#snippet control(f)}{@render number('forwards_per_hour', 1, 1000, f)}{/snippet}
 				</SettingRow>
 			</SettingsGroup>
 		</SettingsMore>

@@ -6,12 +6,16 @@
  */
 import { describe, expect, test } from 'vitest';
 import { errorKey, mailList } from '../../../src/lib/fax/fax.ts';
-import type { FaxMailSettings } from '../../../src/lib/api/fax.ts';
+import type { FaxMailSettings, FaxSettings } from '../../../src/lib/api/fax.ts';
 import {
+	ADVANCED_FIELDS,
+	badDomain,
+	domainList,
 	faxChange,
 	faxValues,
 	mailChange,
-	mailNeedsPassword
+	mailNeedsPassword,
+	notDefault
 } from '../../../src/lib/settings/tabs/fax-values.ts';
 
 describe('words of faxes and boxes', () => {
@@ -31,6 +35,40 @@ describe('words of faxes and boxes', () => {
 });
 
 describe('the fax settings', () => {
+	test('forwarding: any address by default, its domains as typed, its limits under Advanced', () => {
+		const v = faxValues(null);
+		expect([v.forward, v.forward_domains, v.forward_addresses, v.forwards_per_hour]).toEqual([
+			'any',
+			'',
+			5,
+			20
+		]);
+		const typed = {
+			...v,
+			forward: 'domains' as const,
+			forward_domains: ' Fernhill-IT.de\n@example.com, example.com\n\n'
+		};
+		expect(faxChange(typed, ['forward', 'forward_domains'])).toEqual({
+			forward: 'domains',
+			forward_domains: ['fernhill-it.de', 'example.com']
+		});
+		expect(
+			faxValues({ forward: 'domains', forward_domains: ['a.de', 'b.de'] } as FaxSettings).forward_domains
+		).toBe('a.de\nb.de');
+		expect(notDefault({ ...v, forwards_per_hour: 50 }, ADVANCED_FIELDS)).toEqual(['forwards_per_hour']);
+		expect(ADVANCED_FIELDS).not.toContain('forward');
+	});
+
+	test('a domain list names its first entry that is no domain, as the server checks it', () => {
+		expect(domainList('a.de b.de;a.de')).toEqual(['a.de', 'b.de']);
+		expect(badDomain('fernhill-it.de\nmail.example.com')).toBe('');
+		expect(badDomain('fernhill-it.de\nlocalhost')).toBe('localhost');
+		expect(badDomain('-bad.de')).toBe('-bad.de');
+		expect(badDomain('bad-.de')).toBe('bad-.de');
+		expect(badDomain('a..de')).toBe('a..de');
+		expect(badDomain('ex_ample.com')).toBe('ex_ample.com');
+	});
+
 	test('values show the largest file in MB and give it back in bytes', () => {
 		const v = faxValues(null);
 		expect(v.max_upload_mb).toBe(20);

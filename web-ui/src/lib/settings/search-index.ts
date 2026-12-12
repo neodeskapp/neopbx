@@ -1599,6 +1599,30 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.fax.title',
 		['settings.fax.detect_new_numbers_help'],
 		'server.config'
+	],
+	[
+		'fax',
+		'fax-forward',
+		'settings.fax.forward',
+		'settings.fax.title',
+		['settings.fax.forward_help'],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-forward-addresses',
+		'settings.fax.forward_addresses',
+		'settings.fax.limits_title',
+		[],
+		'server.config'
+	],
+	[
+		'fax',
+		'fax-forwards-per-hour',
+		'settings.fax.forwards_per_hour',
+		'settings.fax.limits_title',
+		['settings.fax.forwards_per_hour_help'],
+		'server.config'
 	]
 ];
 
