@@ -67,6 +67,10 @@ void main() {
     for (final s in ['fernhill', 'Greta', '23125']) {
       expect(text, isNot(contains(s)));
     }
+    // A policy file that is there and not used: its reason's code.
+    for (final code in ['file_owner', 'file_writable', 'file_link', 'file_unchecked', 'not_json']) {
+      expect(policyDiagnosticLines(DesktopPolicy(problems: [code])), contains('Policy file problem: $code'));
+    }
     // A problem that is not a code, and many of them.
     final odd = policyDiagnosticLines(
       DesktopPolicy(problems: ['not JSON: https://pbx.fernhill-it.de', ...List.filled(40, 'not_json')]),
