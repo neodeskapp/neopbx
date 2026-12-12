@@ -6,7 +6,8 @@
 <script lang="ts">
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Btn from './Btn.svelte';
-	import { callerFax, callerPrintouts, defaultBox } from './fax.svelte.ts';
+	import { callerFax, callerPrintouts, defaultBox, faxByMail } from './fax.svelte.ts';
+	import { link } from '#lib/nav.ts';
 	import { dropFiles } from '#lib/fax/drop.ts';
 	import FaxPreviewPages from '#lib/fax/FaxPreviewPages.svelte';
 	import FaxSenderForm from '#lib/fax/FaxSenderForm.svelte';
@@ -22,6 +23,10 @@
 	$effect(() => {
 		const s = send;
 		return () => s?.stop();
+	});
+	// Whether the person may also send by mail, asked once when the sender first opens
+	$effect(() => {
+		if (send) void faxByMail.load();
 	});
 
 	// A printout made while this fax is written joins it
@@ -43,12 +48,17 @@
 	async function go() {
 		if (!send) return;
 		const pages = send.pages;
-		if (await send.send()) {
-			// The printouts in it went out: the app lets them go
-			callerPrintouts.done(true, send.sent?.id ?? '');
-			callerFax.draft = null;
-			ui.say(tn('caller.fax.queued_one', 'caller.fax.queued_other', pages));
-		}
+		const sent = await send.send();
+		if (!sent) return;
+		// The printouts in it went out: the app lets them go
+		callerPrintouts.done(true, sent.id);
+		callerFax.draft = null;
+		// To another box's internal number it arrived at once, without a call
+		ui.say(
+			sent.status === 'sent'
+				? t('fax.sent_delivered', { number: sent.remote_number })
+				: tn('caller.fax.queued_one', 'caller.fax.queued_other', pages)
+		);
 	}
 </script>
 
@@ -89,6 +99,12 @@
 			</div>
 			<div class="preview"><FaxPreviewPages {send} layout={wide ? 'grid' : 'strip'} /></div>
 			<p class="drop" aria-hidden="true">{t('caller.fax.drop')}</p>
+			{#if faxByMail.usable}
+				<!-- Mail to fax is on: one quiet line to where its address is -->
+				<a class="by-mail" href={link('/phone/settings#fax')} onclick={() => (callerFax.draft = null)}
+					>{t('caller.fax.also_by_mail')}</a
+				>
+			{/if}
 		</div>
 	{/if}
 	{#snippet foot()}
@@ -101,6 +117,16 @@
 </Sheet>
 
 <style>
+	.by-mail {
+		justify-self: start;
+		color: var(--np-ink-2);
+		font-size: var(--np-size-1);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.by-mail:hover {
+		color: var(--np-ink);
+	}
 	.np-fax-send {
 		position: relative;
 		display: grid;

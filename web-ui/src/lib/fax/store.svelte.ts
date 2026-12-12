@@ -15,6 +15,7 @@ import { ApiError } from '#lib/api/client.ts';
 import {
 	cancelFax,
 	deleteFax,
+	deleteFaxes,
 	getFax,
 	getLimits,
 	listBoxes,
@@ -188,9 +189,11 @@ export class FaxStore {
 				return live && f.direction === 'out';
 			case 'retry':
 				// Only where a new try can get through: not for a refused number, a sender who left or a bad document
+				// and for who may send: a person without an extension reads their box but sends nothing
 				return (
 					f.direction === 'out' &&
 					!live &&
+					this.canSend &&
 					(f.status === 'cancelled' || (isFailed(f, p) && retryable(f.error)))
 				);
 			case 'answer':
@@ -266,6 +269,14 @@ export class FaxStore {
 		}
 		// A step of a running fax needs no reload: the line and the meter follow the message
 		if (ev.event === 'progress' && had) return;
+		// The socket also tells whoever manages a box (fax.edit, fax.view), which a scope of mine=true
+		// leaves out: a fax of a box outside the scope is not this list's, and is neither loaded nor told
+		if (!had && !this.inScope(ev.box_id)) {
+			if (ev.event === 'progress') return;
+			// A box that is new to the person (a shared box they were added to) comes with the boxes
+			await this.loadBoxes();
+			if (!this.inScope(ev.box_id)) return;
+		}
 		// Decided before anything loads: another event of the same moment may load the list first
 		const arrived = ev.event === 'received' && !this.known.has(ev.id);
 		if (arrived) this.known.add(ev.id);
@@ -276,6 +287,11 @@ export class FaxStore {
 		// A later event's load may have replaced this one's: then the fax is read by itself
 		const f = this.items.find((x) => x.id === ev.id) ?? (await getFax(ev.id).catch(() => null));
 		if (f) this.scope.onArrived?.(f);
+	}
+
+	/** The box is one of the scope's */
+	private inScope(boxId: string): boolean {
+		return this.boxes.some((b) => b.id === boxId);
 	}
 
 	replace(f: Fax): void {
@@ -316,6 +332,22 @@ export class FaxStore {
 		this.replace({ ...f, read_at: null });
 		if (this.openId === f.id) this.openId = null;
 		this.replace(await markUnread(f.id));
+	}
+
+	/** Deletes several faxes at once (POST /api/faxes/delete); the answer says how many went */
+	async removeMany(ids: readonly string[]): Promise<number> {
+		const before = this.items;
+		// A lookup for this call only: nothing draws from it
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const gone = new Set(ids);
+		this.items = this.items.filter((x) => !gone.has(x.id));
+		if (this.openId && gone.has(this.openId)) this.openId = null;
+		try {
+			return (await deleteFaxes([...ids])).deleted;
+		} catch (err) {
+			this.items = before;
+			throw err;
+		}
 	}
 
 	async remove(f: Fax): Promise<void> {

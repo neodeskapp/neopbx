@@ -6,20 +6,65 @@
 -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { page } from '$app/state';
+	import type { Fax } from '#lib/api/fax.ts';
+	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import Btn from './Btn.svelte';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import FaxDetail from './FaxDetail.svelte';
 	import FaxListHead from './FaxListHead.svelte';
 	import FaxReader from '#lib/fax/FaxReader.svelte';
 	import FaxRow from '#lib/fax/FaxRow.svelte';
 	import FaxSendSheet from './FaxSendSheet.svelte';
-	import Btn from './Btn.svelte';
 	import { callerFax, callerPrintouts, isLive, waitingText } from './fax.svelte.ts';
 	import { faxPictures } from '#lib/fax/pictures.svelte.ts';
 	import ListState from './ListState.svelte';
 	import StateScreen from './StateScreen.svelte';
-	import { ringingCalls, upCalls } from './ui.svelte.ts';
+	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
+
+	// A link names a box (the desktop app's printout notification: ?box=) or a fax (?fax=)
+	const asked = { box: page.url.searchParams.get('box') ?? '', fax: page.url.searchParams.get('fax') ?? '' };
+	$effect(() => {
+		if (callerFax.state !== 'ready') return;
+		untrack(() => {
+			if (asked.box && callerFax.boxes.some((b) => b.id === asked.box)) callerFax.box = asked.box;
+			const f = asked.fax ? callerFax.items.find((x) => x.id === asked.fax) : undefined;
+			if (f) callerFax.open(f);
+			asked.box = asked.fax = '';
+		});
+	});
+
+	// Picking several faxes to delete them at once
+	let picking = $state(false);
+	let picked = $state<string[]>([]);
+	const pickable = (f: Fax) => callerFax.allows(f, 'delete');
+	function toggle(f: Fax) {
+		if (!pickable(f)) return;
+		picked = picked.includes(f.id) ? picked.filter((x) => x !== f.id) : [...picked, f.id];
+	}
+	function stopPicking() {
+		picking = false;
+		picked = [];
+	}
+	async function deletePicked() {
+		const n = picked.length;
+		const yes = await confirm({
+			title: tn('caller.fax.delete_many_title_one', 'caller.fax.delete_many_title_other', n),
+			message: t('caller.fax.delete_message'),
+			confirmLabel: t('caller.fax.delete'),
+			danger: true
+		});
+		if (!yes) return;
+		try {
+			const gone = await callerFax.removeMany(picked);
+			ui.say(tn('caller.fax.deleted_many_one', 'caller.fax.deleted_many_other', gone));
+			stopPicking();
+		} catch (err) {
+			ui.say(ui.errorText(err));
+		}
+	}
 
 	onMount(() => {
 		void callerFax.load();
@@ -66,14 +111,28 @@
 						<Btn onclick={() => void callerPrintouts.openWaiting()}>{t('caller.fax.printouts_open')}</Btn>
 					</p>
 				{/if}
+				{#if picking}
+					<div class="pick-line">
+						<span role="status">{tn('caller.fax.picked_one', 'caller.fax.picked_other', picked.length)}</span>
+						<Btn variant="text" glyph="trash" disabled={!picked.length} onclick={() => void deletePicked()}
+							>{t('caller.fax.delete_some')}</Btn
+						>
+						<Btn variant="text" onclick={stopPicking}>{t('caller.fax.done')}</Btn>
+					</div>
+				{:else if shown.some(pickable)}
+					<div class="pick-line">
+						<Btn variant="text" onclick={() => (picking = true)}>{t('caller.fax.select')}</Btn>
+					</div>
+				{/if}
 				<div class="rows">
 					{#each shown as f (f.id)}
 						<FaxRow
 							store={callerFax}
 							fax={f}
 							showBox={callerFax.boxes.length > 1 && !callerFax.box}
-							selected={roomy && callerFax.openId === f.id}
-							onclick={() => callerFax.open(f)}
+							selected={!picking && roomy && callerFax.openId === f.id}
+							checked={picking && pickable(f) ? picked.includes(f.id) : undefined}
+							onclick={() => (picking ? toggle(f) : callerFax.open(f))}
 						/>
 					{:else}
 						<p class="quiet">{t(callerFax.query ? 'caller.fax.none_found' : 'caller.fax.none')}</p>
@@ -96,6 +155,17 @@
 <FaxSendSheet />
 
 <style>
+	.pick-line {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--np-space-2);
+		min-height: 40px;
+		color: var(--np-ink-2);
+	}
+	.pick-line > span {
+		margin-inline-end: auto;
+	}
 	.pad {
 		padding: 0 var(--np-space-4);
 	}

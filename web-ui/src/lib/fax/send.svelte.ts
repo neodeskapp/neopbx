@@ -40,13 +40,13 @@ export class FaxSend {
 	boxId = $state('');
 	cover = $state(false);
 	note = $state('');
+	/** The cover page's subject, sent only with the cover page */
+	subject = $state('');
 	preview = $state.raw<FaxPreview | null>(null);
 	previewing = $state(false);
 	/** Why the fax would be refused and what to do, empty when it would go */
 	problem = $state('');
 	sending = $state(false);
-	/** The fax the server took, once sent */
-	sent = $state.raw<Fax | null>(null);
 	matches = $state.raw<FaxContact[]>([]);
 	limits = $state.raw<FaxLimits | null>(null);
 	/** The page opened large to read before sending, null while the sender shows */
@@ -223,7 +223,7 @@ export class FaxSend {
 			box_id: this.boxId,
 			number: this.number,
 			recipient_name: this.contact?.name ?? '',
-			subject: '',
+			subject: this.cover ? this.subject.trim() : '',
 			note: this.cover ? this.note : '',
 			cover: this.cover,
 			file: null,
@@ -231,18 +231,17 @@ export class FaxSend {
 		};
 	}
 
-	/** Sends the fax; true when the server took it */
-	async send(): Promise<boolean> {
-		if (!this.ready) return false;
+	/** Sends the fax; the fax when the server took it (status sent: it went straight into an internal box), else null */
+	async send(): Promise<Fax | null> {
+		if (!this.ready) return null;
 		this.sending = true;
 		try {
 			const f = await sendFax(this.fields());
-			this.sent = f;
 			this.store.add(f);
-			return true;
+			return f;
 		} catch (err) {
 			this.problem = this.refuse(err);
-			return false;
+			return null;
 		} finally {
 			this.sending = false;
 		}
@@ -297,7 +296,8 @@ export class FaxSend {
 	/** What the pages depend on: a change drops the large pages */
 	private signature(): string {
 		const files = this.files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|');
-		return [this.number, this.boxId, this.cover, this.cover ? this.note : '', files].join('\n');
+		const cover = this.cover ? `${this.subject}\n${this.note}` : '';
+		return [this.number, this.boxId, this.cover, cover, files].join('\n');
 	}
 
 	private dropLarge(): void {

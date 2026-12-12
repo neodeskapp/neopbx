@@ -21,9 +21,11 @@
 		/** Name the box in the line: the list shows several */
 		showBox?: boolean;
 		onclick: () => void;
+		/** Picking several: whether this one is picked; undefined while the list is not picking */
+		checked?: boolean;
 	}
 
-	let { fax: f, store, selected = false, showBox = false, onclick }: Props = $props();
+	let { fax: f, store, selected = false, showBox = false, onclick, checked }: Props = $props();
 
 	const p = $derived(store.progressFor(f));
 	const unread = $derived(isUnread(f));
@@ -41,9 +43,13 @@
 </script>
 
 <div class={['np-fax-row', failed && 'failed']}>
-	<Row title={store.nameOf(f)} strong={unread} {selected} {onclick}>
+	<Row title={store.nameOf(f)} strong={unread} {selected} pressed={checked} {onclick}>
 		{#snippet start()}
-			{#if unread}
+			{#if checked !== undefined}
+				<span class={['pick', checked && 'on']} aria-hidden="true"
+					>{#if checked}<Glyph name="check" size={16} />{/if}</span
+				>
+			{:else if unread}
 				<span class="dot" role="img" aria-label={t('caller.fax.unread')}></span>
 			{:else}
 				<span role="img" aria-label={t(f.direction === 'in' ? 'caller.fax.received' : 'caller.fax.sent')}
@@ -62,6 +68,20 @@
 </div>
 
 <style>
+	/* The box of a row that can be picked: empty, or filled with a tick */
+	.pick {
+		display: inline-grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		border: 1.5px solid var(--np-ink-2);
+		border-radius: 4px;
+	}
+	.pick.on {
+		border-color: var(--np-ink);
+		background: var(--np-ink);
+		color: var(--np-bg);
+	}
 	.np-fax-row :global(.np-row .copy > span) {
 		display: grid;
 		gap: 6px;

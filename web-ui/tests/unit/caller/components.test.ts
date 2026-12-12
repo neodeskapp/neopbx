@@ -467,6 +467,12 @@ describe('incoming calls and the mini window', () => {
 		expect(on.answer).toHaveBeenCalledOnce();
 		await rerender({ call: { ...base, held: true, heldSeconds: 42 }, ringing: null, parkedName: '', on });
 		expect(screen.getByText('On hold 00:42')).toBeVisible();
+		// A fax call keeps Hang up only
+		const fax = { direction: 'in' as const, box: 'Personal', page: 2, pages: 0 };
+		await rerender({ call: { ...base, fax }, ringing: null, parkedName: '', on });
+		expect(screen.queryByRole('button', { name: 'Mute' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Hold' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Hang up' })).toBeVisible();
 	});
 });
 

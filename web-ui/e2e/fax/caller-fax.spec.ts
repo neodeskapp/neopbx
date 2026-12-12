@@ -78,9 +78,39 @@ async function receivedWith(api: APIRequestContext, subject: string): Promise<st
 	return f!.id;
 }
 
-// The caller's first run (the audio check) is done
+// The caller's first run (the audio check) is done; about:blank, where a test ends, has no storage
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+	await page.addInitScript(() => {
+		try {
+			localStorage.setItem('neopbx_caller_first_run', 'done');
+		} catch {
+			// about:blank
+		}
+	});
+});
+
+// Each page is a new browser of the person's, and a person may have only so many web callers:
+// the ones these tests made go again, so the specs after them still get theirs
+let devicesBefore = new Set<string>();
+const devicesMade = new Set<string>();
+test.beforeEach(async ({ page }) => {
+	const res = await page.request.get('/api/me/devices?limit=500');
+	const items = ((await res.json()) as { data?: { items?: { id: string }[] } }).data?.items ?? [];
+	devicesBefore = new Set(items.map((d) => d.id));
+	page.on('response', async (r) => {
+		if (r.request().method() !== 'POST' || !r.url().endsWith('/api/webcaller/credentials') || !r.ok()) return;
+		const body = (await r.json().catch(() => null)) as { data?: { device_id?: string } } | null;
+		if (body?.data?.device_id) devicesMade.add(body.data.device_id);
+	});
+});
+test.afterEach(async ({ page }) => {
+	await page.goto('about:blank').catch(() => undefined);
+	const headers = { 'X-CSRF-Token': await csrfOf(page.request) };
+	for (const id of devicesMade) {
+		if (!devicesBefore.has(id))
+			await page.request.delete(`/api/me/devices/${id}`, { headers }).catch(() => undefined);
+	}
+	devicesMade.clear();
 });
 
 const tabLink = (page: Page) =>
@@ -310,6 +340,43 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		}
 	});
 
+	test('picks several faxes and deletes them at once', async ({ page }) => {
+		const stamp = Date.now();
+		for (const n of [1, 2]) await sendByAPI(page.request, own.a, '882', `Caller pick ${stamp} ${n}`);
+		await open(page, '/phone/fax', 'Fax');
+		await expect(receivedRow(page, `Caller pick ${stamp} 2`)).toBeVisible();
+		await page.getByRole('button', { name: 'Select', exact: true }).click();
+		// The received copies (the sent ones are in the list too); picking, a row's name is its sender and line
+		const picks = [1, 2].map((n) =>
+			page.getByRole('button', { name: new RegExp(`^Caller test A Caller pick ${stamp} ${n}`) })
+		);
+		for (const r of picks) await r.click();
+		await expect(picks[0]!).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByText('2 selected')).toBeVisible();
+		await expectNoAxeViolations(page);
+		const deleted = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && r.url().endsWith('/api/faxes/delete')
+		);
+		await page.getByRole('button', { name: 'Delete…' }).click();
+		await confirm(page, 'Delete 2 faxes?', 'Delete');
+		expect((await deleted).status()).toBe(200);
+		await expect(page.getByText('2 faxes deleted.')).toBeVisible();
+		for (const n of [1, 2]) await expect(receivedRow(page, `Caller pick ${stamp} ${n}`)).toHaveCount(0);
+	});
+
+	test('a link names the box to show and the fax to open', async ({ page }) => {
+		const subject = `Caller link ${Date.now()}`;
+		await sendByAPI(page.request, own.a, '882', subject);
+		const id = await receivedWith(page.request, subject);
+		await open(page, `/phone/fax?box=${own.b}&fax=${id}`, 'Fax');
+		await expect(
+			page.getByRole('group', { name: 'Fax boxes' }).getByRole('button', { name: 'Caller test B' })
+		).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.np-fax-detail').getByRole('heading', { level: 2 })).toHaveText(
+			'Caller test A'
+		);
+	});
+
 	test('shows a fax that arrives while the tab is open, without a reload', async ({ page }) => {
 		await open(page, '/phone/fax', 'Fax');
 		const before = await tabCount(page);
@@ -319,6 +386,66 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		await expect(page.getByText(/^Fax from Caller test A, 1 page$/)).toBeVisible({ timeout: 15_000 });
 		await expect(row(page, subject)).toHaveCount(2);
 		await expect(tabLink(page)).toHaveAccessibleName(tabName(before + 1));
+	});
+
+	test('says that a fax to another box arrived at once, without a call', async ({ page }) => {
+		// The line is short-lived and the fax's arrival in B follows at once: every line is kept
+		await page.addInitScript(() => {
+			const seen: string[] = [];
+			(window as unknown as { faxLines: string[] }).faxLines = seen;
+			new MutationObserver(() => {
+				const text = document.querySelector('.np-notice')?.textContent ?? '';
+				if (text && seen.at(-1) !== text) seen.push(text);
+			}).observe(document, { subtree: true, childList: true, characterData: true });
+		});
+		await open(page, '/phone/fax', 'Fax');
+		await page.getByRole('button', { name: 'Send fax' }).click();
+		const sender = dialog(page, 'New fax');
+		await sender.getByLabel('From').selectOption({ label: 'Caller test A' });
+		await sender.getByLabel('To').fill('882');
+		await sender
+			.locator('input[type=file]')
+			.setInputFiles([{ name: 'one.png', mimeType: 'image/png', buffer: PNG }]);
+		await sender.getByRole('button', { name: 'Send 1 page' }).click();
+		await expect(sender).toBeHidden();
+		await expect
+			.poll(() => page.evaluate(() => (window as unknown as { faxLines: string[] }).faxLines))
+			.toContain('The fax arrived in the fax box 882.');
+	});
+
+	test('a long fax asks for the pictures of the pages in view, not all of its pages at once', async ({
+		page
+	}) => {
+		const limits = (await (await page.request.get('/api/fax/limits')).json()) as { data: { pdf: boolean } };
+		test.skip(!limits.data.pdf, 'this server draws no pages');
+		const subject = `Caller long ${Date.now()}`;
+		const form = new FormData();
+		form.append('box_id', own.a);
+		form.append('number', '882');
+		form.append('subject', subject);
+		for (let n = 1; n <= 20; n++) form.append('file', new Blob([PNG], { type: 'image/png' }), `p${n}.png`);
+		const res = await page.request.post('/api/faxes', {
+			headers: { 'X-CSRF-Token': await csrfOf(page.request) },
+			multipart: form
+		});
+		expect(res.status(), await res.text()).toBe(201);
+		const id = await receivedWith(page.request, subject);
+		const asked = new Set<number>();
+		page.on('request', (r) => {
+			const m = new RegExp(`/api/faxes/${id}/pages/(\\d+)`).exec(r.url());
+			if (m) asked.add(Number(m[1]));
+		});
+		await open(page, '/phone/fax', 'Fax');
+		await receivedRow(page, subject).click();
+		const strip = page.getByRole('list', { name: 'Pages' });
+		await expect(strip.getByRole('button', { name: 'Page 20' })).toBeAttached();
+		await expect.poll(() => asked.has(1)).toBe(true);
+		await page.waitForTimeout(1000);
+		expect(asked.size).toBeLessThan(20);
+		expect(asked.has(20)).toBe(false);
+		// Scrolled into view, the last page is asked for
+		await strip.getByRole('button', { name: 'Page 20' }).scrollIntoViewIfNeeded();
+		await expect.poll(() => asked.has(20)).toBe(true);
 	});
 });
 
@@ -526,6 +653,93 @@ test.describe('the stages a fax keeps in a shared box', () => {
 	});
 });
 
+test.describe('the fax part of Settings', () => {
+	test.describe.configure({ mode: 'serial' });
+	test.use({
+		role: 'user',
+		viewport: { width: 1440, height: 900 },
+		permissions: ['clipboard-read', 'clipboard-write']
+	});
+
+	/** Mail to fax on or off, as the owner after confirming the password; the mailbox is the console test's */
+	async function mailToFax(baseURL: string, on: boolean) {
+		const owner = await signInApi(baseURL, 'e2e_owner', e2ePassword());
+		const headers = { 'X-CSRF-Token': await csrfOf(owner.ctx) };
+		await owner.ctx.post('/api/auth/step-up', { headers, data: { password: e2ePassword() } });
+		const res = await owner.ctx.patch('/api/fax/mail-to-fax', {
+			headers: { 'X-CSRF-Token': await csrfOf(owner.ctx) },
+			data: on
+				? {
+						enabled: true,
+						address: 'fax@fernhill.example.com',
+						host: 'imap.fernhill.example.com',
+						username: 'fax@fernhill.example.com',
+						password: 'e2e-imap-password'
+					}
+				: { enabled: false }
+		});
+		expect(res.status(), await res.text()).toBe(200);
+		await owner.ctx.dispose();
+	}
+
+	test('shows the own fax number, and no address while mail to fax is off', async ({ page }) => {
+		await open(page, '/phone/settings', /Settings/);
+		const part = page.locator('#fax');
+		await expect(part.getByText('Your fax number')).toBeVisible();
+		await expect(part.getByText('+49 30 23125 004')).toBeVisible();
+		await expect(part.getByText('Send faxes by mail')).toHaveCount(0);
+		await open(page, '/phone/fax', 'Fax');
+		await page.getByRole('button', { name: 'Send fax' }).click();
+		await expect(
+			dialog(page, 'New fax').getByRole('link', { name: 'You can also send by mail' })
+		).toHaveCount(0);
+	});
+
+	test('with mail to fax on: the address, Copy, and a new address that ends the old one', async ({
+		page,
+		baseURL
+	}) => {
+		await mailToFax(baseURL!, true);
+		try {
+			await open(page, '/phone/fax', 'Fax');
+			await page.getByRole('button', { name: 'Send fax' }).click();
+			await dialog(page, 'New fax').getByRole('link', { name: 'You can also send by mail' }).click();
+			await expect(page).toHaveURL(/\/phone\/settings#fax$/);
+			const part = page.locator('#fax');
+			const address = part.locator('.address');
+			await expect(address).toHaveText(/^fax\+<number>\+\w+@fernhill\.example\.com$/);
+			const before = await address.textContent();
+			await part.getByRole('button', { name: 'Copy' }).click();
+			await expect(page.getByText('Copied to clipboard')).toBeVisible();
+			expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(before);
+			await expectNoAxeViolations(page);
+			await part.getByRole('button', { name: 'Make a new address' }).click();
+			await expect(page.getByText('The old address stops working at once.', { exact: false })).toBeVisible();
+			await confirm(page, 'Make a new address?', 'Make a new address');
+			await expect(page.getByText('Your new address works now. The old one no longer does.')).toBeVisible();
+			await expect(address).not.toHaveText(before!);
+		} finally {
+			await mailToFax(baseURL!, false);
+		}
+	});
+});
+
+test.describe('the cover page', () => {
+	test.use({ role: 'user', viewport: { width: 1440, height: 900 } });
+
+	test('has a subject with the note, only while it is on', async ({ page }) => {
+		await open(page, '/phone/fax', 'Fax');
+		await page.getByRole('button', { name: 'Send fax' }).click();
+		const sender = dialog(page, 'New fax');
+		await expect(sender.getByLabel('Subject')).toHaveCount(0);
+		await sender.getByRole('switch', { name: 'Cover page' }).click();
+		await sender.getByLabel('Subject').fill('Delivery address');
+		await expect(sender.getByLabel('Note for the recipient').or(sender.locator('textarea'))).toBeVisible();
+		await sender.getByRole('switch', { name: 'Cover page' }).click();
+		await expect(sender.getByLabel('Subject')).toHaveCount(0);
+	});
+});
+
 test.describe('a cancel in the moment the queue starts the fax', () => {
 	test.use({
 		role: 'user',
@@ -621,7 +835,7 @@ test.describe('a fax on its way, against the simulated phone system', () => {
 	async function signedIn(page: Page) {
 		const owner = await signInApi(LIVE, ROLES.owner, LIVE_PASSWORD);
 		await page.context().addCookies((await owner.ctx.storageState()).cookies);
-		await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+		// The file's first-run script covers it; about:blank, where a test ends, has no storage
 		return owner;
 	}
 

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/api/app_session.dart';
 import '../../core/api/http_api_caller.dart';
+import '../../core/logging/app_log.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
@@ -671,6 +672,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: NeoSpace.s2),
           child: NoticeBox(icon: _diagnosticsIsError ? NeoIcons.problem : NeoIcons.check, text: _diagnosticsNotice!),
+        ),
+      if (isDesktopPlatform && appLog != null)
+        NeoRow(
+          key: const ValueKey('open-log-folder'),
+          leading: const Icon(NeoIcons.desktop),
+          title: l10n.desktopOpenLogFolder,
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => unawaited(openFolder(appLog!.directory)),
         ),
       if (config.showGallery)
         NeoRow(
