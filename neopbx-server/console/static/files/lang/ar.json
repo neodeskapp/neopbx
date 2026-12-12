@@ -6212,6 +6212,7 @@
       "name_on_computer": "الاسم على هذا الكمبيوتر",
       "notify_permission_off": "الإشعارات متوقفة في إعدادات الكمبيوتر.",
       "open_links": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX",
+      "open_log_folder": "فتح مجلد السجل",
       "open_system_settings": "فتح إعدادات النظام",
       "passkey_none": "لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الكمبيوتر.",
       "popup_on": "على {line}",

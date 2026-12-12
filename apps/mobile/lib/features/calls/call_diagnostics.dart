@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:telecom/telecom.dart' as tc;
+
+import '../../core/logging/app_log.dart';
 
 /// A bounded log of what happened to calls in the app: registration and
 /// call state changes with their reasons, audio routes, and the call's
@@ -27,6 +30,8 @@ class CallDiagnosticsLog {
   void record(String event, [String detail = '']) {
     final stamp = _stamp(_clock());
     _lines.addLast(detail.isEmpty ? '$stamp $event' : '$stamp $event $detail');
+    // On a computer the same line goes into the app's log file too.
+    unawaited(appLog?.log(detail.isEmpty ? event : '$event $detail'));
     while (_lines.length > capacity) {
       _lines.removeFirst();
     }

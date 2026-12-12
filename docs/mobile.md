@@ -1042,6 +1042,15 @@ Who else can use the install key and the session on the same computer:
   The runner reports its screens, the pointer and the frame (`screens`, `pointer`, `frame`,
   `setFrame` on `org.neopbx.app/desktop_window`); on Wayland it reports none and the system
   places the window.
+- **The log** (`lib/core/logging/app_log.dart`): `logs/neopbx.log` in the app's folder (Windows
+  `%LOCALAPPDATA%\NeoPBX`, macOS `~/Library/Application Support/org.neopbx.app`, Linux
+  `$XDG_STATE_HOME/neopbx`), rotated at 1 MB with three older files kept: the start with the
+  version, the system and the screens with their bounds and scaling, the window's place, docking,
+  lifecycle changes, how many phone systems are signed in, the SIP registration and the calls'
+  states (the lines of the call diagnostics), and uncaught errors. Values under keys
+  that sound like a token, password, secret, number, name, address or mail are dropped, and what
+  still looks like a token, a phone number or a mail address is replaced. Settings, About, "Open
+  log folder" shows the folder.
 - **Docked to a screen edge** (Settings, "Dock to the screen edge", off by default): the strip
   alone at the edge, which opens into the column on a call, when the person types or picks a
   section, and folds 2.5 s after the last call and on Esc. Turned on, it docks at an outer edge

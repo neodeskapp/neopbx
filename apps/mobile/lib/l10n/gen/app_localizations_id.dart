@@ -1574,6 +1574,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopOpenLinks => 'Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'Buka folder log';
+
+  @override
   String get desktopOpenSystemSettings => 'Buka pengaturan sistem';
 
   @override

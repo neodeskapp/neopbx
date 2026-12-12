@@ -6212,6 +6212,7 @@
       "name_on_computer": "このコンピューターでの名前",
       "notify_permission_off": "コンピューターの設定で通知がオフになっています。",
       "open_links": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く",
+      "open_log_folder": "ログフォルダーを開く",
       "open_system_settings": "システム設定を開く",
       "passkey_none": "このコンピューターにこの電話システムのパスキーが見つかりませんでした。",
       "popup_on": "{line} へ",

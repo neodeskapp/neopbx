@@ -466,6 +466,7 @@
   "desktopNameOnComputer": "このコンピューターでの名前",
   "desktopNotifyPermissionOff": "コンピューターの設定で通知がオフになっています。",
   "desktopOpenLinks": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く",
+  "desktopOpenLogFolder": "ログフォルダーを開く",
   "desktopOpenSystemSettings": "システム設定を開く",
   "desktopPasskeyNone": "このコンピューターにこの電話システムのパスキーが見つかりませんでした。",
   "desktopPopupOn": "{line} へ",

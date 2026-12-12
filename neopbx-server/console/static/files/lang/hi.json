@@ -6212,6 +6212,7 @@
       "name_on_computer": "इस कंप्यूटर पर नाम",
       "notify_permission_off": "कंप्यूटर की सेटिंग में सूचनाएँ बंद हैं।",
       "open_links": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
+      "open_log_folder": "लॉग फ़ोल्डर खोलें",
       "open_system_settings": "सिस्टम सेटिंग खोलें",
       "passkey_none": "इस कंप्यूटर पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली।",
       "popup_on": "{line} पर",

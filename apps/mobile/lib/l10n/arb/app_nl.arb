@@ -466,6 +466,7 @@
   "desktopNameOnComputer": "Naam op deze computer",
   "desktopNotifyPermissionOff": "Meldingen staan uit in de instellingen van de computer.",
   "desktopOpenLinks": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX",
+  "desktopOpenLogFolder": "Logmap openen",
   "desktopOpenSystemSettings": "Systeeminstellingen openen",
   "desktopPasskeyNone": "Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.",
   "desktopPopupOn": "Op {line}",

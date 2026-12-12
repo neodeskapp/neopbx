@@ -466,6 +466,7 @@
   "desktopNameOnComputer": "Nome su questo computer",
   "desktopNotifyPermissionOff": "Le notifiche sono disattivate nelle impostazioni del computer.",
   "desktopOpenLinks": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX",
+  "desktopOpenLogFolder": "Apri cartella dei log",
   "desktopOpenSystemSettings": "Apri impostazioni di sistema",
   "desktopPasskeyNone": "Su questo computer non è stata trovata nessuna passkey per questo centralino.",
   "desktopPopupOn": "Su {line}",

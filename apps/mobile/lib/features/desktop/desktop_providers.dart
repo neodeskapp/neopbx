@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart' show Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/logging/app_log.dart';
 import '../../core/platform/desktop_links.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/desktop_window.dart';
@@ -166,6 +167,13 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     if (edge != null) await prefs.setString(_edgeKey, edge.name);
     if (screen != null) await prefs.setString(_dockScreenKey, _rectText(screen));
     state = AsyncData(current.copyWith(dockToEdge: on, edge: edge, dockScreen: screen));
+    unawaited(
+      appLog?.log('dock', {
+        'on': on,
+        'edge': (edge ?? current.edge).name,
+        'screen': screen == null ? '-' : rectText(screen),
+      }),
+    );
   }
 
   /// Takes the app's links, and phone links as the setting says. The app

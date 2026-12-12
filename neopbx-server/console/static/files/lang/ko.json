@@ -6212,6 +6212,7 @@
       "name_on_computer": "이 컴퓨터에서의 이름",
       "notify_permission_off": "컴퓨터 설정에서 알림이 꺼져 있습니다.",
       "open_links": "NeoPBX로 전화 링크(tel:, callto:, sip:) 열기",
+      "open_log_folder": "로그 폴더 열기",
       "open_system_settings": "시스템 설정 열기",
       "passkey_none": "이 컴퓨터에서 이 전화 시스템의 패스키를 찾지 못했습니다.",
       "popup_on": "{line}(으)로",

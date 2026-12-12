@@ -1568,6 +1568,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopOpenLinks => 'เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'เปิดโฟลเดอร์บันทึก';
+
+  @override
   String get desktopOpenSystemSettings => 'เปิดการตั้งค่าระบบ';
 
   @override

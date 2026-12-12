@@ -466,6 +466,7 @@
   "desktopNameOnComputer": "Nazwa na tym komputerze",
   "desktopNotifyPermissionOff": "Powiadomienia są wyłączone w ustawieniach komputera.",
   "desktopOpenLinks": "Otwieraj linki telefoniczne (tel:, callto: i sip:) w NeoPBX",
+  "desktopOpenLogFolder": "Otwórz folder dziennika",
   "desktopOpenSystemSettings": "Otwórz ustawienia systemu",
   "desktopPasskeyNone": "Na tym komputerze nie znaleziono klucza dostępu do tej centrali telefonicznej.",
   "desktopPopupOn": "Na {line}",
