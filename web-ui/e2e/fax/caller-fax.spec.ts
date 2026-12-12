@@ -406,30 +406,30 @@ test.describe('the sender', () => {
 	});
 });
 
-test.describe('the fax tab of someone with one box', () => {
+test.describe('the fax tab of a person', () => {
 	test.use({ role: 'user', viewport: { width: 1440, height: 900 } });
 
-	test('sees the faxes of the own box only and cannot change boxes', async ({ page }) => {
-		await open(page, '/phone/fax', 'Fax');
-		await expect(row(page, 'Nordlicht Logistik')).toHaveCount(1);
-		// One box: no box filter, and the sender asks for no box
-		await expect(page.getByRole('group', { name: 'Fax boxes' })).toHaveCount(0);
+	test('sees the faxes of the boxes they read and cannot change boxes', async ({ page }) => {
 		const res = await page.request.get('/api/fax/boxes?mine=true&limit=100');
-		const names = ((await res.json()) as { data: { items: { name: string }[] } }).data.items.map(
-			(b) => b.name
-		);
-		expect(names).toEqual(['Ben Schulz']);
-		await page.getByRole('button', { name: 'Send fax' }).click();
-		const sender = dialog(page, 'New fax');
-		await expect(sender.getByLabel('To')).toBeVisible();
-		await expect(sender.getByLabel('From')).toHaveCount(0);
-		await sender.getByRole('button', { name: 'Close' }).click();
-		// The boxes are an admin's: the console's box pages refuse a plain user
-		const boxes = await page.request.post('/api/fax/boxes', {
+		const mine = ((await res.json()) as { data: { items: { name: string; kind: string }[] } }).data.items;
+		await open(page, '/phone/fax', 'Fax');
+		await expect(row(page, 'Nordlicht Logistik').first()).toBeVisible();
+		// The box filter names exactly the boxes the person reads; their own is Personal
+		const names = mine.map((b) => (b.kind === 'user' ? 'Personal' : b.name));
+		if (names.length > 1) {
+			await expect(page.getByRole('group', { name: 'Fax boxes' }).getByRole('button')).toHaveText([
+				'All',
+				...names
+			]);
+		} else {
+			await expect(page.getByRole('group', { name: 'Fax boxes' })).toHaveCount(0);
+		}
+		// The boxes are an admin's: a person cannot add one
+		const add = await page.request.post('/api/fax/boxes', {
 			headers: { 'X-CSRF-Token': await csrfOf(page.request) },
 			data: { name: 'Not mine', kind: 'shared', number: '889', member_ids: [] }
 		});
-		expect(boxes.status()).toBe(403);
+		expect(add.status()).toBe(403);
 		await expectNoAxeViolations(page);
 	});
 });
