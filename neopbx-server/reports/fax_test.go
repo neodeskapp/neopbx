@@ -68,3 +68,40 @@ func TestAFaxCallCountsAsAFaxInTheReports(t *testing.T) {
 		}
 	})
 }
+
+// A call that fax detection took from Alice's ringing phone and that
+// brought no page is a missed call (#1488, #1492): the call reports count
+// it as a missed voice call, not as answered (the fax receive answered
+// it), not as a fax, and its fax time is no talk time. The call log calls
+// it a voice call too.
+func TestACallMissedAsAFaxIsAMissedCallInTheReports(t *testing.T) {
+	p := play(t)
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		seed(t, db, p)
+		ctx := context.Background()
+		at := p.end.Add(-20 * time.Minute)
+		box := engine.Ref{Kind: engine.DestinationFax, ID: "4"}
+		missed := engine.CallRecord{ID: "fax-missed", Direction: engine.DirectionInbound, DepartmentID: "2", TrunkID: "1", DID: "+493023125001",
+			From: engine.Party{Number: "+493023125950"}, To: engine.Party{Number: "+493023125001", ExtensionID: "1", Extension: "201", Name: "Alice"},
+			StartedAt: at, AnsweredAt: at.Add(4 * time.Second), EndedAt: at.Add(40 * time.Second), Outcome: engine.OutcomeAnswered, EndedBy: engine.EndedByCaller,
+			Segments: []engine.Segment{
+				{Kind: engine.SegmentFaxDetect, Target: box, StartedAt: at, EndedAt: at.Add(4 * time.Second), Result: engine.FaxHeard, Detail: engine.FaxMissed},
+				{Kind: engine.SegmentFax, Target: box, StartedAt: at.Add(4 * time.Second), EndedAt: at.Add(40 * time.Second), Result: "fax_failed"}}}
+		if err := db.InTx(ctx, func(tx *store.Tx) error { return calling.WriteCalls(ctx, tx, append(faxCalls(p), missed)) }); err != nil {
+			t.Fatal(err)
+		}
+		res := report(t, db, "calls_by_direction", all, p.end)
+		check(t, res, expect{"direction", map[string]map[string]any{
+			"inbound": {"calls": 5, "faxes": 1, "answered": 2, "missed": 2, "abandoned": 1, "talk_ms": 210000},
+		}})
+		list, _, err := calling.ListCalls(ctx, db, all, calling.CallFilter{}, 100, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range list {
+			if c.ID == "fax-missed" && (c.Kind != "voice" || c.FaxBoxID != "" || !c.MissedAsFax) {
+				t.Fatalf("the call log says %s/%s missed_as_fax %v", c.Kind, c.FaxBoxID, c.MissedAsFax)
+			}
+		}
+	})
+}

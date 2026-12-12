@@ -31,6 +31,9 @@ written from it. The call journal itself is in [calling.md](calling.md), the cal
   `calls`, the classes, the directions, ring and talk times, a person's calls (calls by extension,
   user activity), queue visits and ring group calls. The line reports (calls by line, outbound by
   rule, costs and line usage) count it like any call, since it used the line and costs money.
+- A call that fax detection took from ringing phones and that brought no page (`missed_as_fax` in
+  the call log, [fax.md](fax.md#fax-detection)) is no fax: it is a **missed** voice call, whatever
+  its outcome, and the time the fax machine was on it is no talk time.
 - Every other call has one of four **classes** by its outcome: answered; missed (`no_answer`,
   `busy`, `unavailable`); abandoned (`cancelled`: the caller hung up first); failed (everything
   else, such as `no_route`, `trunks_failed`, `blocked`).
