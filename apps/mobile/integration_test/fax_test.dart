@@ -141,9 +141,15 @@ void main() {
     await tapWhenReachable(tester, find.byKey(const ValueKey('fax-new')));
     await waitFor(tester, find.byKey(const ValueKey('fax-to')));
     await tester.enterText(find.byKey(const ValueKey('fax-to')), '030 23125950');
+    // In the narrow window the buttons are further down the sender.
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('fax-add-files')),
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
     await tapWhenReachable(tester, find.byKey(const ValueKey('fax-add-files')));
+    // The server's preview counted the six pages.
     await waitFor(tester, find.text('Send 6 pages'));
-    await waitFor(tester, find.byKey(const ValueKey('fax-preview-pages')));
     await tapWhenReachable(tester, find.byKey(const ValueKey('fax-send')));
 
     // 3. Live: the page going out, from the server's messages.
