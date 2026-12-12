@@ -1646,6 +1646,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopRingDevice => 'Đổ chuông trên';
 
   @override
+  String get desktopRingDeviceGone => 'Chưa kết nối: đổ chuông ở đầu ra của máy tính';
+
+  @override
   String get desktopRingToneSystem => 'Mặc định';
 
   @override
@@ -2705,6 +2708,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Gỡ $name?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'Máy Mac đổ chuông ở đầu ra âm thanh của chính nó.';
 
   @override
   String get settingsRingTone => 'Nhạc chuông';

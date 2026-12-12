@@ -1652,6 +1652,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopRingDevice => 'Csörgés ezen';
 
   @override
+  String get desktopRingDeviceGone => 'Nincs csatlakoztatva: a számítógép kimenetén cseng';
+
+  @override
   String get desktopRingToneSystem => 'Alapértelmezett';
 
   @override
@@ -2714,6 +2717,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Eltávolítod: $name?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'A Mac a saját hangkimenetén cseng.';
 
   @override
   String get settingsRingTone => 'Csengőhang';

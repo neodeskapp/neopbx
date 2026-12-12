@@ -44,3 +44,13 @@ flutter test integration_test/desktop_smoke_test.dart -d "$device" \
   --dart-define="NEOPBX_TEST_URL=http://127.0.0.1:$port" \
   --dart-define="NEOPBX_TEST_PASSWORD=$password" \
   --dart-define="NEOPBX_TEST_AUDIO=$audio"
+
+# The ring output's choice on Windows, built with the app (windows/runner).
+if [ "$device" = windows ]; then
+  sound_test="$(find build/windows -name desktop_sound_test.exe | head -1)"
+  if [ -z "$sound_test" ]; then
+    echo "ci_desktop_smoke.sh: desktop_sound_test.exe was not built" >&2
+    exit 1
+  fi
+  "$sound_test"
+fi

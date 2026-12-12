@@ -1649,6 +1649,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopRingDevice => 'Berdering di';
 
   @override
+  String get desktopRingDeviceGone => 'Tidak terhubung: berdering di keluaran komputer';
+
+  @override
   String get desktopRingToneSystem => 'Bawaan';
 
   @override
@@ -2708,6 +2711,9 @@ class AppLocalizationsId extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Hapus $name?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'Mac berdering di keluaran suaranya sendiri.';
 
   @override
   String get settingsRingTone => 'Nada dering';

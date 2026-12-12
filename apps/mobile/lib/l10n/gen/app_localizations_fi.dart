@@ -1648,6 +1648,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopRingDevice => 'Soita laitteella';
 
   @override
+  String get desktopRingDeviceGone => 'Ei yhdistetty: soi tietokoneen omasta lähdöstä';
+
+  @override
   String get desktopRingToneSystem => 'Oletus';
 
   @override
@@ -2708,6 +2711,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String settingsRemoveTitle(String name) {
     return 'Poistetaanko $name?';
   }
+
+  @override
+  String get settingsRingMacOutput => 'Mac soi omasta äänilähdöstään.';
 
   @override
   String get settingsRingTone => 'Soittoääni';
