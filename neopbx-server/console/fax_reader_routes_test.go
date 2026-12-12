@@ -191,6 +191,10 @@ func TestFaxPagesArePicturesForWhoReadsTheFax(t *testing.T) {
 				if err != nil || a.header.Get("Content-Type") != "image/png" || img.Bounds().Dx() != 320 {
 					t.Errorf("%s: not a page picture 320 wide: %v %s", c.name, err, a.header.Get("Content-Type"))
 				}
+				// A shared browser keeps no copy for the next person, as for the PDF
+				if cc := a.header.Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+					t.Errorf("%s: Cache-Control %q keeps the page in the browser", c.name, cc)
+				}
 			}
 		}
 		// The cover and the page: page 2 is there, 3 is not
