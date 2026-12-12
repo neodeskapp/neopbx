@@ -215,6 +215,8 @@ GROUPS = {
         "apps/mobile/integration_test/desktop_smoke_test.dart",
         "apps/mobile/tool/ci_desktop_smoke.sh",
         "apps/mobile/tool/fake_server.dart",
+        "apps/mobile/tool/ci_desktop_packages.sh",
+        "apps/mobile/tool/package_macos.sh",
     ]
     + APPLE,
     "@calls": [

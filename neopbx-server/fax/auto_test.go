@@ -110,7 +110,7 @@ func TestEveryPersonAndDepartmentHasABoxOfTheirOwn(t *testing.T) {
 		if got := f.boxNames(tom, access.Scope{}); got != "Main" {
 			t.Errorf("tom reads %q", got)
 		}
-		if got := f.boxNames(kim, access.Scope{}); got != "Kim's fax, Sales orders" {
+		if got := f.boxNames(kim, access.Scope{}); got != "Sales orders, Kim's fax" {
 			t.Errorf("kim reads %q", got)
 		}
 		// fax.view reaches the department's box, not a person's (P107).
@@ -455,7 +455,7 @@ func TestADepartmentsBoxGoesWithIt(t *testing.T) {
 		}
 		fx := f.receivedFax(b)
 		err = db.InTx(f.ctx, func(tx *store.Tx) error { return access.DeleteDepartment(f.ctx, tx, dept) })
-		if !errors.Is(err, access.ErrDepartmentNotEmpty) {
+		if !errors.Is(err, access.ErrDepartmentHasFaxes) {
 			t.Fatalf("deleting a department whose box holds a fax: %v", err)
 		}
 		if n := f.count(`SELECT COUNT(*) FROM faxes WHERE id = ?`, fx); n != 1 {

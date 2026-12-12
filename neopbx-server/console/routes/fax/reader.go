@@ -76,6 +76,20 @@ func holderOf(r *http.Request) string {
 	return "account:" + strconv.FormatInt(p.Account.ID, 10)
 }
 
+// allowanceOf is the account whose allowance of faxes from the console or
+// the API a send counts against: the account, with any session or token,
+// or the admin signed in as it.
+func allowanceOf(r *http.Request) int64 {
+	p := authn.From(r)
+	if p == nil {
+		return 0
+	}
+	if p.Impersonator != nil {
+		return p.Impersonator.ID
+	}
+	return p.Account.ID
+}
+
 // mineOnly reads ?mine=true, which leaves out what fax.view and fax.edit
 // reach: only the boxes the account reads itself, as the web caller's Fax
 // tab shows.
@@ -132,7 +146,7 @@ func (h *handlers) preview(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
-		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
+		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads, Holder: holderOf(r)}
 	pics, err := h.s.Preview(r.Context(), in, width, holderOf(r))
 	if err != nil {
 		switch err {
@@ -187,7 +201,7 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
 		return
 	}
-	if !sendsOwnBoxes(r) && !sendsByPermission(r, b) {
+	if !forwardsBox(r, b) {
 		routeutil.Forbidden(w, r)
 		return
 	}
@@ -201,13 +215,21 @@ func (h *handlers) forward(w http.ResponseWriter, r *http.Request) {
 	sent, wait, err := h.s.Forward(r.Context(), fax.ForwardInput{Fax: f, AccountID: p.Account.ID, By: p.Account.DisplayName(),
 		To: in.To, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage())})
 	if err != nil {
+		// The refusals name the server's limits and domains, as the settings have them (#1538)
+		set := h.s.Settings()
 		switch err {
+		case fax.ErrForwardInvalid:
+			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_invalid",
+				kit.Vars{"max": set.ForwardAddresses}), "fax_forward_invalid")
+			return
 		case fax.ErrForwardLimited:
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.999))))
+			kit.FailCode(w, r, http.StatusTooManyRequests, kit.T(r, "api_errors.fax_forward_limited",
+				kit.Vars{"max": set.ForwardsPerHour}), "fax_forward_limited")
+			return
 		case fax.ErrForwardDomain:
-			// The refusal names the domains, so the person knows where it may go
 			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_domain",
-				kit.Vars{"domains": strings.Join(h.s.Settings().ForwardDomainList, ", ")}), "fax_forward_domain")
+				kit.Vars{"domains": strings.Join(set.ForwardDomainList, ", ")}), "fax_forward_domain")
 			return
 		}
 		fail(w, r, "forward fax", err)

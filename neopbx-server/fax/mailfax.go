@@ -638,7 +638,7 @@ func (s *Service) TakeMail(ctx context.Context, set MailSettings, raw []byte, he
 		}
 	}
 	in := SendInput{Box: box, AccountID: acc.id, Language: s.language(acc.language), Number: number, Subject: subject,
-		Note: note, Cover: note != "", Uploads: uploads, routeChecked: true}
+		Note: note, Cover: note != "", Uploads: uploads, routeChecked: true, Holder: "account:" + idText(acc.id)}
 	actor := auditlog.Actor{ID: acc.id, Name: acc.name, Via: auditlog.ViaSystem}
 	f, err := s.Submit(ctx, in, func(tx *store.Tx, f Fax) error {
 		t.outcome, t.faxID = MailQueued, f.ID

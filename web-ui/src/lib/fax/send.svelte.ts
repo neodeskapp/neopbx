@@ -13,6 +13,17 @@ import { listPhonebook } from '#lib/api/phonebook.ts';
 import { formatPhone } from '#lib/i18n/format.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
 import type { FaxDraft, FaxStore } from './store.svelte.ts';
+import { RETRIES, faxTurns, refusedForNow, retryWait } from './turns.ts';
+
+let senders = 0;
+
+/** Waits, or stops early with the signal */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		const timer = setTimeout(resolve, ms);
+		signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
+	});
+}
 
 /** A contact's fax number, for the To field */
 export interface FaxContact {
@@ -203,7 +214,7 @@ export class FaxSend {
 		// The large pages belong to the fields as they were
 		if (this.signature() !== this.largeFor) this.dropLarge();
 		try {
-			this.preview = await previewFax(this.fields(), 640, abort.signal);
+			this.preview = await this.drawn('small', 640, abort.signal);
 			this.problem = '';
 		} catch (err) {
 			if (abort.signal.aborted) return;
@@ -269,6 +280,33 @@ export class FaxSend {
 		this.viewing = null;
 	}
 
+	private readonly turnKey = `preview-${++senders}`;
+
+	/**
+	 * The pages from the server at their turn in the page's one line
+	 * (turns.ts): the small preview before the large pages and both before
+	 * the reader's pictures. A refusal for now (429, 503) is asked again
+	 * a few times, after a wait that grows (the answer's Retry-After does
+	 * not reach this far).
+	 */
+	private async drawn(which: 'small' | 'large', width: number, signal: AbortSignal): Promise<FaxPreview> {
+		for (let tries = 0; ; tries++) {
+			try {
+				return await faxTurns.take(
+					`${this.turnKey}-${which}`,
+					which === 'small' ? 0 : 0.5,
+					() => previewFax(this.fields(), width, signal),
+					signal
+				);
+			} catch (err) {
+				if (!(err instanceof ApiError) || !refusedForNow(err.status) || tries >= RETRIES || signal.aborted)
+					throw err;
+				await pause(retryWait(null, 2 ** (tries + 1)), signal);
+				if (signal.aborted) throw err;
+			}
+		}
+	}
+
 	/** The width the large pages are asked at: what the viewer shows, between the preview's 640 and the fax's 1728 */
 	static largeWidth(shown: number): number {
 		return Math.min(1728, Math.max(640, Math.round(shown)));
@@ -284,7 +322,7 @@ export class FaxSend {
 		this.largeWidth = w;
 		this.largeFor = this.signature();
 		try {
-			const p = await previewFax(this.fields(), w, abort.signal);
+			const p = await this.drawn('large', w, abort.signal);
 			if (!abort.signal.aborted) this.large = p.images;
 		} catch {
 			// The small pages stay in the viewer

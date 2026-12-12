@@ -83,6 +83,9 @@ type Box struct {
 	Unread    int        `json:"unread"`
 	CreatedAt httpx.Time `json:"created_at"`
 	UpdatedAt httpx.Time `json:"updated_at"`
+	// Allowed is what the request may do with the box and its faxes, set
+	// by the routes from the same checks they run (nil inside the server).
+	Allowed *Allowed `json:"allowed,omitempty"`
 
 	// stored is the name as saved: "" for a box whose name follows its
 	// person or department.
@@ -217,11 +220,15 @@ var (
 	ErrUploadCorrupt     = problem(http.StatusUnprocessableEntity, "fax_upload_corrupt")
 	ErrPDFUnsupported    = problem(http.StatusUnprocessableEntity, "fax_pdf_unsupported")
 	ErrNoExtension       = problem(http.StatusConflict, "fax_no_extension")
-	ErrNotRetryable      = problem(http.StatusConflict, "fax_not_retryable")
-	ErrNotCancellable    = problem(http.StatusConflict, "fax_not_cancellable")
-	ErrSettingsInvalid   = problem(http.StatusUnprocessableEntity, "fax_settings_invalid")
-	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
-	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
+	// ErrSenderLeft refuses sending a fax again whose sender can no
+	// longer send it (no extension, disabled, lost the box), when someone
+	// else asks; the sender themselves gets ErrNoExtension.
+	ErrSenderLeft      = problem(http.StatusConflict, "fax_sender_left")
+	ErrNotRetryable    = problem(http.StatusConflict, "fax_not_retryable")
+	ErrNotCancellable  = problem(http.StatusConflict, "fax_not_cancellable")
+	ErrSettingsInvalid = problem(http.StatusUnprocessableEntity, "fax_settings_invalid")
+	ErrNoDocument      = problem(http.StatusNotFound, "fax_no_document")
+	ErrBoxInUse        = problem(http.StatusConflict, "fax_box_in_use")
 	// ErrBoxAutomatic refuses deleting a box the server made for a person
 	// or a department, or giving it to someone else.
 	ErrBoxAutomatic = problem(http.StatusConflict, "fax_box_automatic")
@@ -248,3 +255,24 @@ var (
 	ErrMailLogin            = problem(http.StatusBadGateway, "fax_mail_login_failed")
 	ErrMailFolder           = problem(http.StatusBadGateway, "fax_mail_folder_missing")
 )
+
+// Allowed is what a request may do with a box and its faxes. It is set
+// only on boxes the request sees, so it says nothing about other boxes.
+type Allowed struct {
+	// Read: see the box and its faxes, their pages and PDFs.
+	Read bool `json:"read"`
+	// Send faxes from the box: the request may send from it, and from a
+	// person's own box only with an extension.
+	Send bool `json:"send"`
+	// Retry a failed or cancelled fax of the box, Cancel one in the queue.
+	Retry  bool `json:"retry"`
+	Cancel bool `json:"cancel"`
+	// Delete faxes of the box.
+	Delete bool `json:"delete"`
+	// Mark received faxes of the box read and unread.
+	Unread bool `json:"unread"`
+	// Forward faxes of the box by mail.
+	Forward bool `json:"forward"`
+	// Edit the box: change it, and delete it unless it is automatic.
+	Edit bool `json:"edit"`
+}

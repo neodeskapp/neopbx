@@ -42,6 +42,15 @@ type SendInput struct {
 	// with several attachments). The size and page limits apply to all
 	// of them together.
 	Uploads [][]byte
+	// Holder is who waits for a turn to turn the uploads into pages (an
+	// account with all its sessions and tokens, the admin for someone
+	// they signed in as); each holder converts one upload at a time.
+	Holder string
+	// CountFor is the account whose allowance of faxes from the console
+	// or the API (max_faxes_per_10_minutes) the fax counts against once
+	// the server takes it; 0 counts against none (mail to fax has its own
+	// limit).
+	CountFor int64
 	// routeChecked says the number's routing was checked already (mail
 	// to fax, which answers each refusal in its own words).
 	routeChecked bool
@@ -63,6 +72,16 @@ func normalDial(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// HasExtension reports whether an account has an extension to send
+// faxes from (the one senderExtension finds, which sending asks).
+func HasExtension(ctx context.Context, q store.Querier, accountID int64) (bool, error) {
+	_, err := senderExtension(ctx, q, accountID)
+	if errors.Is(err, ErrNoExtension) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // senderExtension is the extension of an account.
@@ -94,7 +113,7 @@ func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext c
 	}
 	if len(uploads) > 0 {
 		// Converting is the costly part: only a few run at once (#490).
-		release, err := s.convertTurn(ctx)
+		release, err := s.convertTurn(ctx, in.Holder)
 		if err != nil {
 			return nil, err
 		}
@@ -300,6 +319,12 @@ func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store
 		FileBytes: int64(len(pdf)), file: token}
 	var delivered Fax
 	err = s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+		// Only a fax the server takes counts against the allowance.
+		if in.CountFor != 0 {
+			if err := countSend(ctx, tx, in.CountFor, set.MaxFaxesPer10Minutes, now); err != nil {
+				return err
+			}
+		}
 		if internal {
 			f.Status, f.Attempts, f.MaxAttempts, f.NextAttemptAt, f.StartedAt = StatusSent, 1, 1, httpx.Time{}, httpx.TimeOf(now)
 		}
@@ -414,7 +439,9 @@ func (s *Service) dispatch(ctx context.Context) error {
 	}
 	rows.Close()
 	for _, id := range due {
-		res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'sending', attempts = attempts + 1, pages_done = 0, started_at = ? WHERE id = ? AND status = 'queued'`,
+		// The call id of an earlier try goes: a try carries one only once
+		// its own call may have been placed (start).
+		res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET status = 'sending', attempts = attempts + 1, pages_done = 0, call_id = '', started_at = ? WHERE id = ? AND status = 'queued'`,
 			store.TimeValue(now), id)
 		if err != nil {
 			return err
@@ -476,11 +503,35 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 		Done:     func(r engine.FaxResult) { s.enqueue(job{kind: jobSent, faxID: id, result: r}) },
 		Progress: s.progressOut(id),
 	}
+	// The call's id is stored before the call is placed (#1497): from the
+	// originate on, Asterisk sends the fax without the server, so a fax
+	// that a restart finds with a call id may have reached the recipient
+	// and is not sent again on its own (finishStale). One that cannot be
+	// stored is not dialled.
+	req.CallID = newToken()[:16]
+	res, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = ? WHERE id = ? AND status = 'sending'`, req.CallID, id)
+	if err != nil {
+		logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		fail("unavailable")
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		// It ended or went meanwhile.
+		return
+	}
 	// Only a fax that passed the checks above dials: one that fails them
 	// goes from the queue straight to its reason.
 	s.notify(ctx, f, EventProgress)
 	callID, err := sender.SendFax(ctx, req)
 	var refused *engine.FaxRefusedError
+	if errors.Is(err, engine.ErrFaxEmergency) || errors.Is(err, engine.ErrFaxInternal) || errors.As(err, &refused) {
+		// The routing refused the number, so no call was placed: the id
+		// goes again. Any other error may come after the engine placed
+		// it (a request that gave up waiting), so the id stays.
+		if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = '' WHERE id = ? AND call_id = ?`, id, req.CallID); err != nil {
+			logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		}
+	}
 	switch {
 	case errors.Is(err, engine.ErrFaxEmergency):
 		fail(ReasonRecipientEmergency)
@@ -492,8 +543,10 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 		logging.Logf("fax", "WARN: fax %d: %v", id, err)
 		fail("unavailable")
 	default:
-		if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = ? WHERE id = ?`, callID, id); err != nil {
-			logging.Logf("fax", "WARN: fax %d: %v", id, err)
+		if callID != req.CallID {
+			if _, err := s.o.DB.Exec(ctx, `UPDATE faxes SET call_id = ? WHERE id = ?`, callID, id); err != nil {
+				logging.Logf("fax", "WARN: fax %d: %v", id, err)
+			}
 		}
 		// A person stopped it while it was handed to the engine.
 		s.prog.mu.Lock()
@@ -503,6 +556,36 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 			s.cancelCall(ctx, sender, callID)
 		}
 	}
+}
+
+// senderCanSend checks what start checks of a fax's sender before a try:
+// they may still send from the box and have an extension.
+func (s *Service) senderCanSend(ctx context.Context, f Fax, by int64) error {
+	refuse := ErrSenderLeft
+	if f.SentBy != nil && *f.SentBy == by {
+		refuse = ErrNoExtension
+	}
+	if f.SentBy == nil {
+		return refuse
+	}
+	b, err := GetBox(ctx, s.o.DB, f.BoxID)
+	if err != nil {
+		return err
+	}
+	may, err := MaySendFrom(ctx, s.o.DB, *f.SentBy, b)
+	if err != nil {
+		return err
+	}
+	if !may {
+		return ErrSenderLeft
+	}
+	if _, err := senderExtension(ctx, s.o.DB, *f.SentBy); err != nil {
+		if errors.Is(err, ErrNoExtension) {
+			return refuse
+		}
+		return err
+	}
+	return nil
 }
 
 // MaySendFrom reports whether an account may still send from a box: it
@@ -553,13 +636,21 @@ func (s *Service) sent(ctx context.Context, j job) error {
 	r := j.result
 	now := s.now()
 	code := errorCode(r)
+	// A cancel stays registered until the end is written, so a request
+	// that comes meanwhile waits for it instead of stopping the fax anew;
+	// every request waiting then gets the fax as it ended.
 	s.prog.mu.Lock()
-	waiter, cancelled := s.prog.cancelling[f.ID]
-	delete(s.prog.cancelling, f.ID)
+	_, cancelled := s.prog.cancelling[f.ID]
 	s.prog.mu.Unlock()
-	if waiter != nil {
-		defer close(waiter)
-	}
+	defer func() {
+		s.prog.mu.Lock()
+		waiter := s.prog.cancelling[f.ID]
+		delete(s.prog.cancelling, f.ID)
+		s.prog.mu.Unlock()
+		if waiter != nil {
+			close(waiter)
+		}
+	}()
 	cancelled = (cancelled || r.Cancelled) && !r.Success
 	status := StatusSent
 	next := time.Time{}
@@ -664,6 +755,13 @@ func (s *Service) Cancel(ctx context.Context, f Fax, audit func(tx *store.Tx) er
 		}
 		return audit(tx)
 	})
+	if errors.Is(err, ErrNotCancellable) {
+		// The queue may have started the fax since it was read (#1518):
+		// then it is stopped like any fax whose call runs.
+		if cur, gerr := GetFax(ctx, s.o.DB, f.ID); gerr == nil && cur.Direction == DirectionOut && cur.Status == StatusSending {
+			return s.cancelRunning(ctx, cur, audit)
+		}
+	}
 	if err != nil {
 		return Fax{}, err
 	}
@@ -684,10 +782,20 @@ func (s *Service) cancelRunning(ctx context.Context, f Fax, audit func(tx *store
 	if _, ok := sb.s.(Canceller); !ok {
 		return Fax{}, ErrNotCancellable
 	}
-	if err := s.o.DB.InTx(ctx, audit); err != nil {
+	// Only the request that starts stopping the fax writes the audit
+	// entry; one repeated while the call ends waits for the same end
+	// (#1518).
+	wait, first, err := s.beginCancel(ctx, f.ID)
+	if err != nil {
 		return Fax{}, err
 	}
-	s.stopCall(ctx, sb.s, f.ID)
+	if first {
+		if err := s.o.DB.InTx(ctx, audit); err != nil {
+			s.endCancel(f.ID, wait)
+			return Fax{}, err
+		}
+	}
+	s.hangUpAndWait(ctx, sb.s, f.ID, wait, first)
 	got, err := GetFax(ctx, s.o.DB, f.ID)
 	if err != nil {
 		return Fax{}, err
@@ -699,6 +807,16 @@ func (s *Service) cancelRunning(ctx context.Context, f Fax, audit func(tx *store
 // cancelWait for its result, which ends the fax cancelled without a retry
 // (sent).
 func (s *Service) stopCall(ctx context.Context, sender Sender, id int64) {
+	if wait, first, err := s.beginCancel(ctx, id); err == nil {
+		s.hangUpAndWait(ctx, sender, id, wait, first)
+	}
+}
+
+// beginCancel marks a running fax as being stopped and returns what its
+// end closes; first is false when someone stops it already. A fax that
+// ended since the caller read it is ErrNotCancellable: its end was
+// written, so nothing would close wait.
+func (s *Service) beginCancel(ctx context.Context, id int64) (wait chan struct{}, first bool, err error) {
 	s.prog.mu.Lock()
 	wait, already := s.prog.cancelling[id]
 	if !already {
@@ -706,10 +824,43 @@ func (s *Service) stopCall(ctx context.Context, sender Sender, id int64) {
 		s.prog.cancelling[id] = wait
 	}
 	s.prog.mu.Unlock()
+	if already {
+		return wait, false, nil
+	}
+	if cur, err := GetFax(ctx, s.o.DB, id); err != nil || cur.Status != StatusSending {
+		s.endCancel(id, wait)
+		if err != nil {
+			return nil, false, err
+		}
+		return nil, false, ErrNotCancellable
+	}
+	return wait, true, nil
+}
+
+// endCancel takes back a stop that beginCancel registered and releases
+// whoever waits on it, unless the fax's end did so already.
+func (s *Service) endCancel(id int64, wait chan struct{}) {
+	s.prog.mu.Lock()
+	mine := s.prog.cancelling[id] == wait
+	if mine {
+		delete(s.prog.cancelling, id)
+	}
+	s.prog.mu.Unlock()
+	if mine {
+		close(wait)
+	}
+}
+
+// hangUpAndWait ends the call of a fax being stopped when hangUp is set
+// (the request that started stopping it) and waits up to cancelWait for
+// its result.
+func (s *Service) hangUpAndWait(ctx context.Context, sender Sender, id int64, wait chan struct{}, hangUp bool) {
 	// The call id is written once the engine placed the call; before, the
 	// queue ends it as soon as it has one (start).
-	if cur, err := GetFax(ctx, s.o.DB, id); err == nil && cur.CallID != "" && cur.Status == StatusSending {
-		s.cancelCall(ctx, sender, cur.CallID)
+	if hangUp {
+		if cur, err := GetFax(ctx, s.o.DB, id); err == nil && cur.CallID != "" && cur.Status == StatusSending {
+			s.cancelCall(ctx, sender, cur.CallID)
+		}
 	}
 	select {
 	case <-wait:
@@ -719,10 +870,17 @@ func (s *Service) stopCall(ctx context.Context, sender Sender, id int64) {
 }
 
 // Retry queues a fax that failed or was cancelled again, with a fresh set
-// of tries, while its pages are still there.
-func (s *Service) Retry(ctx context.Context, f Fax, audit func(tx *store.Tx) error) (Fax, error) {
+// of tries, while its pages are still there. by is who asks. A fax whose
+// sender could not send it at the start of the next try is refused here
+// instead (#1530): the sender without an extension gets ErrNoExtension,
+// anyone else ErrSenderLeft, as the queue would fail it with no_extension
+// or sender_left.
+func (s *Service) Retry(ctx context.Context, f Fax, by int64, audit func(tx *store.Tx) error) (Fax, error) {
 	if f.Direction != DirectionOut || (f.Status != StatusFailed && f.Status != StatusCancelled) {
 		return Fax{}, ErrNotRetryable
+	}
+	if err := s.senderCanSend(ctx, f, by); err != nil {
+		return Fax{}, err
 	}
 	dir := s.folder(f.file)
 	if dir == "" {

@@ -10,6 +10,19 @@ import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
 import { pageOf } from './users.ts';
 
+/** What the request may do with a box and its faxes (decision P107), from the same checks the routes run */
+export const FaxAllowed = v.object({
+	read: v.boolean(),
+	send: v.boolean(),
+	retry: v.boolean(),
+	cancel: v.boolean(),
+	delete: v.boolean(),
+	unread: v.boolean(),
+	forward: v.boolean(),
+	edit: v.boolean()
+});
+export type FaxAllowed = v.InferOutput<typeof FaxAllowed>;
+
 export const FaxBox = v.object({
 	id: v.string(),
 	department_id: v.string(),
@@ -29,7 +42,8 @@ export const FaxBox = v.object({
 	automatic: v.boolean(),
 	unread: v.number(),
 	created_at: v.string(),
-	updated_at: v.string()
+	updated_at: v.string(),
+	allowed: v.optional(FaxAllowed)
 });
 export type FaxBox = v.InferOutput<typeof FaxBox>;
 export const FaxBoxPage = pageOf(FaxBox);
@@ -184,9 +198,25 @@ export function listBoxes(
 	});
 }
 
-/** Every box one sees, for pickers: up to 500 */
-export async function allBoxes(signal?: AbortSignal): Promise<FaxBox[]> {
-	return (await listBoxes({ limit: 500, offset: 0 }, signal)).items;
+/**
+ * Every box of a query, page by page: a server has a box for every person,
+ * so the boxes in reach of an admin are many more than one page holds.
+ */
+export async function everyBox(
+	query: { mine?: boolean; sendable?: boolean } = {},
+	signal?: AbortSignal
+): Promise<FaxBox[]> {
+	const out: FaxBox[] = [];
+	for (;;) {
+		const page = await listBoxes({ ...query, limit: 500, offset: out.length }, signal);
+		out.push(...page.items);
+		if (!page.items.length || out.length >= page.total) return out;
+	}
+}
+
+/** Every box one sees, for pickers */
+export function allBoxes(signal?: AbortSignal): Promise<FaxBox[]> {
+	return everyBox({}, signal);
 }
 
 export interface BoxFields {
@@ -324,10 +354,11 @@ export function listDetection(signal?: AbortSignal): Promise<FaxDetection[]> {
 	}).then((p) => p.items);
 }
 
-export function setDetection(didId: string, boxId: string): Promise<FaxDetection> {
+/** Lets a number take faxes; without a box the server picks it (the person's own or the department's) */
+export function setDetection(didId: string, boxId?: string): Promise<FaxDetection> {
 	return api(wrapped(FaxDetection), `/api/fax/detection/${encodeURIComponent(didId)}`, {
 		method: 'PUT',
-		body: { box_id: boxId }
+		body: boxId ? { box_id: boxId } : {}
 	});
 }
 
@@ -351,6 +382,37 @@ export function setLineDetection(trunkId: string, boxId: string): Promise<FaxLin
 
 export function removeLineDetection(trunkId: string): Promise<unknown> {
 	return api(Ok, `/api/fax/detection/lines/${encodeURIComponent(trunkId)}`, { method: 'DELETE' });
+}
+
+/** The box a number's fax machines go to */
+export const DIDFax = v.object({ box_id: v.string(), box_name: v.string() });
+export type DIDFax = v.InferOutput<typeof DIDFax>;
+
+/** A person's own numbers (GET/PUT/DELETE /api/users/{id}/fax) and whether each takes faxes */
+export const PersonFax = v.object({
+	user_id: v.string(),
+	extension_id: v.string(),
+	box_id: v.string(),
+	box_name: v.string(),
+	numbers: v.array(
+		v.object({
+			did_id: v.string(),
+			number: v.string(),
+			department_id: v.string(),
+			fax_detection: v.nullable(DIDFax)
+		})
+	)
+});
+export type PersonFax = v.InferOutput<typeof PersonFax>;
+
+/** Every number that leads straight to the person takes faxes into their own box */
+export function setPersonFax(userId: string): Promise<PersonFax> {
+	return api(wrapped(PersonFax), `/api/users/${encodeURIComponent(userId)}/fax`, { method: 'PUT' });
+}
+
+/** The person's numbers stop taking faxes; the box and its faxes stay */
+export function removePersonFax(userId: string): Promise<PersonFax> {
+	return api(wrapped(PersonFax), `/api/users/${encodeURIComponent(userId)}/fax`, { method: 'DELETE' });
 }
 
 export function getFaxSettings(signal?: AbortSignal): Promise<FaxSettings> {

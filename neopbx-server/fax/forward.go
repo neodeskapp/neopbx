@@ -141,7 +141,7 @@ func (s *Service) Forward(ctx context.Context, in ForwardInput) (to []string, wa
 	}
 	mails := make([]mail.Mail, 0, len(to))
 	for _, a := range to {
-		m, err := s.forwardMail(in, pdf, a)
+		m, err := s.forwardMail(in, pdf, asciiAddress(a))
 		if err != nil {
 			return nil, 0, err
 		}

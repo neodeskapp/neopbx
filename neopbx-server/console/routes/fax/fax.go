@@ -174,7 +174,7 @@ func (h *handlers) pathBox(w http.ResponseWriter, r *http.Request) (fax.Box, boo
 // request does not reach answers 404, one it reaches without fax.edit
 // 403. A person's box is reached by its person, who may not change it.
 func (h *handlers) editable(w http.ResponseWriter, r *http.Request, department int64, kind string) bool {
-	if authn.Grants(r).HasIn("fax.edit", department) {
+	if mayEdit(r, fax.Box{DepartmentID: department, Kind: kind}) {
 		return true
 	}
 	if authn.Grants(r).HasIn("fax.view", department) && kind != fax.KindUser {
@@ -225,6 +225,9 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items, total, err := fax.ListBoxes(r.Context(), h.d.Store, f, limit, offset)
+	if err == nil {
+		err = h.withAllowed(r, items)
+	}
 	if err != nil {
 		routeutil.Internal(w, r, "list boxes", err)
 		return
@@ -256,8 +259,22 @@ func sendScope(g *access.Grants) access.Scope {
 
 func (h *handlers) getBox(w http.ResponseWriter, r *http.Request) {
 	if b, ok := h.pathBox(w, r); ok {
-		kit.OK(w, r, b)
+		h.answerBox(w, r, b, http.StatusOK)
 	}
+}
+
+// answerBox answers a box with what the request may do with it.
+func (h *handlers) answerBox(w http.ResponseWriter, r *http.Request, b fax.Box, status int) {
+	boxes := []fax.Box{b}
+	if err := h.withAllowed(r, boxes); err != nil {
+		routeutil.Internal(w, r, "read box", err)
+		return
+	}
+	if status == http.StatusCreated {
+		kit.Created(w, r, boxes[0])
+		return
+	}
+	kit.OK(w, r, boxes[0])
 }
 
 type boxFields struct {
@@ -376,7 +393,7 @@ func (h *handlers) createBox(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read box", err)
 		return
 	}
-	kit.Created(w, r, got)
+	h.answerBox(w, r, got, http.StatusCreated)
 }
 
 func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
@@ -413,7 +430,7 @@ func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read box", err)
 		return
 	}
-	kit.OK(w, r, got)
+	h.answerBox(w, r, got, http.StatusOK)
 }
 
 func (h *handlers) deleteBox(w http.ResponseWriter, r *http.Request) {
@@ -535,13 +552,11 @@ func (h *handlers) getFax(w http.ResponseWriter, r *http.Request) {
 // changes them only when it holds fax.send (sendsOwnBoxes), so a token
 // made to read faxes deletes none.
 func (h *handlers) mayDelete(r *http.Request, b fax.Box) (bool, error) {
-	if authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+	if mayDeleteFaxes(r, b, false) {
 		return true, nil
 	}
-	if !sendsOwnBoxes(r) {
-		return false, nil
-	}
-	return fax.Reads(r.Context(), h.d.Store, accountID(r), b)
+	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
+	return mayDeleteFaxes(r, b, reads), err
 }
 
 func (h *handlers) deleteOne(w http.ResponseWriter, r *http.Request) {
@@ -702,19 +717,22 @@ func sendsByPermission(r *http.Request, b fax.Box) bool {
 // its department. A person's own box is sent from by that person only
 // (decision P107).
 func (h *handlers) sendable(w http.ResponseWriter, r *http.Request, b fax.Box) bool {
-	if sendsByPermission(r, b) {
+	return h.allows(w, r, b, maySendFrom)
+}
+
+// allows runs one of the rules of allowed.go for a box, asking whether the
+// account reads it only when the rule needs that, and answers 403 when it
+// says no.
+func (h *handlers) allows(w http.ResponseWriter, r *http.Request, b fax.Box, rule func(*http.Request, fax.Box, bool) bool) bool {
+	if rule(r, b, false) {
 		return true
-	}
-	if !sendsOwnBoxes(r) {
-		routeutil.Forbidden(w, r)
-		return false
 	}
 	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
 	if err != nil {
-		routeutil.Internal(w, r, "send", err)
+		routeutil.Internal(w, r, "check box", err)
 		return false
 	}
-	if !reads {
+	if !rule(r, b, reads) {
 		routeutil.Forbidden(w, r)
 		return false
 	}
@@ -762,14 +780,29 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := authn.From(r)
-	if ok, wait := h.s.AllowSend(p.Account.ID); !ok {
+	// The allowance is asked before the costly part and counted only when
+	// the server takes the fax (#1486); someone signed in as a person
+	// uses their own.
+	counted := allowanceOf(r)
+	rateLimited := func() {
+		wait, err := h.s.SendWait(r.Context(), counted)
+		if err != nil {
+			routeutil.Internal(w, r, "send", err)
+			return
+		}
 		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(wait.Seconds()+0.999))))
 		fail(w, r, "", fax.ErrRateLimited)
+	}
+	if wait, err := h.s.SendWait(r.Context(), counted); err != nil {
+		routeutil.Internal(w, r, "send", err)
+		return
+	} else if wait > 0 {
+		rateLimited()
 		return
 	}
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
-		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
+		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads, Holder: holderOf(r), CountFor: counted}
 	f, err := h.s.Submit(r.Context(), in, func(tx *store.Tx, f fax.Fax) error {
 		details := map[string]any{"box": b.Name, "to": f.RemoteNumber, "pages": f.Pages, "cover": f.Cover}
 		if form["box_id"] == "" {
@@ -780,6 +813,11 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 		}
 		return audit(r, tx, auditlog.Entry{Action: "fax.queued", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID, Details: details})
 	})
+	if errors.Is(err, fax.ErrRateLimited) {
+		// Another request of the same person took the last fax meanwhile.
+		rateLimited()
+		return
+	}
 	if err != nil {
 		if errors.Is(err, fax.ErrBusy) {
 			w.Header().Set("Retry-After", "10")
@@ -878,10 +916,7 @@ func (h *handlers) outFax(w http.ResponseWriter, r *http.Request) (fax.Fax, bool
 // stop it: whoever may send from the box, and fax.edit in its department,
 // which helps when a fax fails (decision P107).
 func (h *handlers) resendable(w http.ResponseWriter, r *http.Request, b fax.Box) bool {
-	if authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
-		return true
-	}
-	return h.sendable(w, r, b)
+	return h.allows(w, r, b, mayResend)
 }
 
 func (h *handlers) retry(w http.ResponseWriter, r *http.Request) {
@@ -889,7 +924,7 @@ func (h *handlers) retry(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	got, err := h.s.Retry(r.Context(), f, func(tx *store.Tx) error {
+	got, err := h.s.Retry(r.Context(), f, accountID(r), func(tx *store.Tx) error {
 		return audit(r, tx, auditlog.Entry{Action: "fax.retried", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
 			Details: map[string]any{"box": f.BoxName, "to": f.RemoteNumber}})
 	})
@@ -1275,7 +1310,14 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 		changed = append(changed, "forward")
 	}
 	if in.ForwardDomains != nil {
-		if list := fax.ForwardDomainsOf(*in.ForwardDomains); !slices.Equal(list, set.ForwardDomainList) {
+		list := fax.ForwardDomainsOf(*in.ForwardDomains)
+		if bad := fax.BadForwardDomain(list); bad != "" {
+			// Name the entry, so the person knows what to change
+			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_domain_invalid", kit.Vars{"domain": bad}),
+				"fax_forward_domain_invalid")
+			return
+		}
+		if !slices.Equal(list, set.ForwardDomainList) {
 			set.ForwardDomainList = list
 			changed = append(changed, "forward_domains")
 		}

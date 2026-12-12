@@ -7838,7 +7838,7 @@
         "operationId": "deleteDepartment",
         "tags": ["departments"],
         "summary": "Delete an empty department",
-        "description": "The default department stays.",
+        "description": "The default department stays. 409 `department_not_empty` while it has members, `department_has_faxes` while its own fax box holds faxes.",
         "x-permission": "department.delete",
         "security": [
           { "session": [] },
@@ -47501,7 +47501,7 @@
           "fax"
         ],
         "summary": "List fax boxes",
-        "description": "By name: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of), the department and shared boxes of the departments fax.view reaches, and every box of the departments fax.edit reaches. A person's own box is read by that person and fax.edit only. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send; one's own box only while one has an extension) and the department and shared boxes of the departments where fax.send reaches together with fax.view or fax.edit.",
+        "description": "Department boxes first, then shared boxes, then people's own, each by name without case and then by id, the same on both databases: the boxes one reads (one's own, those of one's departments, the shared ones one is a member of), the department and shared boxes of the departments fax.view reaches, and every box of the departments fax.edit reaches. A person's own box is read by that person and fax.edit only. With sendable=true, the boxes one may send from instead: the ones one reads (for an API token only when it holds fax.send; one's own box only while one has an extension) and the department and shared boxes of the departments where fax.send reaches together with fax.view or fax.edit.",
         "security": [
           {
             "session": []
@@ -48132,7 +48132,7 @@
           "fax"
         ],
         "summary": "Send a fax",
-        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content; repeat the part for several documents, at most 20, which become one fax in the order of the form), the box in `box_id` (left out: the sender's own box), the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages and the number is checked against your extension's outbound rules before anything is stored, so a refused file or number leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and is tried again as the settings say. Its caller ID, station ID and page header are the box's, else worked out when it goes out: the number whose faxes arrive in the box, else the sender's number, and the company's name. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the department of a department's or team's box; a person's own box only its person sends from. 400 `fax_form_invalid`; 404 `fax_box_not_found`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist); 429 `fax_rate_limited` after the fax setting `max_faxes_per_10_minutes` (30 by default) in 10 minutes, with Retry-After; 503 `fax_busy` while the server turned other files into fax pages for too long, with Retry-After. The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
+        "description": "Takes a form: the document in `file` (PDF, PNG, JPEG, GIF, WebP, BMP or TIFF, found by its content; repeat the part for several documents, at most 20, which become one fax in the order of the form), the box in `box_id` (left out: the sender's own box), the recipient in `number` (an outside number, or the internal number of another fax box of the server, which gets it at once) and optionally `recipient_name`, `subject`, `note` and `cover` (true puts a cover page first; a fax with a cover may go without a file). The document is turned into fax pages and the number is checked against your extension's outbound rules before anything is stored, so a refused file or number leaves nothing. The fax goes out through the outbound rules with the sender's extension's rights and is tried again as the settings say. Its caller ID, station ID and page header are the box's, else worked out when it goes out: the number whose faxes arrive in the box, else the sender's number, and the company's name. From a box one reads (for an API token only when it holds fax.send), or with fax.send in the department of a department's or team's box; a person's own box only its person sends from. 400 `fax_form_invalid`; 404 `fax_box_not_found`; 409 `fax_no_extension`; 413 `fax_upload_too_large`; 415 `fax_upload_unsupported`; 422 `fax_upload_missing`, `fax_upload_too_many_pages`, `fax_upload_corrupt`, `fax_pdf_unsupported`, `fax_recipient_invalid` (a number that is no number), `fax_recipient_emergency`, `fax_recipient_help_line`, `fax_recipient_own_box`, `fax_recipient_internal` (an internal number that is no fax box), `fax_number_not_allowed` (the outbound rules or call barring of your extension refuse it), `fax_number_unreachable` (no outbound rule covers it, or it does not exist); 429 `fax_rate_limited` after the fax setting `max_faxes_per_10_minutes` (30 by default) in 10 minutes, counting only faxes the server took, per account with all its sessions and API tokens (an admin signed in as someone counts on their own), with Retry-After; 503 `fax_busy` while the server turned other files into fax pages for too long (one file of an account at a time, a few on the whole server), with Retry-After. The outbound rules are checked only while the phone system runs; without it the fax waits in the queue.",
         "security": [
           {
             "session": []
@@ -48996,7 +48996,7 @@
           "fax"
         ],
         "summary": "Send a fax again",
-        "description": "A fax sent that failed or was cancelled goes into the queue again with a fresh set of tries, while its pages are kept. 409 `fax_not_retryable`.",
+        "description": "A fax sent that failed or was cancelled goes into the queue again with a fresh set of tries, while its pages are kept. It is refused before anything is queued when its sender could not send it: 409 `fax_no_extension` to the sender without an extension, `fax_sender_left` to anyone else when the sender has no extension, is disabled or may no longer send from the box. 409 `fax_not_retryable`.",
         "security": [
           {
             "session": []
@@ -50278,7 +50278,7 @@
           "fax"
         ],
         "summary": "Change the fax settings",
-        "description": "A browser session needs a step-up; an API token does not (decision P26). 422 `fax_settings_invalid`.",
+        "description": "A browser session needs a step-up; an API token does not (decision P26). 422 `fax_settings_invalid`; `fax_forward_domain_invalid` for an entry of `forward_domains` that is no domain name or is there twice, naming it.",
         "x-permission": "server.config",
         "security": [
           {
@@ -50411,7 +50411,7 @@
                         "type": "string",
                         "maxLength": 253
                       },
-                      "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them exactly. Kept in lower case without a leading @."
+                      "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them. Taken in either form of an internationalised name (bücher.example or xn--bcher-kva.example) and compared in the ASCII form of IDNA, without a leading @ or a trailing dot; kept in lower case in the readable form. An entry that is no domain, or the same domain twice, is refused with 422 `fax_forward_domain_invalid`, naming it."
                     },
                   "forward_addresses": {
                       "type": "integer",
@@ -84477,6 +84477,55 @@
         },
         "description": "How many days each log is kept, and the bounds."
       },
+      "FaxAllowed": {
+        "type": "object",
+        "required": [
+          "read",
+          "send",
+          "retry",
+          "cancel",
+          "delete",
+          "unread",
+          "forward",
+          "edit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "read": {
+            "type": "boolean",
+            "description": "See the box and its faxes, their pages and PDFs."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "Send faxes from the box (POST /api/faxes, the preview). A person's own box only with an extension; from a department or shared box a person without one reaches the server's other boxes and is refused an outside number."
+          },
+          "retry": {
+            "type": "boolean",
+            "description": "Send a failed or cancelled fax of the box again."
+          },
+          "cancel": {
+            "type": "boolean",
+            "description": "Stop a fax of the box in the queue."
+          },
+          "delete": {
+            "type": "boolean",
+            "description": "Delete faxes of the box."
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "Mark received faxes of the box read and unread."
+          },
+          "forward": {
+            "type": "boolean",
+            "description": "Forward faxes of the box by mail; never while an admin is signed in as the person."
+          },
+          "edit": {
+            "type": "boolean",
+            "description": "Change the box, and delete it unless it is automatic."
+          }
+        },
+        "description": "What the request may do with a box and its faxes, from the same checks the routes run (decision P107). Only on boxes the request sees."
+      },
       "FaxBox": {
         "type": "object",
         "required": [
@@ -84586,6 +84635,9 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "allowed": {
+            "$ref": "#/components/schemas/FaxAllowed"
           }
         },
         "description": "A fax box: where faxes arrive and what they go out from."
@@ -84707,7 +84759,7 @@
           },
           "error": {
             "type": "string",
-            "description": "Why the fax failed, arrived incomplete or waits for a retry, from a fixed list: busy, no_answer, unavailable, trunks_failed, number_not_allowed and number_unreachable (the sender's rules refuse the number, no line reaches it; the same words as the refusals fax_number_not_allowed and fax_number_unreachable before a fax is queued), recipient_emergency, recipient_internal, recipient_invalid, no_extension, not_a_fax (the number answered, but no fax machine), negotiation_failed, line_dropped (the line dropped at page pages_done + 1), transmission_failed, document_error, timeout, interrupted (the server restarted while the fax ran and its call ended meanwhile), fax_failed (anything else Asterisk reported; detail has its word), and for a received fax incomplete, no_pages, too_large. Faxes from before this list may carry no_route, barred, blocked, refused, unknown_number, hung_up, cancelled or failed. Empty when it went well."
+            "description": "Why the fax failed, arrived incomplete or waits for a retry, from a fixed list: busy, no_answer, unavailable, trunks_failed, number_not_allowed and number_unreachable (the sender's rules refuse the number, no line reaches it; the same words as the refusals fax_number_not_allowed and fax_number_unreachable before a fax is queued), recipient_emergency, recipient_internal, recipient_invalid, no_extension, not_a_fax (the number answered, but no fax machine), negotiation_failed, line_dropped (the line dropped at page pages_done + 1), transmission_failed, document_error, timeout, interrupted (the server restarted while the fax ran and its call ended meanwhile, before it was placed; it goes again), maybe_sent (the same after the call was placed: it may have reached the recipient, so it is not sent again on its own), sender_left (the sender may no longer send from the box), fax_failed (anything else Asterisk reported; detail has its word), and for a received fax incomplete, no_pages, too_large. Faxes from before this list may carry no_route, barred, blocked, refused, unknown_number, hung_up, cancelled or failed. Empty when it went well."
           },
           "detail": {
             "type": "string",
@@ -85269,7 +85321,7 @@
                 "type": "string",
                 "maxLength": 253
               },
-              "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them exactly. Kept in lower case without a leading @."
+              "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them. Taken in either form of an internationalised name (bücher.example or xn--bcher-kva.example) and compared in the ASCII form of IDNA, without a leading @ or a trailing dot; kept in lower case in the readable form. An entry that is no domain, or the same domain twice, is refused with 422 `fax_forward_domain_invalid`, naming it."
             },
           "forward_addresses": {
               "type": "integer",

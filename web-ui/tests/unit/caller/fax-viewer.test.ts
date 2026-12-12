@@ -13,10 +13,12 @@ import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 type Strings = Parameters<typeof setStrings>[2];
 
 let previews: number[];
+let refuseLarge = 0;
 
 beforeEach(() => {
 	setStrings('en', 'ltr', en as unknown as Strings);
 	previews = [];
+	refuseLarge = 0;
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (url: string, init?: RequestInit) => {
@@ -37,6 +39,13 @@ beforeEach(() => {
 				});
 			const width = Number((init?.body as FormData).get('width'));
 			previews.push(width);
+			if (refuseLarge > 0 && width > 640) {
+				refuseLarge--;
+				return new Response(JSON.stringify({ success: false, error: 'Busy.', code: 'fax_pages_yours' }), {
+					status: 429,
+					headers: { 'content-type': 'application/json', 'Retry-After': '1' }
+				});
+			}
 			return json({
 				pages: 3,
 				width,
@@ -95,6 +104,15 @@ describe('a page of a fax being written, opened large', () => {
 		send.contact = null;
 		await send.refresh();
 		expect(send.large).toBeNull();
+		send.stop();
+	});
+
+	test('the large pages refused for now (429) are asked again and arrive', async () => {
+		const send = await writing();
+		refuseLarge = 1;
+		send.openPage(2, 1200);
+		await vi.waitFor(() => expect(send.large).not.toBeNull(), { timeout: 5000 });
+		expect(previews.filter((w) => w > 640)).toEqual([1200, 1200]);
 		send.stop();
 	});
 });

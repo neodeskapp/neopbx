@@ -110,7 +110,7 @@ func TestANewPersonFaxesWithoutSetup(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if a := owner.do("DELETE", "/api/departments/"+projects, nil); a.status != 409 || a.code() != "department_not_empty" {
+		if a := owner.do("DELETE", "/api/departments/"+projects, nil); a.status != 409 || a.code() != "department_has_faxes" {
 			t.Errorf("deleting a department whose box holds a fax: %d %s", a.status, a.raw)
 		}
 		owner.do("DELETE", "/api/faxes/"+strconv.FormatInt(fx, 10), nil).want(t, 200, "the fax goes")
@@ -583,6 +583,101 @@ func TestAPersonKeepsTheirBoxWithoutAnExtension(t *testing.T) {
 		}
 		if items := k.do("GET", "/api/faxes", nil).want(t, 200, "kim's faxes").items(); len(items) != 0 {
 			t.Errorf("kim sees %d of ben's faxes", len(items))
+		}
+	})
+}
+
+// Send again is refused before anything is queued when the fax's sender
+// has no extension (#1530), for the sender with a session or a token and
+// for someone with fax.edit.
+func TestARetryWithoutAnExtensionIsRefused(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		owner.do("POST", "/api/roles", map[string]any{"key": "scripting_user", "name": "Scripting user", "base_role": "user",
+			"permissions": []string{"token.create", "fax.view", "fax.send"}}).want(t, 201, "a user who makes API tokens")
+		ben := s.addUser(owner, "ben", main, "scripting_user")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension").data()["id"].(string)
+		b := s.login("ben", "ben-password", "192.0.2.61")
+		script := s.client("192.0.2.62")
+		script.bearer = b.do("POST", "/api/tokens", map[string]any{"name": "laptop", "permissions": []string{"fax.view", "fax.send"}}).
+			want(t, 201, "ben's token").data()["token"].(string)
+		id := b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "send").data()["id"].(string)
+		b.do("POST", "/api/faxes/"+id+"/cancel", nil).want(t, 200, "cancel")
+		owner.do("PATCH", "/api/extensions/"+ext, map[string]any{"account_id": ""}).want(t, 200, "ben loses his extension")
+		for _, c := range []struct {
+			name string
+			who  *client
+			code string
+		}{{"ben", b, "fax_no_extension"}, {"ben's token", script, "fax_no_extension"}, {"the owner", owner, "fax_sender_left"}} {
+			if a := c.who.do("POST", "/api/faxes/"+id+"/retry", nil); a.status != 409 || a.code() != c.code {
+				t.Errorf("%s sends ben's fax again: %d %s", c.name, a.status, a.raw)
+			}
+		}
+		if got := b.do("GET", "/api/faxes/"+id, nil).want(t, 200, "the fax").data(); got["status"] != "cancelled" {
+			t.Errorf("the fax is %v", got["status"])
+		}
+	})
+}
+
+// The allowance of faxes from the console or the API is one per account:
+// a token adds none, a refused fax uses none, and an admin signed in as
+// a person uses the admin's (#1486).
+func TestTheSendAllowanceIsOnePerAccount(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"max_faxes_per_10_minutes": 2}).want(t, 200, "two faxes in ten minutes")
+		owner.do("POST", "/api/roles", map[string]any{"key": "scripting_user", "name": "Scripting user", "base_role": "user",
+			"permissions": []string{"token.create", "fax.view", "fax.send"}}).want(t, 201, "a user who makes API tokens")
+		ben := s.addUser(owner, "ben", main, "scripting_user")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Ben", "account_id": ben}).want(t, 201, "ben's extension")
+		b := s.login("ben", "ben-password", "192.0.2.71")
+		script := s.client("192.0.2.72")
+		script.bearer = b.do("POST", "/api/tokens", map[string]any{"name": "laptop", "permissions": []string{"fax.view", "fax.send"}}).
+			want(t, 201, "ben's token").data()["token"].(string)
+
+		for range 3 {
+			if a := b.sendFax(map[string]string{"number": "112"}, faxPNG()); a.status != 422 {
+				t.Fatalf("a fax to 112: %d %s", a.status, a.raw)
+			}
+		}
+		b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the first fax")
+		script.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the second fax, with the token")
+		for _, c := range []struct {
+			name string
+			who  *client
+		}{{"ben", b}, {"ben's token", script}} {
+			a := c.who.sendFax(map[string]string{"number": "030 23125950"}, faxPNG())
+			if a.status != 429 || a.code() != "fax_rate_limited" || a.header.Get("Retry-After") == "" {
+				t.Errorf("%s's third fax: %d %s %q", c.name, a.status, a.raw, a.header.Get("Retry-After"))
+			}
+		}
+		// The owner signed in as ben sends on the owner's allowance.
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": ben, "reason": "Ticket 42"}).want(t, 200, "sign in as ben")
+		owner.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the owner as ben")
+	})
+}
+
+// The forward domains take a domain in either form of an internationalised
+// name and refuse an entry that is no domain by naming it (#1541).
+func TestForwardDomainsAreTakenInEitherForm(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		got := owner.do("PATCH", "/api/fax/settings", map[string]any{"forward": "domains", "forward_domains": []string{"Bücher.example.", "xn--mnchen-3ya.example"}}).
+			want(t, 200, "domains in both forms").data()
+		if d, _ := got["forward_domains"].([]any); len(d) != 2 || d[0] != "bücher.example" || d[1] != "münchen.example" {
+			t.Errorf("forward_domains %v", got["forward_domains"])
+		}
+		a := owner.do("PATCH", "/api/fax/settings", map[string]any{"forward_domains": []string{"fernhill.example", "*.fernhill.example"}})
+		if a.status != 422 || a.code() != "fax_forward_domain_invalid" || !strings.Contains(string(a.raw), "*.fernhill.example") {
+			t.Errorf("a wildcard: %d %s", a.status, a.raw)
 		}
 	})
 }

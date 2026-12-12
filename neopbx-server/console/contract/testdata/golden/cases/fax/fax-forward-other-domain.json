@@ -35,7 +35,7 @@
     "kind": "json",
     "json": {
      "code": "fax_forward_domain",
-     "error": "Faxes can only be forwarded to addresses at fernhill.example.",
+     "error": "Faxes can only be forwarded to addresses at fernhill.example, bücher.example, münchen.example.",
      "success": false
     }
    }

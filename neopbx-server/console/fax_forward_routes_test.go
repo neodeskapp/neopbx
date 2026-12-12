@@ -75,12 +75,13 @@ func TestFaxForwardingFollowsTheSetting(t *testing.T) {
 
 		// The limits are settings: one address per forward, two forwards an hour
 		w.owner.do("PATCH", "/api/fax/settings", map[string]any{"forward_addresses": 1, "forwards_per_hour": 2}).want(t, 200, "limits")
-		if a := w.tina.do("POST", forward, map[string]any{"to": []string{"a@supplies.example", "b@supplies.example"}}); a.status != 422 || a.code() != "fax_forward_invalid" {
+		if a := w.tina.do("POST", forward, map[string]any{"to": []string{"a@supplies.example", "b@supplies.example"}}); a.status != 422 || a.code() != "fax_forward_invalid" || !strings.Contains(string(a.raw), "at most 1.") {
 			t.Errorf("two addresses with a limit of one: %d %s", a.status, a.raw)
 		}
 		w.tina.do("POST", forward, map[string]any{"to": []string{"a@supplies.example"}}).want(t, 200, "the second forward of the hour")
-		if a := w.tina.do("POST", forward, map[string]any{"to": []string{"a@supplies.example"}}); a.status != 429 || a.code() != "fax_forward_limited" || a.header.Get("Retry-After") == "" {
-			t.Errorf("the third forward of the hour: %d %s", a.status, a.raw)
+		if a := w.tina.do("POST", forward, map[string]any{"to": []string{"a@supplies.example"}}); a.status != 429 || a.code() != "fax_forward_limited" || a.header.Get("Retry-After") == "" ||
+			!strings.Contains(string(a.raw), "forwards per hour (2)") {
+			t.Errorf("the third forward of the hour, refused with the limit of the settings (#1538): %d %s", a.status, a.raw)
 		}
 		// Vera has her own count
 		w.vera.do("POST", forward, map[string]any{"to": []string{"vera@fernhill.example"}}).want(t, 200, "vera's first forward")

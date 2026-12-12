@@ -157,10 +157,24 @@ func (p *pageState) ready() *pageState {
 }
 
 // holderTurns is one turn per holder (an account), made
-// while someone wants it.
+// while someone wants it. busy and yours are the refusals of a request
+// that found the server busy or waited behind its own holder's other
+// request; nil gives those of pages (ErrPagesBusy, ErrPagesYours).
 type holderTurns struct {
-	mu    sync.Mutex
-	turns map[string]*holderTurn
+	mu          sync.Mutex
+	turns       map[string]*holderTurn
+	busy, yours error
+}
+
+func (h *holderTurns) refusals() (busy, yours error) {
+	busy, yours = h.busy, h.yours
+	if busy == nil {
+		busy = ErrPagesBusy
+	}
+	if yours == nil {
+		yours = ErrPagesYours
+	}
+	return busy, yours
 }
 
 type holderTurn struct {
@@ -173,8 +187,9 @@ type holderTurn struct {
 // behind its own other request gets ErrPagesYours, one that found the
 // server busy ErrPagesBusy. An empty holder takes only the server's turn.
 func (h *holderTurns) take(ctx context.Context, holder string, server chan struct{}, wait time.Duration) (func(), error) {
+	busy, yours := h.refusals()
 	if holder == "" {
-		return slot(ctx, server, wait)
+		return slot(ctx, server, wait, busy)
 	}
 	h.mu.Lock()
 	if h.turns == nil {
@@ -201,12 +216,12 @@ func (h *holderTurns) take(ctx context.Context, holder string, server chan struc
 	case t.ch <- struct{}{}:
 	case <-timer.C:
 		leave()
-		return nil, ErrPagesYours
+		return nil, yours
 	case <-ctx.Done():
 		leave()
 		return nil, ctx.Err()
 	}
-	release, err := slot(ctx, server, max(time.Millisecond, wait-time.Since(start)))
+	release, err := slot(ctx, server, max(time.Millisecond, wait-time.Since(start)), busy)
 	if err != nil {
 		<-t.ch
 		leave()
@@ -219,15 +234,16 @@ func (h *holderTurns) take(ctx context.Context, holder string, server chan struc
 	}, nil
 }
 
-// slot waits for one of a few turns; release gives it back.
-func slot(ctx context.Context, turns chan struct{}, wait time.Duration) (func(), error) {
+// slot waits for one of a few turns; release gives it back. A request
+// that finds none in time gets busy.
+func slot(ctx context.Context, turns chan struct{}, wait time.Duration, busy error) (func(), error) {
 	t := time.NewTimer(wait)
 	defer t.Stop()
 	select {
 	case turns <- struct{}{}:
 		return func() { <-turns }, nil
 	case <-t.C:
-		return nil, ErrPagesBusy
+		return nil, busy
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}

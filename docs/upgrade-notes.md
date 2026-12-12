@@ -3,6 +3,26 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Fax without setup, and one fax entry in the console (migration 0063)
+
+Every person with an extension and every department now has a fax box of its own, and the console
+has one place for faxes ([fax.md](fax.md#in-the-console)). Nothing needs doing; what changes:
+
+- Migration 0063 makes the missing boxes: one for each person with an extension and one for each
+  department, named after them. Boxes, numbers and fax detection from before stay as they were. A
+  person's box from before belongs to the person who has its extension now.
+- A person's own box is theirs alone (decision P107). Before, `fax.view` in the department read
+  every box of it; now a colleague's own box is read by its person only. `fax.edit` still manages
+  it, retries and cancels its faxes, and sends from none.
+- Numbers entered after the update do not listen for fax machines: an updated server gets
+  **New numbers take faxes** set to **None** (a new server has **Every new number**). Change it
+  under Settings, Mail and fax. Numbers that took faxes before keep doing so.
+- In the console, faxes and boxes are under Supervisor, Calls, Faxes, with the tabs Faxes and
+  Boxes. The page Incoming calls, Fax numbers is gone: its address leads to the Boxes tab, and a
+  number, a line and a person each have a fax switch on their own page (**This number also takes
+  faxes** on a number), which acts at once. The fax settings stay under Settings, Mail and fax. People read and send their faxes in
+  the web caller's Fax tab, where Settings shows their fax number and mail to fax address.
+
 ## A fax shows how far it got, and fax calls count as faxes (migration 0064)
 
 A fax now has a stage (waiting, dialling, connected, sending page 3 of 7, waiting for the next try,

@@ -217,12 +217,6 @@
 						"href": "/admin/incoming-calls/voicemail",
 						"text": "Shared voicemail",
 						"keywords": "mailboxes"
-					},
-					{
-						"id": "fax",
-						"href": "/admin/incoming-calls/fax",
-						"text": "Fax",
-						"keywords": "fax boxes"
 					}
 				]
 			},

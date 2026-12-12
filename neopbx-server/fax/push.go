@@ -24,10 +24,25 @@ func (s *Service) SetPush(fn PushFunc) {
 	s.push.Store(&fn)
 }
 
-// pushEnd hands the end of a fax to SetPush's function.
-func (s *Service) pushEnd(ctx context.Context, f Fax, hook string) {
-	fn := s.push.Load()
+// SetReceivedPush tells the browsers of the people who read a box that a
+// fax arrived there (webpush, through notifications.Notifier.FaxReceived):
+// the same people the phone's push wakes for it (Readers, never everyone
+// the box reaches), and only for a fax that arrived with its pages. The
+// result of a fax a person sent is the phone's alone.
+func (s *Service) SetReceivedPush(fn PushFunc) {
 	if fn == nil {
+		s.arrivedPush.Store(nil)
+		return
+	}
+	s.arrivedPush.Store(&fn)
+}
+
+// pushEnd hands the end of a fax to SetPush's function, and a fax that
+// arrived to SetReceivedPush's.
+func (s *Service) pushEnd(ctx context.Context, f Fax, hook string) {
+	fn, in := s.push.Load(), s.arrivedPush.Load()
+	arrived := f.Direction == DirectionIn && hook == EventReceived
+	if fn == nil && (in == nil || !arrived) {
 		return
 	}
 	accounts, err := s.pushAccounts(ctx, f, hook)
@@ -35,8 +50,14 @@ func (s *Service) pushEnd(ctx context.Context, f Fax, hook string) {
 		logging.Logf("fax", "WARN: fax %d: push: %v", f.ID, err)
 		return
 	}
-	if len(accounts) > 0 {
+	if len(accounts) == 0 {
+		return
+	}
+	if fn != nil {
 		(*fn)(accounts, f.ID, s.now())
+	}
+	if in != nil && arrived {
+		(*in)(accounts, f.ID, s.now())
 	}
 }
 

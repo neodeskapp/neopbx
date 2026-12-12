@@ -8,7 +8,8 @@
  * a fax that arrived is handed to the page (onArrived).
  *
  * What a person may do with a fax is the server's to say: allows() asks
- * the scope first and falls back to what the fax's state permits.
+ * the scope first, then the box's `allowed` (what the server lets the
+ * person do with that box) together with what the fax's state permits.
  */
 
 import { ApiError } from '#lib/api/client.ts';
@@ -18,7 +19,7 @@ import {
 	deleteFaxes,
 	getFax,
 	getLimits,
-	listBoxes,
+	everyBox,
 	listFaxes,
 	markRead,
 	markUnread,
@@ -182,6 +183,36 @@ export class FaxStore {
 	allows(f: Fax, action: FaxAction): boolean {
 		const said = this.scope.allows?.(f, action);
 		if (said !== undefined) return said;
+		return this.allowedByBox(f, action) && this.allowedByState(f, action);
+	}
+
+	/**
+	 * What the server says the person may do with the fax's box (its
+	 * `allowed`, decision P107), for the actions it names; a box from a
+	 * server without the member leaves it to the fax's state.
+	 */
+	private allowedByBox(f: Fax, action: FaxAction): boolean {
+		const a = this.boxes.find((b) => b.id === f.box_id)?.allowed;
+		if (!a) return true;
+		switch (action) {
+			case 'cancel':
+				return a.cancel;
+			case 'retry':
+				return a.retry;
+			case 'forward':
+				return a.forward;
+			case 'unread':
+				return a.unread;
+			case 'delete':
+				return a.delete;
+			default:
+				// Answering opens the sender with the boxes one may send from
+				return true;
+		}
+	}
+
+	/** What the fax's state permits */
+	private allowedByState(f: Fax, action: FaxAction): boolean {
 		const p = this.progressFor(f);
 		const live = isLive(f, p);
 		switch (action) {
@@ -189,11 +220,13 @@ export class FaxStore {
 				return live && f.direction === 'out';
 			case 'retry':
 				// Only where a new try can get through: not for a refused number, a sender who left or a bad document
-				// and for who may send: a person without an extension reads their box but sends nothing
+				// and for who may send: a person without an extension reads their box but sends nothing.
+				// A fax whose sender is gone (no sent_by) the server refuses up front (#1530)
 				return (
 					f.direction === 'out' &&
 					!live &&
 					this.canSend &&
+					f.sent_by !== null &&
 					(f.status === 'cancelled' || (isFailed(f, p) && retryable(f.error)))
 				);
 			case 'answer':
@@ -213,15 +246,16 @@ export class FaxStore {
 	async loadBoxes(): Promise<void> {
 		try {
 			const first = !this.loadedBoxes;
+			// Every box, not a page of them: whether a fax's event is the list's is read from them
 			const [boxes, sendable] = await Promise.all([
-				listBoxes({ limit: 100, offset: 0, mine: this.scope.mine || undefined }),
+				everyBox({ mine: this.scope.mine || undefined }),
 				// Whether the person may send at all, once: it changes only with their extension
-				first ? listBoxes({ limit: 100, offset: 0, sendable: true }).catch(() => null) : null
+				first ? everyBox({ sendable: true }).catch(() => null) : null
 			]);
-			this.boxes = boxes.items;
+			this.boxes = boxes;
 			if (sendable) {
-				this.sendable = sendable.items;
-				this.canSend = sendable.items.length > 0;
+				this.sendable = sendable;
+				this.canSend = sendable.length > 0;
 			}
 			this.loadedBoxes = true;
 		} catch {
@@ -323,8 +357,8 @@ export class FaxStore {
 			boxId: draft.boxId ?? '',
 			files: draft.files ?? []
 		};
-		void listBoxes({ limit: 100, offset: 0, sendable: true })
-			.then((p) => (this.sendable = p.items))
+		void everyBox({ sendable: true })
+			.then((boxes) => (this.sendable = boxes))
 			.catch(() => undefined);
 	}
 

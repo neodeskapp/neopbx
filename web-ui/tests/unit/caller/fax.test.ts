@@ -3,6 +3,8 @@
  * live faxes, the line that says where a fax stands (from the server's
  * status and from live progress), the meter, the tab's address.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { Fax } from '../../../src/lib/api/fax.ts';
@@ -17,6 +19,7 @@ import {
 	stateText,
 	type FaxProgress
 } from '../../../src/lib/fax/faxes.ts';
+import { ERROR_KEY } from '../../../src/lib/fax/fax.ts';
 import { tabOf } from '../../../src/lib/caller/tabs.ts';
 import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
@@ -162,5 +165,61 @@ describe('the fax tab', () => {
 		expect(share(out, progress({ phase: 'done' }))).toBeNull();
 		expect(share(out)).toBeNull();
 		expect(isLive(out, progress({ phase: 'done' }))).toBe(false);
+	});
+});
+
+describe('every reason a fax fails or waits for', () => {
+	const langDir = path.resolve(import.meta.dirname, '../../../../neopbx-server/console/static/files/lang');
+	const languages = fs.readdirSync(langDir).filter((f) => f.endsWith('.json'));
+	// Every text of fax.error, every code the server sends, and one it may send later
+	const codes = [
+		...new Set([
+			...Object.keys((en as { fax: { error: object } }).fax.error),
+			...Object.keys(ERROR_KEY),
+			'something_new'
+		])
+	];
+	// A placeholder left as typed, or a key instead of its text
+	const unfilled = /\{\w+\}|\b(?:fax|api_errors|caller)\.[a-z_]+\.[a-z_]/;
+
+	test.each(languages)('reads as a sentence in %s', (file) => {
+		setStrings(
+			file.replace('.json', ''),
+			'ltr',
+			JSON.parse(fs.readFileSync(path.join(langDir, file), 'utf8')) as Strings
+		);
+		const bad: string[] = [];
+		for (const code of codes) {
+			const texts = [
+				stateText(fax({ direction: 'out', status: 'failed', error: code, pages_done: 1 })),
+				stateText(fax({ direction: 'in', status: 'failed', error: code })),
+				stateText(
+					fax({
+						direction: 'out',
+						status: 'queued',
+						error: code,
+						attempts: 1,
+						next_attempt_at: '2026-12-11T10:05:00.000Z'
+					})
+				),
+				stateText(
+					fax({ direction: 'out', status: 'sending' }),
+					progress({ phase: 'failed', reason: code, pagesDone: 1 })
+				),
+				stateText(
+					fax({ direction: 'out', status: 'queued' }),
+					progress({ phase: 'retry', reason: code, retryAt: '2026-12-11T10:05:00.000Z', attempt: 2 })
+				)
+			];
+			for (const text of texts)
+				if (!text || unfilled.test(text)) bad.push(`${code}: ${JSON.stringify(text)}`);
+		}
+		expect(bad).toEqual([]);
+	});
+
+	test('names the page the line dropped at', () => {
+		expect(
+			stateText(fax({ direction: 'out', status: 'failed', error: 'line_dropped', pages_done: 1 }))
+		).toContain('page 2');
 	});
 });

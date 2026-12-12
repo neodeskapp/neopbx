@@ -174,7 +174,8 @@
 					>{t('caller.fax.download_pdf')}</MenuItem
 				>
 			{/if}
-			{#if callerFax.allows(f, 'forward')}
+			<!-- Signed in as someone else the box's allowed says no forward; the item stays and its sheet says why -->
+			{#if callerFax.allows(f, 'forward') || (session.impersonation && f.has_document && callerFax.forward !== 'off')}
 				<MenuItem haspopup="dialog" onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem>
 			{/if}
 			{#if callerFax.allows(f, 'unread')}
@@ -258,6 +259,10 @@
 		align-items: center;
 		gap: var(--np-space-1);
 		margin-inline-start: calc(var(--np-space-4) * -1);
+	}
+	/* A filled first button (Send again) keeps to the column: only text buttons reach into it */
+	.actions:has(> :global(.np-btn.primary:first-child)) {
+		margin-inline-start: 0;
 	}
 	.apart {
 		margin-inline-start: auto;
