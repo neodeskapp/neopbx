@@ -1,6 +1,7 @@
 import AVFoundation
 import Carbon
 import Cocoa
+import IOKit.pwr_mgt
 import FlutterMacOS
 import Security
 import UserNotifications
@@ -298,6 +299,8 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
   /// The tray is there: closing the window asks the app (onClose).
   static var closeToTray = false
   private static var windowChannel: FlutterMethodChannel?
+  /// The power assertion that keeps the Mac awake during a call.
+  private var awake: IOPMAssertionID = 0
   private var saved: (style: NSWindow.StyleMask, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior)?
 
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -445,6 +448,16 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
     case "closeToTray":
       Self.closeToTray = (call.arguments as? Bool) ?? false
       result(nil)
+    case "keepAwake":
+      let on = (call.arguments as? Bool) ?? false
+      if on, awake == 0 {
+        IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+                                    IOPMAssertionLevel(kIOPMAssertionLevelOn), "A NeoPBX call" as CFString, &awake)
+      } else if !on, awake != 0 {
+        IOPMAssertionRelease(awake)
+        awake = 0
+      }
+      result(nil)
     case "badge":
       let label = (call.arguments as? [String: Any])?["label"] as? String ?? ""
       NSApp.dockTile.badgeLabel = label.isEmpty ? nil : label
@@ -490,7 +503,9 @@ final class DesktopLinksPlugin: NSObject, FlutterPlugin {
       let links = Self.pending
       Self.pending = []
       Self.dartListens = true
-      result(["links": links, "hidden": CommandLine.arguments.contains("--hidden")])
+      // --server=https://... : the phone system to set up on the first start.
+      let server = CommandLine.arguments.first { $0.hasPrefix("--server=") }.map { String($0.dropFirst(9)) } ?? ""
+      result(["links": links, "hidden": CommandLine.arguments.contains("--hidden"), "server": server])
     case "setDefaultHandler":
       guard let map = call.arguments as? [String: Any], let schemes = map["schemes"] as? [String],
         let id = Bundle.main.bundleIdentifier
@@ -500,6 +515,16 @@ final class DesktopLinksPlugin: NSObject, FlutterPlugin {
       }
       for scheme in schemes {
         LSSetDefaultHandlerForURLScheme(scheme as CFString, id as CFString)
+      }
+      // Schemes this app gives back: when it is their handler, the first
+      // other program that takes them becomes it.
+      for scheme in map["release"] as? [String] ?? [] {
+        let current = LSCopyDefaultHandlerForURLScheme(scheme as CFString)?.takeRetainedValue() as String?
+        guard current?.lowercased() == id.lowercased() else { continue }
+        let all = LSCopyAllHandlersForURLScheme(scheme as CFString)?.takeRetainedValue() as? [String] ?? []
+        if let other = all.first(where: { $0.lowercased() != id.lowercased() }) {
+          LSSetDefaultHandlerForURLScheme(scheme as CFString, other as CFString)
+        }
       }
       result(nil)
     default:

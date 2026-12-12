@@ -1504,6 +1504,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।';
 
   @override
+  String get desktopCallPageAnswered => 'जब मैं उत्तर दूँ';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'एक वेब पता जिसमें कॉल करने वाले के नंबर की जगह $number हो, जैसे आपके ग्राहक सिस्टम में खोज। कुछ न खोलने के लिए खाली छोड़ें।';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'ऐसा वेब पता लिखें जो https:// से शुरू हो और जिसमें $number एक बार हो।';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'जब घंटी बजे';
+
+  @override
+  String get desktopCallPageTitle => 'आने वाली कॉल के लिए पेज';
+
+  @override
   String get desktopDock => 'डॉक करें';
 
   @override
@@ -1580,6 +1599,38 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopPasskeyNone => 'इस कंप्यूटर पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली।';
+
+  @override
+  String get desktopPolicyNote => 'आपके व्यवस्थापक ने इस कंप्यूटर के लिए इनमें से कुछ सेटिंग सेट की हैं।';
+
+  @override
+  String get desktopPolicyReasonJson => 'फ़ाइल मान्य JSON नहीं है';
+
+  @override
+  String get desktopPolicyReasonLink => 'फ़ाइल एक लिंक है';
+
+  @override
+  String get desktopPolicyReasonOther => 'इसकी जाँच नहीं हो सकी';
+
+  @override
+  String get desktopPolicyReasonOwner => 'इसका स्वामी व्यवस्थापक नहीं है';
+
+  @override
+  String get desktopPolicyReasonSize => 'फ़ाइल बहुत बड़ी है';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'इस कंप्यूटर पर फ़ाइल की जाँच नहीं हो सकी';
+
+  @override
+  String get desktopPolicyReasonWritable => 'अन्य खाते फ़ाइल या उसका फ़ोल्डर बदल सकते हैं';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'एक नीति फ़ाइल मिली, लेकिन उसका उपयोग नहीं होता: $reason।';
+  }
+
+  @override
+  String get desktopPolicySet => 'आपके व्यवस्थापक ने सेट किया';
 
   @override
   String desktopPopupOn(String line) {
@@ -2876,6 +2927,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'इस फ़ोन पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'आपके व्यवस्थापक ने यह सर्वर तय किया है: $host';
+  }
 
   @override
   String signInProvider(String name) {

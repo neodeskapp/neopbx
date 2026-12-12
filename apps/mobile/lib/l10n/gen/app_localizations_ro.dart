@@ -1507,6 +1507,25 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configurează mai întâi Windows Hello sau Touch ID pe acest computer.';
 
   @override
+  String get desktopCallPageAnswered => 'Când răspund';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'O adresă web cu $number în locul numărului apelantului, de exemplu o căutare în sistemul tău de clienți. Lasă gol ca să nu se deschidă nimic.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Scrie o adresă web care începe cu https:// și conține $number o singură dată.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Când sună';
+
+  @override
+  String get desktopCallPageTitle => 'Pagină pentru apelurile primite';
+
+  @override
   String get desktopDock => 'Ancorează';
 
   @override
@@ -1584,6 +1603,38 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get desktopPasskeyNone =>
       'Pe acest computer nu a fost găsită nicio cheie de acces pentru acest sistem telefonic.';
+
+  @override
+  String get desktopPolicyNote => 'Administratorul a setat unele dintre aceste setări pentru acest computer.';
+
+  @override
+  String get desktopPolicyReasonJson => 'fișierul nu este JSON valid';
+
+  @override
+  String get desktopPolicyReasonLink => 'fișierul este o legătură';
+
+  @override
+  String get desktopPolicyReasonOther => 'nu a putut fi verificat';
+
+  @override
+  String get desktopPolicyReasonOwner => 'proprietarul nu este administrator';
+
+  @override
+  String get desktopPolicyReasonSize => 'fișierul este prea mare';
+
+  @override
+  String get desktopPolicyReasonUnchecked => 'fișierul nu a putut fi verificat pe acest computer';
+
+  @override
+  String get desktopPolicyReasonWritable => 'alte conturi pot modifica fișierul sau dosarul său';
+
+  @override
+  String desktopPolicyRefused(String reason) {
+    return 'A fost găsit un fișier de politică, dar nu este folosit: $reason.';
+  }
+
+  @override
+  String get desktopPolicySet => 'Setat de administrator';
 
   @override
   String desktopPopupOn(String line) {
@@ -2892,6 +2943,11 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get signInPasskeyNone => 'Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.';
+
+  @override
+  String signInPresetServer(String host) {
+    return 'Administratorul a setat acest server: $host';
+  }
 
   @override
   String signInProvider(String name) {
