@@ -27,15 +27,28 @@ Future<String> _screen() async {
   return _shell(['cat', '/sdcard/neopbx-ui.xml']);
 }
 
-/// Taps the first of these buttons of Android's permission question once it shows
-Future<void> _tap(List<String> ids) async {
+/// The question Android asks on screen, by its sentence, '' for none. The
+/// camera app asks its own on its first start ("Allow Camera to ..."), so
+/// only a question that names NeoPBX is about this app.
+String _questionOn(String ui) =>
+    RegExp('resource-id="${RegExp.escape('$_question:id/permission_message')}"').hasMatch(ui)
+    ? RegExp(r'text="([^"]*)"[^>]*resource-id="[^"]*permission_message"').firstMatch(ui)?.group(1) ??
+          RegExp(r'resource-id="[^"]*permission_message"[^>]*text="([^"]*)"').firstMatch(ui)?.group(1) ??
+          ''
+    : '';
+
+bool _asksForNeoPbx(String ui) => _questionOn(ui).contains('NeoPBX');
+
+/// Taps the first of these buttons of NeoPBX's permission question once it
+/// shows, and gives back the screen it tapped on
+Future<String> _tap(List<String> ids) async {
   final end = DateTime.now().add(const Duration(seconds: 40));
   while (DateTime.now().isBefore(end)) {
     final ui = await _screen();
     // A slow emulator can show "System UI isn't responding" over the question: wait
     if (await _tapId(ui, 'android:id/aerr_wait')) continue;
     for (final id in ids) {
-      if (await _tapId(ui, id)) return;
+      if (_asksForNeoPbx(ui) && await _tapId(ui, id)) return ui;
     }
     await Future<void>.delayed(const Duration(milliseconds: 500));
   }
@@ -114,11 +127,24 @@ Future<void> _shot(String name) async {
   await file.writeAsBytes(r.stdout as List<int>);
 }
 
+/// Waits for the camera app with the permission already given: a question
+/// for NeoPBX fails the step; the camera app's own first-start question is
+/// answered so it can come up
 Future<void> _cameraAppOpens() async {
   final end = DateTime.now().add(const Duration(seconds: 40));
   while (DateTime.now().isBefore(end)) {
     final front = await _front();
     if (_isCamera(front)) return;
+    if (front.contains(_question)) {
+      final ui = await _screen();
+      if (_asksForNeoPbx(ui)) throw StateError('NeoPBX was asked for the camera again: ${_questionOn(ui)}');
+      for (final id in [
+        '$_question:id/permission_allow_foreground_only_button',
+        '$_question:id/permission_allow_button',
+      ]) {
+        if (await _tapId(ui, id)) break;
+      }
+    }
     await Future<void>.delayed(const Duration(milliseconds: 500));
   }
   throw StateError('the camera app did not open: ${await _front()}');
@@ -141,7 +167,9 @@ Future<void> main() async {
     'refused once when asked: the photo says the camera is off': () async {
       await _shell(['pm', 'clear-permission-flags', _app, _camera, 'user-fixed', 'user-set']);
       final answer = takePhoto();
-      await _tap(['$_question:id/permission_deny_button']);
+      final asked = await _tap(['$_question:id/permission_deny_button']);
+      // The question names the app: what "allowed before" relies on to tell it from the camera app's own
+      _expect(_questionOn(asked), (v) => '$v'.contains('NeoPBX'), 'a question naming NeoPBX');
       _expect(await answer, (v) => v == 'camera_denied:once', 'camera_denied:once');
     },
     'allowed when asked: the phone camera app opens': () async {
@@ -155,8 +183,9 @@ Future<void> main() async {
       await _shell(['pm', 'grant', _app, _camera]);
       final answer = takePhoto();
       await _cameraAppOpens();
+      // No question for NeoPBX; the camera app may ask for its own permissions on its first start
       final ui = await _screen();
-      _expect(ui.contains('$_question:id/permission_deny_button'), (v) => v == false, 'no question');
+      _expect(_questionOn(ui), (v) => !'$v'.contains('NeoPBX'), 'no question for NeoPBX');
       await _leaveCamera();
       _expect(await answer, (v) => v == 'no_photo', 'no_photo');
     },
