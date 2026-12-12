@@ -1,7 +1,9 @@
 @Tags(['shots'])
 library;
 
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -9,10 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/display_time.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
 import 'package:neopbx/features/fax/fax_files.dart';
+import 'package:neopbx/features/fax/fax_image.dart';
 import 'package:neopbx/features/fax/fax_models.dart';
 import 'package:neopbx/features/fax/fax_providers.dart';
 import 'package:neopbx/features/fax/fax_repository.dart';
@@ -116,6 +121,69 @@ void main() {
     }, skip: out.isEmpty);
   }
 
+  for (final dark in [false, true]) {
+    final look = dark ? 'dark' : 'light';
+
+    testWidgets('phone fax call $look', (tester) async {
+      await pump(
+        tester,
+        dark: dark,
+        overrides: [
+          callStateSourceProvider.overrideWithValue(
+            _FixedCall(
+              const CallViewState(
+                party: CallParty(name: 'Nordlicht Bäckerei', number: '+49 30 23125 417'),
+                phase: CallPhase.active,
+                elapsed: Duration(seconds: 48),
+                fax: CallFax(incoming: true, boxName: 'Clara Fernhill', stage: 'connected', page: 2, pagesDone: 1),
+              ),
+            ),
+          ),
+        ],
+      );
+      await shoot(tester, 'phone-call-$look');
+    }, skip: out.isEmpty);
+
+    testWidgets('phone take as fax $look', (tester) async {
+      await pump(
+        tester,
+        dark: dark,
+        overrides: [
+          callStateSourceProvider.overrideWithValue(
+            _FixedCall(
+              const CallViewState(
+                party: CallParty(name: '+49 30 23125 417'),
+                phase: CallPhase.active,
+                elapsed: Duration(seconds: 6),
+                takeFaxAllowed: true,
+              ),
+            ),
+          ),
+        ],
+      );
+      await shoot(tester, 'phone-takefax-$look');
+    }, skip: out.isEmpty);
+
+    testWidgets('phone scan $look', (tester) async {
+      await pump(tester, dark: dark);
+      final photo = (await tester.runAsync(_deskPhoto))!;
+      final gray = (await tester.runAsync(() => decodeGray(photo)))!;
+      final corners = findPageCorners(gray);
+      final nav = Navigator.of(tester.element(find.byType(Scaffold).first));
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => FaxCropScreen(photo: photo, corners: corners),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pumpAndSettle();
+      await shoot(tester, 'phone-scan-$look');
+    }, skip: out.isEmpty);
+  }
+
   testWidgets(
     'desktop window',
     (tester) async {
@@ -141,7 +209,7 @@ void main() {
   // Light and dark side by side, as the pull request shows them. Runs last.
   testWidgets('pairs', (tester) async {
     await tester.runAsync(() async {
-      for (final scene in ['list', 'reader', 'progress', 'sender']) {
+      for (final scene in ['list', 'reader', 'progress', 'sender', 'call', 'takefax', 'scan']) {
         final light = File('$out/phone-$scene-light.png');
         final dark = File('$out/phone-$scene-dark.png');
         if (!light.existsSync() || !dark.existsSync()) continue;
@@ -166,4 +234,45 @@ void main() {
   }, skip: out.isEmpty);
 
   test('the strip sections', () => expect(StripSection.values, contains(StripSection.fax)));
+}
+
+class _FixedCall implements CallStateSource {
+  _FixedCall(this.current);
+
+  @override
+  final CallViewState? current;
+
+  @override
+  Stream<CallViewState?> get changes => const Stream.empty();
+
+  @override
+  CallActions get actions => CallActions.none;
+
+  @override
+  bool get microphoneAllowed => true;
+}
+
+/// A sheet of paper photographed at an angle on a dark desk.
+Future<Uint8List> _deskPhoto() async {
+  const w = 900, h = 1200;
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder)
+    ..drawRect(const ui.Rect.fromLTWH(0, 0, 900, 1200), ui.Paint()..color = const ui.Color(0xFF4A4540));
+  final sheet = ui.Path()
+    ..moveTo(170, 140)
+    ..lineTo(760, 200)
+    ..lineTo(820, 1080)
+    ..lineTo(90, 1010)
+    ..close();
+  canvas.drawPath(sheet, ui.Paint()..color = const ui.Color(0xFFEDEAE2));
+  final ink = ui.Paint()
+    ..color = const ui.Color(0xFF26231F)
+    ..strokeWidth = 6;
+  for (var i = 0; i < 16; i++) {
+    final y = 260.0 + i * 44;
+    canvas.drawLine(ui.Offset(200 - i * 4.0, y), ui.Offset(i.isEven ? 700 : 560, y + 18), ink);
+  }
+  final image = await recorder.endRecording().toImage(w, h);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return data!.buffer.asUint8List();
 }
