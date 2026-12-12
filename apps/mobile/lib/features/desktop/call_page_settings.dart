@@ -48,9 +48,8 @@ class _CallPageSettingsViewState extends ConsumerState<CallPageSettingsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GroupLabel(l10n.desktopCallPageTitle),
-        const Hairline(),
-        const SizedBox(height: NeoSpace.s3),
+        // The field's own label is the heading: no second one above it.
+        const SizedBox(height: NeoSpace.s5),
         NeoTextField(
           fieldKey: const ValueKey('desktop-call-page'),
           label: l10n.desktopCallPageTitle,
