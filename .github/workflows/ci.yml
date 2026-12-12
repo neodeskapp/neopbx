@@ -113,6 +113,8 @@
 #                           apps/mobile/integration_test/desktop_smoke_test.dart,
 #                           apps/mobile/tool/ci_desktop_smoke.sh,
 #                           apps/mobile/tool/fake_server.dart,
+#                           apps/mobile/tool/ci_desktop_packages.sh,
+#                           apps/mobile/tool/package_macos.sh,
 #                           apps/mobile/pubspec.yaml,
 #                           apps/mobile/pubspec.lock,
 #                           apps/mobile/packages/*/pubspec.yaml,
@@ -3190,7 +3192,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
-            -x apps/mobile/tool/package_linux.sh apps/mobile/tool/package_windows.sh \
+            -x apps/mobile/tool/package_linux.sh apps/mobile/tool/package_windows.sh apps/mobile/tool/package_macos.sh \
             apps/mobile/tool/ci_desktop_packages.sh
 
       - uses: ./.github/actions/flutter
@@ -3873,6 +3875,21 @@ jobs:
       - name: Smoke test on macOS
         working-directory: apps/mobile
         run: bash tool/ci_desktop_smoke.sh macos optional
+
+      # The disk image (docs/mobile.md, "Packages"): the release build
+      # packaged (tool/package_macos.sh), its app copied to Applications,
+      # started and removed (tool/ci_desktop_packages.sh)
+      - name: The disk image, installed, started and removed
+        working-directory: apps/mobile
+        run: bash tool/ci_desktop_packages.sh "$(cat ../../VERSION)"
+
+      - name: Keep the disk image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-packages-macos
+          path: apps/mobile/build/packages/
+          if-no-files-found: error
+          retention-days: 14
 
   # The Electron desktop app's unsigned dmg (docs/apps.md)
   apps-macos:

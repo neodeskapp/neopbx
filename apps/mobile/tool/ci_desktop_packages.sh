@@ -6,7 +6,9 @@
 #   - Linux (tool/package_linux.sh): the deb with apt, the AppImage as it
 #     is, the rpm with dnf in a Fedora container;
 #   - Windows (tool/package_windows.sh, in Git Bash): the installer for one
-#     person silently, the MSI with msiexec and a preset server.
+#     person silently, the MSI with msiexec and a preset server;
+#   - macOS (tool/package_macos.sh): the disk image, its app copied to
+#     Applications as a person would, and deleted again.
 #
 # Started, each must write its start with the build's version into the app's
 # log and keep running; removed, nothing of it may stay. Usage, from
@@ -20,6 +22,7 @@ cd "$(dirname "$0")/.."
 case "$(uname -s)" in
   Linux) system=linux ;;
   MINGW* | MSYS*) system=windows ;;
+  Darwin) system=macos ;;
   *) echo "ci_desktop_packages.sh: no packages for $(uname -s)" >&2; exit 2 ;;
 esac
 # The API client is not in git; the build compiles before its hook has
@@ -158,6 +161,33 @@ windows() {
   [ "${code//[$'\r\n ']/}" = 0 ] || fail "msiexec /x ended with $code"
   [ ! -e "$program_files" ] || fail "$program_files is still there after uninstalling the MSI"
   echo "MSI: installed with a preset server, started and removed"
+}
+
+macos() {
+  local dmg mount=/Volumes/NeoPBX app=/Applications/NeoPBX.app
+  dmg="$(ls "$packages"/neopbx-desktop-"$version"-macos-*.dmg)"
+
+  # From the disk image to Applications, as a person would.
+  hdiutil attach -nobrowse -quiet -mountpoint "$mount" "$dmg"
+  [ -L "$mount/Applications" ] || fail "the disk image has no link to Applications"
+  cp -R "$mount/NeoPBX.app" /Applications/
+  hdiutil detach -quiet "$mount"
+  [ "$(cat "$app/Contents/MacOS/package-kind")" = dmg ] || fail "the disk image's package kind is not dmg"
+  codesign --verify --deep "$app" || fail "the app's signature does not hold"
+
+  # Started as a new person (its folder in HOME).
+  local home
+  home="$(mktemp -d)"
+  HOME="$home" "$app/Contents/MacOS/NeoPBX" >"$home/out.log" 2>&1 &
+  local pid=$!
+  started "$home/Library/Application Support/org.neopbx.app/logs" "$pid" "disk image" "$home/out.log"
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+
+  # Removed as a person would: the app to the bin.
+  rm -rf "$app"
+  [ ! -e "$app" ] || fail "$app is still there"
+  echo "disk image: installed, started and removed"
 }
 
 "$system"
