@@ -729,6 +729,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get chatBackToList => 'Powrót do rozmów';
 
   @override
+  String get chatCameraOff =>
+      'Aparat jest wyłączony dla NeoPBX. Włącz Aparat dla NeoPBX w ustawieniach telefonu i spróbuj ponownie.';
+
+  @override
   String get chatCameraUnavailable => 'Na tym urządzeniu nie ma dostępnego aparatu.';
 
   @override

@@ -216,6 +216,7 @@
   "chatAttach": "chat.attach",
   "chatAttachedFiles": "chat.attached_files",
   "chatBackToList": "chat.back_to_list",
+  "chatCameraOff": "mobile.chat.camera_off",
   "chatCameraUnavailable": "mobile.chat.camera_unavailable",
   "chatCancelEdit": "chat.cancel_edit",
   "chatCancelReply": "chat.cancel_reply",

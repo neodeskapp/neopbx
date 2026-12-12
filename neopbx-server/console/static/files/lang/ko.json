@@ -6258,6 +6258,7 @@
       "your_room": "내 회의실"
     },
     "chat": {
+      "camera_off": "NeoPBX의 카메라가 꺼져 있습니다. 휴대전화 설정에서 NeoPBX의 카메라를 켠 다음 다시 시도하세요.",
       "camera_unavailable": "이 기기에서 카메라를 사용할 수 없습니다.",
       "choose_file": "파일 선택",
       "choose_photo": "사진 선택",

@@ -8,8 +8,10 @@ import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/display_time.dart';
 import 'package:neopbx/core/events/live_events.dart';
+import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/chat/chat_platform.dart';
 import 'package:neopbx/features/fax/fax_files.dart';
 import 'package:neopbx/features/fax/fax_models.dart';
 import 'package:neopbx/features/fax/fax_providers.dart';
@@ -32,7 +34,8 @@ void main() {
     WidgetTester tester, {
     FaxRepository? repo,
     FakeFaxFiles? files,
-    FakeFaxScanner? scanner,
+    FaxScanner? scanner,
+    AppPermissions? permissions,
     List<Override> overrides = const [],
     Duration emergencyLookup = Duration.zero,
   }) async {
@@ -43,6 +46,7 @@ void main() {
       faxRepository: repo,
       faxFiles: files,
       faxScanner: scanner,
+      appPermissions: permissions,
       overrides: [
         faxClockProvider.overrideWithValue(() => faxNow),
         liveEventMessagesProvider.overrideWith((ref) => live.stream),
@@ -467,6 +471,55 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('fax-add-scan')));
       await tester.pumpAndSettle();
       expect(find.text('This device has no camera to scan with.'), findsOneWidget);
+    });
+
+    testWidgets('the camera off for NeoPBX: the scan says how to turn it on and opens the phone settings', (
+      tester,
+    ) async {
+      final repo = await sampleRepository(tester);
+      final permissions = FakeAppPermissions();
+      // The plain camera path on Android, over the chat platform's photo
+      final platform = FakeChatPlatform(cameraDenied: 'for_good');
+      await pump(tester, repo: repo, scanner: CameraFaxScanner(platform), permissions: permissions);
+      await openSender(tester);
+      await tester.tap(find.byKey(const ValueKey('fax-add-scan')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("The camera is off for NeoPBX. Turn on Camera for NeoPBX in the phone's settings, then try again."),
+        findsOneWidget,
+      );
+      expect(find.text('This device has no camera to scan with.'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('fax-camera-settings')));
+      await tester.pumpAndSettle();
+      expect(permissions.openedSettingsCount, 1);
+    });
+
+    testWidgets('the scan tells a refusal from a phone without a camera', (tester) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (c) {
+              ctx = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      Future<FaxScanProblem?> problemOf(FakeChatPlatform p) async {
+        try {
+          await CameraFaxScanner(p).scan(ctx, firstNumber: 1);
+          return null;
+        } on FaxScanException catch (e) {
+          return e.problem;
+        }
+      }
+
+      expect(await problemOf(FakeChatPlatform(cameraDenied: 'once')), FaxScanProblem.cameraOff);
+      expect(await problemOf(FakeChatPlatform(cameraDenied: 'for_good')), FaxScanProblem.cameraOff);
+      expect(await problemOf(FakeChatPlatform(cameraUnavailable: true)), FaxScanProblem.noCamera);
+      // Allowed: the camera app opens, and closing it without a photo ends the scan
+      expect(await problemOf(FakeChatPlatform()), isNull);
     });
 
     testWidgets('someone who may not send is told once, with no fields', (tester) async {

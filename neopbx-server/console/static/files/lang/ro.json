@@ -6258,6 +6258,7 @@
       "your_room": "Sala ta"
     },
     "chat": {
+      "camera_off": "Camera este oprită pentru NeoPBX. Activează Camera pentru NeoPBX în setările telefonului, apoi încearcă din nou.",
       "camera_unavailable": "Nu există o cameră disponibilă pe acest dispozitiv.",
       "choose_file": "Alege un fișier",
       "choose_photo": "Alege o fotografie",

@@ -217,6 +217,7 @@
   "chatAttach": "Liitä tiedostoja",
   "chatAttachedFiles": "Liitetiedostot",
   "chatBackToList": "Takaisin keskusteluihin",
+  "chatCameraOff": "Kamera on poistettu käytöstä NeoPBX:ltä. Ota Kamera käyttöön NeoPBX:lle puhelimen asetuksista ja yritä uudelleen.",
   "chatCameraUnavailable": "Tässä laitteessa ei ole kameraa.",
   "chatCancelEdit": "Lopeta muokkaus",
   "chatCancelReply": "Lopeta vastaaminen",

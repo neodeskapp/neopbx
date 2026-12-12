@@ -217,6 +217,7 @@
   "chatAttach": "Bifoga filer",
   "chatAttachedFiles": "Bifogade filer",
   "chatBackToList": "Tillbaka till konversationerna",
+  "chatCameraOff": "Kameran är avstängd för NeoPBX. Slå på Kamera för NeoPBX i telefonens inställningar och försök igen.",
   "chatCameraUnavailable": "Ingen kamera finns tillgänglig på den här enheten.",
   "chatCancelEdit": "Avbryt redigering",
   "chatCancelReply": "Avbryt svar",

@@ -494,7 +494,9 @@ action and setting is left out.
   at the server's next width step, swipe and pinch on a phone; where there is room a strip of
   pages beside it and the arrow keys. Opening a received fax marks it read. Answer by fax, Call,
   Share PDF, and under More: Download as PDF, Forward by mail, Mark unread, Delete. Stop on a fax
-  that runs, Send again on one that failed or was stopped. Share PDF and Download write the PDF to
+  that runs, Send again on one that failed or was stopped. Share PDF opens the phone's share sheet
+  (the chat channel's `shareFile`: `ACTION_SEND` on Android, the activity sheet on iOS), not a
+  viewer. Share PDF and Download write the PDF to
   the app's cache (`fax/` in the chat's cache folder, which no backup takes); only the latest stays,
   and signing out of any phone system removes it. Pages and scans stay in memory.
 - **The sender** (`FaxSenderScreen`): a number, or a phonebook contact with a fax number found by
@@ -507,9 +509,13 @@ action and setting is left out.
   extension) is told so once. A printout (`faxSenderSeedProvider`) opens the sender with its pages.
 - **The scan** (`fax_scan.dart`, `fax_image.dart`): behind `FaxScanner`. On iOS VisionKit's
   document camera (`org.neopbx.app/fax_scanner` in `AppDelegate.swift`) takes several pages and
-  straightens them; elsewhere, and where VisionKit is not supported (the simulator), the camera of
-  the chat takes a photo, the page's edges are found (the largest bright region on a darker
-  ground), the person can move its corners, and the page is straightened (a homography). Every
+  straightens them; elsewhere, and where VisionKit is not supported (the simulator), the phone's
+  default camera app takes a photo (the chat's `takePhoto`, Android's `ACTION_IMAGE_CAPTURE`), the
+  page's edges are found (the largest bright region on a darker ground), the person can move its
+  corners, and the page is straightened (a homography). On Android the app asks for the camera
+  permission first (`CameraGate.kt`), since the app declares it for the QR scan and Android then
+  refuses the camera app without it; refused once or for good, the sender and the chat say that
+  the camera is off for NeoPBX and offer **Open phone settings**. Every
   page then becomes black and white against its neighbourhood (an adaptive threshold), so shadows
   turn white and strokes stay black, and goes up as PNG. Android's own document scanner is part
   of Google Play services under Google's terms, which the app's licence rules leave out.

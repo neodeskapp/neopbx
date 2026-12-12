@@ -217,6 +217,7 @@
   "chatAttach": "Anexar arquivos",
   "chatAttachedFiles": "Ficheiros anexados",
   "chatBackToList": "Voltar às conversas",
+  "chatCameraOff": "A câmera está desativada para o NeoPBX. Ative Câmera para o NeoPBX nas configurações do telefone e tente novamente.",
   "chatCameraUnavailable": "Não há câmera disponível neste dispositivo.",
   "chatCancelEdit": "Parar de editar",
   "chatCancelReply": "Parar de responder",

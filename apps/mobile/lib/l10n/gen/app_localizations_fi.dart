@@ -726,6 +726,10 @@ class AppLocalizationsFi extends AppLocalizations {
   String get chatBackToList => 'Takaisin keskusteluihin';
 
   @override
+  String get chatCameraOff =>
+      'Kamera on poistettu käytöstä NeoPBX:ltä. Ota Kamera käyttöön NeoPBX:lle puhelimen asetuksista ja yritä uudelleen.';
+
+  @override
   String get chatCameraUnavailable => 'Tässä laitteessa ei ole kameraa.';
 
   @override

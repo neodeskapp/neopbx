@@ -721,6 +721,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatBackToList => '返回会话列表';
 
   @override
+  String get chatCameraOff => 'NeoPBX 的相机已关闭。请在手机设置中为 NeoPBX 开启相机，然后重试。';
+
+  @override
   String get chatCameraUnavailable => '此设备没有可用的摄像头。';
 
   @override
@@ -4774,6 +4777,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatBackToList => '返回對話清單';
+
+  @override
+  String get chatCameraOff => 'NeoPBX 的相機已關閉。請在手機設定中為 NeoPBX 開啟相機，然後再試一次。';
 
   @override
   String get chatCameraUnavailable => '此裝置沒有可用的相機。';

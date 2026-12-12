@@ -6258,6 +6258,7 @@
       "your_room": "Dit rum"
     },
     "chat": {
+      "camera_off": "Kameraet er slået fra for NeoPBX. Slå Kamera til for NeoPBX i telefonens indstillinger, og prøv igen.",
       "camera_unavailable": "Der er intet kamera på denne enhed.",
       "choose_file": "Vælg en fil",
       "choose_photo": "Vælg et foto",

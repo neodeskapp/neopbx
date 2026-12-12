@@ -6258,6 +6258,7 @@
       "your_room": "Tvoje místnost"
     },
     "chat": {
+      "camera_off": "Fotoaparát je pro NeoPBX vypnutý. Zapněte Fotoaparát pro NeoPBX v nastavení telefonu a zkuste to znovu.",
       "camera_unavailable": "Na tomto zařízení není dostupný fotoaparát.",
       "choose_file": "Vybrat soubor",
       "choose_photo": "Vybrat fotku",

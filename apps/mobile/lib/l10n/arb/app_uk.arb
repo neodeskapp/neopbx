@@ -217,6 +217,7 @@
   "chatAttach": "Додати файли",
   "chatAttachedFiles": "Прикріплені файли",
   "chatBackToList": "Назад до розмов",
+  "chatCameraOff": "Камеру для NeoPBX вимкнено. Увімкніть Камеру для NeoPBX у налаштуваннях телефона й спробуйте ще раз.",
   "chatCameraUnavailable": "На цьому пристрої камера недоступна.",
   "chatCancelEdit": "Скасувати редагування",
   "chatCancelReply": "Скасувати відповідь",

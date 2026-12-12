@@ -6258,6 +6258,7 @@
       "your_room": "Twój pokój"
     },
     "chat": {
+      "camera_off": "Aparat jest wyłączony dla NeoPBX. Włącz Aparat dla NeoPBX w ustawieniach telefonu i spróbuj ponownie.",
       "camera_unavailable": "Na tym urządzeniu nie ma dostępnego aparatu.",
       "choose_file": "Wybierz plik",
       "choose_photo": "Wybierz zdjęcie",

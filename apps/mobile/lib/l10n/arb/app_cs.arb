@@ -217,6 +217,7 @@
   "chatAttach": "Přiložit soubory",
   "chatAttachedFiles": "Přiložené soubory",
   "chatBackToList": "Zpět na konverzace",
+  "chatCameraOff": "Fotoaparát je pro NeoPBX vypnutý. Zapněte Fotoaparát pro NeoPBX v nastavení telefonu a zkuste to znovu.",
   "chatCameraUnavailable": "Na tomto zařízení není dostupný fotoaparát.",
   "chatCancelEdit": "Zrušit úpravu",
   "chatCancelReply": "Zrušit odpověď",

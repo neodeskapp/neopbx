@@ -1,0 +1,142 @@
+// Android's camera permission for a photo (chat photos and fax scans) on an
+// emulator, as a person meets it: refused for good, refused once when
+// asked, allowed when asked, allowed before; and Share PDF of a fax opening
+// the share sheet. The host sets the permission
+// with adb and answers Android's question by tapping its button; the app
+// side (camera_permission.dart) takes the photo through the real channel.
+//
+//   flutter drive --driver=test_driver/camera_permission_test.dart \
+//     --target=test_driver/camera_permission.dart
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_driver/flutter_driver.dart';
+
+const _app = 'org.neopbx.app';
+const _camera = 'android.permission.CAMERA';
+const _question = 'com.android.permissioncontroller';
+
+Future<String> _shell(List<String> args) async {
+  final r = await Process.run('adb', ['shell', ...args]);
+  return '${r.stdout}';
+}
+
+/// The screen as Android's accessibility sees it
+Future<String> _screen() async {
+  await _shell(['uiautomator', 'dump', '/sdcard/neopbx-ui.xml']);
+  return _shell(['cat', '/sdcard/neopbx-ui.xml']);
+}
+
+/// Taps the first of these buttons of Android's permission question once it shows
+Future<void> _tap(List<String> ids) async {
+  final end = DateTime.now().add(const Duration(seconds: 40));
+  while (DateTime.now().isBefore(end)) {
+    final ui = await _screen();
+    // A slow emulator can show "System UI isn't responding" over the question: wait
+    if (await _tapId(ui, 'android:id/aerr_wait')) continue;
+    for (final id in ids) {
+      if (await _tapId(ui, id)) return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+  throw StateError('Android did not ask for the camera (${ids.join(', ')})');
+}
+
+/// Taps the button with this id when the screen has it
+Future<bool> _tapId(String ui, String id) async {
+  final m = RegExp('resource-id="${RegExp.escape(id)}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"')
+      .firstMatch(ui);
+  if (m == null) return false;
+  final x = (int.parse(m[1]!) + int.parse(m[3]!)) ~/ 2;
+  final y = (int.parse(m[2]!) + int.parse(m[4]!)) ~/ 2;
+  await _shell(['input', 'tap', '$x', '$y']);
+  return true;
+}
+
+/// The activity in front: the phone's camera app once the photo starts
+Future<String> _front() async {
+  final out = await _shell(['dumpsys', 'activity', 'activities']);
+  return RegExp(r'(?:mResumedActivity|topResumedActivity)[^\n]*').firstMatch(out)?.group(0) ?? '';
+}
+
+Future<void> _cameraAppOpens() async {
+  final end = DateTime.now().add(const Duration(seconds: 40));
+  while (DateTime.now().isBefore(end)) {
+    final front = await _front();
+    if (front.isNotEmpty && !front.contains('$_app/') && !front.contains(_question)) return;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+  throw StateError('the camera app did not open: ${await _front()}');
+}
+
+void _expect(Object? actual, bool Function(Object?) ok, String want) {
+  if (!ok(actual)) throw StateError('expected $want, got $actual');
+}
+
+Future<void> main() async {
+  final driver = await FlutterDriver.connect();
+  Future<String> takePhoto() => driver.requestData('takePhoto', timeout: const Duration(minutes: 2));
+  final steps = <String, Future<void> Function()>{
+    'refused for good: nothing is asked, and the photo says the camera is off': () async {
+      await _shell(['pm', 'revoke', _app, _camera]);
+      await _shell(['pm', 'set-permission-flags', _app, _camera, 'user-fixed']);
+      final got = await takePhoto();
+      _expect(got, (v) => v == 'camera_denied:for_good', 'camera_denied:for_good');
+    },
+    'refused once when asked: the photo says the camera is off': () async {
+      await _shell(['pm', 'clear-permission-flags', _app, _camera, 'user-fixed', 'user-set']);
+      final answer = takePhoto();
+      await _tap(['$_question:id/permission_deny_button']);
+      _expect(await answer, (v) => v == 'camera_denied:once', 'camera_denied:once');
+    },
+    'allowed when asked: the phone camera app opens': () async {
+      await _shell(['pm', 'clear-permission-flags', _app, _camera, 'user-fixed', 'user-set']);
+      final answer = takePhoto();
+      await _tap([
+        '$_question:id/permission_allow_foreground_only_button',
+        '$_question:id/permission_allow_button',
+        '$_question:id/permission_allow_one_time_button',
+      ]);
+      await _cameraAppOpens();
+      // Back out of the camera app without a photo
+      await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
+      _expect(await answer, (v) => v == 'no_photo', 'no_photo');
+    },
+    'allowed before: the phone camera app opens without a question': () async {
+      await _shell(['pm', 'grant', _app, _camera]);
+      final answer = takePhoto();
+      await _cameraAppOpens();
+      final ui = await _screen();
+      _expect(ui.contains('$_question:id/permission_deny_button'), (v) => v == false, 'no question');
+      await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
+      _expect(await answer, (v) => v == 'no_photo', 'no_photo');
+    },
+  };
+  steps['Share PDF opens the share sheet with apps that send the file, not a viewer (#1525)'] = () async {
+    _expect(await driver.requestData('sharePdf'), (v) => v == 'shared', 'shared');
+    // Bluetooth and Nearby Share take a file to send (ACTION_SEND) but do not open one to view
+    bool sends(String ui) => ui.contains('text="Bluetooth"') || ui.contains('text="Nearby Share"');
+    final end = DateTime.now().add(const Duration(seconds: 30));
+    var ui = '';
+    while (DateTime.now().isBefore(end) && !sends(ui)) {
+      ui = await _screen();
+      if (await _tapId(ui, 'android:id/aerr_wait')) ui = '';
+    }
+    final texts = RegExp(r'text="([^"]+)"').allMatches(ui).map((m) => m[1]).toSet().join(' | ');
+    _expect(texts, (_) => sends(ui), 'the share sheet (Bluetooth, Nearby Share)');
+    _expect(ui.contains('Open with'), (v) => v == false, 'no "Open with"');
+    await _shell(['input', 'keyevent', 'KEYCODE_BACK']);
+  };
+  var failed = 0;
+  for (final MapEntry(key: name, value: step) in steps.entries) {
+    try {
+      await step();
+      stdout.writeln('ok: $name');
+    } on Object catch (e) {
+      failed++;
+      stdout.writeln('FAILED: $name: $e');
+    }
+  }
+  await driver.close();
+  exit(failed == 0 ? 0 : 1);
+}

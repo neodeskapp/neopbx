@@ -2536,6 +2536,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter build apk --debug
 
+      - name: The app's Kotlin unit tests
+        if: matrix.part == 'android'
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
       - name: Keep Gradle's caches for the next runs
         if: matrix.part == 'android'
         uses: ./.github/actions/gradle
@@ -2588,7 +2593,7 @@ jobs:
         if: matrix.part == 'android'
         run: .github/emulator/sdk.sh 34 google_apis x86_64
 
-      - name: Sign-in on an Android emulator against the seeded server
+      - name: Sign-in, the camera permission and Share PDF on an Android emulator
         if: matrix.part == 'android'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -2607,7 +2612,9 @@ jobs:
             ../../.github/emulator/bounded.sh 600
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
             --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
-            --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET
+            --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET &&
+            ../../.github/emulator/bounded.sh 600
+            flutter drive --driver=test_driver/camera_permission_test.dart --target=test_driver/camera_permission.dart
 
       - name: Keep the emulator's screenshots
         if: always() && matrix.part == 'android'

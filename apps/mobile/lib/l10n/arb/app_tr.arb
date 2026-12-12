@@ -217,6 +217,7 @@
   "chatAttach": "Dosya ekle",
   "chatAttachedFiles": "Ekli dosyalar",
   "chatBackToList": "Konuşmalara dön",
+  "chatCameraOff": "NeoPBX için kamera kapalı. Telefonun ayarlarında NeoPBX için Kamera'yı açın, sonra tekrar deneyin.",
   "chatCameraUnavailable": "Bu cihazda kamera kullanılamıyor.",
   "chatCancelEdit": "Düzenlemeyi bitir",
   "chatCancelReply": "Yanıtı iptal et",

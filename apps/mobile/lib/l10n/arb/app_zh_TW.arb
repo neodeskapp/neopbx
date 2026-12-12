@@ -217,6 +217,7 @@
   "chatAttach": "附加檔案",
   "chatAttachedFiles": "附加檔案",
   "chatBackToList": "返回對話清單",
+  "chatCameraOff": "NeoPBX 的相機已關閉。請在手機設定中為 NeoPBX 開啟相機，然後再試一次。",
   "chatCameraUnavailable": "此裝置沒有可用的相機。",
   "chatCancelEdit": "取消編輯",
   "chatCancelReply": "取消回覆",

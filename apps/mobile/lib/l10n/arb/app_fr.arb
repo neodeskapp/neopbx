@@ -217,6 +217,7 @@
   "chatAttach": "Joindre des fichiers",
   "chatAttachedFiles": "Fichiers joints",
   "chatBackToList": "Retour aux conversations",
+  "chatCameraOff": "L'appareil photo est désactivé pour NeoPBX. Activez Appareil photo pour NeoPBX dans les réglages du téléphone, puis réessayez.",
   "chatCameraUnavailable": "Aucune caméra disponible sur cet appareil.",
   "chatCancelEdit": "Arrêter la modification",
   "chatCancelReply": "Arrêter la réponse",

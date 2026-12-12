@@ -6258,6 +6258,7 @@
       "your_room": "Jouw ruimte"
     },
     "chat": {
+      "camera_off": "De camera staat uit voor NeoPBX. Zet Camera aan voor NeoPBX in de instellingen van de telefoon en probeer het opnieuw.",
       "camera_unavailable": "Op dit apparaat is geen camera beschikbaar.",
       "choose_file": "Kies een bestand",
       "choose_photo": "Kies een foto",

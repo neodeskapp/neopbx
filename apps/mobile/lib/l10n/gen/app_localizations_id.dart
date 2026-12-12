@@ -727,6 +727,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get chatBackToList => 'Kembali ke daftar percakapan';
 
   @override
+  String get chatCameraOff =>
+      'Kamera dimatikan untuk NeoPBX. Aktifkan Kamera untuk NeoPBX di setelan ponsel, lalu coba lagi.';
+
+  @override
   String get chatCameraUnavailable => 'Kamera tidak tersedia di perangkat ini.';
 
   @override

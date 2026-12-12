@@ -217,6 +217,7 @@
   "chatAttach": "Bestanden bijvoegen",
   "chatAttachedFiles": "Bijgevoegde bestanden",
   "chatBackToList": "Terug naar de gesprekken",
+  "chatCameraOff": "De camera staat uit voor NeoPBX. Zet Camera aan voor NeoPBX in de instellingen van de telefoon en probeer het opnieuw.",
   "chatCameraUnavailable": "Op dit apparaat is geen camera beschikbaar.",
   "chatCancelEdit": "Stoppen met bewerken",
   "chatCancelReply": "Stoppen met antwoorden",

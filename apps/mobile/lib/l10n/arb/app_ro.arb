@@ -217,6 +217,7 @@
   "chatAttach": "Atașează fișiere",
   "chatAttachedFiles": "Fișiere atașate",
   "chatBackToList": "Înapoi la conversații",
+  "chatCameraOff": "Camera este oprită pentru NeoPBX. Activează Camera pentru NeoPBX în setările telefonului, apoi încearcă din nou.",
   "chatCameraUnavailable": "Nu există o cameră disponibilă pe acest dispozitiv.",
   "chatCancelEdit": "Oprește editarea",
   "chatCancelReply": "Anulează răspunsul",

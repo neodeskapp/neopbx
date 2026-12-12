@@ -6258,6 +6258,7 @@
       "your_room": "Ditt rum"
     },
     "chat": {
+      "camera_off": "Kameran är avstängd för NeoPBX. Slå på Kamera för NeoPBX i telefonens inställningar och försök igen.",
       "camera_unavailable": "Ingen kamera finns tillgänglig på den här enheten.",
       "choose_file": "Välj en fil",
       "choose_photo": "Välj ett foto",

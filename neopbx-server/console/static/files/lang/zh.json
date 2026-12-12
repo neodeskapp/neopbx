@@ -6258,6 +6258,7 @@
       "your_room": "你的会议室"
     },
     "chat": {
+      "camera_off": "NeoPBX 的相机已关闭。请在手机设置中为 NeoPBX 开启相机，然后重试。",
       "camera_unavailable": "此设备没有可用的摄像头。",
       "choose_file": "选择文件",
       "choose_photo": "选择照片",

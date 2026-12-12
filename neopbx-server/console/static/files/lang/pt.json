@@ -6258,6 +6258,7 @@
       "your_room": "A tua sala"
     },
     "chat": {
+      "camera_off": "A câmera está desativada para o NeoPBX. Ative Câmera para o NeoPBX nas configurações do telefone e tente novamente.",
       "camera_unavailable": "Não há câmera disponível neste dispositivo.",
       "choose_file": "Escolher um arquivo",
       "choose_photo": "Escolher uma foto",

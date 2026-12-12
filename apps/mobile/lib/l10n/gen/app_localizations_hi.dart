@@ -725,6 +725,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatBackToList => 'बातचीत सूची पर लौटें';
 
   @override
+  String get chatCameraOff =>
+      'NeoPBX के लिए कैमरा बंद है। फ़ोन की सेटिंग में NeoPBX के लिए कैमरा चालू करें, फिर दोबारा कोशिश करें।';
+
+  @override
   String get chatCameraUnavailable => 'इस डिवाइस पर कैमरा उपलब्ध नहीं है।';
 
   @override

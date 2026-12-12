@@ -729,6 +729,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chatBackToList => 'Vissza a beszélgetésekhez';
 
   @override
+  String get chatCameraOff =>
+      'A kamera ki van kapcsolva a NeoPBX számára. Kapcsolja be a Kamera engedélyt a NeoPBX-hez a telefon beállításaiban, majd próbálja újra.';
+
+  @override
   String get chatCameraUnavailable => 'Ezen az eszközön nem érhető el kamera.';
 
   @override

@@ -217,6 +217,7 @@
   "chatAttach": "파일 첨부",
   "chatAttachedFiles": "첨부 파일",
   "chatBackToList": "대화 목록으로 돌아가기",
+  "chatCameraOff": "NeoPBX의 카메라가 꺼져 있습니다. 휴대전화 설정에서 NeoPBX의 카메라를 켠 다음 다시 시도하세요.",
   "chatCameraUnavailable": "이 기기에서 카메라를 사용할 수 없습니다.",
   "chatCancelEdit": "편집 취소",
   "chatCancelReply": "답장 취소",

@@ -724,6 +724,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatBackToList => 'العودة إلى المحادثات';
 
   @override
+  String get chatCameraOff =>
+      'الكاميرا متوقفة لتطبيق NeoPBX. شغّل الكاميرا لتطبيق NeoPBX في إعدادات الهاتف، ثم حاول مرة أخرى.';
+
+  @override
   String get chatCameraUnavailable => 'لا تتوفر كاميرا على هذا الجهاز.';
 
   @override

@@ -217,6 +217,7 @@
   "chatAttach": "Vedhæft filer",
   "chatAttachedFiles": "Vedhæftede filer",
   "chatBackToList": "Tilbage til samtalerne",
+  "chatCameraOff": "Kameraet er slået fra for NeoPBX. Slå Kamera til for NeoPBX i telefonens indstillinger, og prøv igen.",
   "chatCameraUnavailable": "Der er intet kamera på denne enhed.",
   "chatCancelEdit": "Stop redigering",
   "chatCancelReply": "Stop svar",

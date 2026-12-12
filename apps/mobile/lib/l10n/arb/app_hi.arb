@@ -217,6 +217,7 @@
   "chatAttach": "फ़ाइलें जोड़ें",
   "chatAttachedFiles": "जुड़ी हुई फ़ाइलें",
   "chatBackToList": "बातचीत सूची पर लौटें",
+  "chatCameraOff": "NeoPBX के लिए कैमरा बंद है। फ़ोन की सेटिंग में NeoPBX के लिए कैमरा चालू करें, फिर दोबारा कोशिश करें।",
   "chatCameraUnavailable": "इस डिवाइस पर कैमरा उपलब्ध नहीं है।",
   "chatCancelEdit": "बदलाव रोकें",
   "chatCancelReply": "उत्तर देना रोकें",

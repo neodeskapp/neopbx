@@ -6258,6 +6258,7 @@
       "your_room": "A te termed"
     },
     "chat": {
+      "camera_off": "A kamera ki van kapcsolva a NeoPBX számára. Kapcsolja be a Kamera engedélyt a NeoPBX-hez a telefon beállításaiban, majd próbálja újra.",
       "camera_unavailable": "Ezen az eszközön nem érhető el kamera.",
       "choose_file": "Fájl kiválasztása",
       "choose_photo": "Fotó kiválasztása",

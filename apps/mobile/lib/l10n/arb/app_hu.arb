@@ -217,6 +217,7 @@
   "chatAttach": "Fájlok csatolása",
   "chatAttachedFiles": "Csatolt fájlok",
   "chatBackToList": "Vissza a beszélgetésekhez",
+  "chatCameraOff": "A kamera ki van kapcsolva a NeoPBX számára. Kapcsolja be a Kamera engedélyt a NeoPBX-hez a telefon beállításaiban, majd próbálja újra.",
   "chatCameraUnavailable": "Ezen az eszközön nem érhető el kamera.",
   "chatCancelEdit": "Szerkesztés megszakítása",
   "chatCancelReply": "Válasz megszakítása",

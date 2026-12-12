@@ -1441,6 +1441,12 @@ abstract class AppLocalizations {
   /// **'Back to the conversations'**
   String get chatBackToList;
 
+  /// Product key mobile.chat.camera_off
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is off for NeoPBX. Turn on Camera for NeoPBX in the phone\'s settings, then try again.'**
+  String get chatCameraOff;
+
   /// Product key mobile.chat.camera_unavailable
   ///
   /// In en, this message translates to:

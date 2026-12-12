@@ -728,6 +728,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get chatBackToList => 'Înapoi la conversații';
 
   @override
+  String get chatCameraOff =>
+      'Camera este oprită pentru NeoPBX. Activează Camera pentru NeoPBX în setările telefonului, apoi încearcă din nou.';
+
+  @override
   String get chatCameraUnavailable => 'Nu există o cameră disponibilă pe acest dispozitiv.';
 
   @override

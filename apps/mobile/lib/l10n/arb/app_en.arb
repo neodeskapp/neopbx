@@ -1030,6 +1030,10 @@
   "@chatBackToList": {
     "description": "Product key chat.back_to_list"
   },
+  "chatCameraOff": "The camera is off for NeoPBX. Turn on Camera for NeoPBX in the phone's settings, then try again.",
+  "@chatCameraOff": {
+    "description": "Product key mobile.chat.camera_off"
+  },
   "chatCameraUnavailable": "No camera is available on this device.",
   "@chatCameraUnavailable": {
     "description": "Product key mobile.chat.camera_unavailable"

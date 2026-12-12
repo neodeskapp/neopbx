@@ -724,6 +724,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get chatBackToList => 'Tilbake til samtalene';
 
   @override
+  String get chatCameraOff =>
+      'Kameraet er slått av for NeoPBX. Slå på Kamera for NeoPBX i telefonens innstillinger, og prøv igjen.';
+
+  @override
   String get chatCameraUnavailable => 'Ingen kamera er tilgjengelig på denne enheten.';
 
   @override

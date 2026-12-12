@@ -217,6 +217,7 @@
   "chatAttach": "Lampirkan file",
   "chatAttachedFiles": "File terlampir",
   "chatBackToList": "Kembali ke daftar percakapan",
+  "chatCameraOff": "Kamera dimatikan untuk NeoPBX. Aktifkan Kamera untuk NeoPBX di setelan ponsel, lalu coba lagi.",
   "chatCameraUnavailable": "Kamera tidak tersedia di perangkat ini.",
   "chatCancelEdit": "Batal ubah",
   "chatCancelReply": "Batal balas",

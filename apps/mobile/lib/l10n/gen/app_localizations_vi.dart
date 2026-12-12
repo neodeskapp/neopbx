@@ -724,6 +724,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatBackToList => 'Quay lại danh sách cuộc trò chuyện';
 
   @override
+  String get chatCameraOff =>
+      'Máy ảnh đang tắt cho NeoPBX. Hãy bật Máy ảnh cho NeoPBX trong phần cài đặt của điện thoại rồi thử lại.';
+
+  @override
   String get chatCameraUnavailable => 'Thiết bị này không có máy ảnh.';
 
   @override

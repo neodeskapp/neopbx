@@ -728,6 +728,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatBackToList => 'Voltar às conversas';
 
   @override
+  String get chatCameraOff =>
+      'A câmera está desativada para o NeoPBX. Ative Câmera para o NeoPBX nas configurações do telefone e tente novamente.';
+
+  @override
   String get chatCameraUnavailable => 'Não há câmera disponível neste dispositivo.';
 
   @override

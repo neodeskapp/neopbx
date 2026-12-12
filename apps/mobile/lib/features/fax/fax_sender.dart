@@ -14,6 +14,7 @@ import '../calls/call_providers.dart';
 import '../contacts/contacts_providers.dart';
 import '../desktop/strip/strip_state.dart';
 import '../dialpad/number_format.dart';
+import '../settings/settings_providers.dart';
 import 'fax_files.dart';
 import 'fax_models.dart';
 import 'fax_progress.dart';
@@ -248,7 +249,11 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
     } on FaxScanException catch (e) {
       if (!mounted) return;
       setState(
-        () => _problem = e.problem == FaxScanProblem.noCamera ? context.l10n.faxNoCamera : context.l10n.faxRefuseFailed,
+        () => _problem = switch (e.problem) {
+          FaxScanProblem.noCamera => context.l10n.faxNoCamera,
+          FaxScanProblem.cameraOff => context.l10n.chatCameraOff,
+          FaxScanProblem.failed => context.l10n.faxRefuseFailed,
+        },
       );
     }
   }
@@ -490,6 +495,16 @@ class _FaxSenderScreenState extends ConsumerState<FaxSenderScreen> {
         Padding(
           padding: const EdgeInsets.only(top: NeoSpace.s4),
           child: NoticeBox(key: const ValueKey('fax-problem'), text: _problem, icon: NeoIcons.problem),
+        ),
+      // The camera is off for NeoPBX: the one place that turns it on
+      if (_problem == l10n.chatCameraOff)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: NeoButton(
+            key: const ValueKey('fax-camera-settings'),
+            label: l10n.settingsOpenPhoneSettings,
+            onPressed: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
+          ),
         ),
     ];
 

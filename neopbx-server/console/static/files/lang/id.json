@@ -6258,6 +6258,7 @@
       "your_room": "Ruang Anda"
     },
     "chat": {
+      "camera_off": "Kamera dimatikan untuk NeoPBX. Aktifkan Kamera untuk NeoPBX di setelan ponsel, lalu coba lagi.",
       "camera_unavailable": "Kamera tidak tersedia di perangkat ini.",
       "choose_file": "Pilih file",
       "choose_photo": "Pilih foto",

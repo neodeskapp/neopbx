@@ -6258,6 +6258,7 @@
       "your_room": "Phòng của bạn"
     },
     "chat": {
+      "camera_off": "Máy ảnh đang tắt cho NeoPBX. Hãy bật Máy ảnh cho NeoPBX trong phần cài đặt của điện thoại rồi thử lại.",
       "camera_unavailable": "Thiết bị này không có máy ảnh.",
       "choose_file": "Chọn tệp",
       "choose_photo": "Chọn ảnh",

@@ -17,7 +17,15 @@ import 'fax_image.dart';
 import 'fax_models.dart';
 
 /// Why a scan could not start.
-enum FaxScanProblem { noCamera, failed }
+/// Why a scan could not start: no camera, the camera turned off for NeoPBX
+/// (Android's permission, refused once or for good), or anything else.
+enum FaxScanProblem { noCamera, cameraOff, failed }
+
+FaxScanProblem _problemOf(PlatformException e) => switch (e.code) {
+  'camera_unavailable' => FaxScanProblem.noCamera,
+  'camera_denied' => FaxScanProblem.cameraOff,
+  _ => FaxScanProblem.failed,
+};
 
 class FaxScanException implements Exception {
   const FaxScanException(this.problem);
@@ -80,7 +88,7 @@ class PlatformFaxScanner implements FaxScanner {
     try {
       paths = await _channel.invokeListMethod<Object?>('scan') ?? const [];
     } on PlatformException catch (e) {
-      throw FaxScanException(e.code == 'camera_unavailable' ? FaxScanProblem.noCamera : FaxScanProblem.failed);
+      throw FaxScanException(_problemOf(e));
     }
     final files = [for (final p in paths.whereType<String>()) File(p)];
     try {
@@ -124,7 +132,7 @@ class CameraFaxScanner implements FaxScanner {
         photo = await _chat.takePhoto();
       } on PlatformException catch (e) {
         if (out.isNotEmpty) break;
-        throw FaxScanException(e.code == 'camera_unavailable' ? FaxScanProblem.noCamera : FaxScanProblem.failed);
+        throw FaxScanException(_problemOf(e));
       }
       if (photo == null || !context.mounted) break;
       final Uint8List bytes;

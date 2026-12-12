@@ -217,6 +217,7 @@
   "chatAttach": "Đính kèm tệp",
   "chatAttachedFiles": "Tệp đính kèm",
   "chatBackToList": "Quay lại danh sách cuộc trò chuyện",
+  "chatCameraOff": "Máy ảnh đang tắt cho NeoPBX. Hãy bật Máy ảnh cho NeoPBX trong phần cài đặt của điện thoại rồi thử lại.",
   "chatCameraUnavailable": "Thiết bị này không có máy ảnh.",
   "chatCancelEdit": "Dừng sửa",
   "chatCancelReply": "Hủy trả lời",

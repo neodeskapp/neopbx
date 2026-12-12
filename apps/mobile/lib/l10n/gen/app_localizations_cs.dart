@@ -724,6 +724,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatBackToList => 'Zpět na konverzace';
 
   @override
+  String get chatCameraOff =>
+      'Fotoaparát je pro NeoPBX vypnutý. Zapněte Fotoaparát pro NeoPBX v nastavení telefonu a zkuste to znovu.';
+
+  @override
   String get chatCameraUnavailable => 'Na tomto zařízení není dostupný fotoaparát.';
 
   @override

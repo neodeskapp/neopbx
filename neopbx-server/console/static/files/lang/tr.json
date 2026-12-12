@@ -6258,6 +6258,7 @@
       "your_room": "Senin odan"
     },
     "chat": {
+      "camera_off": "NeoPBX için kamera kapalı. Telefonun ayarlarında NeoPBX için Kamera'yı açın, sonra tekrar deneyin.",
       "camera_unavailable": "Bu cihazda kamera kullanılamıyor.",
       "choose_file": "Dosya seç",
       "choose_photo": "Fotoğraf seç",

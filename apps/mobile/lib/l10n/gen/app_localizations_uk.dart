@@ -727,6 +727,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chatBackToList => 'Назад до розмов';
 
   @override
+  String get chatCameraOff =>
+      'Камеру для NeoPBX вимкнено. Увімкніть Камеру для NeoPBX у налаштуваннях телефона й спробуйте ще раз.';
+
+  @override
   String get chatCameraUnavailable => 'На цьому пристрої камера недоступна.';
 
   @override
