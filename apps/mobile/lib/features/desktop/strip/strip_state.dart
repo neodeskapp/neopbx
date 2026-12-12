@@ -172,8 +172,11 @@ final stripDockedProvider = Provider<bool>((ref) {
 /// screen the person picked. A window that does not dock is left to the
 /// person.
 final stripWindowProvider = Provider<void>((ref) {
+  final dockLog = ref.read(_dockLogProvider);
   if (!ref.watch(stripDockedProvider)) {
-    _dockLogged = false;
+    // Once when it stops docking, as once when it docks.
+    if (dockLog.logged) appLog?.log('dock', {'on': false});
+    dockLog.logged = false;
     return;
   }
   final strip = ref.watch(stripProvider);
@@ -195,15 +198,19 @@ final stripWindowProvider = Provider<void>((ref) {
     }
     await window.dock(edge: settings.edge, width: width, reserve: StripSize.strip, focus: strip.expanded);
     // Once each time it docks, the saved dock at the start too.
-    if (!_dockLogged) {
-      _dockLogged = true;
+    if (!dockLog.logged) {
+      dockLog.logged = true;
       appLog?.log('dock', {'on': true, 'edge': settings.edge.name, if (target != null) 'screen': rectText(target)});
     }
   }());
 });
 
 /// Whether the log has the dock that holds now.
-bool _dockLogged = false;
+class _DockLog {
+  bool logged = false;
+}
+
+final _dockLogProvider = Provider<_DockLog>((ref) => _DockLog());
 
 /// The incoming-call window's size, as concept C draws it.
 const popupSize = Size(360, 104);

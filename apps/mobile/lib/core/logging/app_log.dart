@@ -6,6 +6,8 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 
+import '../platform/windows_paths.dart';
+
 /// What a field of the log may hold. A value that is not of its kind is
 /// written as `"?"`: the log never holds text a call site did not mean to
 /// put there.
@@ -185,6 +187,7 @@ class AppLog {
     this.maxQueued = 256,
     DateTime Function()? clock,
     @visibleForTesting this.stallWriter = Duration.zero,
+    @visibleForTesting this.stallAfterStart = Duration.zero,
   }) : _clock = clock ?? DateTime.now;
 
   final String directory;
@@ -195,6 +198,10 @@ class AppLog {
 
   /// How long the writer waits before it starts: tests make it stall.
   final Duration stallWriter;
+
+  /// How long the writer waits after it answered, before it writes: tests
+  /// make it stall there too.
+  final Duration stallAfterStart;
 
   String get path => '$directory${Platform.pathSeparator}neopbx.log';
 
@@ -315,6 +322,7 @@ class AppLog {
           windows: defaultTargetPlatform == TargetPlatform.windows,
           mac: defaultTargetPlatform == TargetPlatform.macOS,
           stall: stallWriter,
+          stallAfterStart: stallAfterStart,
         ),
         debugName: 'app log',
         onExit: replies.sendPort,
@@ -346,6 +354,7 @@ class _WriterSetup {
     required this.windows,
     required this.mac,
     required this.stall,
+    required this.stallAfterStart,
   });
 
   final SendPort replies;
@@ -356,6 +365,7 @@ class _WriterSetup {
   final bool windows;
   final bool mac;
   final Duration stall;
+  final Duration stallAfterStart;
 }
 
 /// The writer isolate: makes the folder the account's alone, then appends
@@ -371,6 +381,7 @@ Future<void> _writerMain(_WriterSetup setup) async {
     return;
   }
   setup.replies.send(inbox.sendPort);
+  if (setup.stallAfterStart > Duration.zero) await Future<void>.delayed(setup.stallAfterStart);
   await for (final message in inbox) {
     final list = message as List<Object?>;
     switch (list.first) {
@@ -519,10 +530,13 @@ foreach ($path in ($env:NEOPBX_LOG_FILES -split '\|')) {
 ''';
 
   static Future<String?> _ownerOnlyWindows(String dir, List<String> files) async {
+    // PowerShell from Windows' own folder, never from the environment's.
+    final powershell = windowsPowerShell();
+    if (powershell == null) return 'acl_error';
     final r = await Process.run(
-      'powershell',
+      powershell,
       ['-NoProfile', '-NonInteractive', '-Command', _windowsScript],
-      environment: {'NEOPBX_LOG_DIR': dir, 'NEOPBX_LOG_FILES': files.join('|')},
+      environment: {...windowsHelperEnvironment(), 'NEOPBX_LOG_DIR': dir, 'NEOPBX_LOG_FILES': files.join('|')},
     );
     final out = '${r.stdout}'.trim();
     if (r.exitCode != 0) return 'acl_error';

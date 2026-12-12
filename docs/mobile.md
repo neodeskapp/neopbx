@@ -1196,8 +1196,8 @@ Who else can use the install key and the session on the same computer:
   `%LOCALAPPDATA%\NeoPBX`, macOS `~/Library/Application Support/org.neopbx.app`, Linux
   `$XDG_STATE_HOME/neopbx`), one JSON object per line, rotated at 1 MiB (counted in bytes) with
   three older files kept. It holds the start with the version, the system's version numbers and
-  the screens with their bounds and scaling, the window's place or that the strip docked, docking,
-  lifecycle changes, how many phone systems are signed in, the SIP registration, the calls' states
+  the screens with their bounds and scaling, the window's place, one record each time the strip
+  docks or stops docking (written by the strip's window, `stripWindowProvider`), lifecycle changes, how many phone systems are signed in, the SIP registration, the calls' states
   and statistics (the call diagnostics, which hand the log typed fields, not their text) and
   uncaught errors. Only the events and fields of `logEvents` go in, each value of its kind (a
   number, on or off, an app's own code such as a state's name, a place on the screen, a codec of
@@ -1207,12 +1207,16 @@ Who else can use the install key and the session on the same computer:
   handlers from before run also when logging fails. The folder is the account's alone, also when
   it was there before: mode 700 and its files 600 on Linux and macOS (with any access list taken
   off on macOS), on Windows owned by the account, nothing inherited, the account's full control
-  the only entry, and each file from before taking the folder's list again, all checked after. A
+  the only entry, and each file from before taking the folder's list again, all checked after (by
+  PowerShell from the folder Windows names, `windowsPowerShell`, never from the environment's
+  SystemRoot). A
   folder or file that is a link, or one the app cannot make so, leaves the log off, and the
   diagnostics' code says why (`log.problem`). The files are written on an isolate of their own;
   at most 256 lines wait; the first write that fails switches the log off until the app starts
   again; a line the last run could not finish goes; on a quit the app controls, what waits is
-  written for at most half a second. Settings, About, "Open log folder" shows the folder.
+  written for at most half a second. Without the tray, closing the window first lets the app
+  write what waits (at most 1.5 s, `native/close_flow.h`); a second close while it writes waits
+  for the same answer on Windows and Linux. Settings, About, "Open log folder" shows the folder.
 - **Docked to a screen edge** (Settings, "Dock to the screen edge", off by default): the strip
   alone at the edge, which opens into the column on a call, when the person types or picks a
   section, and folds 2.5 s after the last call and on Esc. Turned on, it docks at an outer edge

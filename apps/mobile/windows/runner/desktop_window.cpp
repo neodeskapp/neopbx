@@ -1,5 +1,7 @@
 #include "desktop_window.h"
 
+#include "../../native/close_flow.h"
+
 #include <flutter/method_channel.h>
 #include <flutter/method_result_functions.h>
 #include <flutter/standard_method_codec.h>
@@ -34,8 +36,8 @@ struct State {
   LONG_PTR ex_style = 0;
   // The tray is there: closing the window hides it instead.
   bool close_to_tray = false;
-  // The app was asked to finish before it quits (its log), or is quitting.
-  bool quitting = false;
+  // Closing without the tray: the app writes its log first (close_flow.h).
+  CloseFlow close;
   // Hidden while docked: the edge is given back until it shows again.
   bool hidden_docked = false;
   // The small incoming-call window over other programs.
@@ -321,7 +323,7 @@ void RegisterDesktopWindowChannel(flutter::BinaryMessenger* messenger, HWND wind
       result->Success();
     } else if (method == "quit") {
       g_state.close_to_tray = false;
-      g_state.quitting = true;
+      g_state.close.OnQuit();
       result->Success();
       // Through WM_DESTROY, which gives the edge back and ends the loop.
       PostMessage(g_state.window, WM_CLOSE, 0, 0);
@@ -397,12 +399,22 @@ std::optional<LRESULT> HandleDesktopWindowMessage(HWND window, UINT message, WPA
             [hide]() { hide(); }));
     return 0;
   }
-  if (message == WM_CLOSE && !g_state.quitting) {
+  if (message == WM_CLOSE) {
     // Without the tray a close quits: the app first writes what its log
     // still holds (lib/core/platform/desktop_window.dart), at most 1.5 s.
-    g_state.quitting = true;
+    // A second close while it writes waits for the same answer.
+    switch (g_state.close.OnRequest()) {
+      case CloseStep::kWait:
+        return 0;
+      case CloseStep::kClose:
+        return std::nullopt;
+      case CloseStep::kAskApp:
+        break;
+    }
     HWND hwnd = window;
-    auto close = [hwnd]() { PostMessage(hwnd, WM_CLOSE, 0, 0); };
+    auto close = [hwnd]() {
+      if (g_state.close.OnWritten()) PostMessage(hwnd, WM_CLOSE, 0, 0);
+    };
     SetTimer(window, kQuitTimer, 1500, nullptr);
     g_channel->InvokeMethod(
         "beforeQuit", nullptr,
@@ -414,7 +426,7 @@ std::optional<LRESULT> HandleDesktopWindowMessage(HWND window, UINT message, WPA
   }
   if (message == WM_TIMER && wparam == kQuitTimer) {
     KillTimer(window, kQuitTimer);
-    PostMessage(window, WM_CLOSE, 0, 0);
+    if (g_state.close.OnWritten()) PostMessage(window, WM_CLOSE, 0, 0);
     return 0;
   }
   if (message == WM_SHOWWINDOW && lparam == 0) {

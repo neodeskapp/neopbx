@@ -463,6 +463,8 @@ void main() {
       'file_access_list',
     );
     expect(macAccessListProblem(const [' 0: user:Clara Fernhill allow write']), 'file_access_list');
+    expect(macAccessListProblem(const [' 0: group:Domain Users deny write,delete']), isNull, reason: 'a deny entry');
+    expect(macAccessListProblem(const [' 0: group:wheel allow write,delete_child']), isNull, reason: 'root\'s group');
   });
 
   testWidgets('Settings say the administrator set the server', (tester) async {
