@@ -46,6 +46,20 @@ export const FAX_STATUSES = [
 ] as const;
 export type FaxStatus = (typeof FAX_STATUSES)[number];
 
+/** How far a fax got (docs/fax.md, Progress) */
+export const FAX_STAGES = [
+	'queued',
+	'retry_wait',
+	'dialling',
+	'connected',
+	'sending',
+	'receiving',
+	'done',
+	'failed',
+	'cancelled'
+] as const;
+export type FaxStage = (typeof FAX_STAGES)[number];
+
 export const Fax = v.object({
 	id: v.string(),
 	box_id: v.string(),
@@ -74,7 +88,10 @@ export const Fax = v.object({
 	read_at: v.nullable(v.string()),
 	created_at: v.string(),
 	started_at: v.nullable(v.string()),
-	finished_at: v.nullable(v.string())
+	finished_at: v.nullable(v.string()),
+	stage: v.optional(v.picklist(FAX_STAGES)),
+	pages_done: v.optional(v.number()),
+	page: v.optional(v.number())
 });
 export type Fax = v.InferOutput<typeof Fax>;
 export const FaxPage = pageOf(Fax);
