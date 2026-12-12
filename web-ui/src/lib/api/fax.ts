@@ -133,6 +133,7 @@ export const FaxSettings = v.object({
 	attempts: v.number(),
 	retry_minutes: v.number(),
 	detect_seconds: v.number(),
+	max_faxes_per_10_minutes: v.number(),
 	cover_template: v.string(),
 	/** Which newly entered numbers listen for fax machines */
 	detect_new_numbers: v.picklist(['all', 'direct', 'off'])

@@ -254,20 +254,25 @@ func TestOnlyAFewUploadsAreConvertedAtOnce(t *testing.T) {
 	})
 }
 
-// A person sends at most SendLimit faxes in SendWindow from the console
-// or the API; the next one says when they may send again.
+// A person sends at most the setting max_faxes_per_10_minutes (30 by
+// default) in SendWindow from the console or the API; the next one says
+// when they may send again.
 func TestAPersonSendsALimitedNumberOfFaxesInARow(t *testing.T) {
 	f := &fixture{now: time.Date(2026, 12, 6, 9, 0, 0, 0, time.UTC)}
 	s := New(Options{Now: func() time.Time { return f.now }})
-	for i := range SendLimit {
+	limit := DefaultSettings().MaxFaxesPer10Minutes
+	if limit != 30 {
+		t.Fatalf("the default limit is %d", limit)
+	}
+	for i := range limit {
 		if ok, _ := s.AllowSend(7); !ok {
 			t.Fatalf("fax %d refused", i+1)
 		}
 		f.now = f.now.Add(time.Second)
 	}
 	ok, wait := s.AllowSend(7)
-	if ok || wait != SendWindow-time.Duration(SendLimit)*time.Second {
-		t.Fatalf("fax %d: %v, wait %s", SendLimit+1, ok, wait)
+	if ok || wait != SendWindow-time.Duration(limit)*time.Second {
+		t.Fatalf("fax %d: %v, wait %s", limit+1, ok, wait)
 	}
 	if ok, _ := s.AllowSend(8); !ok {
 		t.Error("another person was held back")
@@ -275,6 +280,19 @@ func TestAPersonSendsALimitedNumberOfFaxesInARow(t *testing.T) {
 	f.now = f.now.Add(wait)
 	if ok, _ := s.AllowSend(7); !ok {
 		t.Error("still held back after the wait")
+	}
+
+	// The setting is followed at once.
+	c := *s.cache.Load()
+	c.settings.MaxFaxesPer10Minutes = 3
+	s.cache.Store(&c)
+	for i := range 3 {
+		if ok, _ := s.AllowSend(9); !ok {
+			t.Fatalf("with a limit of 3, fax %d refused", i+1)
+		}
+	}
+	if ok, _ := s.AllowSend(9); ok {
+		t.Error("with a limit of 3, the 4th fax went")
 	}
 }
 

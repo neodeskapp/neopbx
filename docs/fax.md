@@ -358,8 +358,10 @@ them together. The server:
    queues the row with status `queued` (`fax.queued`).
 
 Two uploads are turned into pages at a time; another waits up to 30 seconds for its turn and is then
-refused with `fax_busy` (503, `Retry-After`). A person sends at most 30 faxes in 10 minutes from the
-console or the API (`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit.
+refused with `fax_busy` (503, `Retry-After`); the preview waits for the same turn. A person sends at
+most `max_faxes_per_10_minutes` faxes (30 by default) in 10 minutes from the console or the API
+(`fax_rate_limited`, 429, `Retry-After`); mail to fax has its own limit. Both are counted in the
+server's memory, so a restart starts them afresh.
 
 The queue runs two faxes at a time. Before each try it checks that the sender may still send from
 the box: their account is active, and they read the box or, for a department or shared box, hold
@@ -604,6 +606,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `max_upload_bytes`, `max_pages` | 20 MB, 50 | The largest file and the most pages a file may have (1 to 50 MB, 1 to 200 pages) |
 | `cover_template` | empty | The cover page text with `{to_name}`, `{to_number}`, `{from_name}`, `{company}`, `{from_fax}`, `{date}`, `{pages}`, `{subject}`, `{note}`; empty uses the built-in text in the sender's language. A line whose placeholders are all empty is left out |
 | `detect_seconds` | 5 | How long a number or line with fax detection listens from the answer, at most; a person's answer ends it earlier. It never delays the call |
+| `max_faxes_per_10_minutes` | 30 | How many faxes a person sends from the console or the API in 10 minutes |
 | `detect_new_numbers` | `all`; `off` after the update of an install from before | Which newly entered numbers listen: `all`, `direct` (those that lead straight to a person) or `off` |
 | `retention_days` | 365 | How long faxes are kept |
 

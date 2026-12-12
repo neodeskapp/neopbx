@@ -1198,7 +1198,10 @@ type settingsFields struct {
 	Attempts       *int    `json:"attempts"`
 	RetryMinutes   *int    `json:"retry_minutes"`
 	DetectSeconds  *int    `json:"detect_seconds"`
-	CoverTemplate  *string `json:"cover_template"`
+	// MaxFaxesPer10Minutes limits a person's faxes from the console or
+	// the API.
+	MaxFaxesPer10Minutes *int    `json:"max_faxes_per_10_minutes"`
+	CoverTemplate        *string `json:"cover_template"`
 	// DetectNewNumbers is what newly entered numbers do; numbers entered
 	// before keep what they have.
 	DetectNewNumbers *string `json:"detect_new_numbers"`
@@ -1242,6 +1245,7 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 	setInt(&set.Attempts, in.Attempts, "attempts")
 	setInt(&set.RetryMinutes, in.RetryMinutes, "retry_minutes")
 	setInt(&set.DetectSeconds, in.DetectSeconds, "detect_seconds")
+	setInt(&set.MaxFaxesPer10Minutes, in.MaxFaxesPer10Minutes, "max_faxes_per_10_minutes")
 	if in.CoverTemplate != nil && *in.CoverTemplate != set.CoverTemplate {
 		set.CoverTemplate = *in.CoverTemplate
 		changed = append(changed, "cover_template")

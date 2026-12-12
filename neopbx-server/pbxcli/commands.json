@@ -18347,6 +18347,13 @@
           "field": "detect_seconds"
         },
         {
+          "name": "max-faxes-per-10-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "how many faxes a person sends from the console or the API in 10 minutes",
+          "field": "max_faxes_per_10_minutes"
+        },
+        {
           "name": "detect-new-numbers",
           "in": "body",
           "type": "string",

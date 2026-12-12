@@ -68,13 +68,10 @@ type Options struct {
 	ConvertWait time.Duration
 }
 
-// SendLimit faxes from the console or the API per person in
-// SendWindow: more is refused with ErrRateLimited (#490). Mail to fax has
+// SendWindow is the time the setting max_faxes_per_10_minutes counts a
+// person's faxes from the console or the API in (#490). Mail to fax has
 // its own limit (max_per_hour).
-const (
-	SendLimit  = 30
-	SendWindow = 10 * time.Minute
-)
+const SendWindow = 10 * time.Minute
 
 // Service runs fax: the boxes the engine resolves, the faxes received,
 // the queue of faxes to send, mails and retention.
@@ -223,9 +220,11 @@ func (s *Service) Ensure(ctx context.Context) error {
 
 // AllowSend counts a fax a person sends from the console or the API. It
 // reports false, with the wait until the oldest one in the window falls
-// out, when they sent SendLimit in the last SendWindow.
+// out, when they sent the setting max_faxes_per_10_minutes in the last
+// SendWindow.
 func (s *Service) AllowSend(accountID int64) (bool, time.Duration) {
 	now := s.now()
+	limit := s.Settings().MaxFaxesPer10Minutes
 	s.sendsMu.Lock()
 	defer s.sendsMu.Unlock()
 	kept := s.sends[accountID][:0]
@@ -234,7 +233,7 @@ func (s *Service) AllowSend(accountID int64) (bool, time.Duration) {
 			kept = append(kept, t)
 		}
 	}
-	if len(kept) >= SendLimit {
+	if len(kept) >= limit {
 		s.sends[accountID] = kept
 		return false, SendWindow - now.Sub(kept[0])
 	}

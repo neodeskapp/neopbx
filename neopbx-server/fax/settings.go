@@ -41,6 +41,10 @@ type Settings struct {
 	RetryMinutes int `json:"retry_minutes"`
 	// DetectSeconds is how long fax detection listens on a voice number.
 	DetectSeconds int `json:"detect_seconds"`
+	// MaxFaxesPer10Minutes is how many faxes a person sends from the
+	// console or the API in SendWindow; more are refused with
+	// ErrRateLimited (#490). Mail to fax has its own limit.
+	MaxFaxesPer10Minutes int `json:"max_faxes_per_10_minutes"`
 	// CoverTemplate is the text of the cover page, with the placeholders
 	// of CoverFields; empty uses the built-in one in the sender's
 	// language.
@@ -68,7 +72,7 @@ const DefaultDetectNewNumbers = DetectAll
 func DefaultSettings() Settings {
 	return Settings{
 		ECM: true, MinRateBPS: 2400, MaxRateBPS: 14400, T38: true, AdapterT38: true, Resolution: "fine",
-		RetentionDays: 365, MaxUploadBytes: 20_000_000, MaxPages: 50, Attempts: 3, RetryMinutes: 5, DetectSeconds: 5,
+		RetentionDays: 365, MaxUploadBytes: 20_000_000, MaxPages: 50, Attempts: 3, RetryMinutes: 5, DetectSeconds: 5, MaxFaxesPer10Minutes: 30,
 		DetectNewNumbers: DefaultDetectNewNumbers,
 	}
 }
@@ -93,6 +97,7 @@ func (s Settings) Check() error {
 		s.Attempts < 1, s.Attempts > 10,
 		s.RetryMinutes < 1, s.RetryMinutes > 1440,
 		s.DetectSeconds < 2, s.DetectSeconds > 15,
+		s.MaxFaxesPer10Minutes < 1, s.MaxFaxesPer10Minutes > 1000,
 		len(s.CoverTemplate) > maxCoverTemplate,
 		s.DetectNewNumbers != DetectAll && s.DetectNewNumbers != DetectDirect && s.DetectNewNumbers != DetectOff:
 		return ErrSettingsInvalid

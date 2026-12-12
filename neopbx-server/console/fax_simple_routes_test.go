@@ -60,6 +60,15 @@ func TestANewPersonFaxesWithoutSetup(t *testing.T) {
 		if sent["box_id"] != own["id"] || sent["status"] != "queued" {
 			t.Errorf("the fax %v", sent)
 		}
+		// The send limit is a setting (#490): with 1, ben's next fax waits.
+		if a := owner.do("PATCH", "/api/fax/settings", map[string]any{"max_faxes_per_10_minutes": 0}); a.status != 422 || a.code() != "fax_settings_invalid" {
+			t.Errorf("a limit of 0: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"max_faxes_per_10_minutes": 1}).want(t, 200, "a limit of 1")
+		if a := b.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()); a.status != 429 || a.code() != "fax_rate_limited" || a.header.Get("Retry-After") == "" {
+			t.Errorf("ben's second fax with a limit of 1: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/fax/settings", map[string]any{"max_faxes_per_10_minutes": 30}).want(t, 200, "the limit back")
 		tina := s.login("tina", "tina-password", "192.0.2.202")
 		if a := tina.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()); a.status != 409 || a.code() != "fax_no_extension" {
 			t.Errorf("tina without an extension: %d %s", a.status, a.raw)
