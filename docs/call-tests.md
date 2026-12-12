@@ -196,6 +196,10 @@ NEOPBX_CALL_TESTS_SLOW=1 NEOPBX_TAKE_AS_FAX_AFTER=60s go test -tags calls -run T
 seconds after the answer, or after `NEOPBX_TAKE_AS_FAX_AFTER`: it passes at 30 and 50 seconds and
 fails at 60, when the fax peer gave up ([fax.md](fax.md#take-as-fax)).
 
+`TestFaxDetectionTakesAFaxOnAVoiceNumber` sends a page to a voice number that listens; it is slow
+only so the `calls` package stays under go test's ten minutes (#1465), since
+`TestAFaxStopsTheRingingPhoneAndLandsInTheBox` proves the same on every pull request.
+
 ## The carrier simulator
 
 The simulator is a second Asterisk from the same image with its own hand-written configuration in
