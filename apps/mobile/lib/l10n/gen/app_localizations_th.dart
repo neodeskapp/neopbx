@@ -1523,6 +1523,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopIncomingTitle => 'สายเรียกเข้า';
 
   @override
+  String get desktopKeepInTray => 'ทำงานต่อในถาดระบบเมื่อปิดหน้าต่าง';
+
+  @override
   String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
 
   @override
@@ -1612,6 +1615,40 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'ชื่อหรือหมายเลข';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'โทรหา $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'โทรจาก $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'สายเรียกเข้ายังดังแม้ปิดหน้าต่างแล้ว';
+
+  @override
+  String get desktopTrayInCall => 'อยู่ในสาย';
+
+  @override
+  String get desktopTrayKeepRunning => 'ทำงานต่อ';
+
+  @override
+  String get desktopTrayQuit => 'ออก';
+
+  @override
+  String get desktopTrayReady => 'พร้อมโทร';
+
+  @override
+  String get desktopTrayRinging => 'มีสายเรียกเข้า';
+
+  @override
+  String get desktopTraySettings => 'การตั้งค่า…';
+
+  @override
+  String get desktopTrayShow => 'แสดง NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

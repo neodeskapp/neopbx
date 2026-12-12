@@ -1519,6 +1519,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopIncomingTitle => '着信';
 
   @override
+  String get desktopKeepInTray => 'ウィンドウを閉じてもトレイで動作を続ける';
+
+  @override
   String get desktopLinkEmergency => 'これは緊急番号です。発信する前に確認してください。';
 
   @override
@@ -1607,6 +1610,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopStripSearch => '名前または番号';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name に発信';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system から発信';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'ウィンドウを閉じていても着信は鳴ります。';
+
+  @override
+  String get desktopTrayInCall => '通話中';
+
+  @override
+  String get desktopTrayKeepRunning => '動作を続ける';
+
+  @override
+  String get desktopTrayQuit => '終了';
+
+  @override
+  String get desktopTrayReady => '発信できます';
+
+  @override
+  String get desktopTrayRinging => '着信中です';
+
+  @override
+  String get desktopTraySettings => '設定…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX を表示';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -1533,6 +1533,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopIncomingTitle => 'Inkomend gesprek';
 
   @override
+  String get desktopKeepInTray => 'Blijf actief in het systeemvak als je het venster sluit';
+
+  @override
   String get desktopLinkEmergency => 'Dit is een alarmnummer. Controleer het voordat je belt.';
 
   @override
@@ -1624,6 +1627,40 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Naam of nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name bellen';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Bellen via $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Oproepen gaan ook over als het venster dicht is.';
+
+  @override
+  String get desktopTrayInCall => 'In gesprek';
+
+  @override
+  String get desktopTrayKeepRunning => 'Actief laten';
+
+  @override
+  String get desktopTrayQuit => 'Afsluiten';
+
+  @override
+  String get desktopTrayReady => 'Klaar om te bellen';
+
+  @override
+  String get desktopTrayRinging => 'Er komt een gesprek binnen';
+
+  @override
+  String get desktopTraySettings => 'Instellingen…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX tonen';
 
   @override
   String dialCallAgain(String name, String number) {

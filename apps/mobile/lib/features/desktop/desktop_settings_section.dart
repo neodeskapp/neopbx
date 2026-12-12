@@ -8,6 +8,7 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import 'desktop_providers.dart';
 import 'strip/strip_state.dart';
+import 'tray/tray_providers.dart';
 import 'window/window_layout.dart';
 
 /// Settings of the computer: start at sign-in, docking to a screen edge and
@@ -42,6 +43,22 @@ class DesktopSettingsSection extends ConsumerWidget {
           switchValue: settings.startAtSignIn,
           onPressed: () => unawaited(controller.setStartAtSignIn(!settings.startAtSignIn)),
         ),
+        // Only while the system shows the tray: without it, closing quits.
+        if (ref.watch(trayShownProvider))
+          LineRow(
+            key: const ValueKey('desktop-keep-in-tray'),
+            icon: NeoIcons.desktop,
+            label: l10n.desktopKeepInTray,
+            switchValue: settings.keepInTray,
+            onPressed: () => unawaited(controller.setKeepInTray(!settings.keepInTray)),
+          ),
+        LineRow(
+          key: const ValueKey('desktop-open-links'),
+          icon: NeoIcons.call,
+          label: l10n.desktopOpenLinks,
+          switchValue: settings.openPhoneLinks,
+          onPressed: () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
+        ),
         // Docking only where the system can do it right (P87: off by default).
         if (docks) ...[
           GroupLabel(l10n.desktopStripEdge),
@@ -51,7 +68,11 @@ class DesktopSettingsSection extends ConsumerWidget {
             icon: NeoIcons.desktop,
             label: l10n.desktopDockToEdge,
             switchValue: docked,
-            onPressed: () => unawaited(docked ? controller.setDock(false) : turnOnDocking(context, ref)),
+            onPressed: () => unawaited(
+              docked
+                  ? controller.setDock(false)
+                  : turnOnDocking(context, window: ref.read(desktopWindowProvider), controller: controller),
+            ),
           ),
           if (docked) ...[
             for (final edge in DockEdge.values)
@@ -76,13 +97,6 @@ class DesktopSettingsSection extends ConsumerWidget {
               ),
           ],
         ],
-        LineRow(
-          key: const ValueKey('desktop-open-links'),
-          icon: NeoIcons.call,
-          label: l10n.desktopOpenLinks,
-          switchValue: settings.openPhoneLinks,
-          onPressed: () => unawaited(controller.setOpenPhoneLinks(!settings.openPhoneLinks)),
-        ),
       ],
     );
   }
@@ -91,9 +105,11 @@ class DesktopSettingsSection extends ConsumerWidget {
 /// Turns docking on: at an outer edge of the window's screen by itself, or,
 /// where another monitor begins at both sides, after the person picked a
 /// screen and an edge. Nothing docks before.
-Future<void> turnOnDocking(BuildContext context, WidgetRef ref) async {
-  final window = ref.read(desktopWindowProvider);
-  final controller = ref.read(desktopSettingsProvider.notifier);
+Future<void> turnOnDocking(
+  BuildContext context, {
+  required DesktopWindow window,
+  required DesktopSettingsController controller,
+}) async {
   final screens = await window.screens();
   final frame = await window.frame();
   if (screens.isEmpty) {

@@ -1535,6 +1535,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopIncomingTitle => 'Eingehender Anruf';
 
   @override
+  String get desktopKeepInTray => 'Im Infobereich weiterlaufen, wenn du das Fenster schließt';
+
+  @override
   String get desktopLinkEmergency => 'Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.';
 
   @override
@@ -1626,6 +1629,40 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Name oder Nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name anrufen';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Anrufen über $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Anrufe klingeln weiter, auch wenn das Fenster zu ist.';
+
+  @override
+  String get desktopTrayInCall => 'Im Gespräch';
+
+  @override
+  String get desktopTrayKeepRunning => 'Weiterlaufen lassen';
+
+  @override
+  String get desktopTrayQuit => 'Beenden';
+
+  @override
+  String get desktopTrayReady => 'Bereit zum Telefonieren';
+
+  @override
+  String get desktopTrayRinging => 'Ein Anruf klingelt';
+
+  @override
+  String get desktopTraySettings => 'Einstellungen…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX zeigen';
 
   @override
   String dialCallAgain(String name, String number) {

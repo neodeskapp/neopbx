@@ -1526,6 +1526,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopIncomingTitle => 'Incoming call';
 
   @override
+  String get desktopKeepInTray => 'Keep running in the tray when you close the window';
+
+  @override
   String get desktopLinkEmergency => 'This is an emergency number. Check it before you call.';
 
   @override
@@ -1616,6 +1619,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Name or number';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Call $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Call from $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Calls still ring while the window is closed.';
+
+  @override
+  String get desktopTrayInCall => 'In a call';
+
+  @override
+  String get desktopTrayKeepRunning => 'Keep running';
+
+  @override
+  String get desktopTrayQuit => 'Quit';
+
+  @override
+  String get desktopTrayReady => 'Ready to call';
+
+  @override
+  String get desktopTrayRinging => 'A call is ringing';
+
+  @override
+  String get desktopTraySettings => 'Settings…';
+
+  @override
+  String get desktopTrayShow => 'Show NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

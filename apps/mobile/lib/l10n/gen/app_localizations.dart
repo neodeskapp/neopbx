@@ -2857,6 +2857,12 @@ abstract class AppLocalizations {
   /// **'Incoming call'**
   String get desktopIncomingTitle;
 
+  /// Product key mobile.desktop.keep_in_tray
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running in the tray when you close the window'**
+  String get desktopKeepInTray;
+
   /// Product key mobile.desktop.link_emergency
   ///
   /// In en, this message translates to:
@@ -3024,6 +3030,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name or number'**
   String get desktopStripSearch;
+
+  /// Product key mobile.desktop.tray_call
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String desktopTrayCall(String name);
+
+  /// Product key mobile.desktop.tray_call_from
+  ///
+  /// In en, this message translates to:
+  /// **'Call from {system}'**
+  String desktopTrayCallFrom(String system);
+
+  /// Product key mobile.desktop.tray_close_text
+  ///
+  /// In en, this message translates to:
+  /// **'Calls still ring while the window is closed.'**
+  String get desktopTrayCloseText;
+
+  /// Product key desktop.tray_in_call
+  ///
+  /// In en, this message translates to:
+  /// **'In a call'**
+  String get desktopTrayInCall;
+
+  /// Product key mobile.desktop.tray_keep_running
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running'**
+  String get desktopTrayKeepRunning;
+
+  /// Product key desktop.tray_quit
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get desktopTrayQuit;
+
+  /// Product key desktop.tray_ready
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to call'**
+  String get desktopTrayReady;
+
+  /// Product key desktop.tray_ringing
+  ///
+  /// In en, this message translates to:
+  /// **'A call is ringing'**
+  String get desktopTrayRinging;
+
+  /// Product key desktop.tray_settings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings…'**
+  String get desktopTraySettings;
+
+  /// Product key desktop.tray_show
+  ///
+  /// In en, this message translates to:
+  /// **'Show NeoPBX'**
+  String get desktopTrayShow;
 
   /// Product key mobile.dial.call_again
   ///

@@ -1526,6 +1526,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopIncomingTitle => 'Příchozí hovor';
 
   @override
+  String get desktopKeepInTray => 'Po zavření okna běžet dál v oznamovací oblasti';
+
+  @override
   String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override
@@ -1617,6 +1620,40 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Jméno nebo číslo';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Volat $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Volat přes $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Hovory zvoní, i když je okno zavřené.';
+
+  @override
+  String get desktopTrayInCall => 'V hovoru';
+
+  @override
+  String get desktopTrayKeepRunning => 'Nechat běžet';
+
+  @override
+  String get desktopTrayQuit => 'Ukončit';
+
+  @override
+  String get desktopTrayReady => 'Připraveno k volání';
+
+  @override
+  String get desktopTrayRinging => 'Zvoní hovor';
+
+  @override
+  String get desktopTraySettings => 'Nastavení…';
+
+  @override
+  String get desktopTrayShow => 'Zobrazit NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

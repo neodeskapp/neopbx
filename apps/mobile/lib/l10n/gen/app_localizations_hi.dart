@@ -1528,6 +1528,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopIncomingTitle => 'आने वाली कॉल';
 
   @override
+  String get desktopKeepInTray => 'विंडो बंद करने पर ट्रे में चलता रहे';
+
+  @override
   String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
 
   @override
@@ -1619,6 +1622,40 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'नाम या नंबर';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name को कॉल करें';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system से कॉल करें';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'विंडो बंद होने पर भी कॉल बजती रहती हैं।';
+
+  @override
+  String get desktopTrayInCall => 'कॉल पर';
+
+  @override
+  String get desktopTrayKeepRunning => 'चलता रहने दें';
+
+  @override
+  String get desktopTrayQuit => 'बंद करें';
+
+  @override
+  String get desktopTrayReady => 'कॉल के लिए तैयार';
+
+  @override
+  String get desktopTrayRinging => 'एक कॉल बज रही है';
+
+  @override
+  String get desktopTraySettings => 'सेटिंग्स…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX दिखाएँ';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -969,6 +969,24 @@ Who else can use the install key and the session on the same computer:
   names; a click on a notification the call outran does nothing. A call that began ringing with the window in
   front gets its notification (or the flash) once the window leaves the front, and it goes when the
   window is back (`appFrontChangesProvider`, #1290).
+- **The tray** (`trayProvider`, `lib/features/desktop/tray/`): the mono mark with a lamp (lime in a
+  call, red and blinking while one rings) and the count of missed calls, unheard voicemail and
+  unread chat. Its menu is concept C's: the state, "Call from" per phone system, Available, Away
+  and Do not disturb, the last three people to call back, Show NeoPBX, Settings and Quit. A click
+  on the icon shows the app (on macOS it opens the menu, as every menu bar item does). Windows:
+  `Shell_NotifyIcon` (`windows/runner/desktop_tray.cpp`); macOS: an `NSStatusItem` drawn from its
+  shape (`TrayPlugin`); Linux: a StatusNotifierItem with a dbusmenu menu over D-Bus
+  (`LinuxSystemTray`), which KDE Plasma, Xfce, Cinnamon, MATE, LXQt, the wlroots bars and GNOME
+  with the AppIndicator extension show. On Linux the mark is the dark one on a light panel and the
+  light one on a dark panel: GNOME's top bar is dark, elsewhere the desktop's colour scheme (the
+  settings portal) or a GTK theme named dark decides, light when nothing says (`linuxTrayTone`). Where docking can be done right, the menu also has "Dock
+  to the screen edge", checked while docked. While the tray is there, the runner hands a close of
+  the window to the app (`onClose` on `org.neopbx.app/desktop_window`; without an answer it hides
+  the window): the first close asks once, with one sentence (calls still ring while the window is
+  closed), Keep running and Quit, and the answer becomes the setting "Keep running in the tray
+  when you close the window" (Settings, on by default, P87); after that the setting decides
+  without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
+  without the extension) the window closes and starts as usual, and the setting is not shown.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

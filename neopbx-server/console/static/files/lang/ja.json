@@ -6192,6 +6192,7 @@
       "dock_to_edge": "画面の端にドッキング",
       "dock_where": "NeoPBX をどこにドッキングしますか？",
       "dock_where_text": "この画面の両側に別のモニターがあります。画面と端を選んでください。",
+      "keep_in_tray": "ウィンドウを閉じてもトレイで動作を続ける",
       "link_emergency": "これは緊急番号です。発信する前に確認してください。",
       "link_from": "{scheme} リンクから",
       "link_no_system": "先に電話システムを追加してから、もう一度リンクを開いてください。",
@@ -6217,7 +6218,11 @@
       "strip_mac_covers": "macOS はアプリのために画面の端を空けないため、ほかのウィンドウが NeoPBX の下に入ることがあります。",
       "strip_no_dock": "このデスクトップではアプリが画面の端に場所を確保できないため、NeoPBX は通常のウィンドウで開きます。",
       "strip_open": "開く",
-      "strip_search": "名前または番号"
+      "strip_search": "名前または番号",
+      "tray_call": "{name} に発信",
+      "tray_call_from": "{system} から発信",
+      "tray_close_text": "ウィンドウを閉じていても着信は鳴ります。",
+      "tray_keep_running": "動作を続ける"
     },
     "dial": {
       "call_again": "{name} に再発信、{number}",

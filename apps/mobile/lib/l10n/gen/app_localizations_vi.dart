@@ -1526,6 +1526,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopIncomingTitle => 'Cuộc gọi đến';
 
   @override
+  String get desktopKeepInTray => 'Tiếp tục chạy trong khay hệ thống khi đóng cửa sổ';
+
+  @override
   String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
 
   @override
@@ -1617,6 +1620,40 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Tên hoặc số';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Gọi $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Gọi từ $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.';
+
+  @override
+  String get desktopTrayInCall => 'Đang gọi';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tiếp tục chạy';
+
+  @override
+  String get desktopTrayQuit => 'Thoát';
+
+  @override
+  String get desktopTrayReady => 'Sẵn sàng gọi';
+
+  @override
+  String get desktopTrayRinging => 'Có cuộc gọi đang đổ chuông';
+
+  @override
+  String get desktopTraySettings => 'Cài đặt…';
+
+  @override
+  String get desktopTrayShow => 'Hiện NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

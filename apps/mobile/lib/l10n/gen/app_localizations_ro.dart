@@ -1531,6 +1531,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopIncomingTitle => 'Apel primit';
 
   @override
+  String get desktopKeepInTray => 'Rămâi activ în zona de notificare când închizi fereastra';
+
+  @override
   String get desktopLinkEmergency => 'Acesta este un număr de urgență. Verifică-l înainte să suni.';
 
   @override
@@ -1622,6 +1625,40 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nume sau număr';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Apelează $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Apelează din $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Apelurile sună și când fereastra este închisă.';
+
+  @override
+  String get desktopTrayInCall => 'În apel';
+
+  @override
+  String get desktopTrayKeepRunning => 'Rămâi activ';
+
+  @override
+  String get desktopTrayQuit => 'Ieșire';
+
+  @override
+  String get desktopTrayReady => 'Gata de apel';
+
+  @override
+  String get desktopTrayRinging => 'Sună un apel';
+
+  @override
+  String get desktopTraySettings => 'Setări…';
+
+  @override
+  String get desktopTrayShow => 'Arată NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -1532,6 +1532,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopIncomingTitle => 'Bejövő hívás';
 
   @override
+  String get desktopKeepInTray => 'Az ablak bezárása után fusson tovább a tálcán';
+
+  @override
   String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
 
   @override
@@ -1623,6 +1626,40 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Név vagy szám';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name hívása';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Hívás innen: $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'A hívások akkor is csörögnek, ha az ablak zárva van.';
+
+  @override
+  String get desktopTrayInCall => 'Hívásban';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fusson tovább';
+
+  @override
+  String get desktopTrayQuit => 'Kilépés';
+
+  @override
+  String get desktopTrayReady => 'Hívásra kész';
+
+  @override
+  String get desktopTrayRinging => 'Hívás csörög';
+
+  @override
+  String get desktopTraySettings => 'Beállítások…';
+
+  @override
+  String get desktopTrayShow => 'A NeoPBX megjelenítése';
 
   @override
   String dialCallAgain(String name, String number) {

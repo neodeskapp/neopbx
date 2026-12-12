@@ -1532,6 +1532,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopIncomingTitle => 'Chiamata in arrivo';
 
   @override
+  String get desktopKeepInTray => 'Continua nell\'area di notifica quando chiudi la finestra';
+
+  @override
   String get desktopLinkEmergency => 'Questo è un numero di emergenza. Controllalo prima di chiamare.';
 
   @override
@@ -1623,6 +1626,40 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nome o numero';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Chiama $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Chiama da $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Le chiamate squillano anche a finestra chiusa.';
+
+  @override
+  String get desktopTrayInCall => 'In chiamata';
+
+  @override
+  String get desktopTrayKeepRunning => 'Continua';
+
+  @override
+  String get desktopTrayQuit => 'Esci';
+
+  @override
+  String get desktopTrayReady => 'Pronto a chiamare';
+
+  @override
+  String get desktopTrayRinging => 'Una chiamata sta squillando';
+
+  @override
+  String get desktopTraySettings => 'Impostazioni…';
+
+  @override
+  String get desktopTrayShow => 'Mostra NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

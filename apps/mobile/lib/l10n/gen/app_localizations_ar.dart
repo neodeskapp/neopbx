@@ -1524,6 +1524,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopIncomingTitle => 'مكالمة واردة';
 
   @override
+  String get desktopKeepInTray => 'مواصلة العمل في شريط النظام عند إغلاق النافذة';
+
+  @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override
@@ -1614,6 +1617,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'الاسم أو الرقم';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'الاتصال بـ $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'الاتصال عبر $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'تظل المكالمات ترن والنافذة مغلقة.';
+
+  @override
+  String get desktopTrayInCall => 'في مكالمة';
+
+  @override
+  String get desktopTrayKeepRunning => 'مواصلة العمل';
+
+  @override
+  String get desktopTrayQuit => 'إنهاء';
+
+  @override
+  String get desktopTrayReady => 'جاهز للاتصال';
+
+  @override
+  String get desktopTrayRinging => 'هناك مكالمة ترن';
+
+  @override
+  String get desktopTraySettings => 'الإعدادات…';
+
+  @override
+  String get desktopTrayShow => 'إظهار NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

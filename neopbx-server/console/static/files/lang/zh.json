@@ -6192,6 +6192,7 @@
       "dock_to_edge": "停靠在屏幕边缘",
       "dock_where": "NeoPBX 停靠在哪里？",
       "dock_where_text": "此屏幕两侧都连着其他显示器。请选择屏幕和边缘。",
+      "keep_in_tray": "关闭窗口后在托盘中继续运行",
       "link_emergency": "这是紧急号码。拨打前请核对。",
       "link_from": "来自 {scheme} 链接",
       "link_no_system": "请先添加电话系统，然后重新打开链接。",
@@ -6217,7 +6218,11 @@
       "strip_mac_covers": "macOS 不会为应用保留屏幕边缘，因此其他窗口可能位于 NeoPBX 下方。",
       "strip_no_dock": "这个桌面不让应用占用屏幕边缘，因此 NeoPBX 以普通窗口打开。",
       "strip_open": "打开",
-      "strip_search": "姓名或号码"
+      "strip_search": "姓名或号码",
+      "tray_call": "拨打 {name}",
+      "tray_call_from": "通过 {system} 拨打",
+      "tray_close_text": "关闭窗口后来电仍会响铃。",
+      "tray_keep_running": "继续运行"
     },
     "dial": {
       "call_again": "再次呼叫 {name}，{number}",

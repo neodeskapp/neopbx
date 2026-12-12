@@ -6192,6 +6192,7 @@
       "dock_to_edge": "Ancrer au bord de l'écran",
       "dock_where": "Où ancrer NeoPBX ?",
       "dock_where_text": "D'autres écrans commencent des deux côtés de celui-ci. Choisissez un écran et un bord.",
+      "keep_in_tray": "Continuer dans la zone de notification quand vous fermez la fenêtre",
       "link_emergency": "C'est un numéro d'urgence. Vérifiez-le avant d'appeler.",
       "link_from": "Depuis un lien {scheme}",
       "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
@@ -6217,7 +6218,11 @@
       "strip_mac_covers": "macOS ne réserve aucun bord de l’écran aux applications, d’autres fenêtres peuvent donc passer sous NeoPBX.",
       "strip_no_dock": "Ce bureau ne laisse pas les applications occuper le bord de l’écran, NeoPBX s’ouvre donc dans une fenêtre normale.",
       "strip_open": "Ouvrir",
-      "strip_search": "Nom ou numéro"
+      "strip_search": "Nom ou numéro",
+      "tray_call": "Appeler {name}",
+      "tray_call_from": "Appeler depuis {system}",
+      "tray_close_text": "Les appels sonnent toujours quand la fenêtre est fermée.",
+      "tray_keep_running": "Continuer"
     },
     "dial": {
       "call_again": "Rappeler {name}, {number}",

@@ -1528,6 +1528,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopIncomingTitle => 'Вхідний дзвінок';
 
   @override
+  String get desktopKeepInTray => 'Працювати далі в системному лотку після закриття вікна';
+
+  @override
   String get desktopLinkEmergency => 'Це номер екстреної служби. Перевірте його перед дзвінком.';
 
   @override
@@ -1619,6 +1622,40 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Ім’я або номер';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Подзвонити: $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Дзвонити з $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Дзвінки лунають, навіть коли вікно закрите.';
+
+  @override
+  String get desktopTrayInCall => 'У розмові';
+
+  @override
+  String get desktopTrayKeepRunning => 'Працювати далі';
+
+  @override
+  String get desktopTrayQuit => 'Вийти';
+
+  @override
+  String get desktopTrayReady => 'Готово до дзвінків';
+
+  @override
+  String get desktopTrayRinging => 'Дзвонить дзвінок';
+
+  @override
+  String get desktopTraySettings => 'Налаштування…';
+
+  @override
+  String get desktopTrayShow => 'Показати NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

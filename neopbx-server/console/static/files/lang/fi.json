@@ -6192,6 +6192,7 @@
       "dock_to_edge": "Telakoi näytön reunaan",
       "dock_where": "Mihin NeoPBX telakoidaan?",
       "dock_where_text": "Tämän näytön molemmin puolin alkaa toinen näyttö. Valitse näyttö ja reuna.",
+      "keep_in_tray": "Jatka ilmaisinalueella, kun suljet ikkunan",
       "link_emergency": "Tämä on hätänumero. Tarkista se ennen soittamista.",
       "link_from": "Linkistä {scheme}",
       "link_no_system": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",
@@ -6217,7 +6218,11 @@
       "strip_mac_covers": "macOS ei pidä näytön reunaa vapaana sovelluksille, joten muut ikkunat voivat jäädä NeoPBX:n alle.",
       "strip_no_dock": "Tämä työpöytä ei anna sovellusten pitää paikkaa näytön reunassa, joten NeoPBX avautuu tavallisena ikkunana.",
       "strip_open": "Avaa",
-      "strip_search": "Nimi tai numero"
+      "strip_search": "Nimi tai numero",
+      "tray_call": "Soita: {name}",
+      "tray_call_from": "Soita järjestelmästä {system}",
+      "tray_close_text": "Puhelut soivat, vaikka ikkuna on suljettu.",
+      "tray_keep_running": "Jatka käynnissä"
     },
     "dial": {
       "call_again": "Soita uudelleen: {name}, {number}",

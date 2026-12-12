@@ -6192,6 +6192,7 @@
       "dock_to_edge": "화면 가장자리에 고정",
       "dock_where": "NeoPBX를 어디에 고정할까요?",
       "dock_where_text": "이 화면의 양쪽에 다른 모니터가 있습니다. 화면과 가장자리를 선택하세요.",
+      "keep_in_tray": "창을 닫아도 트레이에서 계속 실행",
       "link_emergency": "긴급 번호입니다. 전화하기 전에 확인하세요.",
       "link_from": "{scheme} 링크에서",
       "link_no_system": "먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.",
@@ -6217,7 +6218,11 @@
       "strip_mac_covers": "macOS는 앱을 위해 화면 가장자리를 비워 두지 않으므로 다른 창이 NeoPBX 아래로 갈 수 있습니다.",
       "strip_no_dock": "이 데스크톱은 앱이 화면 가장자리에 자리를 둘 수 없게 하므로 NeoPBX가 일반 창으로 열립니다.",
       "strip_open": "열기",
-      "strip_search": "이름 또는 번호"
+      "strip_search": "이름 또는 번호",
+      "tray_call": "{name}에게 전화",
+      "tray_call_from": "{system}에서 전화 걸기",
+      "tray_close_text": "창을 닫아도 전화가 울립니다.",
+      "tray_keep_running": "계속 실행"
     },
     "dial": {
       "call_again": "{name}에게 다시 전화, {number}",

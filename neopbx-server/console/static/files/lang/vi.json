@@ -6192,6 +6192,7 @@
       "dock_to_edge": "Gắn vào cạnh màn hình",
       "dock_where": "Gắn NeoPBX ở đâu?",
       "dock_where_text": "Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.",
+      "keep_in_tray": "Tiếp tục chạy trong khay hệ thống khi đóng cửa sổ",
       "link_emergency": "Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.",
       "link_from": "Từ liên kết {scheme}",
       "link_no_system": "Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.",
@@ -6217,7 +6218,11 @@
       "strip_mac_covers": "macOS không chừa cạnh màn hình cho ứng dụng, nên cửa sổ khác có thể nằm dưới NeoPBX.",
       "strip_no_dock": "Màn hình nền này không cho ứng dụng giữ chỗ ở cạnh màn hình, nên NeoPBX mở thành cửa sổ thường.",
       "strip_open": "Mở",
-      "strip_search": "Tên hoặc số"
+      "strip_search": "Tên hoặc số",
+      "tray_call": "Gọi {name}",
+      "tray_call_from": "Gọi từ {system}",
+      "tray_close_text": "Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.",
+      "tray_keep_running": "Tiếp tục chạy"
     },
     "dial": {
       "call_again": "Gọi lại {name}, {number}",

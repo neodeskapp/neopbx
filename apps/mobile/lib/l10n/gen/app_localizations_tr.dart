@@ -1527,6 +1527,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopIncomingTitle => 'Gelen arama';
 
   @override
+  String get desktopKeepInTray => 'Pencereyi kapatınca sistem tepsisinde çalışmaya devam et';
+
+  @override
   String get desktopLinkEmergency => 'Bu bir acil durum numarası. Aramadan önce kontrol et.';
 
   @override
@@ -1618,6 +1621,40 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Ad veya numara';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name ara';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system üzerinden ara';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Pencere kapalıyken de aramalar çalar.';
+
+  @override
+  String get desktopTrayInCall => 'Görüşmede';
+
+  @override
+  String get desktopTrayKeepRunning => 'Çalışmaya devam et';
+
+  @override
+  String get desktopTrayQuit => 'Çık';
+
+  @override
+  String get desktopTrayReady => 'Aramaya hazır';
+
+  @override
+  String get desktopTrayRinging => 'Bir arama çalıyor';
+
+  @override
+  String get desktopTraySettings => 'Ayarlar…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX\'i göster';
 
   @override
   String dialCallAgain(String name, String number) {

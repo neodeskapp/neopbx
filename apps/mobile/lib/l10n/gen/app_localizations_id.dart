@@ -1529,6 +1529,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopIncomingTitle => 'Panggilan masuk';
 
   @override
+  String get desktopKeepInTray => 'Tetap berjalan di baki sistem saat jendela ditutup';
+
+  @override
   String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override
@@ -1620,6 +1623,40 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nama atau nomor';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Telepon $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Telepon dari $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Panggilan tetap berdering saat jendela tertutup.';
+
+  @override
+  String get desktopTrayInCall => 'Dalam panggilan';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tetap berjalan';
+
+  @override
+  String get desktopTrayQuit => 'Keluar';
+
+  @override
+  String get desktopTrayReady => 'Siap menelepon';
+
+  @override
+  String get desktopTrayRinging => 'Ada panggilan berdering';
+
+  @override
+  String get desktopTraySettings => 'Pengaturan…';
+
+  @override
+  String get desktopTrayShow => 'Tampilkan NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {
