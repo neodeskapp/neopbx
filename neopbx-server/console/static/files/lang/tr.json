@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Ekran kenarına sabitle",
       "dock_where": "NeoPBX nereye sabitlensin?",
       "dock_where_text": "Bu ekranın iki yanında da başka monitörler başlıyor. Bir ekran ve bir kenar seç.",
+      "keep_in_tray": "Pencereyi kapatınca sistem tepsisinde çalışmaya devam et",
       "link_emergency": "Bu bir acil durum numarası. Aramadan önce kontrol et.",
       "link_from": "{scheme} bağlantısından",
       "link_no_system": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Bilgisayarla aynı",
       "sessions_end_this_computer": "Bu, bu bilgisayarın bu telefon sistemindeki oturumunu kapatır. Daha sonra yeniden oturum açabilirsin.",
       "sessions_this_computer": "Bu bilgisayar",
+      "shortcut_copy": "Herhangi bir programda bir numarayı kopyalayın ve kısayola basın.",
+      "shortcut_none": "Yok",
+      "shortcut_press": "Tuşlara basın ya da hiçbiri için Geri tuşu",
+      "shortcut_select": "Herhangi bir programda bir numara seçin ve kısayola basın.",
+      "shortcut_wayland": "Bu masaüstü, başka bir program öndeyken uygulamalara kısayol vermez.",
+      "shortcuts_title": "Klavye",
       "sign_out_computer": "Bu bilgisayarda oturumu kapat",
       "sign_out_computer_confirm": "Yeniden oturum açana kadar bu bilgisayarda {name} aramalarını almayacaksın.",
       "strip_ask_before_call": "Şeritten aramadan önce sor",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS uygulamalar için ekran kenarını boş tutmaz, bu yüzden diğer pencereler NeoPBX’in altına girebilir.",
       "strip_no_dock": "Bu masaüstü uygulamaların ekran kenarında yer tutmasına izin vermiyor, bu yüzden NeoPBX normal bir pencere olarak açılır.",
       "strip_open": "Aç",
-      "strip_search": "Ad veya numara"
+      "strip_search": "Ad veya numara",
+      "tray_call": "{name} ara",
+      "tray_call_from": "{system} üzerinden ara",
+      "tray_close_text": "Pencere kapalıyken de aramalar çalar.",
+      "tray_keep_running": "Çalışmaya devam et"
     },
     "dial": {
       "call_again": "{name} yeniden ara, {number}",

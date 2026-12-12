@@ -1526,6 +1526,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopIncomingTitle => 'Innkommende anrop';
 
   @override
+  String get desktopKeepInTray => 'Fortsett å kjøre i systemstatusfeltet når du lukker vinduet';
+
+  @override
   String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
 
   @override
@@ -1569,6 +1572,34 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Denne datamaskinen';
+
+  @override
+  String get desktopShortcutCallSelection => 'Ring det markerte nummeret';
+
+  @override
+  String get desktopShortcutCopy => 'Kopier et nummer i et hvilket som helst program, og trykk snarveien.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Denne snarveien virker ikke. Bruk en endringstast som Ctrl, Alt eller Shift med én tast, for eksempel Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Ingen';
+
+  @override
+  String get desktopShortcutPress => 'Trykk tastene, eller Tilbake for ingen';
+
+  @override
+  String get desktopShortcutSelect => 'Merk et nummer i et hvilket som helst program, og trykk snarveien.';
+
+  @override
+  String get desktopShortcutTaken => 'Et annet program bruker denne snarveien. Velg en annen.';
+
+  @override
+  String get desktopShortcutWayland => 'Dette skrivebordet gir ingen app snarveier mens et annet program er foran.';
+
+  @override
+  String get desktopShortcutsTitle => 'Tastatur';
 
   @override
   String get desktopSignOutComputer => 'Logg av på denne datamaskinen';
@@ -1617,6 +1648,40 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Navn eller nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Ring $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Ring fra $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Anrop ringer fortsatt mens vinduet er lukket.';
+
+  @override
+  String get desktopTrayInCall => 'I samtale';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fortsett';
+
+  @override
+  String get desktopTrayQuit => 'Avslutt';
+
+  @override
+  String get desktopTrayReady => 'Klar til å ringe';
+
+  @override
+  String get desktopTrayRinging => 'Et anrop ringer';
+
+  @override
+  String get desktopTraySettings => 'Innstillinger…';
+
+  @override
+  String get desktopTrayShow => 'Vis NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -1535,6 +1535,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopIncomingTitle => 'Eingehender Anruf';
 
   @override
+  String get desktopKeepInTray => 'Im Infobereich weiterlaufen, wenn du das Fenster schließt';
+
+  @override
   String get desktopLinkEmergency => 'Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.';
 
   @override
@@ -1578,6 +1581,36 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Dieser Computer';
+
+  @override
+  String get desktopShortcutCallSelection => 'Die markierte Nummer anrufen';
+
+  @override
+  String get desktopShortcutCopy => 'Eine Nummer in einem beliebigen Programm kopieren und das Tastenkürzel drücken.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Dieses Tastenkürzel geht nicht. Nimm eine Sondertaste wie Strg, Alt oder Umschalt mit einer Taste, etwa Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Keine';
+
+  @override
+  String get desktopShortcutPress => 'Tasten drücken, oder Rücktaste für keine';
+
+  @override
+  String get desktopShortcutSelect =>
+      'Eine Nummer in einem beliebigen Programm markieren und das Tastenkürzel drücken.';
+
+  @override
+  String get desktopShortcutTaken => 'Ein anderes Programm nutzt dieses Tastenkürzel. Wähle ein anderes.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Dieser Desktop gibt Apps keine Tastenkürzel, solange ein anderes Programm vorne ist.';
+
+  @override
+  String get desktopShortcutsTitle => 'Tastatur';
 
   @override
   String get desktopSignOutComputer => 'Auf diesem Computer abmelden';
@@ -1626,6 +1659,40 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Name oder Nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name anrufen';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Anrufen über $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Anrufe klingeln weiter, auch wenn das Fenster zu ist.';
+
+  @override
+  String get desktopTrayInCall => 'Im Gespräch';
+
+  @override
+  String get desktopTrayKeepRunning => 'Weiterlaufen lassen';
+
+  @override
+  String get desktopTrayQuit => 'Beenden';
+
+  @override
+  String get desktopTrayReady => 'Bereit zum Telefonieren';
+
+  @override
+  String get desktopTrayRinging => 'Ein Anruf klingelt';
+
+  @override
+  String get desktopTraySettings => 'Einstellungen…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX zeigen';
 
   @override
   String dialCallAgain(String name, String number) {

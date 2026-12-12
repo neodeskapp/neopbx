@@ -1526,6 +1526,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopIncomingTitle => 'Příchozí hovor';
 
   @override
+  String get desktopKeepInTray => 'Po zavření okna běžet dál v oznamovací oblasti';
+
+  @override
   String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override
@@ -1569,6 +1572,35 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Tento počítač';
+
+  @override
+  String get desktopShortcutCallSelection => 'Zavolat na označené číslo';
+
+  @override
+  String get desktopShortcutCopy => 'Zkopírujte číslo v libovolném programu a stiskněte zkratku.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Tato zkratka nefunguje. Použijte modifikační klávesu jako Ctrl, Alt nebo Shift s jednou klávesou, například Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Žádná';
+
+  @override
+  String get desktopShortcutPress => 'Stiskněte klávesy, nebo Backspace pro žádnou';
+
+  @override
+  String get desktopShortcutSelect => 'Označte číslo v libovolném programu a stiskněte zkratku.';
+
+  @override
+  String get desktopShortcutTaken => 'Tuto zkratku používá jiný program. Zvolte jinou.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Tato plocha nedovolí aplikacím klávesové zkratky, když je vepředu jiný program.';
+
+  @override
+  String get desktopShortcutsTitle => 'Klávesnice';
 
   @override
   String get desktopSignOutComputer => 'Odhlásit z tohoto počítače';
@@ -1617,6 +1649,40 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Jméno nebo číslo';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Volat $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Volat přes $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Hovory zvoní, i když je okno zavřené.';
+
+  @override
+  String get desktopTrayInCall => 'V hovoru';
+
+  @override
+  String get desktopTrayKeepRunning => 'Nechat běžet';
+
+  @override
+  String get desktopTrayQuit => 'Ukončit';
+
+  @override
+  String get desktopTrayReady => 'Připraveno k volání';
+
+  @override
+  String get desktopTrayRinging => 'Zvoní hovor';
+
+  @override
+  String get desktopTraySettings => 'Nastavení…';
+
+  @override
+  String get desktopTrayShow => 'Zobrazit NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

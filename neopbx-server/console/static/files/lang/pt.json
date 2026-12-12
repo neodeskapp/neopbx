@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Ancorar na margem do ecrã",
       "dock_where": "Onde ancorar o NeoPBX?",
       "dock_where_text": "Há outros monitores dos dois lados deste ecrã. Escolha um ecrã e uma margem.",
+      "keep_in_tray": "Continuar na bandeja do sistema ao fechar a janela",
       "link_emergency": "Este é um número de emergência. Verifique-o antes de ligar.",
       "link_from": "A partir de um link {scheme}",
       "link_no_system": "Adiciona primeiro um sistema telefónico e depois abre a ligação de novo.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Igual ao computador",
       "sessions_end_this_computer": "Isto termina a sessão deste computador neste sistema telefónico. Pode voltar a iniciar sessão mais tarde.",
       "sessions_this_computer": "Este computador",
+      "shortcut_copy": "Copie um número em qualquer programa e prima o atalho.",
+      "shortcut_none": "Nenhum",
+      "shortcut_press": "Prima as teclas, ou Retrocesso para nenhum",
+      "shortcut_select": "Selecione um número em qualquer programa e prima o atalho.",
+      "shortcut_wayland": "Este ambiente de trabalho não dá atalhos às apps enquanto outro programa está à frente.",
+      "shortcuts_title": "Teclado",
       "sign_out_computer": "Terminar sessão neste computador",
       "sign_out_computer_confirm": "Deixará de receber chamadas de {name} neste computador até voltar a iniciar sessão.",
       "strip_ask_before_call": "Perguntar antes de ligar a partir da barra",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "O macOS não deixa nenhuma margem do ecrã livre para aplicações, por isso outras janelas podem ficar por baixo do NeoPBX.",
       "strip_no_dock": "Este ambiente de trabalho não deixa as aplicações ocupar a margem do ecrã, por isso o NeoPBX abre como uma janela normal.",
       "strip_open": "Abrir",
-      "strip_search": "Nome ou número"
+      "strip_search": "Nome ou número",
+      "tray_call": "Ligar para {name}",
+      "tray_call_from": "Ligar a partir de {system}",
+      "tray_close_text": "As chamadas continuam a tocar com a janela fechada.",
+      "tray_keep_running": "Continuar"
     },
     "dial": {
       "call_again": "Ligar de novo a {name}, {number}",

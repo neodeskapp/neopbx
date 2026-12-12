@@ -1535,6 +1535,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopIncomingTitle => 'Appel entrant';
 
   @override
+  String get desktopKeepInTray => 'Continuer dans la zone de notification quand vous fermez la fenêtre';
+
+  @override
   String get desktopLinkEmergency => 'C\'est un numéro d\'urgence. Vérifiez-le avant d\'appeler.';
 
   @override
@@ -1578,6 +1581,36 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Cet ordinateur';
+
+  @override
+  String get desktopShortcutCallSelection => 'Appeler le numéro sélectionné';
+
+  @override
+  String get desktopShortcutCopy => 'Copiez un numéro dans n\'importe quel programme et appuyez sur le raccourci.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Ce raccourci ne fonctionne pas. Utilisez une touche de modification comme Ctrl, Alt ou Maj avec une touche, par exemple Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Aucun';
+
+  @override
+  String get desktopShortcutPress => 'Appuyez sur les touches, ou Retour arrière pour aucun';
+
+  @override
+  String get desktopShortcutSelect =>
+      'Sélectionnez un numéro dans n\'importe quel programme et appuyez sur le raccourci.';
+
+  @override
+  String get desktopShortcutTaken => 'Un autre programme utilise ce raccourci. Choisissez-en un autre.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Ce bureau ne laisse aucune app avoir de raccourcis quand un autre programme est au premier plan.';
+
+  @override
+  String get desktopShortcutsTitle => 'Clavier';
 
   @override
   String get desktopSignOutComputer => 'Se déconnecter de cet ordinateur';
@@ -1626,6 +1659,40 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nom ou numéro';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Appeler $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Appeler depuis $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Les appels sonnent toujours quand la fenêtre est fermée.';
+
+  @override
+  String get desktopTrayInCall => 'En communication';
+
+  @override
+  String get desktopTrayKeepRunning => 'Continuer';
+
+  @override
+  String get desktopTrayQuit => 'Quitter';
+
+  @override
+  String get desktopTrayReady => 'Prêt à appeler';
+
+  @override
+  String get desktopTrayRinging => 'Un appel sonne';
+
+  @override
+  String get desktopTraySettings => 'Paramètres…';
+
+  @override
+  String get desktopTrayShow => 'Afficher NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Docka vid skärmkanten",
       "dock_where": "Var ska NeoPBX dockas?",
       "dock_where_text": "Andra skärmar börjar på båda sidor av den här skärmen. Välj en skärm och en kant.",
+      "keep_in_tray": "Fortsätt köra i systemfältet när du stänger fönstret",
       "link_emergency": "Det här är ett nödnummer. Kontrollera det innan du ringer.",
       "link_from": "Från en {scheme}-länk",
       "link_no_system": "Lägg först till ett telefonsystem och öppna sedan länken igen.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Som datorn",
       "sessions_end_this_computer": "Detta loggar ut den här datorn från telefonsystemet. Du kan logga in igen senare.",
       "sessions_this_computer": "Den här datorn",
+      "shortcut_copy": "Kopiera ett nummer i valfritt program och tryck på kortkommandot.",
+      "shortcut_none": "Ingen",
+      "shortcut_press": "Tryck på tangenterna, eller Backsteg för ingen",
+      "shortcut_select": "Markera ett nummer i valfritt program och tryck på kortkommandot.",
+      "shortcut_wayland": "Det här skrivbordet ger inga appar kortkommandon medan ett annat program är längst fram.",
+      "shortcuts_title": "Tangentbord",
       "sign_out_computer": "Logga ut från den här datorn",
       "sign_out_computer_confirm": "Du får inga samtal från {name} på den här datorn förrän du loggar in igen.",
       "strip_ask_before_call": "Fråga innan samtal från listen",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS håller ingen skärmkant fri för appar, så andra fönster kan hamna under NeoPBX.",
       "strip_no_dock": "Det här skrivbordet låter inte appar ha en plats vid skärmkanten, så NeoPBX öppnas som ett vanligt fönster.",
       "strip_open": "Öppna",
-      "strip_search": "Namn eller nummer"
+      "strip_search": "Namn eller nummer",
+      "tray_call": "Ring {name}",
+      "tray_call_from": "Ring från {system}",
+      "tray_close_text": "Samtal ringer även när fönstret är stängt.",
+      "tray_keep_running": "Fortsätt köra"
     },
     "dial": {
       "call_again": "Ring {name} igen, {number}",

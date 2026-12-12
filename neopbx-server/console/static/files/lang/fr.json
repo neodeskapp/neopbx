@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Ancrer au bord de l'écran",
       "dock_where": "Où ancrer NeoPBX ?",
       "dock_where_text": "D'autres écrans commencent des deux côtés de celui-ci. Choisissez un écran et un bord.",
+      "keep_in_tray": "Continuer dans la zone de notification quand vous fermez la fenêtre",
       "link_emergency": "C'est un numéro d'urgence. Vérifiez-le avant d'appeler.",
       "link_from": "Depuis un lien {scheme}",
       "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Comme l'ordinateur",
       "sessions_end_this_computer": "Cela déconnecte cet ordinateur de ce système téléphonique. Vous pourrez vous reconnecter plus tard.",
       "sessions_this_computer": "Cet ordinateur",
+      "shortcut_copy": "Copiez un numéro dans n'importe quel programme et appuyez sur le raccourci.",
+      "shortcut_none": "Aucun",
+      "shortcut_press": "Appuyez sur les touches, ou Retour arrière pour aucun",
+      "shortcut_select": "Sélectionnez un numéro dans n'importe quel programme et appuyez sur le raccourci.",
+      "shortcut_wayland": "Ce bureau ne laisse aucune app avoir de raccourcis quand un autre programme est au premier plan.",
+      "shortcuts_title": "Clavier",
       "sign_out_computer": "Se déconnecter de cet ordinateur",
       "sign_out_computer_confirm": "Vous ne recevrez plus d'appels de {name} sur cet ordinateur tant que vous ne vous reconnecterez pas.",
       "strip_ask_before_call": "Demander avant d’appeler depuis la barre",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS ne réserve aucun bord de l’écran aux applications, d’autres fenêtres peuvent donc passer sous NeoPBX.",
       "strip_no_dock": "Ce bureau ne laisse pas les applications occuper le bord de l’écran, NeoPBX s’ouvre donc dans une fenêtre normale.",
       "strip_open": "Ouvrir",
-      "strip_search": "Nom ou numéro"
+      "strip_search": "Nom ou numéro",
+      "tray_call": "Appeler {name}",
+      "tray_call_from": "Appeler depuis {system}",
+      "tray_close_text": "Les appels sonnent toujours quand la fenêtre est fermée.",
+      "tray_keep_running": "Continuer"
     },
     "dial": {
       "call_again": "Rappeler {name}, {number}",

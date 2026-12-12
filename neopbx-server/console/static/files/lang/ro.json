@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Ancorează la marginea ecranului",
       "dock_where": "Unde să se ancoreze NeoPBX?",
       "dock_where_text": "De ambele părți ale acestui ecran încep alte monitoare. Alege un ecran și o margine.",
+      "keep_in_tray": "Rămâi activ în zona de notificare când închizi fereastra",
       "link_emergency": "Acesta este un număr de urgență. Verifică-l înainte să suni.",
       "link_from": "Dintr-un link {scheme}",
       "link_no_system": "Adaugă mai întâi un sistem telefonic, apoi deschide din nou linkul.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "La fel ca computerul",
       "sessions_end_this_computer": "Aceasta deconectează acest computer de la acest sistem telefonic. Te poți conecta din nou mai târziu.",
       "sessions_this_computer": "Acest computer",
+      "shortcut_copy": "Copiază un număr în orice program și apasă comanda rapidă.",
+      "shortcut_none": "Niciuna",
+      "shortcut_press": "Apasă tastele sau Backspace pentru niciuna",
+      "shortcut_select": "Selectează un număr în orice program și apasă comanda rapidă.",
+      "shortcut_wayland": "Acest desktop nu dă aplicațiilor comenzi rapide cât timp alt program este în față.",
+      "shortcuts_title": "Tastatură",
       "sign_out_computer": "Deconectează-te de pe acest computer",
       "sign_out_computer_confirm": "Nu vei mai primi apeluri de la {name} pe acest computer până te conectezi din nou.",
       "strip_ask_before_call": "Întreabă înainte de a suna din bară",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS nu lasă liberă nicio margine a ecranului pentru aplicații, așa că alte ferestre pot ajunge sub NeoPBX.",
       "strip_no_dock": "Acest desktop nu le lasă aplicațiilor un loc la marginea ecranului, așa că NeoPBX se deschide ca fereastră obișnuită.",
       "strip_open": "Deschide",
-      "strip_search": "Nume sau număr"
+      "strip_search": "Nume sau număr",
+      "tray_call": "Apelează {name}",
+      "tray_call_from": "Apelează din {system}",
+      "tray_close_text": "Apelurile sună și când fereastra este închisă.",
+      "tray_keep_running": "Rămâi activ"
     },
     "dial": {
       "call_again": "Sună din nou pe {name}, {number}",

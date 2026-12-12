@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Acoplar al borde de la pantalla",
       "dock_where": "¿Dónde se acopla NeoPBX?",
       "dock_where_text": "Hay otros monitores a ambos lados de esta pantalla. Elige una pantalla y un borde.",
+      "keep_in_tray": "Seguir en la bandeja del sistema al cerrar la ventana",
       "link_emergency": "Es un número de emergencia. Compruébalo antes de llamar.",
       "link_from": "Desde un enlace {scheme}",
       "link_no_system": "Primero añade un sistema telefónico y luego vuelve a abrir el enlace.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Igual que el ordenador",
       "sessions_end_this_computer": "Esto cierra la sesión de este ordenador en esta centralita. Puedes volver a iniciar sesión más tarde.",
       "sessions_this_computer": "Este ordenador",
+      "shortcut_copy": "Copia un número en cualquier programa y pulsa el atajo.",
+      "shortcut_none": "Ninguna",
+      "shortcut_press": "Pulsa las teclas, o Retroceso para ninguna",
+      "shortcut_select": "Selecciona un número en cualquier programa y pulsa el atajo.",
+      "shortcut_wayland": "Este escritorio no deja a las apps tener atajos mientras otro programa está delante.",
+      "shortcuts_title": "Teclado",
       "sign_out_computer": "Cerrar sesión en este ordenador",
       "sign_out_computer_confirm": "Dejarás de recibir llamadas de {name} en este ordenador hasta que vuelvas a iniciar sesión.",
       "strip_ask_before_call": "Preguntar antes de llamar desde la barra",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS no deja libre ningún borde de la pantalla para las aplicaciones, así que otras ventanas pueden quedar debajo de NeoPBX.",
       "strip_no_dock": "Este escritorio no deja que las aplicaciones ocupen un lugar en el borde de la pantalla, así que NeoPBX se abre como una ventana normal.",
       "strip_open": "Abrir",
-      "strip_search": "Nombre o número"
+      "strip_search": "Nombre o número",
+      "tray_call": "Llamar a {name}",
+      "tray_call_from": "Llamar desde {system}",
+      "tray_close_text": "Las llamadas siguen sonando con la ventana cerrada.",
+      "tray_keep_running": "Seguir activo"
     },
     "dial": {
       "call_again": "Volver a llamar a {name}, {number}",

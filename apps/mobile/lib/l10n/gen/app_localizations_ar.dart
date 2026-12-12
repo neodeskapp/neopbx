@@ -1524,6 +1524,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopIncomingTitle => 'مكالمة واردة';
 
   @override
+  String get desktopKeepInTray => 'مواصلة العمل في شريط النظام عند إغلاق النافذة';
+
+  @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override
@@ -1567,6 +1570,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'هذا الكمبيوتر';
+
+  @override
+  String get desktopShortcutCallSelection => 'اتصل بالرقم المحدد';
+
+  @override
+  String get desktopShortcutCopy => 'انسخ رقمًا في أي برنامج واضغط الاختصار.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'هذا الاختصار لا يعمل. استخدم مفتاح تعديل مثل Ctrl أو Alt أو Shift مع مفتاح واحد، مثل Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'لا شيء';
+
+  @override
+  String get desktopShortcutPress => 'اضغط المفاتيح، أو مفتاح الحذف للإلغاء';
+
+  @override
+  String get desktopShortcutSelect => 'حدّد رقمًا في أي برنامج واضغط الاختصار.';
+
+  @override
+  String get desktopShortcutTaken => 'يستخدم برنامج آخر هذا الاختصار. اختر غيره.';
+
+  @override
+  String get desktopShortcutWayland => 'لا يسمح سطح المكتب هذا لأي تطبيق باختصارات أثناء وجود برنامج آخر في المقدمة.';
+
+  @override
+  String get desktopShortcutsTitle => 'لوحة المفاتيح';
 
   @override
   String get desktopSignOutComputer => 'تسجيل الخروج من هذا الكمبيوتر';
@@ -1614,6 +1645,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'الاسم أو الرقم';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'الاتصال بـ $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'الاتصال عبر $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'تظل المكالمات ترن والنافذة مغلقة.';
+
+  @override
+  String get desktopTrayInCall => 'في مكالمة';
+
+  @override
+  String get desktopTrayKeepRunning => 'مواصلة العمل';
+
+  @override
+  String get desktopTrayQuit => 'إنهاء';
+
+  @override
+  String get desktopTrayReady => 'جاهز للاتصال';
+
+  @override
+  String get desktopTrayRinging => 'هناك مكالمة ترن';
+
+  @override
+  String get desktopTraySettings => 'الإعدادات…';
+
+  @override
+  String get desktopTrayShow => 'إظهار NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

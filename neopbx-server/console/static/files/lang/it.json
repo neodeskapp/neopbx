@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Aggancia al bordo dello schermo",
       "dock_where": "Dove agganciare NeoPBX?",
       "dock_where_text": "Ai due lati di questo schermo iniziano altri monitor. Scegli uno schermo e un bordo.",
+      "keep_in_tray": "Continua nell'area di notifica quando chiudi la finestra",
       "link_emergency": "Questo è un numero di emergenza. Controllalo prima di chiamare.",
       "link_from": "Da un link {scheme}",
       "link_no_system": "Aggiungi prima un centralino, poi apri di nuovo il link.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Come il computer",
       "sessions_end_this_computer": "Questo disconnette questo computer da questo centralino. Potrai accedere di nuovo più tardi.",
       "sessions_this_computer": "Questo computer",
+      "shortcut_copy": "Copia un numero in qualsiasi programma e premi la scorciatoia.",
+      "shortcut_none": "Nessuna",
+      "shortcut_press": "Premi i tasti, o Backspace per nessuna",
+      "shortcut_select": "Seleziona un numero in qualsiasi programma e premi la scorciatoia.",
+      "shortcut_wayland": "Questo desktop non dà scorciatoie alle app mentre un altro programma è in primo piano.",
+      "shortcuts_title": "Tastiera",
       "sign_out_computer": "Esci da questo computer",
       "sign_out_computer_confirm": "Non riceverai più chiamate da {name} su questo computer finché non accedi di nuovo.",
       "strip_ask_before_call": "Chiedi prima di chiamare dalla barra",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS non lascia libero alcun bordo dello schermo per le app, quindi altre finestre possono finire sotto NeoPBX.",
       "strip_no_dock": "Questo desktop non lascia alle app un posto sul bordo dello schermo, quindi NeoPBX si apre come una finestra normale.",
       "strip_open": "Apri",
-      "strip_search": "Nome o numero"
+      "strip_search": "Nome o numero",
+      "tray_call": "Chiama {name}",
+      "tray_call_from": "Chiama da {system}",
+      "tray_close_text": "Le chiamate squillano anche a finestra chiusa.",
+      "tray_keep_running": "Continua"
     },
     "dial": {
       "call_again": "Richiama {name}, {number}",

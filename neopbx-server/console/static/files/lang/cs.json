@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Ukotvit k okraji obrazovky",
       "dock_where": "Kde se má NeoPBX ukotvit?",
       "dock_where_text": "Na obou stranách této obrazovky začínají další monitory. Vyberte obrazovku a okraj.",
+      "keep_in_tray": "Po zavření okna běžet dál v oznamovací oblasti",
       "link_emergency": "Toto je tísňové číslo. Před voláním ho zkontrolujte.",
       "link_from": "Z odkazu {scheme}",
       "link_no_system": "Nejdřív přidej telefonní systém a pak odkaz otevři znovu.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Podle počítače",
       "sessions_end_this_computer": "Tímto se tento počítač odhlásí z této telefonní ústředny. Později se můžete znovu přihlásit.",
       "sessions_this_computer": "Tento počítač",
+      "shortcut_copy": "Zkopírujte číslo v libovolném programu a stiskněte zkratku.",
+      "shortcut_none": "Žádná",
+      "shortcut_press": "Stiskněte klávesy, nebo Backspace pro žádnou",
+      "shortcut_select": "Označte číslo v libovolném programu a stiskněte zkratku.",
+      "shortcut_wayland": "Tato plocha nedovolí aplikacím klávesové zkratky, když je vepředu jiný program.",
+      "shortcuts_title": "Klávesnice",
       "sign_out_computer": "Odhlásit z tohoto počítače",
       "sign_out_computer_confirm": "Na tomto počítači přestanete dostávat hovory z {name}, dokud se znovu nepřihlásíte.",
       "strip_ask_before_call": "Před voláním z lišty se zeptat",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS aplikacím nenechává volný okraj obrazovky, takže jiná okna můžou být pod NeoPBX.",
       "strip_no_dock": "Tahle plocha aplikacím nedovolí mít místo u okraje obrazovky, proto se NeoPBX otevře jako běžné okno.",
       "strip_open": "Otevřít",
-      "strip_search": "Jméno nebo číslo"
+      "strip_search": "Jméno nebo číslo",
+      "tray_call": "Volat {name}",
+      "tray_call_from": "Volat přes {system}",
+      "tray_close_text": "Hovory zvoní, i když je okno zavřené.",
+      "tray_keep_running": "Nechat běžet"
     },
     "dial": {
       "call_again": "Znovu zavolat {name}, {number}",

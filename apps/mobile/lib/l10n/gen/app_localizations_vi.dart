@@ -1526,6 +1526,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopIncomingTitle => 'Cuộc gọi đến';
 
   @override
+  String get desktopKeepInTray => 'Tiếp tục chạy trong khay hệ thống khi đóng cửa sổ';
+
+  @override
   String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
 
   @override
@@ -1569,6 +1572,35 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Máy tính này';
+
+  @override
+  String get desktopShortcutCallSelection => 'Gọi số đã chọn';
+
+  @override
+  String get desktopShortcutCopy => 'Sao chép một số trong bất kỳ chương trình nào và nhấn phím tắt.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Phím tắt này không dùng được. Hãy dùng phím bổ trợ như Ctrl, Alt hoặc Shift với một phím, ví dụ Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Không có';
+
+  @override
+  String get desktopShortcutPress => 'Nhấn các phím, hoặc Backspace để bỏ';
+
+  @override
+  String get desktopShortcutSelect => 'Chọn một số trong bất kỳ chương trình nào và nhấn phím tắt.';
+
+  @override
+  String get desktopShortcutTaken => 'Một chương trình khác đang dùng phím tắt này. Hãy chọn phím khác.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Màn hình này không cho ứng dụng dùng phím tắt khi chương trình khác đang ở phía trước.';
+
+  @override
+  String get desktopShortcutsTitle => 'Bàn phím';
 
   @override
   String get desktopSignOutComputer => 'Đăng xuất khỏi máy tính này';
@@ -1617,6 +1649,40 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Tên hoặc số';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Gọi $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Gọi từ $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.';
+
+  @override
+  String get desktopTrayInCall => 'Đang gọi';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tiếp tục chạy';
+
+  @override
+  String get desktopTrayQuit => 'Thoát';
+
+  @override
+  String get desktopTrayReady => 'Sẵn sàng gọi';
+
+  @override
+  String get desktopTrayRinging => 'Có cuộc gọi đang đổ chuông';
+
+  @override
+  String get desktopTraySettings => 'Cài đặt…';
+
+  @override
+  String get desktopTrayShow => 'Hiện NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

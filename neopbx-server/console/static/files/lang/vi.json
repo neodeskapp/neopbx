@@ -6199,6 +6199,7 @@
       "dock_to_edge": "Gắn vào cạnh màn hình",
       "dock_where": "Gắn NeoPBX ở đâu?",
       "dock_where_text": "Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.",
+      "keep_in_tray": "Tiếp tục chạy trong khay hệ thống khi đóng cửa sổ",
       "link_emergency": "Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.",
       "link_from": "Từ liên kết {scheme}",
       "link_no_system": "Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.",
@@ -6213,6 +6214,12 @@
       "same_as_computer": "Giống máy tính",
       "sessions_end_this_computer": "Thao tác này đăng xuất máy tính này khỏi hệ thống điện thoại này. Bạn có thể đăng nhập lại sau.",
       "sessions_this_computer": "Máy tính này",
+      "shortcut_copy": "Sao chép một số trong bất kỳ chương trình nào và nhấn phím tắt.",
+      "shortcut_none": "Không có",
+      "shortcut_press": "Nhấn các phím, hoặc Backspace để bỏ",
+      "shortcut_select": "Chọn một số trong bất kỳ chương trình nào và nhấn phím tắt.",
+      "shortcut_wayland": "Màn hình này không cho ứng dụng dùng phím tắt khi chương trình khác đang ở phía trước.",
+      "shortcuts_title": "Bàn phím",
       "sign_out_computer": "Đăng xuất khỏi máy tính này",
       "sign_out_computer_confirm": "Bạn sẽ không nhận cuộc gọi từ {name} trên máy tính này cho đến khi đăng nhập lại.",
       "strip_ask_before_call": "Hỏi trước khi gọi từ dải",
@@ -6224,7 +6231,11 @@
       "strip_mac_covers": "macOS không chừa cạnh màn hình cho ứng dụng, nên cửa sổ khác có thể nằm dưới NeoPBX.",
       "strip_no_dock": "Màn hình nền này không cho ứng dụng giữ chỗ ở cạnh màn hình, nên NeoPBX mở thành cửa sổ thường.",
       "strip_open": "Mở",
-      "strip_search": "Tên hoặc số"
+      "strip_search": "Tên hoặc số",
+      "tray_call": "Gọi {name}",
+      "tray_call_from": "Gọi từ {system}",
+      "tray_close_text": "Cuộc gọi vẫn đổ chuông khi cửa sổ đã đóng.",
+      "tray_keep_running": "Tiếp tục chạy"
     },
     "dial": {
       "call_again": "Gọi lại {name}, {number}",

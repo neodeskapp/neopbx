@@ -1533,6 +1533,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopIncomingTitle => 'Inkomend gesprek';
 
   @override
+  String get desktopKeepInTray => 'Blijf actief in het systeemvak als je het venster sluit';
+
+  @override
   String get desktopLinkEmergency => 'Dit is een alarmnummer. Controleer het voordat je belt.';
 
   @override
@@ -1576,6 +1579,35 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Deze computer';
+
+  @override
+  String get desktopShortcutCallSelection => 'Het geselecteerde nummer bellen';
+
+  @override
+  String get desktopShortcutCopy => 'Kopieer een nummer in een willekeurig programma en druk op de sneltoets.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Deze sneltoets werkt niet. Gebruik een wijzigingstoets zoals Ctrl, Alt of Shift met één toets, zoals Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Geen';
+
+  @override
+  String get desktopShortcutPress => 'Druk op de toetsen, of Backspace voor geen';
+
+  @override
+  String get desktopShortcutSelect => 'Selecteer een nummer in een willekeurig programma en druk op de sneltoets.';
+
+  @override
+  String get desktopShortcutTaken => 'Een ander programma gebruikt deze sneltoets. Kies een andere.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Dit bureaublad geeft apps geen sneltoetsen terwijl een ander programma vooraan staat.';
+
+  @override
+  String get desktopShortcutsTitle => 'Toetsenbord';
 
   @override
   String get desktopSignOutComputer => 'Afmelden op deze computer';
@@ -1624,6 +1656,40 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Naam of nummer';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name bellen';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Bellen via $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Oproepen gaan ook over als het venster dicht is.';
+
+  @override
+  String get desktopTrayInCall => 'In gesprek';
+
+  @override
+  String get desktopTrayKeepRunning => 'Actief laten';
+
+  @override
+  String get desktopTrayQuit => 'Afsluiten';
+
+  @override
+  String get desktopTrayReady => 'Klaar om te bellen';
+
+  @override
+  String get desktopTrayRinging => 'Er komt een gesprek binnen';
+
+  @override
+  String get desktopTraySettings => 'Instellingen…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX tonen';
 
   @override
   String dialCallAgain(String name, String number) {
