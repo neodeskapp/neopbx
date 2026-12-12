@@ -2,7 +2,6 @@ package fax
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -91,7 +90,7 @@ func (w *busWatch) hookTypes() []string {
 	return out
 }
 
-func (w *busWatch) lastLive(t *testing.T) (Fax, *live.Message) {
+func (w *busWatch) lastLive(t *testing.T) (live.Fax, *live.Message) {
 	t.Helper()
 	time.Sleep(20 * time.Millisecond)
 	w.mu.Lock()
@@ -100,11 +99,7 @@ func (w *busWatch) lastLive(t *testing.T) (Fax, *live.Message) {
 		t.Fatal("no fax.changed message")
 	}
 	m := w.live[len(w.live)-1]
-	var f Fax
-	if err := json.Unmarshal(m.Fax, &f); err != nil {
-		t.Fatal(err)
-	}
-	return f, m
+	return *m.Fax, m
 }
 
 func TestASentFaxShowsEveryStageWaitsForARetryAndGoesOut(t *testing.T) {
@@ -171,8 +166,9 @@ func TestASentFaxShowsEveryStageWaitsForARetryAndGoesOut(t *testing.T) {
 			!got.NextAttemptAt.Time.Equal(f.now.Add(5*time.Minute)) || got.Page != 0 {
 			t.Fatalf("waiting for the retry %+v", got)
 		}
-		if live, m := w.lastLive(t); live.Stage != StageRetryWait || live.Error != ReasonBusy || m.Type != "fax.changed" {
-			t.Fatalf("live %+v", live)
+		if lf, m := w.lastLive(t); lf.Stage != StageRetryWait || lf.Error != ReasonBusy || lf.Event != "retry_scheduled" || lf.Attempts != 1 ||
+			lf.MaxAttempts != 3 || lf.NextAttemptAt == nil || m.Type != live.TypeFax {
+			t.Fatalf("live %+v", lf)
 		}
 		f.now = f.now.Add(6 * time.Minute)
 		f.s.RunOnce(f.ctx)
@@ -218,6 +214,9 @@ func TestCancellingAFaxMidPageKeepsItsPagesAndStartsNoRetry(t *testing.T) {
 		if got.Status != StatusCancelled || got.Stage != StageCancelled || got.PagesDone != 1 || got.Pages != 2 || got.Error != "" || audited != 1 {
 			t.Fatalf("cancelled %+v (audited %d)", got, audited)
 		}
+		if lf, _ := w.lastLive(t); lf.Event != "cancelled" || lf.PagesDone != 1 || lf.Pages != 2 {
+			t.Fatalf("live %+v", lf)
+		}
 		if !slices.Equal(snd.cancels, []string{"c1"}) {
 			t.Fatalf("cancels %v", snd.cancels)
 		}
@@ -257,19 +256,17 @@ func TestARunningFaxGoesOnlyToWhoMaySeeIt(t *testing.T) {
 		_, m := w.lastLive(t)
 		a := m.Audience
 		if a.Permission != "fax.view" || !slices.Equal(a.Permissions, []string{"fax.edit"}) || a.Department != f.main ||
-			!slices.Equal(a.Accounts, []int64{jana}) || m.FaxID != idText(x.ID) {
+			!slices.Equal(a.Accounts, []int64{jana}) || m.Fax.ID != idText(x.ID) || m.Fax.Stage != StageQueued {
 			t.Fatalf("audience %+v", a)
 		}
-		// A department's box reaches its members, not the other department.
-		other := f.account("lena", "lena@fernhill.example", f.sales)
-		team := f.account("tom", "tom@fernhill.example", f.main)
+		// A department's box reaches its department's members.
 		dept := f.box(Box{DepartmentID: f.main, Name: "Office", Kind: KindDepartment})
-		readers, err := Readers(f.ctx, db, dept.ID)
+		readers, err := liveReaders(f.ctx, f.s, dept)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Contains(readers, team) || !slices.Contains(readers, jana) || slices.Contains(readers, other) {
-			t.Fatalf("readers %v", readers)
+		if !slices.Equal(readers.Departments, []int64{f.main}) || len(readers.Accounts) != 0 {
+			t.Fatalf("readers %+v", readers)
 		}
 	})
 }
@@ -303,12 +300,8 @@ func TestARunningFaxIsSentToTheSocketAtMostOnceASecond(t *testing.T) {
 		if n < 1 || n > 3 {
 			t.Fatalf("%d messages for one fax within 1.5 s", n)
 		}
-		if got, _ := w.lastLive(t); got.RateBPS != 9615 {
+		if got, _ := w.lastLive(t); got.RateBPS != 9615 || got.ID != idText(x.ID) || got.Stage != StageSending || got.Event != "progress" {
 			t.Fatalf("the last change did not arrive: %+v", got)
-		}
-		got, _ := w.lastLive(t)
-		if got.ID != x.ID || got.Stage != StageSending {
-			t.Fatalf("live %+v", got)
 		}
 	})
 }
@@ -395,11 +388,17 @@ func TestEveryFaxErrorOfAsteriskHasAReason(t *testing.T) {
 		}
 	}
 	for code := range t30Reasons {
-		if r := t30Reasons[code]; !slices.Contains(ErrorCodes, r) {
+		if r := t30Reasons[code]; ErrorKey(r) == "fax.error.failed" && r != "failed" {
 			t.Errorf("reason %s of %q has no text", r, code)
 		}
 	}
-	if !retryable(ReasonBusy) || retryable(ReasonNotAFax) || retryable(ReasonRefused) {
+	for kind, want := range map[string]string{"barred": ReasonNumberNotAllowed, "blocked": ReasonNumberNotAllowed, "no_route": ReasonNumberUnreachable,
+		"unknown_number": ReasonNumberUnreachable, "emergency": ReasonRecipientEmergency} {
+		if got := reasonOfOutcome(kind); got != want || ErrorKey(got) != "api_errors.fax_"+want {
+			t.Errorf("%s: %s (%s)", kind, got, ErrorKey(got))
+		}
+	}
+	if !retryable(ReasonBusy) || retryable(ReasonNotAFax) || retryable(ReasonNumberNotAllowed) {
 		t.Error("retryable")
 	}
 }

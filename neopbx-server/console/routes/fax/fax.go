@@ -57,11 +57,15 @@ func Register(d *kit.Deps, a *authn.Service) {
 
 	r.Get("/api/faxes", h.listFaxes, d.RequireAuth)
 	r.Post("/api/faxes", h.send, d.RequireAuth, kit.Upload(uploadLimit))
+	r.Post("/api/faxes/preview", h.preview, d.RequireAuth, kit.Upload(uploadLimit))
 	r.Post("/api/faxes/delete", h.deleteMany, d.RequireAuth)
 	r.Get("/api/faxes/{id}", h.getFax, d.RequireAuth)
 	r.Delete("/api/faxes/{id}", h.deleteOne, d.RequireAuth)
 	r.Get("/api/faxes/{id}/document", h.document, d.RequireAuth)
+	r.Get("/api/faxes/{id}/pages/{page}", h.page, d.RequireAuth)
 	r.Post("/api/faxes/{id}/read", h.markRead, d.RequireAuth)
+	r.Post("/api/faxes/{id}/unread", h.markUnread, d.RequireAuth)
+	r.Post("/api/faxes/{id}/forward", h.forward, d.RequireAuth)
 	r.Post("/api/faxes/{id}/retry", h.retry, d.RequireAuth)
 	r.Post("/api/faxes/{id}/cancel", h.cancel, d.RequireAuth)
 
@@ -174,6 +178,9 @@ func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := fax.BoxFilter{Scope: scope, AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
+	if !mineOnly(w, r, &f.Scope) {
+		return
+	}
 	if !own {
 		// A token that may not send from the boxes its account reads lists only fax.send's departments
 		f.AccountID = 0
@@ -403,6 +410,9 @@ func (h *handlers) listFaxes(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f := fax.FaxFilter{Scope: authn.Grants(r).Scope("fax.view"), AccountID: accountID(r), Direction: q.Get("direction"), Status: q.Get("status"),
 		Unread: q.Get("unread") == "1" || q.Get("unread") == "true"}
+	if !mineOnly(w, r, &f.Scope) {
+		return
+	}
 	if v := q.Get("box_id"); v != "" {
 		if f.BoxID, ok = routeutil.ParseID(v); !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
@@ -573,7 +583,9 @@ func (h *handlers) document(w http.ResponseWriter, r *http.Request) {
 	}
 	if f.Direction == fax.DirectionIn && f.ReadAt.IsZero() {
 		if reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b); err == nil && reads {
-			_ = fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now())
+			if fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now()) == nil {
+				h.s.Notify(r.Context(), "read", f)
+			}
 		}
 	}
 	disposition := "inline"
@@ -601,6 +613,7 @@ func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
 			routeutil.Internal(w, r, "mark read", err)
 			return
 		}
+		h.s.Notify(r.Context(), "read", f)
 	}
 	got, err := fax.GetFax(r.Context(), h.d.Store, f.ID)
 	if err != nil {
@@ -649,7 +662,7 @@ func (h *handlers) sendable(w http.ResponseWriter, r *http.Request, b fax.Box) b
 // send takes a multipart form: box_id, number, recipient_name, subject,
 // note, cover and the file.
 func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
-	form, upload, ok := readForm(w, r)
+	form, uploads, ok := readForm(w, r)
 	if !ok {
 		return
 	}
@@ -665,7 +678,7 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
 		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
-		Cover: form["cover"] == "true" || form["cover"] == "1", Upload: upload}
+		Cover: form["cover"] == "true" || form["cover"] == "1", Uploads: uploads}
 	f, err := h.s.Submit(r.Context(), in, func(tx *store.Tx, f fax.Fax) error {
 		details := map[string]any{"box": b.Name, "to": f.RemoteNumber, "pages": f.Pages, "cover": f.Cover}
 		if f.Status == fax.StatusSent {
@@ -680,12 +693,16 @@ func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 	kit.Created(w, r, f)
 }
 
-// formFields are the text fields POST /api/faxes takes, with their
-// largest size.
-var formFields = map[string]int{"box_id": 32, "number": 64, "recipient_name": 400, "subject": 600, "note": 8000, "cover": 8}
+// formFields are the text fields POST /api/faxes and its preview take,
+// with their largest size.
+var formFields = map[string]int{"box_id": 32, "number": 64, "recipient_name": 400, "subject": 600, "note": 8000, "cover": 8, "width": 8}
+
+// maxFiles is how many documents one fax takes; their pages follow each
+// other in the order of the form.
+const maxFiles = 20
 
 // readForm reads the multipart form of a fax to send.
-func readForm(w http.ResponseWriter, r *http.Request) (map[string]string, []byte, bool) {
+func readForm(w http.ResponseWriter, r *http.Request) (map[string]string, [][]byte, bool) {
 	bad := func() {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.fax_form_invalid", "fax_form_invalid")
 	}
@@ -698,11 +715,11 @@ func readForm(w http.ResponseWriter, r *http.Request) (map[string]string, []byte
 		return nil, nil, false
 	}
 	form := map[string]string{}
-	var upload []byte
+	var uploads [][]byte
 	for {
 		part, err := mr.NextPart()
 		if errors.Is(err, io.EOF) {
-			return form, upload, true
+			return form, uploads, true
 		}
 		if err != nil {
 			var mb *http.MaxBytesError
@@ -725,7 +742,13 @@ func readForm(w http.ResponseWriter, r *http.Request) (map[string]string, []byte
 				}
 				return nil, nil, false
 			}
-			upload = buf.Bytes()
+			if len(uploads) == maxFiles {
+				bad()
+				return nil, nil, false
+			}
+			if buf.Len() > 0 {
+				uploads = append(uploads, buf.Bytes())
+			}
 			continue
 		}
 		max, known := formFields[name]

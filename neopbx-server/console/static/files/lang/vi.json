@@ -440,6 +440,9 @@
     "fax_box_not_found": "Hộp fax không tồn tại.",
     "fax_extension_invalid": "Hộp fax của một người cần một máy nhánh trong phòng ban của họ.",
     "fax_form_invalid": "Biểu mẫu gửi fax chưa đầy đủ hoặc có trường máy chủ không biết.",
+    "fax_forward_invalid": "Nhập từ 1 đến 5 địa chỉ email thường.",
+    "fax_forward_limited": "Bạn đã chuyển tiếp 20 fax trong giờ qua. Hãy thử lại sau.",
+    "fax_forward_too_large": "Fax này lớn hơn 10 MiB và không thể gửi qua email. Hãy tải PDF và chia sẻ theo cách khác.",
     "fax_ids_invalid": "Chọn từ 1 đến 500 bản fax.",
     "fax_kind_invalid": "Hộp fax thuộc về một người, một phòng ban hoặc một nhóm.",
     "fax_line_not_covered": "Đường dây này cũng nhận cuộc gọi của các phòng ban bạn không quản lý. Hãy nhờ người quản lý tất cả các phòng ban đó.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Bản fax không tồn tại.",
     "fax_not_retryable": "Chỉ bản fax đã gửi bị lỗi hoặc bị hủy mới được gửi lại, và chỉ khi các trang của nó còn được lưu.",
     "fax_number_invalid": "Nhập số fax theo định dạng E.164, ví dụ +493023125000.",
+    "fax_number_not_allowed": "Số máy lẻ của bạn không được gọi số này, nên số này cũng không thể nhận fax từ bạn. Hãy hỏi quản trị viên.",
+    "fax_number_unreachable": "Không có đường dây nào tới số này. Kiểm tra lại số hoặc hỏi quản trị viên.",
     "fax_own_box_missing": "Bạn chưa có hộp fax riêng. Quản trị viên có thể thêm trong mục Fax.",
+    "fax_pages_busy": "Máy chủ đang vẽ nhiều trang fax. Hãy thử lại sau vài giây.",
     "fax_pdf_unsupported": "Máy chủ này không đọc được tệp PDF. Hãy gửi hình ảnh hoặc nhờ quản trị viên cài poppler-utils.",
+    "fax_recipient_emergency": "Fax không bao giờ gửi tới số khẩn cấp. Hãy gọi số đó.",
+    "fax_recipient_help_line": "Fax không bao giờ gửi tới đường dây hỗ trợ. Hãy gọi số đó.",
+    "fax_recipient_internal": "Số nội bộ này không phải hộp fax. Nhập một số fax.",
     "fax_recipient_invalid": "Fax đi tới số bên ngoài hoặc tới hộp fax khác trên máy chủ này, không bao giờ tới số khẩn cấp.",
+    "fax_recipient_own_box": "Đây là số của chính hộp fax. Nhập số fax của người nhận.",
     "fax_settings_invalid": "Một số cài đặt fax nằm ngoài phạm vi.",
     "fax_station_id_invalid": "Mã trạm nhận tối đa 20 chữ số, dấu cộng và khoảng trắng.",
     "fax_upload_corrupt": "Không đọc được tệp.",
@@ -8811,6 +8821,11 @@
         "subject": "Không gửi được fax của bạn tới {to}"
       },
       "fax_footer": "Được gửi bởi máy chủ fax của NeoPBX của bạn.",
+      "fax_forwarded": {
+        "lead": "{name} đã chuyển tiếp fax này cho bạn.",
+        "subject_in": "Fax từ {from}",
+        "subject_out": "Fax tới {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Để gửi fax, hãy viết tới {address} với số fax thay cho <number> và đính kèm tài liệu dạng PDF hoặc hình ảnh.",
         "how_subject": "Để gửi fax, hãy viết tới {address} với số fax làm tiêu đề và đính kèm tài liệu dạng PDF hoặc hình ảnh.",

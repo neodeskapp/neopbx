@@ -2,16 +2,13 @@ package fax
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
-	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
@@ -258,7 +255,7 @@ func stageOf(f Fax) string {
 // its status, a retry, its end. hook is the webhook event, "" for none.
 func (s *Service) notify(ctx context.Context, f Fax, hook string) {
 	f = s.Overlay(f)
-	s.publishLive(ctx, f)
+	s.Notify(ctx, liveEventOf(f, hook), f)
 	if hook != "" {
 		s.o.Bus.Publish(events.Event{Type: BusType, Data: map[string]string{"type": hook, "fax_id": idText(f.ID),
 			"department_id": idText(f.DepartmentID)}, Payload: Event{Type: hook, Fax: f}})
@@ -317,25 +314,29 @@ func (s *Service) runHooks() {
 	}
 }
 
-// publishLive sends a fax to the console's socket, to who may see it.
-func (s *Service) publishLive(ctx context.Context, f Fax) {
-	if s.o.Bus == nil {
-		return
+// liveEventOf is the live event's name of a change: the end, the queue
+// or a retry, or a step of the call.
+func liveEventOf(f Fax, hook string) string {
+	switch hook {
+	case EventReceived:
+		return "received"
+	case EventSent:
+		return "sent"
+	case EventFailed:
+		return "failed"
+	case EventCancelled:
+		return "cancelled"
 	}
-	readers, err := Readers(ctx, s.o.DB, f.BoxID)
-	if err != nil {
-		logging.Logf("fax", "WARN: fax %d: readers: %v", f.ID, err)
+	switch f.Stage {
+	case StageQueued:
+		return "queued"
+	case StageRetryWait:
+		return "retry_scheduled"
 	}
-	data, err := json.Marshal(f)
-	if err != nil {
-		return
+	if f.Direction == DirectionIn {
+		return "receiving"
 	}
-	live.PublishFax(s.o.Bus, data, idText(f.ID), f.DepartmentID, readers)
-	s.prog.mu.Lock()
-	if r, ok := s.prog.byFax[f.ID]; ok {
-		r.published, r.due = s.now(), false
-	}
-	s.prog.mu.Unlock()
+	return "sending"
 }
 
 // runProgress sends the changes of running faxes to the socket, each at
@@ -364,44 +365,27 @@ func (s *Service) runProgress(ctx context.Context) {
 			if err != nil {
 				continue
 			}
-			s.publishLive(ctx, s.Overlay(f))
+			s.Notify(ctx, "progress", f)
 		}
 	}
-}
-
-// Readers are the accounts that read a box themselves: the owner of a
-// user's box, the members of a department's box's department, the members
-// of a shared box. Who sees it through fax.view is not among them.
-func Readers(ctx context.Context, q store.Querier, boxID int64) ([]int64, error) {
-	rows, err := q.Query(ctx, `SELECT e.account_id FROM fax_boxes b JOIN extensions e ON e.id = b.extension_id
-			WHERE b.id = ? AND b.kind = 'user' AND e.account_id IS NOT NULL
-		UNION SELECT m.account_id FROM fax_boxes b JOIN memberships m ON m.department_id = b.department_id
-			WHERE b.id = ? AND b.kind = 'department'
-		UNION SELECT x.account_id FROM fax_box_members x WHERE x.box_id = ?`, boxID, boxID, boxID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
 }
 
 // The reasons a fax failed: a fixed list, each with the text
 // fax.error.<code> (docs/fax.md, Reasons). Detail keeps Asterisk's own
 // words.
 const (
-	ReasonBusy               = "busy"
-	ReasonNoAnswer           = "no_answer"
-	ReasonUnavailable        = "unavailable"
-	ReasonTrunksFailed       = "trunks_failed"
-	ReasonRefused            = "refused"
+	ReasonBusy         = "busy"
+	ReasonNoAnswer     = "no_answer"
+	ReasonUnavailable  = "unavailable"
+	ReasonTrunksFailed = "trunks_failed"
+	// The refusals of a number take the words of the API's refusals
+	// before a fax is queued (prepare.go), without "fax_": the same
+	// reason whether the number is refused when the fax is sent or when
+	// the queue dials it, with the texts api_errors.fax_<reason>.
+	ReasonNumberNotAllowed   = "number_not_allowed"
+	ReasonNumberUnreachable  = "number_unreachable"
+	ReasonRecipientEmergency = "recipient_emergency"
+	ReasonRecipientInternal  = "recipient_internal"
 	ReasonRecipientInvalid   = "recipient_invalid"
 	ReasonNoExtension        = "no_extension"
 	ReasonNotAFax            = "not_a_fax"
@@ -506,10 +490,17 @@ func errorCode(r engine.FaxResult) string {
 // a refusal before dialling.
 func reasonOfOutcome(o string) string {
 	switch o {
-	case "busy", "no_answer", "unavailable", "trunks_failed", "recipient_invalid", "no_extension":
+	case "busy", "no_answer", "unavailable", "trunks_failed", ReasonRecipientInvalid, ReasonRecipientEmergency, ReasonRecipientInternal,
+		ReasonNumberNotAllowed, ReasonNumberUnreachable, "no_extension":
 		return o
-	case "no_route", "barred", "blocked", "refused", "unknown_number", "emergency", "internal":
-		return ReasonRefused
+	case "barred", "blocked", "refused":
+		return ReasonNumberNotAllowed
+	case "no_route", "unknown_number":
+		return ReasonNumberUnreachable
+	case "emergency":
+		return ReasonRecipientEmergency
+	case "internal":
+		return ReasonRecipientInternal
 	case "cancelled":
 		return "cancelled"
 	}

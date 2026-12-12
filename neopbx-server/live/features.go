@@ -1,7 +1,6 @@
 package live
 
 import (
-	"encoding/json"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -97,15 +96,6 @@ func PublishAppEnrolmentRedeemed(bus *events.Bus, accountID int64, enrolment App
 	}
 	publish(bus, &Message{Type: TypeAppEnrolmentRedeemed, Enrolment: &enrolment,
 		Audience: Audience{Accounts: []int64{accountID}, OwnOnly: true}})
-}
-
-// PublishFax puts a fax's change on the bus (docs/fax.md, Live events):
-// fax is the fax as GET /api/faxes/{id} answers it. People with fax.view
-// or fax.edit in the box's department get it, and the accounts that read
-// the box.
-func PublishFax(bus *events.Bus, fax json.RawMessage, id string, department int64, readers []int64) {
-	publish(bus, &Message{Type: TypeFax, Fax: fax, FaxID: id,
-		Audience: Audience{Permission: "fax.view", Permissions: []string{"fax.edit"}, Department: department, Accounts: readers}})
 }
 
 func publish(bus *events.Bus, m *Message) {

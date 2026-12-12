@@ -80,9 +80,9 @@ is about.
 | `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
 | `chat.online` | `chat` | other accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation within the same company (or with a host system role) |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
+| `fax.changed` | `fax` | the box's readers (the person of a personal box, the members of a team's box, the members of a department's box), and `fax.view` or `fax.edit` in the box's department |
 | `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 | `app_enrolment.redeemed` | `enrolment` | the account whose setup code was redeemed (own sockets only, not while an admin is signed in as that account) |
-| `fax.changed` | `fax` | the accounts that read the fax's box (the owner of a user's box, the members of a department's box's department, the members of a shared box), and `fax.view` or `fax.edit` in the box's department ([fax.md](fax.md#progress)) |
 
 A call in which a supervisor listens to another call goes, instead of the call audience, to
 `call.listen` in the department of the call listened to and to the supervisor.
@@ -207,17 +207,6 @@ Sent when an extension's user-selected status changes (through the API, a dial c
 
 `until` is null when the status has no expiry. Delivered only to accounts that may read that extension's status over HTTP (its owner, its department's members, holders of `presence.view`/`extension.view`/`status.edit`/`extension.edit` in its department, and outside multi-company mode viewer departments in `presence_shares` or every non-restricted signed-in account when the department is published).
 
-### fax
-
-Sent when a fax's state changes: a new stage, the next page, a retry, its end
-([fax.md](fax.md#progress), which has the model and two example sequences). `fax` is the fax as
-`GET /api/faxes/{id}` answers it; a running fax goes out at most once a second, with its newest
-state.
-
-```json
-{"type": "fax.changed", "at": "…", "fax": {"id": "41", "box_id": "3", "department_id": "2", "direction": "out", "status": "sending", "stage": "sending", "page": 3, "pages_done": 2, "pages": 7, "rate_bps": 14400, "t38": true, "attempts": 1, "max_attempts": 3, "error": "", "next_attempt_at": null, "…": "…"}}
-```
-
 ### chat.online
 
 Sent when an account's count of active non-restricted `/ws/console-events` sockets moves between zero and one.
@@ -297,6 +286,23 @@ Sent when a voicemail message arrives, changes (heard state or transcript status
 - `message_id`, `heard` and `transcript_status` are omitted on `voicemail.box_updated` and when empty; `deleted` is true on `voicemail.box_updated` when a box was deleted.
 - Moving a message between boxes publishes `voicemail.message_deleted` for the source box (to its audience) and `voicemail.message_created` for the destination box (to its audience).
 - Delivered only to accounts that may open the box over HTTP: the box's owner extension, shared box members, and accounts with `voicemail.view` or `voicemail.edit` in the box's department.
+
+### fax
+
+Sent when a fax of a box arrives or is queued, at each step of its sending or receiving, and when
+it is read, marked unread or deleted. `event` says what happened: `received`, `queued`, `sending`,
+`receiving`, `progress` (a running fax got further: a page, the speed, the stage), `sent`,
+`failed`, `retry_scheduled`, `cancelled`, `read`, `unread` or `deleted`. The message carries how far
+the fax got, with the members of `GET /api/faxes/{id}`: `stage`, `page`, `pages_done`, `pages`,
+`rate_bps`, `t38`, `attempts`, `max_attempts`, `next_attempt_at` and `error`
+([fax.md](fax.md#progress), which has the model and two example sequences). A running fax goes out
+at most once a second, with its newest state. The web caller's Fax tab loads its list and its unread
+count again and tells about a fax that arrived ([fax.md](fax.md#reading-faxes-in-the-web-caller)).
+
+```json
+{"type": "fax.changed", "at": "…", "fax": {"id": "41", "box_id": "3", "department_id": "2", "direction": "out", "status": "sending", "event": "progress", "stage": "sending", "page": 3, "pages_done": 2, "pages": 7, "rate_bps": 14400, "t38": true, "attempts": 1, "max_attempts": 3, "next_attempt_at": null, "error": ""}}
+{"type": "fax.changed", "at": "…", "fax": {"id": "31", "box_id": "4", "department_id": "1", "direction": "in", "status": "received", "event": "read", "stage": "done", "page": 0, "pages_done": 2, "pages": 2, "rate_bps": 9600, "t38": false, "attempts": 0, "max_attempts": 1, "next_attempt_at": null, "error": ""}}
+```
 
 ### missed_calls
 

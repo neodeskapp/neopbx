@@ -440,6 +440,9 @@
     "fax_box_not_found": "Căsuța de fax nu există.",
     "fax_extension_invalid": "Căsuța de fax a unei persoane are nevoie de o extensie din departamentul ei.",
     "fax_form_invalid": "Formularul de trimitere a unui fax este incomplet sau are câmpuri pe care serverul nu le cunoaște.",
+    "fax_forward_invalid": "Introdu între 1 și 5 adrese de e-mail simple.",
+    "fax_forward_limited": "Ai redirecționat 20 de faxuri în ultima oră. Încearcă mai târziu.",
+    "fax_forward_too_large": "Acest fax are peste 10 MiB și nu poate pleca prin e-mail. Descarcă PDF-ul și trimite-l altfel.",
     "fax_ids_invalid": "Alege între 1 și 500 de faxuri.",
     "fax_kind_invalid": "O căsuță de fax aparține unei persoane, unui departament sau unei echipe.",
     "fax_line_not_covered": "Această linie primește și apeluri ale unor departamente pe care nu le administrezi. Cere-i cuiva care le administrează pe toate.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Faxul nu există.",
     "fax_not_retryable": "Doar un fax trimis care a eșuat sau a fost anulat poate pleca din nou, și doar cât timp paginile lui sunt păstrate.",
     "fax_number_invalid": "Introdu numărul de fax în format E.164, de exemplu +493023125000.",
+    "fax_number_not_allowed": "Interiorul tău nu are voie să sune la acest număr, deci nici nu poate primi un fax de la tine. Întreabă un administrator.",
+    "fax_number_unreachable": "Nicio linie nu ajunge la acest număr. Verifică numărul sau întreabă un administrator.",
     "fax_own_box_missing": "Nu ai o căsuță de fax proprie. Un administrator o poate adăuga la Fax.",
+    "fax_pages_busy": "Serverul desenează acum multe pagini de fax. Încearcă din nou peste câteva secunde.",
     "fax_pdf_unsupported": "Acest server nu poate citi fișiere PDF. Trimite o imagine sau roagă un administrator să instaleze poppler-utils.",
+    "fax_recipient_emergency": "Faxurile nu merg niciodată la numere de urgență. Sună la număr.",
+    "fax_recipient_help_line": "Faxurile nu merg niciodată la linii de ajutor. Sună la număr.",
+    "fax_recipient_internal": "Acest număr intern nu este o cutie de fax. Introdu un număr de fax.",
     "fax_recipient_invalid": "Faxurile merg la numere externe sau la altă căsuță de fax de pe acest server, niciodată la numere de urgență.",
+    "fax_recipient_own_box": "Acesta este numărul cutiei înseși. Introdu numărul de fax al destinatarului.",
     "fax_settings_invalid": "Unele setări de fax sunt în afara intervalului.",
     "fax_station_id_invalid": "ID-ul stației acceptă cel mult 20 de cifre, semne plus și spații.",
     "fax_upload_corrupt": "Fișierul nu a putut fi citit.",
@@ -8812,6 +8822,11 @@
         "subject": "Faxul tău către {to} nu a putut fi trimis"
       },
       "fax_footer": "Trimis de serverul de fax al NeoPBX-ului tău.",
+      "fax_forwarded": {
+        "lead": "{name} ți-a redirecționat acest fax.",
+        "subject_in": "Fax de la {from}",
+        "subject_out": "Fax către {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Ca să trimiți un fax, scrie la {address} cu numărul de fax în locul lui <number> și atașează documentul ca PDF sau imagine.",
         "how_subject": "Ca să trimiți un fax, scrie la {address} cu numărul de fax ca subiect și atașează documentul ca PDF sau imagine.",

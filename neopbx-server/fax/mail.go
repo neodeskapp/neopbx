@@ -247,15 +247,25 @@ func (s *Service) mailReport(ctx context.Context, f Fax) error {
 }
 
 // ErrorCodes are the reasons a fax's error can have (progress.go); each
-// has the text fax.error.<code> in the language files. The codes after
-// "failed" are those faxes from before the fixed list may still carry.
-var ErrorCodes = []string{"busy", "no_answer", "unavailable", "trunks_failed", "refused", "recipient_invalid", "no_extension",
+// has the text fax.error.<code> in the language files, or for the
+// refusals of a number (refusalCodes) the API's api_errors.fax_<code>.
+// The codes after "failed" are those faxes from before the fixed list may
+// still carry.
+var ErrorCodes = []string{"busy", "no_answer", "unavailable", "trunks_failed", "recipient_invalid", "no_extension",
 	"not_a_fax", "negotiation_failed", "line_dropped", "transmission_failed", "document_error", "timeout", "interrupted",
 	"fax_failed", "incomplete", "no_pages", "too_large", "failed",
-	"no_route", "barred", "blocked", "unknown_number", "hung_up", "cancelled"}
+	"no_route", "barred", "blocked", "refused", "unknown_number", "hung_up", "cancelled"}
+
+// refusalCodes are the reasons that are the API's refusals of a number.
+var refusalCodes = []string{ReasonNumberNotAllowed, ReasonNumberUnreachable, ReasonRecipientEmergency, ReasonRecipientInternal}
 
 // ErrorKey is the language key of an error code.
 func ErrorKey(code string) string {
+	for _, c := range refusalCodes {
+		if c == code {
+			return "api_errors.fax_" + code
+		}
+	}
 	for _, c := range ErrorCodes {
 		if c == code {
 			return "fax.error." + code

@@ -440,6 +440,9 @@
     "fax_box_not_found": "La casella fax non esiste.",
     "fax_extension_invalid": "La casella fax di una persona ha bisogno di un interno del suo reparto.",
     "fax_form_invalid": "Il modulo per inviare un fax è incompleto o ha campi che il server non conosce.",
+    "fax_forward_invalid": "Inserisci da 1 a 5 indirizzi email semplici.",
+    "fax_forward_limited": "Hai inoltrato 20 fax nell'ultima ora. Riprova più tardi.",
+    "fax_forward_too_large": "Questo fax supera i 10 MiB e non può andare per email. Scarica il PDF e condividilo in un altro modo.",
     "fax_ids_invalid": "Scegli tra 1 e 500 fax.",
     "fax_kind_invalid": "Una casella fax appartiene a una persona, a un reparto o a un team.",
     "fax_line_not_covered": "Questa linea riceve anche chiamate di reparti che non gestisci. Chiedi a qualcuno che li gestisce tutti.",
@@ -458,9 +461,16 @@
     "fax_not_found": "Il fax non esiste.",
     "fax_not_retryable": "Solo un fax inviato non riuscito o annullato può ripartire, e solo finché le sue pagine sono conservate.",
     "fax_number_invalid": "Inserisci il numero di fax in formato E.164, per esempio +493023125000.",
+    "fax_number_not_allowed": "Il tuo interno non può chiamare questo numero, quindi non può ricevere un tuo fax. Chiedi a un amministratore.",
+    "fax_number_unreachable": "Nessuna linea raggiunge questo numero. Controlla il numero o chiedi a un amministratore.",
     "fax_own_box_missing": "Non hai una casella fax tua. Un amministratore può aggiungerla in Fax.",
+    "fax_pages_busy": "Il server sta disegnando molte pagine di fax. Riprova tra qualche secondo.",
     "fax_pdf_unsupported": "Questo server non può leggere file PDF. Invia un'immagine o chiedi a un amministratore di installare poppler-utils.",
+    "fax_recipient_emergency": "I fax non vanno mai ai numeri di emergenza. Chiama invece il numero.",
+    "fax_recipient_help_line": "I fax non vanno mai alle linee di aiuto. Chiama invece il numero.",
+    "fax_recipient_internal": "Questo numero interno non è una casella fax. Inserisci un numero di fax.",
     "fax_recipient_invalid": "I fax vanno a numeri esterni o a un'altra casella fax di questo server, mai a numeri di emergenza.",
+    "fax_recipient_own_box": "È il numero della casella stessa. Inserisci il numero di fax del destinatario.",
     "fax_settings_invalid": "Alcune impostazioni fax sono fuori intervallo.",
     "fax_station_id_invalid": "L'ID stazione accetta fino a 20 cifre, segni più e spazi.",
     "fax_upload_corrupt": "Non è stato possibile leggere il file.",
@@ -8811,6 +8821,11 @@
         "subject": "Il tuo fax a {to} non è stato inviato"
       },
       "fax_footer": "Inviato dal server fax del tuo NeoPBX.",
+      "fax_forwarded": {
+        "lead": "{name} ti ha inoltrato questo fax.",
+        "subject_in": "Fax da {from}",
+        "subject_out": "Fax a {to}"
+      },
       "fax_mail_refused": {
         "how_address": "Per inviare un fax, scrivi a {address} con il numero di fax al posto di <number> e allega il documento come PDF o immagine.",
         "how_subject": "Per inviare un fax, scrivi a {address} con il numero di fax come oggetto e allega il documento come PDF o immagine.",

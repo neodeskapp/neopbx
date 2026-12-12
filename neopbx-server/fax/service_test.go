@@ -501,7 +501,7 @@ func TestARefusedNumberFailsAtOnce(t *testing.T) {
 		f.s.Attach(&fakeSender{err: &engine.FaxRefusedError{Kind: engine.DecideBarred}})
 		f.s.RunOnce(f.ctx)
 		f.s.RunOnce(f.ctx)
-		if got, _ := GetFax(f.ctx, db, x.ID); got.Status != StatusFailed || got.Error != ReasonRefused || got.Detail != "BARRED" || got.Attempts != 1 {
+		if got, _ := GetFax(f.ctx, db, x.ID); got.Status != StatusFailed || got.Error != ReasonNumberNotAllowed || got.Detail != "BARRED" || got.Attempts != 1 {
 			t.Fatalf("barred fax %+v", got)
 		}
 	})
@@ -526,9 +526,9 @@ func TestUploadsThatAreNoDocumentLeaveNothingBehind(t *testing.T) {
 				t.Errorf("upload %q: %v, want %v", truncate(c.upload), err, c.want)
 			}
 		}
-		for _, n := range []string{"112", "abc", ""} {
-			if _, err := f.submit(jana, b, n, pngUpload(t), false); !errors.Is(err, ErrRecipientInvalid) {
-				t.Errorf("number %q: %v", n, err)
+		for n, want := range map[string]error{"112": ErrRecipientEmergency, "abc": ErrRecipientInvalid, "": ErrRecipientInvalid} {
+			if _, err := f.submit(jana, b, n, pngUpload(t), false); !errors.Is(err, want) {
+				t.Errorf("number %q: %v, want %v", n, err, want)
 			}
 		}
 		var n int

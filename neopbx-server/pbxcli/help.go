@@ -23,7 +23,7 @@ var globalFlagHelp = []NameHelp{
 	{"-f key=value", "add a text field to the request body"},
 	{"-F key=json", "add a JSON value to the request body: a number, true or false, a list"},
 	{"--data JSON", "the whole request body, or @file.json"},
-	{"--file PATH", "the file to upload, for commands that take one"},
+	{"--file PATH", "the file to upload, for commands that take one; repeat it where a command takes several"},
 	{"-y, --yes", "do not ask before deleting or ending something"},
 	{"--follow", "for a command that can (neopbx fax show): print the record each time it changes, until it ended"},
 	{"--insecure", "do not check the server's certificate"},

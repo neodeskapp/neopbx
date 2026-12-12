@@ -15,7 +15,7 @@ changes:
   fax's page. The next configuration write after the update makes the change; with
   `NEOPBX_ASTERISK_AMI_PORT=0` faxes still run and show their stages, but no page while they run.
 - A fax's `error` is one of a fixed list. Faxes from before keep the codes they had (`hung_up`,
-  `barred`, ...); new ones say `line_dropped` or `refused` with Asterisk's word in `detail`. A fax
+  `barred`, ...); new ones say `line_dropped` or `number_not_allowed` with Asterisk's word in `detail`. A fax
   to a number that is no fax machine (`not_a_fax`) or that the outbound rules refuse is no longer
   tried again.
 - Migration 0064 adds `pages_done` to the faxes: the pages that went out. Faxes sent or received

@@ -232,11 +232,26 @@ that moment:
 ## Sending
 
 `POST /api/faxes` takes a multipart form: `box_id`, `number`, `recipient_name`, `subject`, `cover`,
-`note` and `file`. The server:
+`note` and `file`. Several `file` parts (at most 20) become one fax, their pages in the order of the
+form; the size and page limits count them together. The server:
 
-1. Checks the box, the sender's extension and the number. Emergency numbers and the box's own
-   number are refused before any dialling (`fax_recipient_invalid`); the internal number of another
-   box delivers the fax straight into that box without a call (`fax.sent_internal`).
+1. Checks the box, the sender's extension and the number, and refuses before any dialling, each
+   with a reason the sender can act on:
+
+   | Code (422) | The number is |
+   |---|---|
+   | `fax_recipient_invalid` | no number |
+   | `fax_recipient_emergency` | an emergency number |
+   | `fax_recipient_help_line` | a help line (decision P86: its number is kept nowhere) |
+   | `fax_recipient_own_box` | the box's own internal number |
+   | `fax_recipient_internal` | an internal number that is no fax box (an extension, a group, a queue) |
+   | `fax_number_not_allowed` | one the sender's outbound rules, call barring, blocked or refused ranges keep them from dialling |
+   | `fax_number_unreachable` | one no outbound rule covers, or one that does not exist |
+
+   The last two come from the routing of the sender's extension, run without dialling
+   (`Engine.CheckFax`, as for mail to fax); without the phone system running the fax waits in the
+   queue as before. The internal number of another box delivers the fax straight into that box
+   without a call (`fax.sent_internal`).
 2. Converts the upload (`document.FromUpload`): PNG, JPEG, GIF, WebP, BMP and TIFF are decoded in Go,
    scaled to the fax width at fine or normal resolution and dithered to black and white. PDFs are
    drawn by poppler's `pdftoppm` in a child process under limits (below). The file is refused when
@@ -264,6 +279,16 @@ step before its last page is out ([Cancel](#cancel)); cancelling, sending again 
 in the queue need the right to send from its box. The sender gets a delivery report by mail with
 the pages that went out and, for a fax that failed, the reason in words; the console shows the
 stage, the page, the tries and the next try ([Progress](#progress)).
+
+### The preview
+
+`POST /api/faxes/preview` takes the form of sending plus `width` and answers the pages as the
+recipient gets them, cover page included, as PNG pictures in data URLs (`pages`, `width`,
+`images`). It asks what sending asks of the box (a token needs `fax.send`), runs the same checks and
+refusals (`prepare` in `fax/send.go` is shared) and stores and queues nothing. Only two previews are
+made at once on the server; one that waits longer than 20 seconds answers 503 `fax_pages_busy` with
+`Retry-After`. The web caller asks for one after every change in its sender, so a refusal shows
+before the person presses Send.
 
 ### Drawing PDFs
 
@@ -321,8 +346,11 @@ the words: `fax.stage.<stage>`, `fax.progress.page_of`, `fax.progress.page`,
 
 ### Reasons
 
-`error` is one of these codes, each with the text `fax.error.<code>`. The delivery report mail says
-the text.
+`error` is one of these codes, each with the text `fax.error.<code>`. The refusals of a number are
+the same words as the API's refusals before a fax is queued ([Sending](#sending)), without `fax_`,
+and use their texts `api_errors.fax_<code>`: a number is refused with one name, whether at sending
+or when the queue dials it (the rules may change in between). The delivery report mail says the
+text.
 
 | Code | Means | Tried again |
 |---|---|---|
@@ -330,8 +358,10 @@ the text.
 | `no_answer` | Nobody answered | yes |
 | `unavailable` | The number could not be reached | yes |
 | `trunks_failed` | No line could take the call | yes |
-| `refused` | The outbound rules, barring or blocked numbers refuse the number (`detail` names which: `BARRED`, `BLOCKED`, `NO_ROUTE`, ...) | no |
-| `recipient_invalid` | No fax can go there (an emergency number, an internal number) | no |
+| `number_not_allowed` | The sender's outbound rules, barring, blocked or refused ranges refuse the number (`detail` names which: `BARRED`, `BLOCKED`, `REFUSED`) | no |
+| `number_unreachable` | No outbound rule covers the number, or it does not exist (`NO_ROUTE`, `UNKNOWN_NUMBER`) | no |
+| `recipient_emergency`, `recipient_internal` | An emergency number; an internal number that is no fax box | no |
+| `recipient_invalid` | No number, or another company's box in multi-company mode | no |
 | `no_extension` | The sender has no extension any more | no |
 | `not_a_fax` | The number answered, but no fax machine | no |
 | `negotiation_failed` | The machines could not agree how to send | yes |
@@ -354,12 +384,13 @@ their texts too.
 
 - **The API:** every answer of a fax has its stage and page (`GET /api/faxes`, `GET /api/faxes/{id}`,
   and the answers of send, retry and cancel).
-- **The console's socket** ([live-events.md](live-events.md)): `fax.changed` with the member `fax`,
-  the fax as the API answers it, at each change: a new stage, a page, a retry, its end. A running fax
-  goes out at most once a second; the newest state wins. It reaches who may see the fax over HTTP:
-  the accounts that read its box (the owner of a user's box, the members of a department's box's
-  department, the members of a shared box) and `fax.view` or `fax.edit` in the box's department. The
-  fax call itself goes out as `call.fax`, below.
+- **The console's socket** ([live-events.md](live-events.md#fax)): `fax.changed`, whose member
+  `fax` names what happened (`event`) and carries the members of the model above, at each change: a
+  new stage, a page, a retry, its end, and when it is read or deleted. A running fax goes out at
+  most once a second; the newest state wins. It reaches who may see the fax over HTTP: the readers of
+  its box (`liveReaders`: the person of a person's box, the members of a shared box, the members of
+  a department's box's department) and `fax.view` or `fax.edit` in the box's department. The fax
+  call itself goes out as `call.fax`, below.
 - **Webhooks** ([webhooks.md](webhooks.md)): `fax.received`, `fax.sent`, `fax.failed` and
   `fax.cancelled` at its end, `fax.progress` at each change of stage (dialling, connected, sending
   or receiving, waiting for a retry, queued again), and `fax.page` at the start of each page for
@@ -372,39 +403,43 @@ their texts too.
 ### Example: a fax sent that finds the line busy once
 
 The settings allow 3 tries with 5 minutes between them. The `fax.changed` messages, shortened to
-the members that change (each carries the whole fax):
+the members that change (each carries every member of the model; `box_id`, `department_id` and
+`direction` stay the same):
 
 ```json
-{"type": "fax.changed", "at": "2026-12-14T13:59:58.020Z", "fax": {"id": "41", "status": "queued", "stage": "queued", "pages": 7, "pages_done": 0, "page": 0, "attempts": 0, "max_attempts": 3, "error": "", "next_attempt_at": "2026-12-14T13:59:58.000Z"}}
-{"type": "fax.changed", "at": "2026-12-14T13:59:58.410Z", "fax": {"id": "41", "status": "sending", "stage": "dialling", "attempts": 1}}
-{"type": "fax.changed", "at": "2026-12-14T14:00:01.902Z", "fax": {"id": "41", "status": "queued", "stage": "retry_wait", "attempts": 1, "error": "busy", "detail": "BUSY", "next_attempt_at": "2026-12-14T14:05:01.900Z"}}
-{"type": "fax.changed", "at": "2026-12-14T14:05:02.115Z", "fax": {"id": "41", "status": "sending", "stage": "dialling", "attempts": 2, "error": "busy"}}
-{"type": "fax.changed", "at": "2026-12-14T14:05:06.330Z", "fax": {"id": "41", "status": "sending", "stage": "connected"}}
-{"type": "fax.changed", "at": "2026-12-14T14:05:12.341Z", "fax": {"id": "41", "status": "sending", "stage": "sending", "page": 1, "pages_done": 0, "rate_bps": 14400, "t38": true}}
-{"type": "fax.changed", "at": "2026-12-14T14:05:31.358Z", "fax": {"id": "41", "status": "sending", "stage": "sending", "page": 2, "pages_done": 1}}
+{"type": "fax.changed", "at": "2026-12-14T13:59:58.020Z", "fax": {"id": "41", "event": "queued", "status": "queued", "stage": "queued", "pages": 7, "pages_done": 0, "page": 0, "attempts": 0, "max_attempts": 3, "error": "", "next_attempt_at": "2026-12-14T13:59:58.000Z"}}
+{"type": "fax.changed", "at": "2026-12-14T13:59:58.410Z", "fax": {"id": "41", "event": "sending", "status": "sending", "stage": "dialling", "attempts": 1}}
+{"type": "fax.changed", "at": "2026-12-14T14:00:01.902Z", "fax": {"id": "41", "event": "retry_scheduled", "status": "queued", "stage": "retry_wait", "attempts": 1, "error": "busy", "next_attempt_at": "2026-12-14T14:05:01.900Z"}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:02.115Z", "fax": {"id": "41", "event": "sending", "status": "sending", "stage": "dialling", "attempts": 2, "error": "busy"}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:06.330Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "connected"}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:12.341Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "sending", "page": 1, "pages_done": 0, "rate_bps": 14400, "t38": true}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:31.358Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "sending", "page": 2, "pages_done": 1}}
 ...
-{"type": "fax.changed", "at": "2026-12-14T14:07:20.104Z", "fax": {"id": "41", "status": "sending", "stage": "sending", "page": 7, "pages_done": 6}}
-{"type": "fax.changed", "at": "2026-12-14T14:07:41.876Z", "fax": {"id": "41", "status": "sent", "stage": "done", "page": 0, "pages_done": 7, "attempts": 2, "error": ""}}
+{"type": "fax.changed", "at": "2026-12-14T14:07:20.104Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "sending", "page": 7, "pages_done": 6}}
+{"type": "fax.changed", "at": "2026-12-14T14:07:41.876Z", "fax": {"id": "41", "event": "sent", "status": "sent", "stage": "done", "page": 0, "pages_done": 7, "attempts": 2, "error": ""}}
 ```
 
-The webhooks of the same fax: `fax.progress` (queued), `fax.progress` (dialling), `fax.progress`
-(retry_wait), `fax.progress` (dialling), `fax.progress` (connected), `fax.progress` (sending, page
-1), `fax.page` for pages 2 to 7 when subscribed, `fax.sent`. While the call runs, the socket also has
-`call.fax` messages of the call (below), one per change of its fax.
+The webhooks of the same fax, each with the fax as the API answers it: `fax.progress` (queued),
+`fax.progress` (dialling), `fax.progress` (retry_wait), `fax.progress` (dialling), `fax.progress`
+(connected), `fax.progress` (sending, page 1), `fax.page` for pages 2 to 7 when subscribed,
+`fax.sent`. While the call runs, the socket also has `call.fax` messages of the call (below), one
+per change of its fax.
 
 ### Example: a fax received
 
 ```json
-{"type": "fax.changed", "at": "2026-12-14T09:12:03.501Z", "fax": {"id": "42", "direction": "in", "status": "receiving", "stage": "connected", "pages": 0, "pages_done": 0, "page": 0, "remote_number": "+493023125950"}}
-{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "status": "receiving", "stage": "receiving", "page": 1, "rate_bps": 9600}}
-{"type": "fax.changed", "at": "2026-12-14T09:12:41.522Z", "fax": {"id": "42", "status": "receiving", "stage": "receiving", "page": 2, "pages": 1, "pages_done": 1}}
-{"type": "fax.changed", "at": "2026-12-14T09:13:14.770Z", "fax": {"id": "42", "status": "received", "stage": "done", "page": 0, "pages": 2, "pages_done": 2, "has_document": true, "remote_station_id": "+49 30 23125950"}}
+{"type": "fax.changed", "at": "2026-12-14T09:12:03.501Z", "fax": {"id": "42", "direction": "in", "event": "receiving", "status": "receiving", "stage": "connected", "pages": 0, "pages_done": 0, "page": 0}}
+{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 1, "rate_bps": 9600}}
+{"type": "fax.changed", "at": "2026-12-14T09:12:44.522Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 2, "pages": 1, "pages_done": 1}}
+{"type": "fax.changed", "at": "2026-12-14T09:13:14.770Z", "fax": {"id": "42", "event": "received", "status": "received", "stage": "done", "page": 0, "pages": 2, "pages_done": 2}}
 ```
 
-The row exists from the moment the call is answered, so an inbox shows the fax arriving. Webhooks:
-`fax.progress` (connected), `fax.progress` (receiving, page 1), `fax.page` (page 2) when
-subscribed, `fax.received`. A received fax that broke off is `fax.received` with `error`
-`incomplete` when pages arrived, `fax.failed` with `no_pages` when none did.
+The row exists from the moment the call is answered, so an inbox shows the fax arriving. A received
+fax names its next page three seconds after a page ended: after its last page Asterisk names a page
+that never comes for about two seconds. Webhooks: `fax.progress` (connected), `fax.progress`
+(receiving, page 1), `fax.page` (page 2) when subscribed, `fax.received`. A received fax that broke
+off is `fax.received` with `error` `incomplete` when pages arrived, `fax.failed` with `no_pages`
+when none did.
 
 ### Cancel
 
@@ -491,6 +526,33 @@ helper's result as before. The pages of the test faxes took 15 to 65 seconds eac
 so a poll a second sees every page. Without the manager interface (`NEOPBX_ASTERISK_AMI_PORT=0`) a fax
 still has its stages, its speed and T.38 once it ended, but no page while it runs. What surprised us
 is in the lead's list of Asterisk's faults (B12 to B14).
+
+## Reading faxes in the web caller
+
+The web caller's Fax tab reads faxes through the routes of the console and three of its own:
+
+- `GET /api/faxes/{id}/pages/{page}?width=` answers one page as a PNG. Who may read the fax may see
+  its pages. The stored PDF is drawn by the same limited child process as an upload
+  (`document.Poppler.RasterizePage`: `pdfinfo` for the page count and that page's size, then
+  `pdftoppm` for the one page), bounded to the fax's page count and page 200, pages of at most 40
+  inches on a side, and widths of 120 to 1728 pixels drawn at the next of the steps 160, 320, 640,
+  1200 and 1728. At most two pages are drawn at once on the server, a page waits up to 20 seconds
+  for its turn (then 503 `fax_pages_busy` with `Retry-After`), and drawn pages stay in a cache of
+  48 MiB in memory, which forgets a fax's pages when the fax is deleted. So a reader that opens a
+  fax of 50 pages starts two drawings at a time and none for a page it saw before.
+- Looking at a page does not mark a fax read, since the list shows first pages; opening the PDF
+  (`/document`) does, and the web caller marks a fax read with `POST /api/faxes/{id}/read` when the
+  person opens it. `POST /api/faxes/{id}/unread` makes a received fax unread again for everyone who
+  reads its box.
+- `POST /api/faxes/{id}/forward` with `{"to": [...]}` mails the fax as PDF. Any address may get it,
+  since an office forwards faxes to customers and colleagues outside, but few at a time and few in
+  an hour so the fax server cannot spread mail: 1 to 5 plain addresses (each once,
+  `fax_forward_invalid`), at most 20 forwards per person an hour (`fax_forward_limited`, 429 with
+  `Retry-After`), and only a fax up to the 10 MiB a fax mail attaches (`fax_forward_too_large`,
+  413). The mail names the person who forwarded it, in their language, and the audit log has
+  `fax.forwarded` with the addresses. A session forwards what it may read; an API token needs
+  `fax.send` as well, since the document leaves the system. Without mail settings the answer is
+  409 `mail_not_configured`.
 
 ## Files
 
@@ -666,8 +728,11 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | Route | What it does |
 |---|---|
 | `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, and those where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`) |
-| `GET /api/faxes` | Faxes of the boxes one reads, by `direction`, `box_id`, `status` and `unread`, a page at a time, each with its stage and page ([Progress](#progress)) |
-| `POST /api/faxes` | Send a fax (multipart) |
+| `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time, each with its stage and page ([Progress](#progress)); `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` reaches, as the web caller's Fax tab lists only the boxes one reads oneself |
+| `POST /api/faxes` | Send a fax (multipart, one or more files) |
+| `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending |
+| `GET /api/faxes/{id}/pages/{page}` | One page as a PNG |
+| `POST /api/faxes/{id}/unread`, `/forward` | Mark a received fax unread; mail it as PDF |
 | `GET/DELETE /api/faxes/{id}`, `POST /api/faxes/delete` | One fax; deleting several (1 to 500) |
 | `GET /api/faxes/{id}/document` | The PDF; `?download=1` as attachment. Opening a received fax marks it read |
 | `POST /api/faxes/{id}/read`, `/retry`, `/cancel` | Mark read, send again, stop sending at any step ([Cancel](#cancel)) |
@@ -681,7 +746,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 
 The CLI has the same as `neopbx fax ...` (detection on lines as `detection-lines`, `detection-line-set` and `detection-line-remove`) ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
-`fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` (with
+`fax.retried`, `fax.cancelled`, `fax.deleted`, `fax.forwarded`, `fax_detection.set`, `fax_detection.removed` (with
 the target type `did` or `trunk`) and
 `fax_settings.updated`, `fax_settings.mail_updated`, `fax.mail_secret_renewed` and `call.taken_as_fax` for people,
 `fax.queued` and `fax.mail_refused` for faxes by mail with the person as actor, and `fax.received`,
@@ -705,7 +770,7 @@ the target type `did` or `trunk`) and
 | `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
 | `recording` | A recorded call taken as a fax keeps no recording, a sent fax is never recorded, and recording cannot start on either |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
-| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies |
+| `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
 | `calls/faxcalls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
 | `calls/faxcalls/progress_test.go`, `service_test.go` | Real Asterisk, its manager interface with the server's own user, and the fax peer: three pages out and in over T.38 and as audio report dialling, connected, pages 1, 2 and 3 in order at a speed a modem runs and the end; cancel mid-page ends the call, the far end keeps the first page and the result says cancelled with it; through the fax service, a busy fax machine gives the retry state with its reason, time and try, then the fax goes out, and a fax cancelled mid-page keeps its page and is not tried again |

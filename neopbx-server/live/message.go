@@ -65,9 +65,6 @@ const (
 	// TypeCallFax carries a fax call whose fax got further (a page, the
 	// speed, the stage): the call's whole snapshot, like every call event.
 	TypeCallFax = "call.fax"
-	// TypeFax carries a fax whose state changed (package fax,
-	// docs/fax.md): its stage, its page, a retry, its end.
-	TypeFax = "fax.changed"
 )
 
 // Message is one change of the live state, as the browsers get it. Only
@@ -89,13 +86,10 @@ type Message struct {
 	Queue       *Queue           `json:"queue,omitempty"`
 	Move        *Move            `json:"move,omitempty"`
 	Voicemail   *Voicemail       `json:"voicemail,omitempty"`
+	Fax         *Fax             `json:"fax,omitempty"`
 	MissedCalls *MissedCalls     `json:"missed_calls,omitempty"`
 	Status      *ExtensionStatus `json:"status,omitempty"`
-	// Fax is a fax as GET /api/faxes/{id} answers it, already in JSON:
-	// package fax owns the type. FaxID names it.
-	Fax      json.RawMessage `json:"fax,omitempty"`
-	FaxID    string          `json:"-"`
-	Audience Audience        `json:"-"`
+	Audience    Audience         `json:"-"`
 	// For, when set, shapes the message for one socket: full is true when
 	// the socket matched Audience, and extension is its own extension id.
 	// Returning nil skips the socket.
@@ -130,12 +124,12 @@ func (m *Message) Key() string {
 		return "app_enrolment:" + m.Enrolment.SessionID
 	case m.Voicemail != nil:
 		return m.Type + ":" + m.Voicemail.BoxID + ":" + m.Voicemail.MessageID
+	case m.Fax != nil:
+		return "fax:" + m.Fax.ID
 	case m.MissedCalls != nil:
 		return missedCallsKey(m)
 	case m.Status != nil:
 		return "extension.status:" + m.Status.ExtensionID
-	case m.Fax != nil:
-		return "fax:" + m.FaxID
 	}
 	return m.Type
 }

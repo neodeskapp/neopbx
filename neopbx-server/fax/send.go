@@ -42,6 +42,9 @@ type SendInput struct {
 	// with several attachments). The size and page limits apply to all
 	// of them together.
 	Uploads [][]byte
+	// routeChecked says the number's routing was checked already (mail
+	// to fax, which answers each refusal in its own words).
+	routeChecked bool
 }
 
 // normalDial keeps what can be dialled of a typed number: digits, a
@@ -161,10 +164,77 @@ func internalBox(ctx context.Context, q store.Querier, number string) (Box, bool
 		return Box{}, false, err
 	}
 	if kind != NumberKind {
-		return Box{}, false, ErrRecipientInvalid
+		return Box{}, false, ErrRecipientInternal
 	}
 	b, err := GetBox(ctx, q, owner)
 	return b, err == nil, err
+}
+
+// prepared is a fax to send after its checks: the number to dial, the
+// box it goes to when the number is one of this server's, and the pages.
+type prepared struct {
+	set      Settings
+	number   string
+	internal bool
+	target   Box
+	pages    []*document.Page
+}
+
+// prepare checks a fax to send and makes its pages; Submit and Preview
+// share it, so a preview refuses what sending would.
+func (s *Service) prepare(ctx context.Context, in SendInput) (prepared, error) {
+	set, err := LoadSettings(ctx, s.o.DB)
+	if err != nil {
+		return prepared{}, err
+	}
+	number := normalDial(in.Number)
+	if len(number) < 2 || len(number) > 32 || !checkText(in.RecipientName, 80, false) || !checkText(in.Subject, 120, false) || len(in.Note) > 2000 {
+		return prepared{}, ErrRecipientInvalid
+	}
+	plan, err := calling.Plan(ctx, s.o.DB)
+	if err != nil {
+		return prepared{}, err
+	}
+	if _, emergency := plan.Emergency(number); emergency {
+		return prepared{}, ErrRecipientEmergency
+	}
+	if _, help := plan.HelpLine(number); help {
+		// A fax keeps its recipient's number; a help line's is kept
+		// nowhere (decision P86).
+		return prepared{}, ErrRecipientHelpLine
+	}
+	target, internal, err := internalBox(ctx, s.o.DB, number)
+	if err != nil {
+		return prepared{}, err
+	}
+	if internal && target.ID == in.Box.ID {
+		return prepared{}, ErrRecipientOwnBox
+	}
+	// In multi-company mode another company's box is a number this one
+	// does not know (#493).
+	if internal && target.DepartmentID != in.Box.DepartmentID {
+		multi, err := access.MultiCompany(ctx, s.o.DB)
+		if err != nil {
+			return prepared{}, err
+		}
+		if multi {
+			return prepared{}, ErrRecipientInvalid
+		}
+	}
+	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
+	if err != nil && !internal {
+		return prepared{}, err
+	}
+	if !internal && !in.routeChecked {
+		if err := s.checkRoute(ctx, ext, number); err != nil {
+			return prepared{}, err
+		}
+	}
+	pages, err := s.pagesOf(ctx, in, set, ext, number)
+	if err != nil {
+		return prepared{}, err
+	}
+	return prepared{set: set, number: number, internal: internal, target: target, pages: pages}, nil
 }
 
 // Submit turns an upload into a fax and queues it, or hands it straight to
@@ -173,52 +243,11 @@ func internalBox(ctx context.Context, q store.Querier, number string) (Box, bool
 // The pages are made before anything is written, so a refused upload
 // leaves nothing behind.
 func (s *Service) Submit(ctx context.Context, in SendInput, audit func(tx *store.Tx, f Fax) error) (Fax, error) {
-	set, err := LoadSettings(ctx, s.o.DB)
+	p, err := s.prepare(ctx, in)
 	if err != nil {
 		return Fax{}, err
 	}
-	number := normalDial(in.Number)
-	if len(number) < 2 || len(number) > 32 || !checkText(in.RecipientName, 80, false) || !checkText(in.Subject, 120, false) || len(in.Note) > 2000 {
-		return Fax{}, ErrRecipientInvalid
-	}
-	plan, err := calling.Plan(ctx, s.o.DB)
-	if err != nil {
-		return Fax{}, err
-	}
-	if _, emergency := plan.Emergency(number); emergency {
-		return Fax{}, ErrRecipientInvalid
-	}
-	if _, help := plan.HelpLine(number); help {
-		// A fax keeps its recipient's number; a help line's is kept
-		// nowhere (decision P86).
-		return Fax{}, ErrRecipientInvalid
-	}
-	target, internal, err := internalBox(ctx, s.o.DB, number)
-	if err != nil {
-		return Fax{}, err
-	}
-	if internal && target.ID == in.Box.ID {
-		return Fax{}, ErrRecipientInvalid
-	}
-	// In multi-company mode another company's box is a number this one
-	// does not know (#493).
-	if internal && target.DepartmentID != in.Box.DepartmentID {
-		multi, err := access.MultiCompany(ctx, s.o.DB)
-		if err != nil {
-			return Fax{}, err
-		}
-		if multi {
-			return Fax{}, ErrRecipientInvalid
-		}
-	}
-	ext, err := senderExtension(ctx, s.o.DB, in.AccountID)
-	if err != nil && !internal {
-		return Fax{}, err
-	}
-	pages, err := s.pagesOf(ctx, in, set, ext, number)
-	if err != nil {
-		return Fax{}, err
-	}
+	set, number, internal, target, pages := p.set, p.number, p.internal, p.target, p.pages
 	pdf, err := pdfOf(pages, in.Subject)
 	if err != nil {
 		return Fax{}, err
@@ -404,8 +433,10 @@ func (s *Service) start(ctx context.Context, sender Sender, id int64) {
 	callID, err := sender.SendFax(ctx, req)
 	var refused *engine.FaxRefusedError
 	switch {
-	case errors.Is(err, engine.ErrFaxEmergency), errors.Is(err, engine.ErrFaxInternal):
-		fail("recipient_invalid")
+	case errors.Is(err, engine.ErrFaxEmergency):
+		fail(ReasonRecipientEmergency)
+	case errors.Is(err, engine.ErrFaxInternal):
+		fail(ReasonRecipientInternal)
 	case errors.As(err, &refused):
 		fail(string(refused.Kind))
 	case err != nil:
@@ -677,6 +708,9 @@ func (s *Service) Delete(ctx context.Context, faxes []Fax, audit func(tx *store.
 		if err := s.removeFolder(t); err != nil {
 			logging.Logf("fax", "WARN: %v", err)
 		}
+	}
+	for _, f := range faxes {
+		s.Notify(ctx, "deleted", f)
 	}
 	return nil
 }

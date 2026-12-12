@@ -124,7 +124,7 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 		if a := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "03023125950"}, []byte("just text")); a.status != 415 || a.code() != "fax_upload_unsupported" {
 			t.Errorf("a text file: %d %s", a.status, a.raw)
 		}
-		if a := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "112"}, faxPNG()); a.status != 422 || a.code() != "fax_recipient_invalid" {
+		if a := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "112"}, faxPNG()); a.status != 422 || a.code() != "fax_recipient_emergency" {
 			t.Errorf("a fax to 112: %d %s", a.status, a.raw)
 		}
 		// To the internal number of a box of the server it arrives at once.
