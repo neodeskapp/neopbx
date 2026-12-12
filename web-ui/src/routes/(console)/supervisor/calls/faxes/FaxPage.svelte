@@ -1,12 +1,14 @@
 <!--
-  Fax (/fax): the faxes of the boxes one reads (one's own, those of one's
-  departments, shared boxes one is a member of) and, with fax.view, of
-  every box of the departments it reaches. Received and Sent list them
-  newest first with a link to each PDF, filtered by box and state (the view
-  is in the address: ?tab=&box=&status=&unread=1&page=). Send a fax opens
-  the sheet. Boxes lists the boxes; with fax.edit they are added and
-  changed there, and with number.view the voice numbers and the lines
-  that listen for fax machines show below them. The fax settings are a tab of Settings.
+  Faxes (Supervisor > Calls > Faxes, fax.view or fax.edit): the faxes of
+  the boxes in reach (docs/fax.md, "Who reaches a box"). Received and Sent
+  list them newest first with a link to each PDF, filtered by box and
+  state (the view is in the address: ?tab=&box=&status=&unread=1&page=).
+  Send a fax opens the sheet, from the boxes the server lets one send from
+  (GET /api/fax/boxes?sendable=true): a person's own box is theirs alone.
+  Boxes lists the boxes with the numbers and lines whose faxes arrive in
+  each (with number.view); with fax.edit a box is added and changed there.
+  A number takes faxes by its own switch on its page; the fax settings are
+  under Settings > Mail and fax.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -17,42 +19,36 @@
 	import {
 		allBoxes,
 		cancelFax,
-		deleteBox,
 		deleteFax,
 		deleteFaxes,
 		documentURL,
 		getLimits,
+		listBoxes,
 		listDetection,
 		listFaxes,
 		listLineDetection,
 		markRead,
-		removeDetection,
-		removeLineDetection,
 		retryFax,
 		type Fax,
 		type FaxBox,
 		type FaxLimits
 	} from '#lib/api/fax.ts';
 	import { allExtensions, type ExtensionChoice } from '#lib/api/ringgroups.ts';
-	import { listDIDs, type DID } from '#lib/api/schedules.ts';
-	import { listTrunks } from '#lib/api/trunks.ts';
 	import { listUsers, type User } from '#lib/api/users.ts';
 	import {
-		KIND_KEY,
 		STATUS_KEY,
 		canCancel,
 		canDelete,
 		canRetry,
-		detectionRows,
 		errorKey,
 		faxState,
 		faxViewFromParams,
 		faxViewQuery,
 		tabStatuses,
-		type DetectionRow,
 		type FaxTab,
 		type FaxView
 	} from '#lib/fax/fax.ts';
+	import { boxKindKey, deliveriesByBox, type Deliveries } from '#lib/fax/listen.ts';
 	import { formatModemRate, formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath, link } from '#lib/nav.ts';
@@ -77,7 +73,6 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import BoxSheet from './BoxSheet.svelte';
-	import DetectionDialog from './DetectionDialog.svelte';
 	import SendSheet from './SendSheet.svelte';
 
 	let {
@@ -90,8 +85,7 @@
 	const PAGE_SIZE = 50;
 
 	const canEditBoxes = canWrite('fax.edit');
-	const canSeeDetection = can('number.view');
-	const canEditDetection = canWrite('number.edit');
+	const canSeeNumbers = can('number.view');
 
 	const view = $derived.by(() => {
 		const v = faxViewFromParams(page.url.searchParams);
@@ -109,8 +103,10 @@
 		});
 	}
 
-	// The boxes: for the filter, the send sheet and the Boxes tab.
+	// The boxes: for the filter and the Boxes tab; the send sheet takes
+	// only those one may send from.
 	let boxes = $state.raw<FaxBox[]>([]);
+	let sendable = $state.raw<FaxBox[]>([]);
 	let boxesLoading = $state(true);
 	let boxesError = $state<string | null>(null);
 	let limits = $state.raw<FaxLimits | null>(null);
@@ -118,7 +114,12 @@
 	async function loadBoxes() {
 		boxesLoading = true;
 		try {
-			boxes = await allBoxes();
+			const [all, from] = await Promise.all([
+				allBoxes(),
+				canWrite('fax.send') ? listBoxes({ limit: 500, offset: 0, sendable: true }) : null
+			]);
+			boxes = all;
+			sendable = from?.items ?? [];
 			boxesError = null;
 		} catch (err) {
 			boxesError = err instanceof ApiError && err.status === 403 ? err.message : t('fax.boxes_failed');
@@ -180,25 +181,17 @@
 		untrack(() => void loadFaxes());
 	});
 
-	// Detection on voice numbers and on lines, on the Boxes tab.
-	let detection = $state.raw<DetectionRow[]>([]);
-	let detectionLoading = $state(false);
-	let detectionError = $state<string | null>(null);
-	let dids = $state.raw<DID[]>([]);
-	let lines = $state.raw<{ id: string; name: string }[]>([]);
+	// The numbers and lines whose faxes arrive in each box, on the Boxes tab.
+	let deliveries = $state.raw(new Map<string, Deliveries>());
 
-	async function loadDetection() {
-		if (!canSeeDetection) return;
-		detectionLoading = true;
+	async function loadDeliveries() {
+		if (!canSeeNumbers) return;
 		try {
 			const [numbers, onLines] = await Promise.all([listDetection(), listLineDetection()]);
-			detection = detectionRows(numbers, onLines);
-			detectionError = null;
-		} catch (err) {
-			detectionError =
-				err instanceof ApiError && err.status === 403 ? err.message : t('fax.detection_failed');
-		} finally {
-			detectionLoading = false;
+			deliveries = deliveriesByBox(numbers, onLines);
+		} catch {
+			// The list of boxes stands without them
+			deliveries = new Map();
 		}
 	}
 
@@ -211,33 +204,26 @@
 	async function loadExtras() {
 		if (extrasLoaded) return;
 		extrasLoaded = true;
-		const [d, x, p, n, l] = await Promise.allSettled([
+		const [d, x, p] = await Promise.allSettled([
 			allDepartments(),
 			allExtensions(),
-			listUsers({ status: 'active', limit: 500, offset: 0 }),
-			canEditDetection ? listDIDs() : Promise.resolve({ items: [] as DID[] }),
-			canEditDetection && can('trunk.view') ? listTrunks() : Promise.resolve({ items: [] })
+			listUsers({ status: 'active', limit: 500, offset: 0 })
 		]);
 		departments = d.status === 'fulfilled' ? d.value : [];
 		extensions = x.status === 'fulfilled' ? x.value : [];
 		people = p.status === 'fulfilled' ? p.value.items : [];
-		dids = n.status === 'fulfilled' ? n.value.items : [];
-		lines = l.status === 'fulfilled' ? l.value.items.map((t) => ({ id: t.id, name: t.name })) : [];
 	}
 
 	$effect(() => {
 		if (view.tab !== 'boxes') return;
 		untrack(() => {
-			void loadDetection();
-			if (canEditBoxes || canEditDetection) void loadExtras();
+			void loadDeliveries();
+			if (canEditBoxes) void loadExtras();
 		});
 	});
 
 	let sending = $state(false);
 	let editing = $state<FaxBox | null | undefined>(undefined);
-	let addingDetection = $state(false);
-
-	const boxName = $derived(new Map(boxes.map((b) => [b.id, b.name])));
 
 	function failed(err: unknown) {
 		toast.error(err instanceof Error && err.message ? err.message : t('fax.action_failed'));
@@ -322,48 +308,6 @@
 		}
 	}
 
-	async function removeBox(b: FaxBox) {
-		const ok = await confirm({
-			title: t('fax.delete_box_title'),
-			message: t('fax.delete_box_confirm', { name: b.name }),
-			confirmLabel: t('fax.delete_button'),
-			confirmIcon: ICONS.delete,
-			danger: true
-		});
-		if (!ok) return;
-		try {
-			await deleteBox(b.id);
-			toast.success(t('fax.box_deleted', { name: b.name }));
-			void loadBoxes();
-			void loadDetection();
-		} catch (err) {
-			failed(err);
-		}
-	}
-
-	/** A number as people read it, a line by its name */
-	function detectionName(d: DetectionRow): string {
-		return d.kind === 'line' ? d.name : formatPhone(d.name);
-	}
-
-	async function removeDetectionRow(d: DetectionRow) {
-		const ok = await confirm({
-			title: t('fax.detection_remove_title'),
-			message: t('fax.detection_remove_confirm', { number: detectionName(d) }),
-			confirmLabel: t('fax.detection_remove_button'),
-			confirmIcon: ICONS.delete,
-			danger: true
-		});
-		if (!ok) return;
-		try {
-			await (d.kind === 'line' ? removeLineDetection(d.id) : removeDetection(d.id));
-			toast.success(t('fax.detection_removed', { number: detectionName(d) }));
-			void loadDetection();
-		} catch (err) {
-			failed(err);
-		}
-	}
-
 	const tabs = $derived([
 		{ id: 'received', label: t('fax.tab_received') },
 		{ id: 'sent', label: t('fax.tab_sent') },
@@ -412,8 +356,9 @@
 	const boxColumns = $derived<Column<FaxBox>[]>([
 		{ id: 'name', label: t('fax.col_name'), cell: boxNameCell, primary: true, minWidth: '10rem' },
 		{ id: 'kind', label: t('fax.col_kind'), cell: kindCell },
-		{ id: 'number', label: t('fax.col_number'), cell: numberCell },
-		{ id: 'fax_number', label: t('fax.col_fax_number'), cell: faxNumberCell },
+		...(canSeeNumbers
+			? [{ id: 'arrives', label: t('fax.col_arrives'), cell: arrivesCell, minWidth: '10rem' }]
+			: []),
 		{ id: 'unread', label: t('fax.col_unread'), cell: unreadCell, align: 'num' as const },
 		...(canEditBoxes
 			? [
@@ -427,22 +372,6 @@
 				]
 			: [])
 	]);
-	const detectionColumns = $derived<Column<DetectionRow>[]>([
-		{ id: 'did', label: t('fax.col_did'), cell: didCell, primary: true },
-		{ id: 'box', label: t('fax.col_box'), cell: detectionBoxCell },
-		...(canEditDetection
-			? [
-					{
-						id: 'actions',
-						label: t('fax.col_actions'),
-						labelHidden: true,
-						cell: detectionActionsCell,
-						align: 'actions' as const
-					}
-				]
-			: [])
-	]);
-
 	const emptyText = $derived(
 		view.box || view.status || view.unread
 			? t('fax.empty_filtered')
@@ -514,14 +443,18 @@
 		{/if}
 	</MenuButton>
 {/snippet}
-{#snippet boxNameCell(b: FaxBox)}{b.name}{#if b.header}<span class="cell-sub">{b.header}</span>{/if}{/snippet}
-{#snippet kindCell(b: FaxBox)}{t(KIND_KEY[b.kind])}{/snippet}
-{#snippet numberCell(b: FaxBox)}{#if b.number}{b.number}{:else}<Empty
-			word={t('common.none')}
-		/>{/if}{/snippet}
-{#snippet faxNumberCell(b: FaxBox)}{#if b.fax_number}{formatPhone(b.fax_number)}{:else}<Empty
-			word={t('common.none')}
-		/>{/if}{/snippet}
+{#snippet boxNameCell(b: FaxBox)}{#if canEditBoxes}<button
+			type="button"
+			class="link-button fax-box-open"
+			onclick={() => (editing = b)}>{b.name}</button
+		>{:else}{b.name}{/if}{/snippet}
+{#snippet kindCell(b: FaxBox)}{t(boxKindKey(b))}{/snippet}
+{#snippet arrivesCell(b: FaxBox)}{@const d = deliveries.get(b.id)}{#if d?.numbers.length || d?.lines.length || b.number}{#each d?.numbers ?? [] as n (n)}<span
+				class="arrives">{formatPhone(n)}</span
+			>{/each}{#each d?.lines ?? [] as l (l)}<span class="arrives"
+				>{t('fax.arrives_line', { line: l })}</span
+			>{/each}{#if b.number}<span class="arrives">{t('fax.arrives_internal', { number: b.number })}</span
+			>{/if}{:else}<Empty word={t('common.none')} />{/if}{/snippet}
 {#snippet unreadCell(b: FaxBox)}{#if b.unread}<a
 			href={link(`${appPath(page.url.pathname)}?box=${b.id}&unread=1`)}>{formatNumber(b.unread)}</a
 		>{:else}{formatNumber(0)}{/if}{/snippet}
@@ -529,34 +462,15 @@
 	<MenuButton kebab label={t('fax.box_actions_for', { name: b.name })}>
 		<MenuItem class="act-edit" icon={ICONS.edit} onselect={() => (editing = b)}>{t('fax.edit_menu')}</MenuItem
 		>
-		<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void removeBox(b)}
-			>{t('fax.delete_menu')}</MenuItem
+		<MenuItem icon={ICONS.view} href={link(`${appPath(page.url.pathname)}?box=${b.id}`)}
+			>{t('fax.box_faxes_menu')}</MenuItem
 		>
 	</MenuButton>
 {/snippet}
-{#snippet didCell(d: DetectionRow)}
-	{d.kind === 'line' ? t('fax.detection_line', { line: d.name }) : formatPhone(d.name)}
-	{#if d.missed === 'unmatched'}
-		<span class="detection-missed"
-			>{t('fax.detection_missed_number', { count: String(d.count), unmatched: String(d.unmatched) })}</span
-		>
-	{:else if d.missed === 'matched'}
-		<span class="detection-missed">{t('fax.detection_missed_line', { count: String(d.count) })}</span>
-	{/if}
-{/snippet}
-{#snippet detectionBoxCell(d: DetectionRow)}{boxName.get(d.box_id) ?? d.box_name}{/snippet}
-{#snippet detectionActionsCell(d: DetectionRow)}
-	<MenuButton kebab label={t('fax.detection_actions_for', { number: detectionName(d) })}>
-		<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void removeDetectionRow(d)}
-			>{t('fax.detection_remove_menu')}</MenuItem
-		>
-	</MenuButton>
-{/snippet}
-
 <div class="page page-wide fax-page">
 	<div class="page-head">
 		<h1>{area && entry ? entryTitle(session.nav, area, entry, t(tabTitleKey)) : t(tabTitleKey)}</h1>
-		{#if boxes.length}
+		{#if sendable.length}
 			<div class="page-actions">
 				<Button class="fax-send" variant="primary" icon={ICONS.send} onclick={() => (sending = true)}
 					>{t('fax.send_menu')}</Button
@@ -655,7 +569,6 @@
 					>
 				{/if}
 			</div>
-			<p class="section-note">{t('fax.boxes_description')}</p>
 			<Table
 				rows={boxes}
 				columns={boxColumns}
@@ -668,37 +581,13 @@
 				emptyText={t('fax.boxes_empty')}
 			/>
 		</section>
-		{#if canSeeDetection}
-			<section class="section" aria-labelledby="fax-detection-title">
-				<div class="section-head">
-					<h2 id="fax-detection-title">{t('fax.detection_title')}</h2>
-					{#if canEditDetection && boxes.length}
-						<Button class="fax-add-detection" icon={ICONS.add} onclick={() => (addingDetection = true)}
-							>{t('fax.detection_add')}</Button
-						>
-					{/if}
-				</div>
-				<p class="section-note">{t('fax.detection_description')}</p>
-				<Table
-					rows={detection}
-					columns={detectionColumns}
-					key={(d) => d.key}
-					label={t('fax.detection_title')}
-					loading={detectionLoading && !detection.length}
-					loadingText={t('fax.detection_loading')}
-					error={detectionError}
-					onretry={() => void loadDetection()}
-					emptyText={t('fax.detection_empty')}
-				/>
-			</section>
-		{/if}
 	{/if}
 </div>
 
 {#if sending}
 	<SendSheet
-		{boxes}
-		box={view.box}
+		boxes={sendable}
+		box={sendable.some((b) => b.id === view.box) ? view.box : ''}
 		{limits}
 		onclose={() => (sending = false)}
 		onsent={(f) => {
@@ -713,25 +602,35 @@
 		{departments}
 		{extensions}
 		{people}
+		numbers={editing ? (deliveries.get(editing.id)?.numbers ?? []) : []}
 		onclose={() => (editing = undefined)}
 		onsaved={() => void loadBoxes()}
-	/>
-{/if}
-{#if addingDetection}
-	<DetectionDialog
-		dids={dids.filter((d) => !detection.some((x) => x.kind === 'number' && x.id === d.id))}
-		lines={lines.filter((l) => !detection.some((x) => x.kind === 'line' && x.id === l.id))}
-		{boxes}
-		onclose={() => (addingDetection = false)}
-		onsaved={() => void loadDetection()}
+		ondeleted={() => {
+			void loadBoxes();
+			void loadDeliveries();
+		}}
 	/>
 {/if}
 
 <style>
-	.detection-missed {
+	.arrives {
 		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
+	}
+	.link-button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--np-ink);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+	}
+	.link-button:hover {
+		text-decoration: underline;
+	}
+	.link-button:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
 	}
 	.list-count {
 		margin: 0;
