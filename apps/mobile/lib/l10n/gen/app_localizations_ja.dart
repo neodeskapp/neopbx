@@ -1677,9 +1677,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'ウィンドウを閉じていても着信は鳴ります。';
-
-  @override
   String get desktopTrayInCall => '通話中';
 
   @override

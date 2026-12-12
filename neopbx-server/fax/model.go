@@ -28,12 +28,19 @@ const (
 	DirectionOut = "out"
 
 	StatusReceiving = "receiving"
-	StatusReceived  = "received"
-	StatusQueued    = "queued"
-	StatusSending   = "sending"
-	StatusSent      = "sent"
-	StatusFailed    = "failed"
-	StatusCancelled = "cancelled"
+	// StatusConnecting is a fax received whose call was answered and
+	// whose first page has not begun: the row keeps its box and its call
+	// for a restart, and nobody sees it. It becomes receiving when the
+	// first page begins, and goes when the call ends without one, so a
+	// call that only sounded like a fax leaves no failed fax (docs/fax.md,
+	// A call that is no fax).
+	StatusConnecting = "connecting"
+	StatusReceived   = "received"
+	StatusQueued     = "queued"
+	StatusSending    = "sending"
+	StatusSent       = "sent"
+	StatusFailed     = "failed"
+	StatusCancelled  = "cancelled"
 )
 
 // NumberKind is the kind of a fax box's internal number in the number
@@ -119,6 +126,17 @@ type Fax struct {
 	CreatedAt       httpx.Time `json:"created_at"`
 	StartedAt       httpx.Time `json:"started_at"`
 	FinishedAt      httpx.Time `json:"finished_at"`
+
+	// Stage is how far the fax got (progress.go): queued, retry_wait,
+	// dialling, connected, sending, receiving, done, failed, cancelled.
+	// Pages is the fax's page count (a sent fax's document, the pages a
+	// received one brought); PagesDone went over the line whole, Page is
+	// the page going over now (0 when none does). Error is the reason it
+	// failed or waits for a retry, from the fixed list of progress.go, and
+	// Detail Asterisk's own word for it.
+	Stage     string `json:"stage"`
+	PagesDone int    `json:"pages_done"`
+	Page      int    `json:"page"`
 
 	file string
 }

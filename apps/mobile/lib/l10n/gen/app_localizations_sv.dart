@@ -1696,9 +1696,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Samtal ringer även när fönstret är stängt.';
-
-  @override
   String get desktopTrayInCall => 'I samtal';
 
   @override

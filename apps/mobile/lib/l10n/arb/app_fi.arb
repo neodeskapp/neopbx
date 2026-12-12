@@ -501,7 +501,6 @@
   "desktopStripSearch": "Nimi tai numero",
   "desktopTrayCall": "Soita: {name}",
   "desktopTrayCallFrom": "Soita järjestelmästä {system}",
-  "desktopTrayCloseText": "Puhelut soivat, vaikka ikkuna on suljettu.",
   "desktopTrayInCall": "Puhelussa",
   "desktopTrayKeepRunning": "Jatka käynnissä",
   "desktopTrayQuit": "Lopeta",

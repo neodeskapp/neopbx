@@ -178,7 +178,9 @@ switched off. `web-ui/e2e/identity` signs them in.
 An instance started with `NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on` runs the real call
 engine against an Asterisk in memory (`asterisk/simulated`): every seeded device that is on is a
 phone (registered, except the web callers) that answers after three seconds, so calls made with
-`POST /api/calls` go through the engine, the journal and the live events:
+`POST /api/calls` go through the engine, the journal and the live events. A fax sent from the
+console plays page by page, two seconds to negotiate and four seconds a page
+([fax.md](fax.md#a-slow-fax-for-screenshots-and-browser-tests)):
 
 ```sh
 STACK_SESSION_LIMIT=off .github/test-stack/up.sh start live /tmp/neopbx-bin NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on

@@ -501,7 +501,6 @@
   "desktopStripSearch": "Jméno nebo číslo",
   "desktopTrayCall": "Volat {name}",
   "desktopTrayCallFrom": "Volat přes {system}",
-  "desktopTrayCloseText": "Hovory zvoní, i když je okno zavřené.",
   "desktopTrayInCall": "V hovoru",
   "desktopTrayKeepRunning": "Nechat běžet",
   "desktopTrayQuit": "Ukončit",

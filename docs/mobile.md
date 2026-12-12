@@ -873,6 +873,9 @@ Who else can use the install key and the session on the same computer:
   book the app reads or writes, so Contacts is the phonebook alone and a call in Recent has no
   "Add to contacts". Contacts, like Team, is searched with the column's own field, which filters
   the list in place; Enter calls the first contact shown.
+- The dial pad on a computer has no line "Type a name or number" of its own: the column's field
+  above it says that. A number typed on the pad is drawn smaller to fit rather than cut, and the
+  status and the extension above the pad go on two lines where both do not fit on one.
 - **One app per session, and links.** A second start hands its command line to the running app
   and ends: on Windows over `WM_COPYDATA` to the window, guarded by the mutex
   `Local\org.neopbx.app` (`windows/runner/single_instance.cpp`); on Linux through GApplication's
@@ -995,10 +998,9 @@ Who else can use the install key and the session on the same computer:
   Where docking can be done right, the menu also has "Dock to the screen edge", checked while
   docked. While the tray is there, the runner hands a close of
   the window to the app (`onClose` on `org.neopbx.app/desktop_window`; without an answer it hides
-  the window): the first close asks once, with one sentence (calls still ring while the window is
-  closed), Keep running and Quit, and the answer becomes the setting "Keep running in the tray
-  when you close the window" (Settings, on by default, P87); after that the setting decides
-  without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
+  the window): the first close asks once, "Keep running in the tray when you close the window",
+  with Keep running and Quit, and the answer becomes the setting of that name (Settings, on by
+  default, P87); after that the setting decides without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
   without the extension) the window closes and starts as usual, and the setting is not shown.
 - **The badge** (`badgeProvider`, `lib/features/desktop/badge.dart`): the tray's count on the
   app's icon. Windows: an overlay icon on the taskbar button the app draws

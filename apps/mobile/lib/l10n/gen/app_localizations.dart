@@ -3145,12 +3145,6 @@ abstract class AppLocalizations {
   /// **'Call from {system}'**
   String desktopTrayCallFrom(String system);
 
-  /// Product key mobile.desktop.tray_close_text
-  ///
-  /// In en, this message translates to:
-  /// **'Calls still ring while the window is closed.'**
-  String get desktopTrayCloseText;
-
   /// Product key desktop.tray_in_call
   ///
   /// In en, this message translates to:
