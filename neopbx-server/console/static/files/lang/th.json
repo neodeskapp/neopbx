@@ -4282,6 +4282,7 @@
     },
     "save": "บันทึก",
     "send_menu": "ส่งแฟกซ์",
+    "sent_delivered": "แฟกซ์มาถึงกล่องแฟกซ์ {number} แล้ว",
     "stage": {
       "cancelled": "ยกเลิกแล้ว",
       "connected": "เชื่อมต่อแล้ว",

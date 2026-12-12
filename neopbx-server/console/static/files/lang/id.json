@@ -4282,6 +4282,7 @@
     },
     "save": "Simpan",
     "send_menu": "Kirim faks",
+    "sent_delivered": "Faks telah tiba di kotak faks {number}.",
     "stage": {
       "cancelled": "Dibatalkan",
       "connected": "Tersambung",

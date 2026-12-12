@@ -4282,6 +4282,7 @@
     },
     "save": "保存",
     "send_menu": "发送传真",
+    "sent_delivered": "传真已送达传真箱 {number}。",
     "stage": {
       "cancelled": "已取消",
       "connected": "已连接",

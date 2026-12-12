@@ -4282,6 +4282,7 @@
     },
     "save": "Spara",
     "send_menu": "Skicka ett fax",
+    "sent_delivered": "Faxet har kommit till faxlådan {number}.",
     "stage": {
       "cancelled": "Avbrutet",
       "connected": "Ansluten",

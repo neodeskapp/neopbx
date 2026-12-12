@@ -125,7 +125,7 @@
 	// Side by side, the newest fax that is not on its way is open from the start, unread still
 	$effect(() => {
 		if (!wide || tab !== 'faxes' || store.openId || store.state !== 'ready') return;
-		const first = shown.find((f) => !isLive(f, store.progress[f.id])) ?? shown[0];
+		const first = shown.find((f) => !isLive(f, store.progressFor(f))) ?? shown[0];
 		if (first) untrack(() => store.open(first, false));
 	});
 

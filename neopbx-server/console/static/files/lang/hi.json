@@ -4282,6 +4282,7 @@
     },
     "save": "सहेजें",
     "send_menu": "फ़ैक्स भेजें",
+    "sent_delivered": "फ़ैक्स, फ़ैक्स बॉक्स {number} में पहुँच गया है।",
     "stage": {
       "cancelled": "रद्द",
       "connected": "जुड़ा",

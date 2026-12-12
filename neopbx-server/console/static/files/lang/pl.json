@@ -4282,6 +4282,7 @@
     },
     "save": "Zapisz",
     "send_menu": "Wyślij faks",
+    "sent_delivered": "Faks dotarł do skrzynki faksowej {number}.",
     "stage": {
       "cancelled": "Anulowano",
       "connected": "Połączono",

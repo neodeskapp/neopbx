@@ -4282,6 +4282,7 @@
     },
     "save": "Gem",
     "send_menu": "Send en fax",
+    "sent_delivered": "Faxen er kommet frem til faxboks {number}.",
     "stage": {
       "cancelled": "Annulleret",
       "connected": "Forbundet",

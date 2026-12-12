@@ -4282,6 +4282,7 @@
     },
     "save": "Save",
     "send_menu": "Send a fax",
+    "sent_delivered": "The fax arrived in the fax box {number}.",
     "stage": {
       "cancelled": "Cancelled",
       "connected": "Connected",

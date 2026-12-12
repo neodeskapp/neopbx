@@ -4282,6 +4282,7 @@
     },
     "save": "Opslaan",
     "send_menu": "Fax versturen",
+    "sent_delivered": "De fax is aangekomen in faxbox {number}.",
     "stage": {
       "cancelled": "Geannuleerd",
       "connected": "Verbonden",

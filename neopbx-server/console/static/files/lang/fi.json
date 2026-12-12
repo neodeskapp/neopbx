@@ -4282,6 +4282,7 @@
     },
     "save": "Tallenna",
     "send_menu": "Lähetä faksi",
+    "sent_delivered": "Faksi on tullut faksilaatikkoon {number}.",
     "stage": {
       "cancelled": "Peruttu",
       "connected": "Yhdistetty",

@@ -4282,6 +4282,7 @@
     },
     "save": "Lagre",
     "send_menu": "Send et faks",
+    "sent_delivered": "Fakset har kommet til faksboks {number}.",
     "stage": {
       "cancelled": "Avbrutt",
       "connected": "Tilkoblet",

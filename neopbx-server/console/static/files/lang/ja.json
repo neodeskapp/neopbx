@@ -4282,6 +4282,7 @@
     },
     "save": "保存",
     "send_menu": "ファクスを送る",
+    "sent_delivered": "ファクスはファクスボックス {number} に届きました。",
     "stage": {
       "cancelled": "取り消し",
       "connected": "接続済み",

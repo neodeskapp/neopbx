@@ -4282,6 +4282,7 @@
     },
     "save": "Salvează",
     "send_menu": "Trimite un fax",
+    "sent_delivered": "Faxul a ajuns în căsuța de fax {number}.",
     "stage": {
       "cancelled": "Anulat",
       "connected": "Conectat",

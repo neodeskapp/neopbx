@@ -4282,6 +4282,7 @@
     },
     "save": "저장",
     "send_menu": "팩스 보내기",
+    "sent_delivered": "팩스가 팩스함 {number}에 도착했습니다.",
     "stage": {
       "cancelled": "취소됨",
       "connected": "연결됨",

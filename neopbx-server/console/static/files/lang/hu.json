@@ -4282,6 +4282,7 @@
     },
     "save": "Mentés",
     "send_menu": "Fax küldése",
+    "sent_delivered": "A fax megérkezett a(z) {number} faxdobozba.",
     "stage": {
       "cancelled": "Megszakítva",
       "connected": "Kapcsolódva",

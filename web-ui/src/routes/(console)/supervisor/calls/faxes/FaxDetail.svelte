@@ -84,7 +84,14 @@
 			confirmIcon: ICONS.stop,
 			danger: true
 		});
-		if (yes) await act(() => store.cancel(f), t('caller.fax.cancelled'));
+		if (!yes) return;
+		try {
+			// It may have started in that moment: then it says so, and Stop is still there
+			const stopped = await store.cancel(f);
+			toast.success(t(stopped ? 'caller.fax.cancelled' : 'caller.fax.cancel_started'));
+		} catch (err) {
+			failed(err);
+		}
 	}
 
 	async function forward(e: SubmitEvent) {

@@ -4282,6 +4282,7 @@
     },
     "save": "Kaydet",
     "send_menu": "Faks gönder",
+    "sent_delivered": "Faks {number} faks kutusuna ulaştı.",
     "stage": {
       "cancelled": "İptal edildi",
       "connected": "Bağlandı",

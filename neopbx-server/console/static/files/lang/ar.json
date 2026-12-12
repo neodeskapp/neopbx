@@ -4282,6 +4282,7 @@
     },
     "save": "حفظ",
     "send_menu": "إرسال فاكس",
+    "sent_delivered": "وصل الفاكس إلى صندوق الفاكس {number}.",
     "stage": {
       "cancelled": "أُلغي",
       "connected": "متصل",

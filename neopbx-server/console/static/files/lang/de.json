@@ -4282,6 +4282,7 @@
     },
     "save": "Speichern",
     "send_menu": "Fax senden",
+    "sent_delivered": "Das Fax ist im Faxpostfach {number} angekommen.",
     "stage": {
       "cancelled": "Abgebrochen",
       "connected": "Verbunden",

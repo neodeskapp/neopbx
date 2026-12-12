@@ -4282,6 +4282,7 @@
     },
     "save": "Lưu",
     "send_menu": "Gửi fax",
+    "sent_delivered": "Bản fax đã đến hộp fax {number}.",
     "stage": {
       "cancelled": "Đã hủy",
       "connected": "Đã kết nối",

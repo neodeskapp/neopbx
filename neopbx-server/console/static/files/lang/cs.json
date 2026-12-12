@@ -4282,6 +4282,7 @@
     },
     "save": "Uložit",
     "send_menu": "Odeslat fax",
+    "sent_delivered": "Fax dorazil do faxové schránky {number}.",
     "stage": {
       "cancelled": "Zrušeno",
       "connected": "Spojeno",
