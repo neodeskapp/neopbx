@@ -61,7 +61,7 @@ The browser queue holds 1024 events; a full queue drops an event rather than hol
 | Event | Push | To |
 |---|---|---|
 | `call.ringing` | `{"type":"call","call_id":"...","at":"..."}`, TTL 45 s, Urgency high, Topic the call's id | the accounts of the called extension and of every extension whose device rings, once per call and account |
-| `call.ended` without an answer | `{"type":"missed","call_id":"...","at":"..."}`, TTL 1 hour | the accounts that got the call's push |
+| `call.ended` without an answer, or taken by fax detection without a page | `{"type":"missed","call_id":"...","at":"..."}`, with `"as_fax":true` for a call fax detection took that brought no page; TTL 1 hour | the accounts that got the call's push |
 | `POST /api/webcaller/push/test` | `{"type":"test","at":"..."}`, at most 3 a minute per person (429 `push_test_rate_limited`, #465) | the signed-in account |
 
 - No push goes to the caller's own extension, to an extension without an account or switched off,
@@ -78,7 +78,7 @@ The browser queue holds 1024 events; a full queue drops an event rather than hol
 - A push service that answers 404 or 410 has forgotten the subscription: the server deletes it.
   Any other failure is kept as the subscription's `last_error`.
 
-The service worker shows `call` and `missed` with the same tag, so "Missed call" replaces "Incoming
+The service worker shows `call` and `missed` with the same tag (a `missed` with `as_fax` says "Missed call, sounded like a fax machine"), so "Missed call" replaces "Incoming
 call". It takes the sentences in the person's language from the app (the app hands them over when it
 starts); until then they are English.
 

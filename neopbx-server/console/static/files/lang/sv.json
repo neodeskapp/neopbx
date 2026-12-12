@@ -1942,6 +1942,7 @@
       "line_missed": "Missat, {number}",
       "line_missed_on": "Missat på {line}",
       "line_outgoing": "Utgående, {number}",
+      "missed_fax": "Missat samtal, lät som en fax",
       "no_extension_title": "Ingen anknytning än",
       "none_incoming": "Inga inkommande samtal.",
       "none_missed": "Inga missade samtal.",

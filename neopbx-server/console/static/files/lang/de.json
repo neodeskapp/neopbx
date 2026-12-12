@@ -1942,6 +1942,7 @@
       "line_missed": "Verpasst, {number}",
       "line_missed_on": "Verpasst über {line}",
       "line_outgoing": "Ausgehend, {number}",
+      "missed_fax": "Verpasster Anruf, klang wie ein Faxgerät",
       "no_extension_title": "Noch keine Durchwahl",
       "none_incoming": "Keine eingehenden Anrufe.",
       "none_missed": "Keine verpassten Anrufe.",

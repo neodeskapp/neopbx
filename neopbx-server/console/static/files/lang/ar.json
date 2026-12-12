@@ -1942,6 +1942,7 @@
       "line_missed": "فائتة، {number}",
       "line_missed_on": "فائتة على {line}",
       "line_outgoing": "صادرة، {number}",
+      "missed_fax": "مكالمة فائتة، بدت كجهاز فاكس",
       "no_extension_title": "لا توجد تحويلة بعد",
       "none_incoming": "لا توجد مكالمات واردة.",
       "none_missed": "لا توجد مكالمات فائتة.",

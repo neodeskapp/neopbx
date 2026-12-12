@@ -313,6 +313,7 @@ describe('the search', () => {
 		elsewhere: false,
 		line: '',
 		extension_id: '',
+		asFax: false,
 		...over
 	});
 	const s = {

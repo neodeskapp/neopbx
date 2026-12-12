@@ -1942,6 +1942,7 @@
       "line_missed": "未接，{number}",
       "line_missed_on": "來自{line}的未接來電",
       "line_outgoing": "撥出，{number}",
+      "missed_fax": "未接來電，聽起來像傳真機",
       "no_extension_title": "還沒有分機",
       "none_incoming": "沒有來電。",
       "none_missed": "沒有未接來電。",

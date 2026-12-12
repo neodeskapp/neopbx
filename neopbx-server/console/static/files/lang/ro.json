@@ -1942,6 +1942,7 @@
       "line_missed": "Pierdut, {number}",
       "line_missed_on": "Pierdut pe {line}",
       "line_outgoing": "Efectuat, {number}",
+      "missed_fax": "Apel pierdut, suna ca un fax",
       "no_extension_title": "Încă fără interior",
       "none_incoming": "Niciun apel primit.",
       "none_missed": "Niciun apel pierdut.",

@@ -1942,6 +1942,7 @@
       "line_missed": "Perdida, {number}",
       "line_missed_on": "Perdida en {line}",
       "line_outgoing": "Saliente, {number}",
+      "missed_fax": "Llamada perdida, sonaba como un fax",
       "no_extension_title": "Todavía sin extensión",
       "none_incoming": "No hay llamadas entrantes.",
       "none_missed": "No hay llamadas perdidas.",

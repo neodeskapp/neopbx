@@ -1942,6 +1942,7 @@
       "line_missed": "Tapt, {number}",
       "line_missed_on": "Tapt på {line}",
       "line_outgoing": "Utgående, {number}",
+      "missed_fax": "Tapt anrop, hørtes ut som en faks",
       "no_extension_title": "Ikke noe internnummer ennå",
       "none_incoming": "Ingen innkommende samtaler.",
       "none_missed": "Ingen tapte samtaler.",

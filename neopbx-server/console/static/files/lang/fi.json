@@ -1942,6 +1942,7 @@
       "line_missed": "Vastaamaton, {number}",
       "line_missed_on": "Vastaamaton linjalla {line}",
       "line_outgoing": "Lähtevä, {number}",
+      "missed_fax": "Vastaamaton puhelu, kuulosti faksilta",
       "no_extension_title": "Ei vielä alanumeroa",
       "none_incoming": "Ei saapuvia puheluita.",
       "none_missed": "Ei vastaamattomia puheluita.",

@@ -1942,6 +1942,7 @@
       "line_missed": "Gemist, {number}",
       "line_missed_on": "Gemist op {line}",
       "line_outgoing": "Uitgaand, {number}",
+      "missed_fax": "Gemiste oproep, klonk als een faxapparaat",
       "no_extension_title": "Nog geen toestel",
       "none_incoming": "Geen inkomende gesprekken.",
       "none_missed": "Geen gemiste gesprekken.",

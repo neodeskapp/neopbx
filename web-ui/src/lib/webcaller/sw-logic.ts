@@ -13,6 +13,8 @@ export interface SwTexts {
 	incoming: string;
 	open_to_answer: string;
 	missed: string;
+	/** A missed call fax detection took: it sounded like a fax machine */
+	missed_fax: string;
 	test: string;
 	test_body: string;
 	chat: string;
@@ -23,6 +25,7 @@ export const ENGLISH_TEXTS: SwTexts = {
 	incoming: 'Incoming call',
 	open_to_answer: 'Open NeoPBX to answer.',
 	missed: 'Missed call',
+	missed_fax: 'Missed call, sounded like a fax machine',
 	test: 'NeoPBX notifications work',
 	test_body: 'Incoming calls will show here when no NeoPBX tab is open.',
 	chat: 'New chat message',
@@ -37,6 +40,8 @@ export interface PushMessage {
 	at?: string;
 	from_name?: string;
 	from_number?: string;
+	/** A missed call fax detection took and that brought no page */
+	as_fax?: boolean;
 }
 
 export function readPush(data: unknown): PushMessage | null {
@@ -50,7 +55,8 @@ export function readPush(data: unknown): PushMessage | null {
 		conversation_id: str('conversation_id'),
 		at: str('at'),
 		from_name: str('from_name'),
-		from_number: str('from_number')
+		from_number: str('from_number'),
+		as_fax: m.as_fax === true || undefined
 	};
 }
 
@@ -109,7 +115,7 @@ export function notificationFor(
 			};
 		case 'missed':
 			return {
-				title: texts.missed,
+				title: m.as_fax ? texts.missed_fax : texts.missed,
 				options: { ...base, body: who, data: { url: scope + 'phone/history?show=missed', call_id: null } }
 			};
 		default:
