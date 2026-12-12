@@ -20,8 +20,18 @@ import (
 
 func init() {
 	// A department that is deleted takes its automatic box with it, and
-	// the automatic boxes of people that are gone.
+	// the automatic boxes of people that are gone. While its own box
+	// holds faxes the department is not empty: deleting a department
+	// needs no fax permission, so it never deletes faxes.
 	access.RegisterDepartmentCleanup(func(ctx context.Context, tx *store.Tx, department int64) error {
+		var faxes int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM faxes f JOIN fax_boxes b ON b.id = f.box_id
+			WHERE b.department_id = ? AND b.automatic = 1 AND b.kind = 'department'`, department).Scan(&faxes); err != nil {
+			return err
+		}
+		if faxes > 0 {
+			return access.ErrDepartmentNotEmpty
+		}
 		ids, err := boxIDs(ctx, tx, `SELECT id FROM fax_boxes WHERE department_id = ? AND automatic = 1
 			AND (kind = 'department' OR account_id IS NULL) ORDER BY id`, department)
 		if err != nil {

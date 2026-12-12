@@ -447,6 +447,21 @@ func TestADepartmentsBoxGoesWithIt(t *testing.T) {
 		if err := db.QueryRow(f.ctx, `SELECT id FROM fax_boxes WHERE automatic = 1 AND department_id = ?`, dept).Scan(&box); err != nil {
 			t.Fatalf("the department's box: %v", err)
 		}
+		// While its box holds a fax the department is not empty: deleting
+		// a department needs no fax permission and deletes no fax.
+		b, err := GetBox(f.ctx, db, box)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fx := f.receivedFax(b)
+		err = db.InTx(f.ctx, func(tx *store.Tx) error { return access.DeleteDepartment(f.ctx, tx, dept) })
+		if !errors.Is(err, access.ErrDepartmentNotEmpty) {
+			t.Fatalf("deleting a department whose box holds a fax: %v", err)
+		}
+		if n := f.count(`SELECT COUNT(*) FROM faxes WHERE id = ?`, fx); n != 1 {
+			t.Fatal("the department's fax went")
+		}
+		f.tx(func(tx *store.Tx) error { _, err := DeleteFax(f.ctx, tx, fx); return err })
 		f.tx(func(tx *store.Tx) error { return access.DeleteDepartment(f.ctx, tx, dept) })
 		if n := f.count(`SELECT COUNT(*) FROM fax_boxes WHERE id = ?`, box); n != 0 {
 			t.Error("the department's box stayed")
