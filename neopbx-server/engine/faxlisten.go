@@ -415,7 +415,7 @@ func (c *Call) refusalSound(outcome Outcome) (media []string, announcement bool)
 // caller answered only for the listening, never answered by anyone, whom
 // the system refuses.
 func (c *Call) endWithTone(outcome Outcome, by EndedBy) bool {
-	if c.listen == nil || c.refusalTone || c.fax || by != EndedBySystem || !c.rec.AnsweredAt.IsZero() {
+	if c.listen == nil || c.refusalTone || c.saidWhy || c.fax || by != EndedBySystem || !c.rec.AnsweredAt.IsZero() {
 		return false
 	}
 	if c.caller != c.listen.leg || c.caller.Gone || c.caller.left || !refusalSounds(outcome) {
@@ -424,6 +424,11 @@ func (c *Call) endWithTone(outcome Outcome, by EndedBy) bool {
 	_, refusing := c.app.(*refusalTone)
 	return !refusing
 }
+
+// SaidWhy marks that the application told the caller why the call ends,
+// such as with a goodbye prompt: a caller answered only for the fax
+// listening then hears no refusal after it when the call ends.
+func (c *Call) SaidWhy() { c.saidWhy = true }
 
 func (a *refusalTone) Name() string { return "refusal_tone" }
 

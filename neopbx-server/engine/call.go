@@ -317,10 +317,13 @@ type Call struct {
 	move *moving
 	// listen is the call's listening for a fax machine, nil when its
 	// number does not listen (faxlisten.go); fax is set once the call
-	// became a fax; refusalTone once End handed it to refusalTone.
+	// became a fax; refusalTone once End handed it to refusalTone;
+	// saidWhy once the application told the caller why the call ends
+	// (SaidWhy).
 	listen      *faxListen
 	fax         bool
 	refusalTone bool
+	saidWhy     bool
 }
 
 // newCall starts a call for a channel that entered the application.
