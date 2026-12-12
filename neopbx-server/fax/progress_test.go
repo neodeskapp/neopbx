@@ -317,6 +317,43 @@ func TestARunningFaxGoesOnlyToWhoMaySeeIt(t *testing.T) {
 		if !a.Reach(access.TestGrants(map[int64][]string{f.main: {"fax.edit"}})) || a.Reach(access.TestGrants(map[int64][]string{f.sales: {"fax.edit"}})) {
 			t.Fatal("the reach rule")
 		}
+		// While it runs, its progress goes to the same people (decision
+		// P107): Jana's own box is not for a front desk that holds
+		// fax.view and fax.send in her department, only for fax.edit.
+		snd := &fakeSender{}
+		f.s.Attach(snd)
+		f.s.RunOnce(f.ctx)
+		f.now = f.now.Add(2 * publishEvery)
+		ctx, cancel := context.WithCancel(f.ctx)
+		defer cancel()
+		go f.s.runProgress(ctx)
+		snd.reqs[0].Progress(engine.FaxProgress{CallID: "c1", FaxCall: engine.FaxCall{Direction: engine.FaxOut, Stage: engine.FaxTransferring, Page: 1, PageCount: 1}})
+		var progress *live.Message
+		for deadline := time.Now().Add(5 * time.Second); progress == nil && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			w.mu.Lock()
+			for _, m := range w.live {
+				if m.Fax.Event == "progress" {
+					progress = m
+				}
+			}
+			w.mu.Unlock()
+		}
+		if progress == nil {
+			t.Fatal("no progress on the socket")
+		}
+		pa := progress.Audience
+		frontDesk := access.TestGrants(map[int64][]string{f.main: {"fax.view", "fax.send"}})
+		if !slices.Equal(pa.Accounts, []int64{jana}) || pa.Reach(frontDesk) || !pa.Reach(access.TestGrants(map[int64][]string{f.main: {"fax.edit"}})) {
+			t.Fatalf("progress audience %+v (front desk reached: %v)", pa, pa.Reach(frontDesk))
+		}
+		if progress.Fax.Stage != StageSending || progress.Fax.Page != 1 {
+			t.Fatalf("progress %+v", *progress.Fax)
+		}
+		// A department's box is for its front desk too.
+		office := f.box(Box{DepartmentID: f.main, Name: "Office", Kind: KindDepartment})
+		if !Reaches(frontDesk, office) || Reaches(frontDesk, b) {
+			t.Fatal("the reach of fax.view")
+		}
 	})
 }
 
