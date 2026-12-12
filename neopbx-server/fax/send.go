@@ -875,10 +875,38 @@ func (s *Service) hangUpAndWait(ctx context.Context, sender Sender, id int64, wa
 // there. nil means Retry would go through; the fax answers' retryable
 // comes from it (#1576).
 func (s *Service) RetryCheck(ctx context.Context, f Fax, by int64) error {
+	return s.retryCheck(f, func() error { return s.senderCanSend(ctx, f, by) })
+}
+
+// RetryChecks is RetryCheck for the faxes of one answer: each sender is
+// asked about each box once (senderCanSend reads the account, its boxes
+// and its extension), so a list of 200 failed faxes costs a few queries
+// per sender and box instead of per fax.
+func (s *Service) RetryChecks(by int64) func(ctx context.Context, f Fax) error {
+	type key struct{ box, sender int64 }
+	seen := map[key]error{}
+	return func(ctx context.Context, f Fax) error {
+		return s.retryCheck(f, func() error {
+			k := key{box: f.BoxID, sender: -1}
+			if f.SentBy != nil {
+				k.sender = *f.SentBy
+			}
+			err, ok := seen[k]
+			if !ok {
+				err = s.senderCanSend(ctx, f, by)
+				seen[k] = err
+			}
+			return err
+		})
+	}
+}
+
+// retryCheck is RetryCheck with the sender's check given.
+func (s *Service) retryCheck(f Fax, sender func() error) error {
 	if f.Direction != DirectionOut || (f.Status != StatusFailed && f.Status != StatusCancelled) {
 		return ErrNotRetryable
 	}
-	if err := s.senderCanSend(ctx, f, by); err != nil {
+	if err := sender(); err != nil {
 		return err
 	}
 	dir := s.folder(f.file)

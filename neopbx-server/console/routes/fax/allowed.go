@@ -109,7 +109,8 @@ func (h *handlers) withAllowed(r *http.Request, boxes []fax.Box) error {
 
 // withRetryable sets retryable on faxes the request reads: true where
 // POST /api/faxes/{id}/retry would go through, from the same checks
-// (mayResend on the box as the route runs it, then fax.RetryCheck).
+// (writes, mayResend on the box as the route runs it, then
+// fax.RetryCheck, each sender and box asked once).
 // Whether a colleague who sent a fax may still send is told only to a
 // request that may send the fax again itself, which the retry route
 // would tell it too (#1576).
@@ -117,11 +118,13 @@ func (h *handlers) withRetryable(r *http.Request, faxes []fax.Fax) ([]fax.Fax, e
 	ctx := r.Context()
 	boxes := map[int64]*fax.Box{}
 	resend := map[int64]bool{}
+	check := h.s.RetryChecks(accountID(r))
 	for i := range faxes {
 		f := &faxes[i]
 		yes := false
 		f.Retryable = &yes
-		if f.Direction != fax.DirectionOut || (f.Status != fax.StatusFailed && f.Status != fax.StatusCancelled) {
+		// A read-only token is refused the route before it runs
+		if !writes(r) || f.Direction != fax.DirectionOut || (f.Status != fax.StatusFailed && f.Status != fax.StatusCancelled) {
 			continue
 		}
 		may, seen := resend[f.BoxID]
@@ -148,7 +151,7 @@ func (h *handlers) withRetryable(r *http.Request, faxes []fax.Fax) ([]fax.Fax, e
 		if !may {
 			continue
 		}
-		err := h.s.RetryCheck(ctx, *f, accountID(r))
+		err := check(ctx, *f)
 		if _, refused := fax.AsProblem(err); err != nil && !refused {
 			return nil, err
 		}
