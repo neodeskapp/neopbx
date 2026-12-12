@@ -1703,9 +1703,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'Les appels sonnent toujours quand la fenêtre est fermée.';
-
-  @override
   String get desktopTrayInCall => 'En communication';
 
   @override

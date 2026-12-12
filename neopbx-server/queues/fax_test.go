@@ -54,6 +54,12 @@ func TestAQueueBehindAListeningNumberGivesUpThePlaceForAFax(t *testing.T) {
 	if h.live("q1").Waiting != 0 {
 		t.Fatal("the fax machine still holds a place in the queue")
 	}
+	if c := h.live("q1").Counters; c.Calls != 0 || c.Abandoned != 0 {
+		t.Fatalf("the fax counts as a caller of the queue: %+v", c)
+	}
+	if seg := h.rec("c1").Segments; !hasResult(seg, "fax") {
+		t.Fatalf("the queue's segment does not say fax: %+v", seg)
+	}
 	if to, ok := h.ast.InDialplan(ch); !ok || to.Context != astconf.FaxReceiveContext {
 		t.Fatalf("the fax went to %+v", to)
 	}
@@ -70,4 +76,13 @@ func TestAQueueBehindAListeningNumberGivesUpThePlaceForAFax(t *testing.T) {
 		}
 	}
 	h.assertClean()
+}
+
+func hasResult(segs []engine.Segment, result string) bool {
+	for _, s := range segs {
+		if s.Result == result && (s.Kind == SegmentWait || s.Kind == SegmentOffer) {
+			return true
+		}
+	}
+	return false
 }

@@ -1693,9 +1693,6 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get desktopTrayCloseText => 'विंडो बंद होने पर भी कॉल बजती रहती हैं।';
-
-  @override
   String get desktopTrayInCall => 'कॉल पर';
 
   @override

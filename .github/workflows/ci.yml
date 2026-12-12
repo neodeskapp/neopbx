@@ -678,9 +678,15 @@ jobs:
   calls:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.jobs), 'calls')
-    name: calls through Asterisk
+    name: calls through Asterisk (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The fax tests run beside the rest: together they came close to Go's
+    # ten minutes per test binary and the job's limit (#1465).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rest, fax]
     env:
       DOCKER_BUILD_RECORD_UPLOAD: false
     permissions:
@@ -741,6 +747,7 @@ jobs:
         run: docker/asterisk/get.sh
 
       - name: go vet with the calls and asterisk tags
+        if: matrix.part == 'rest'
         working-directory: neopbx-server
         run: |
           go vet -tags calls ./...
@@ -751,6 +758,7 @@ jobs:
       - name: Calls, the carrier simulator, the phone farm, ARI, the config writer and the server's link through Asterisk
         env:
           NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
+          CALLS_PART: ${{ matrix.part }}
         run: .github/test-stack/run.sh
 
   # The web caller in Chromium against a real Asterisk: the browser call

@@ -263,13 +263,32 @@ after all:
   fax's own answer does not end that push, its end decides (`FaxDiverted`, `MissedAsFax` on the
   live call).
 
-A fax that arrived with at least one page is no missed call, also when later pages failed, and a
-call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
-line without a default destination) is nobody's missed call. A queue counts such a caller as one of
-its calls, as neither answered nor abandoned, and the agents' offers it stopped as no missed offer,
-whatever the fax brings: the queue's figures are about callers and agents, and the queue hands the
-caller on before the fax's result is known. The call log's `missed_as_fax` is where a wrongly
-detected caller shows.
+A fax whose first page began is no missed call, also when that page broke off or later pages
+failed: it is a failed or incomplete fax in the box instead ([A call that is no fax](#a-call-that-is-no-fax)).
+A call the detection took before any phone rang (a menu's greeting, a queue with no agent offered, a
+line without a default destination) is nobody's missed call. A queue counts such a caller in none of
+its figures, and the agents' offers it stopped as no missed offer, whatever the fax brings: a fax
+machine took the place, and the queue hands the caller on before the fax's result is known. Ring
+group figures leave it out the same way. The call log's `missed_as_fax` is where a wrongly
+detected caller shows; such a call has `kind` `voice`, and the call reports count it as a missed
+call ([reports.md](reports.md)).
+
+### A call that is no fax
+
+A call answered as a fax shows as a fax only once its first page began: the fax machines agreed
+how to send (the manager's `FAXSession`, [What Asterisk reports](#what-asterisk-reports-while-a-fax-runs))
+or a page arrived. Until then nobody sees it, and one call ends as one of two things:
+
+| How it ended | The box | The call |
+|---|---|---|
+| No page began (the call only sounded like a fax, the machines never agreed, the caller hung up) | nothing | a missed call for the phones that rang (`missed_as_fax`), else a call of `kind` `fax` with no fax |
+| A page began | the fax: `received`, `incomplete` when pages are missing, `failed` with its reason when none arrived whole | a fax call, no missed call |
+
+The server writes the fax's row when the call is answered, so a restart keeps its box, with the
+status `connecting`, which no list, route, live event or webhook shows. The row becomes `receiving`
+at the first page and goes when the call ends with none. Without the manager interface
+(`NEOPBX_ASTERISK_AMI_PORT=0`) the server learns of a page only from the result, so a fax that broke
+off before its first page arrived whole leaves no fax there.
 
 The detection lists answer, for each number and line, what the line's last 20 inbound calls were
 for (`last_calls`, `last_calls_matched`, `last_calls_unmatched`). The switch on a number's page
@@ -431,12 +450,16 @@ The cover page takes the same caller ID and company name. The
 channel is originated straight into the helper context `neopbx-fax-send` (ARI's one-step originate
 with a dialplan target), which runs `SendFAX` and returns the result like the receive helper.
 
-A fax that finds the line busy, no answer or an unreachable number is tried again after the retry
-minutes, up to the attempts of the settings (`fax.retry_scheduled`). A fax that went out is `sent`
-and its TIFF is removed; the PDF stays. One that ran out of attempts or failed in the fax protocol is
-`failed` (`fax.send_failed`) and keeps its TIFF, so `POST /api/faxes/{id}/retry` can send it again.
-`POST /api/faxes/{id}/cancel` stops a fax in the queue; cancelling, sending again and deleting a fax in the queue need the right to send from its box. The sender gets a delivery report by mail
-with the sent pages, and the console shows the state, the tries and the next try.
+A fax whose try failed for a reason that may pass (busy, no answer, an unreachable number, a dropped
+line, machines that could not agree, [Reasons](#reasons)) is tried again after the retry minutes,
+up to the attempts of the settings (`fax.retry_scheduled`). A fax that went out is `sent` and its
+TIFF is removed; the PDF stays. One that ran out of attempts or failed for a reason that does not
+pass (no fax machine, a refused number) is `failed` (`fax.send_failed`) and keeps its TIFF, so
+`POST /api/faxes/{id}/retry` can send it again. `POST /api/faxes/{id}/cancel` stops a fax at every
+step before its last page is out ([Cancel](#cancel)); cancelling, sending again and deleting a fax
+in the queue or being sent need the right to send from its box. The sender gets a delivery report by mail with
+the pages that went out and, for a fax that failed, the reason in words; the console shows the
+stage, the page, the tries and the next try ([Progress](#progress)).
 
 ### The preview
 
@@ -457,6 +480,239 @@ limits before it starts the tool: address space, CPU time, file size and no core
 empty environment, a private temporary folder and a timeout. A PDF that breaks a limit is refused as
 corrupt. Without poppler-utils, `GET /api/fax/limits` says `pdf: false`, the console offers only
 images and a PDF upload is refused with `fax_pdf_unsupported`.
+
+## Progress
+
+Every fax, sent or received, has a stage that the API, the live events, the webhooks, the CLI and
+MCP share, so the console, the web caller and the apps draw the same thing from the same data. The
+code is `fax/progress.go` (the model and where it goes) and `engine/faxprogress.go` (what the call
+knows).
+
+### The model
+
+A fax as `GET /api/faxes/{id}` answers it (`Fax` in openapi.json) carries:
+
+| Member | What it holds |
+|---|---|
+| `status` | What the store keeps: `queued`, `sending`, `sent`, `receiving`, `received`, `failed`, `cancelled` |
+| `stage` | How far it got, below |
+| `pages` | The fax's page count: a sent fax's document; for a received fax the pages that arrived (while it runs, those that arrived whole) |
+| `pages_done` | The pages that went over the line whole. A fax that failed or was cancelled keeps here the pages that went out before |
+| `page` | The page going over now, 1 for the first; 0 when none does. A sent fax's page never goes past `pages` |
+| `rate_bps`, `t38`, `ecm` | The speed the machines agreed on (0 before they did), whether it runs over T.38, whether error correction is on |
+| `attempts`, `max_attempts`, `next_attempt_at` | The tries made so far, the tries allowed, when the next try starts |
+| `error` | The reason it failed or waits for a retry, from the list below; empty otherwise |
+| `detail` | Asterisk's own word for it (`The call dropped prematurely`, `BUSY`), for support; never shown as the reason |
+
+The stages, in the order a fax goes through them:
+
+| `stage` | `status` | When |
+|---|---|---|
+| `queued` | `queued` | A fax to send waits for its first try, or was sent again by hand |
+| `retry_wait` | `queued` | A try failed for `error`; the next starts at `next_attempt_at` and is try `attempts + 1` of `max_attempts` |
+| `dialling` | `sending` | Its call is placed and rings |
+| `connected` | `sending` | The call is answered and the fax machines negotiate. A received fax is not shown yet ([A call that is no fax](#a-call-that-is-no-fax)) |
+| `sending`, `receiving` | `sending`, `receiving` | Pages go over: `page` is the page now, `pages_done` the pages before |
+| `done` | `sent`, `received` | Sent or received whole. A received fax that lost pages is `done` with `error` `incomplete` |
+| `failed` | `failed` | It ended without the fax: `error` says why |
+| `cancelled` | `cancelled` | A person stopped it; `pages_done` went out before |
+
+"Busy, trying again at 14:05 (2 of 3)" is drawn from the data alone: `error` `busy`,
+`next_attempt_at` 14:05 in the reader's time zone, `attempts + 1` = 2 and `max_attempts` = 3. A
+sent fax always knows its page count, so "Sending page 3 of 7" is `page` and `pages`; a received fax
+knows only the pages that arrived, so "Receiving page 3" is `page` alone. The language files have
+the words: `fax.stage.<stage>`, `fax.progress.page_of`, `fax.progress.page`,
+`fax.progress.retry_at` and `fax.error.<reason>` (`line_dropped` takes `{page}`, which is
+`pages_done + 1`).
+
+### Reasons
+
+`error` is one of these codes, each with the text `fax.error.<code>`. The refusals of a number are
+the same words as the API's refusals before a fax is queued ([Sending](#sending)), without `fax_`,
+and use their texts `api_errors.fax_<code>`: a number is refused with one name, whether at sending
+or when the queue dials it (the rules may change in between). The delivery report mail says the
+text.
+
+| Code | Means | Tried again |
+|---|---|---|
+| `busy` | The far end was busy | yes |
+| `no_answer` | Nobody answered | yes |
+| `unavailable` | The number could not be reached | yes |
+| `trunks_failed` | No line could take the call | yes |
+| `number_not_allowed` | The sender's outbound rules, barring, blocked or refused ranges refuse the number (`detail` names which: `BARRED`, `BLOCKED`, `REFUSED`) | no |
+| `number_unreachable` | No outbound rule covers the number, or it does not exist (`NO_ROUTE`, `UNKNOWN_NUMBER`) | no |
+| `recipient_emergency`, `recipient_internal` | An emergency number; an internal number that is no fax box | no |
+| `recipient_invalid` | No number, or another company's box in multi-company mode | no |
+| `no_extension` | The sender has no extension any more | no |
+| `not_a_fax` | The number answered, but no fax machine | no |
+| `negotiation_failed` | The machines could not agree how to send | yes |
+| `line_dropped` | The line dropped during the fax, at page `pages_done + 1` | yes |
+| `transmission_failed` | Pages did not get through cleanly, even after the machines repeated them | yes |
+| `document_error` | Asterisk could not read the fax's file | no |
+| `timeout` | The fax ran longer than an hour | yes |
+| `interrupted` | The server restarted while the fax ran, and its call ended meanwhile ([A restart while a fax runs](#a-restart-while-a-fax-runs)) | yes |
+| `fax_failed` | Anything else Asterisk reported; `detail` has its word | yes |
+| `incomplete`, `no_pages`, `too_large` | Only for a received fax: not every page arrived, none arrived, too large to keep | |
+
+Asterisk reports a failed fax as one of spandsp's T.30 texts (`Timed out waiting for initial
+communication`, `The call dropped prematurely`, ...) or a word of res_fax (`HANGUP`, `FILE_ERROR`).
+`fax.t30Reasons` maps every text the image's spandsp has to a code; a text it does not know is
+`fax_failed` with the text in `detail`. Faxes from before the fixed list keep the codes they had
+(`no_route`, `barred`, `blocked`, `unknown_number`, `hung_up`, `cancelled`, `failed`), which have
+their texts too.
+
+### Where it goes
+
+- **The API:** every answer of a fax has its stage and page (`GET /api/faxes`, `GET /api/faxes/{id}`,
+  and the answers of send, retry and cancel).
+- **The console's socket** ([live-events.md](live-events.md#fax)): `fax.changed`, whose member
+  `fax` names what happened (`event`) and carries the members of the model above, at each change: a
+  new stage, a page, a retry, its end, and when it is read or deleted. A running fax goes out at
+  most once a second; the newest state wins. It reaches who may see the fax over HTTP: the readers of
+  its box (`liveReaders`: the person of a person's box, the members of a shared box, the members of
+  a department's box's department) and `fax.view` or `fax.edit` in the box's department. The fax
+  call itself goes out as `call.fax`, below.
+- **Webhooks** ([webhooks.md](webhooks.md)): `fax.received`, `fax.sent`, `fax.failed` and
+  `fax.cancelled` at its end, `fax.progress` at each change of stage (dialling, connected, sending
+  or receiving, waiting for a retry, queued again), and `fax.page` at the start of each page for
+  whoever subscribes to it. Each carries the fax as the API answers it, for the box's department.
+- **The CLI and MCP:** `neopbx fax list` shows the stage, the page and the reason;
+  `neopbx fax show <id>` the whole fax; `neopbx fax show <id> --follow` prints a line at each
+  change until the fax is done (exit 0), failed or cancelled (exit 1). MCP's fax tools answer the
+  same data.
+
+### Example: a fax sent that finds the line busy once
+
+The settings allow 3 tries with 5 minutes between them. The `fax.changed` messages, shortened to
+the members that change (each carries every member of the model; `box_id`, `department_id` and
+`direction` stay the same):
+
+```json
+{"type": "fax.changed", "at": "2026-12-14T13:59:58.020Z", "fax": {"id": "41", "event": "queued", "status": "queued", "stage": "queued", "pages": 7, "pages_done": 0, "page": 0, "attempts": 0, "max_attempts": 3, "error": "", "next_attempt_at": "2026-12-14T13:59:58.000Z"}}
+{"type": "fax.changed", "at": "2026-12-14T13:59:58.410Z", "fax": {"id": "41", "event": "sending", "status": "sending", "stage": "dialling", "attempts": 1}}
+{"type": "fax.changed", "at": "2026-12-14T14:00:01.902Z", "fax": {"id": "41", "event": "retry_scheduled", "status": "queued", "stage": "retry_wait", "attempts": 1, "error": "busy", "next_attempt_at": "2026-12-14T14:05:01.900Z"}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:02.115Z", "fax": {"id": "41", "event": "sending", "status": "sending", "stage": "dialling", "attempts": 2, "error": "busy"}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:06.330Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "connected"}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:12.341Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "sending", "page": 1, "pages_done": 0, "rate_bps": 14400, "t38": true}}
+{"type": "fax.changed", "at": "2026-12-14T14:05:31.358Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "sending", "page": 2, "pages_done": 1}}
+...
+{"type": "fax.changed", "at": "2026-12-14T14:07:20.104Z", "fax": {"id": "41", "event": "progress", "status": "sending", "stage": "sending", "page": 7, "pages_done": 6}}
+{"type": "fax.changed", "at": "2026-12-14T14:07:41.876Z", "fax": {"id": "41", "event": "sent", "status": "sent", "stage": "done", "page": 0, "pages_done": 7, "attempts": 2, "error": ""}}
+```
+
+The webhooks of the same fax, each with the fax as the API answers it: `fax.progress` (queued),
+`fax.progress` (dialling), `fax.progress` (retry_wait), `fax.progress` (dialling), `fax.progress`
+(connected), `fax.progress` (sending, page 1), `fax.page` for pages 2 to 7 when subscribed,
+`fax.sent`. While the call runs, the socket also has `call.fax` messages of the call (below), one
+per change of its fax.
+
+### Example: a fax received
+
+```json
+{"type": "fax.changed", "at": "2026-12-14T09:12:09.518Z", "fax": {"id": "42", "direction": "in", "event": "receiving", "status": "receiving", "stage": "receiving", "page": 1, "pages": 0, "pages_done": 0, "rate_bps": 9600}}
+{"type": "fax.changed", "at": "2026-12-14T09:12:44.522Z", "fax": {"id": "42", "event": "progress", "status": "receiving", "stage": "receiving", "page": 2, "pages": 1, "pages_done": 1}}
+{"type": "fax.changed", "at": "2026-12-14T09:13:14.770Z", "fax": {"id": "42", "event": "received", "status": "received", "stage": "done", "page": 0, "pages": 2, "pages_done": 2}}
+```
+
+The fax shows from its first page, so an inbox shows it arriving; before, the machines negotiate
+and nobody sees it ([A call that is no fax](#a-call-that-is-no-fax)). A received fax names its next
+page three seconds after a page ended: after its last page Asterisk names a page that never comes
+for about two seconds. Webhooks: `fax.progress` (receiving, page 1), `fax.page` (page 2) when
+subscribed, `fax.received`. A received fax that broke
+off is `fax.received` with `error` `incomplete` when pages arrived, `fax.failed` with `no_pages`
+when none did.
+
+### Cancel
+
+`POST /api/faxes/{id}/cancel` (`neopbx fax cancel <id> --yes`) stops a fax at every step before its
+last page is out: in the queue it is cancelled at once; while it dials the call is cancelled; once
+answered, while the machines negotiate or mid-page, the call is hung up (`Engine.CancelFax`) and
+the far end keeps the pages that went over whole. The fax ends `cancelled` with those pages in
+`pages_done`, no retry follows and no delivery report goes out; the audit log has `fax.cancelled`
+with the person. The answer waits up to eight seconds for the call to end. A fax whose last page is
+out ends `sent`, and the cancel then answers that. "Send again" (`POST /api/faxes/{id}/retry`)
+sends a failed or cancelled fax whole, with a new set of tries. Deleting a fax that is being sent
+stops it first as a cancel does, then deletes it; a call that has not ended after the eight seconds
+keeps the fax, and the delete answers `fax_box_in_use`.
+
+### A restart while a fax runs
+
+The engine hands a fax's channel to res_fax in the dialplan, so a server that stops or restarts does
+not stop the fax: Asterisk goes on sending or receiving. When it ends, the channel comes back into
+the Stasis application with `fax-done`; a new engine that does not know the channel reads the
+result from it, hangs it up and hands the result to the fax service (`Config.FaxReturned`,
+`Service.Returned`), which finishes the fax as if nothing had happened. It makes no call of the
+channel.
+
+When the server starts, it looks at the faxes a previous run left `sending` or `receiving`:
+
+- one that Asterisk still runs (the manager's `FAXSessions` names its file) is waited for, and shows
+  as `dialling` (sent) or `receiving` (received; one whose first page had not begun stays unseen)
+  until its result comes back;
+- one Asterisk no longer runs had its call end while the server was down: a fax sent counts the try
+  as `interrupted` and is tried again as its tries allow; a fax received keeps the pages that
+  arrived (`incomplete`) or fails with `no_pages`;
+- without the manager interface the server cannot ask, and waits up to an hour, the longest a fax may
+  run, before it finishes such a fax as above.
+
+## A fax call in the call data
+
+A call that became a fax says so wherever the API answers calls:
+
+| Where | What |
+|---|---|
+| The live calls (`GET /api/calls/live`, the live events `call.*`, the supervisor's live calls, call control) | `kind` `fax` and `fax`: `box_id`, `direction` (`in`, `out`), `stage` (`dialling`, `connected`, `transferring`, `ended`), `page`, `pages_done`, `page_count` (a sent fax's, 0 for a received one), `rate_bps`, `t38` |
+| A person's own calls (`GET /api/me/calls`) | the same `kind` and `fax` |
+| The call log (`GET /api/calls`, `GET /api/calls/{id}`, the webhook `call.record`) | `kind` `fax` and `fax_box_id` |
+
+Every other call has `kind` `voice` and `fax` null. A call is a fax call when it is received into a
+box, when its fax machine is detected, when a person takes it as a fax, and from its first moment
+when the server sends a fax (#1452). While the fax runs, each change of its fax (a page, the speed,
+the stage) goes out as the live event `call.fax`, the call's whole snapshot like every call event;
+webhooks do not get it.
+
+In the journal a fax call has a segment of the kind `fax` with the box as its target. A received
+fax's segment starts at the answer; a sent fax's covers the whole call from its dialling, with no
+`ring` segment, and ends with the fax's result (`fax_done`, `fax_failed`, `fax_cancelled`) or the
+call's outcome when it never connected (`busy`, `no_answer`, ...).
+
+**Statistics:** a fax call counts as a fax, never as an answered, missed, abandoned or failed voice
+call ([reports.md](reports.md)). The call reports have a column `faxes`; `calls`, the classes, the
+directions, ring and talk times and a person's calls leave fax calls out. A queue counts no fax
+machine that took a place as a caller, and its visit ends `fax`. The line reports (calls by line,
+outbound rules, costs) count fax calls like any call, since they used the line. A call taken as a
+fax whose fax then failed counts as a fax call, and its fax shows as failed in the box. A call the
+detection took from ringing phones that brought no page is no fax call: it is a missed call
+([A call that is no fax](#a-call-that-is-no-fax)).
+
+**Recording:** nothing of a fax is recorded or transcribed, received or sent. A sent fax's call is a
+fax call before it dials, so no recording rule starts for it. A conversation recorded before a
+person took the call as a fax keeps its recording up to the take (decision P106), listed with the
+call like any recording although the call says `kind` `fax`.
+
+## What Asterisk reports while a fax runs
+
+Measured against Asterisk 24.0.0 with res_fax_spandsp (the image of this repository) and the carrier
+simulator's fax peer, with faxes of three and four pages over T.38 and as audio, sending and
+receiving, by a probe that watched every source at once (`calls/faxcalls`, December 2026):
+
+| Source | What it gives | When |
+|---|---|---|
+| Manager action `FAXSession` | `PageNumber` (the page going over now), `PagesTransmitted` or `PagesReceived` (pages done), `DataRate`, `ImageResolution` | While the fax runs, both ways, T.38 and audio. `ImageResolution` is `0x0` until the machines agreed (5 to 8 s after the start in the tests), the page count moves at each page's end. After the last page `PageNumber` names the page after the last for about two seconds, until the fax ends. Needs the manager class `call`. One action a second per fax, a few hundred bytes |
+| Manager action `FAXSessions` | Each running fax's channel, session number, `G.711` or `T.38`, `send` or `receive`, file | While it runs; used to find a channel's session number once |
+| CLI `fax show session <n>` | The same as `FAXSession` | While it runs; a CLI command per poll |
+| `FAXOPT(pages)`, `FAXOPT(rate)` read through ARI | 0 and empty | The whole time the fax runs; right only once it ended |
+| `FAXOPT(status)`, `FAXOPT(error)` through ARI | `FAILED`, `INIT_ERROR` for a moment at the start of every fax; for three seconds `FAILED`, `Channel Problems` while a received fax switches to T.38, although it goes on | Not usable while the fax runs |
+| ARI `ChannelVarset` of `FAXMODE` | `audio`, then `T38` when the re-INVITE to T.38 is through (3.0 to 3.7 s after the start) | When it switches; free with the channel's events |
+| Manager events `SendFAX`, `ReceiveFAX` | Pages transferred, rate, station ids | Once, at the end |
+| Manager event `FAXStatus` | Nothing: res_fax sent none in any of the runs | |
+
+The server reads `FAXSession` once a second for each running fax over its manager connection
+(`asterisk/ami`, `FaxSessions`), and `FAXMODE` from the channel's events; the end comes from the
+helper's result as before. The pages of the test faxes took 15 to 65 seconds each at 14400 bit/s,
+so a poll a second sees every page. Without the manager interface (`NEOPBX_ASTERISK_AMI_PORT=0`) a fax
+still has its stages, its speed and T.38 once it ended, but no page while it runs. What surprised us
+is in the lead's list of Asterisk's faults (B12 to B14).
 
 ## Reading faxes in the web caller
 
@@ -691,14 +947,14 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | Route | What it does |
 |---|---|
 | `GET/POST /api/fax/boxes`, `GET/PATCH/DELETE /api/fax/boxes/{id}` | Boxes (`sendable=true` lists the ones one may send from: those one reads, unless the request is an API token without `fax.send`, one's own only while one has an extension, and the department and shared boxes where `fax.send` reaches together with `fax.view` or `fax.edit`); deleting one deletes its faxes and clears the destinations that pointed at it, and waits while one of its faxes is being sent or received (`fax_box_in_use`); an automatic box is not deleted (`fax_box_automatic`) |
-| `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time; `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` and `fax.edit` reach, as the web caller's Fax tab lists only the boxes one reads oneself |
+| `GET /api/faxes` | Faxes of the boxes one sees, by `direction`, `box_id`, `status` and `unread`, a page at a time, each with its stage and page ([Progress](#progress)); `mine=true` (also on `GET /api/fax/boxes`) leaves out what `fax.view` and `fax.edit` reach, as the web caller's Fax tab lists only the boxes one reads oneself |
 | `POST /api/faxes` | Send a fax (multipart, one or more files) |
 | `POST /api/faxes/preview` | The pages of a fax before it is sent, with the refusals of sending; without `box_id` from one's own box, like sending |
 | `GET /api/faxes/{id}/pages/{page}` | One page as a PNG |
 | `POST /api/faxes/{id}/unread`, `/forward` | Mark a received fax unread; mail it as PDF |
 | `GET/DELETE /api/faxes/{id}`, `POST /api/faxes/delete` | One fax; deleting several (1 to 500) |
 | `GET /api/faxes/{id}/document` | The PDF; `?download=1` as attachment. Opening a received fax marks it read |
-| `POST /api/faxes/{id}/read`, `/retry`, `/cancel` | Mark read, send again, stop sending |
+| `POST /api/faxes/{id}/read`, `/retry`, `/cancel` | Mark read, send again, stop sending at any step ([Cancel](#cancel)) |
 | `GET /api/fax/limits` | What uploads may be: size, pages, types, whether PDFs are read, the cover placeholders |
 | `GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}` | Fax detection of DIDs; `PUT` without a box picks it |
 | `GET/PUT/DELETE /api/users/{id}/fax` | Fax detection on all of a person's own numbers at once |
@@ -727,21 +983,30 @@ carry `person: true`, from the switch without a box `picked: true`; `fax.queued`
 |---|---|
 | `fax/ccitt`, `fax/document` | The codings against the Go x/image test files, round trips, TIFF and PDF output, hostile files (truncated, looping offsets, huge sizes), uploads and the limits of the rasterizer |
 | `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver; the automatic boxes, their names and moves, what goes with a person or department, new numbers under each setting, what a fax goes out as, the sender checked again at each try, the limits on conversions and sends |
+| `fax/progress_test.go` | Every stage of a fax sent with a retry in between, the retry's reason, time and try, cancel mid-page with its pages and no retry, the readers of a box, a running fax on the socket at most once a second, a restart that finishes faxes whose call ended and waits for the others, every res_fax error has a reason |
+| `engine/faxprogress_test.go` | Against the fake Asterisk playing a fax page by page (`fake.FaxScript`): a sent and a received fax report each stage and page in order, a sent fax is a fax call from its first moment, cancel while it rings, negotiates and mid-page, a far end that hangs up, a fax that ran on while the engine restarted comes back as its result and makes no call |
+| `reports/fax_test.go` | A fax call counts as a fax and in no voice figure, the lines count it, the call log says which calls were faxes |
+| `webhooks/fax_test.go` | The fax events reach the webhooks of the fax's department that subscribed to them |
+| `console/fax_live_test.go` | Through the socket, in two departments: a fax's events reach who reads its box and `fax.view` in its department, and nobody else |
+| `pbxcli/follow_test.go` | `neopbx fax show --follow` prints each change and exits 0 for a fax sent, 1 for one that failed |
 | `console/store` | Migration 0063 on an install from before and on a new one |
 | `fax/mailfax_test.go` | Mail to fax against the fake IMAP server `console/mail/imaptest`: a proven mail becomes a fax, each refusal (unknown sender, no box or extension, failed proof, forged headers, outbound rules, emergency numbers, too many pages, too large, an attachment of another kind, no number, nothing to send, automatic mails), a mail bomb, a mail fetched twice, the secret, STARTTLS |
 | `console/mail/imap`, `console/mail/inbound` | The IMAP client against the fake server (limits, certificates, link-local addresses); reading mails, `Authentication-Results` and automatic mails |
 | `engine` | Receiving, detection on a number and on a line and sending against the fake Asterisk: the destination rings at once, a tone stops the ringing phones as answered elsewhere, a person's answer ends the listening, a tone while two talk still takes the call, the busy and congestion tones of an answered caller, taking a call as a fax and its refusals, hold, transfer and listening in refused on a fax, the hangup during a fax and while a call listens |
 | `ringgroups`, `queues`, `ivr` | A ring group, a queue and a voice menu behind a number that listens, against the fake Asterisk: they start at once, and a tone stops the members' phones, gives up the queue place or stops the menu |
-| `recording` | A recorded call taken as a fax keeps the conversation up to the take and nothing of the fax after it, and recording cannot start on it |
+| `recording` | A recorded call taken as a fax keeps the conversation up to the take and nothing of the fax after it, a sent fax is never recorded, and recording cannot start on either |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
 | `console` | The routes, permissions and audit entries; detection on a line in two departments and in two companies; a new person faxing without setup, the switch without a box, a person's numbers in two departments, deleting with a token, the CLI commands without a box; page pictures, the preview with each refusal, marking unread and forwarding in two departments, with tokens and the limits (`fax_reader_routes_test.go`) |
 | `console/contract` | The answers of every role and the cases of `cases_fax_test.go` |
-| `calls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
-| `calls/faxlisten_test.go` | Real Asterisk, the fax peer and phones of the farm: a number that listens rings as fast as one that does not (within a second; it was five seconds late before), a fax stops a ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways and a ringback tone and a steady 1100 Hz tone in it, a person takes a call as a fax and someone not on the call cannot |
+| `calls/faxcalls/fax_test.go` | Real Asterisk against the carrier simulator's fax peer: a fax in and out over T.38 and as audio, page by page compared with what was sent, a fax detected on a voice number, and a fax and a voice call to a line by digits only |
+| `calls/faxcalls/progress_test.go`, `service_test.go` | Real Asterisk, its manager interface with the server's own user, and the fax peer: three pages out and in over T.38 and as audio report dialling, connected, pages 1, 2 and 3 in order at a speed a modem runs and the end; cancel mid-page ends the call, the far end keeps the first page and the result says cancelled with it; through the fax service, a busy fax machine gives the retry state with its reason, time and try, then the fax goes out, and a fax cancelled mid-page keeps its page and is not tried again |
+| `calls/faxcalls/faxlisten_test.go`, `faxlisten_dest_test.go`, `faxlisten_more_test.go` | Real Asterisk, the fax peer and phones of the farm: a number that listens rings as fast as one that does not (within a second; it was five seconds late before), a fax stops a ringing phone and a ring group as answered elsewhere and lands page by page, an answered voice call stays a call with audio and keys both ways and a ringback tone and a steady 1100 Hz tone in it, a person takes a call as a fax and someone not on the call cannot |
 | `web-ui/tests/unit/fax`, `web-ui/e2e/fax` | The page logic; the pages in a browser against a seeded server: the switches on a number, in the number list, on a line and on a person, the box form, the settings and the menu entry by role (`listen.spec.ts`, `fax.spec.ts`) |
 
-The carrier simulator's fax peer receives on +49 30 555 81xx (over T.38 when NeoPBX offers it, else
-as audio) and +49 30 555 82xx (audio only), and sends a TIFF to NeoPBX on request
+The fax tests of the call tests are a package of their own, `calls/faxcalls`, which CI runs beside
+the other call tests ([call-tests.md](call-tests.md)). The carrier simulator's fax peer receives on
++49 30 555 81xx (over T.38 when NeoPBX offers it, else as audio), +49 30 555 82xx (audio only) and
++49 30 555 83xx (audio, busy while a test makes it busy), and sends a TIFF to NeoPBX on request
 (`carriersim.SendFax`, files in `/var/lib/carriersim-fax`); the call tests compare every page pixel
 by pixel, apart from the header line the sender prints.
 
@@ -753,3 +1018,22 @@ by pixel, apart from the header line the sender prints.
 - Sending supports one recipient per fax; a list of recipients is one fax each.
 - T.38 gateway mode for analogue adapters (the adapter converts audio to T.38) works through the
   endpoint options, but the call tests only cover fax peers that speak T.38 or audio themselves.
+
+## A slow fax for screenshots and browser tests
+
+A stack with the simulated Asterisk ([test-stack.md](test-stack.md#a-simulated-asterisk)) plays
+every fax sent from the console page by page: two seconds to negotiate, then four seconds a page,
+with the pages and the speed in the fax and in the call. Send a fax of ten pages (a PDF or ten
+images) to any outside number from a seeded box, and it runs for about 40 seconds:
+
+```sh
+STACK_SESSION_LIMIT=off .github/test-stack/up.sh start live /tmp/neopbx-bin NEOPBX_ASTERISK=on NEOPBX_ASTERISK_SIMULATED=on
+neopbx --url "$URL" fax send --box 2 --number 03023125950 --file ten-pages.pdf
+neopbx --url "$URL" fax show <id> --follow
+```
+
+`cmd/devseed` seeds a fax in every stage a fax keeps without a call: waiting for its first try,
+waiting for a retry (no answer, try 2 of 3), sent, failed (busy after three tries; the line dropped
+at page 2; no fax machine), cancelled after one page, received, received incomplete and failed with
+no pages. The running stages come from the simulated fax above.
+

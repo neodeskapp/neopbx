@@ -501,7 +501,6 @@
   "desktopStripSearch": "Név vagy szám",
   "desktopTrayCall": "{name} hívása",
   "desktopTrayCallFrom": "Hívás innen: {system}",
-  "desktopTrayCloseText": "A hívások akkor is csörögnek, ha az ablak zárva van.",
   "desktopTrayInCall": "Hívásban",
   "desktopTrayKeepRunning": "Fusson tovább",
   "desktopTrayQuit": "Kilépés",

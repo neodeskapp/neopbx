@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -40,20 +41,35 @@ func (h *faxHarness) answeredSnapshot(id string) (CallSnapshot, bool) {
 	return CallSnapshot{}, false
 }
 
+// negotiatedSessions says of every channel that its fax machines agreed
+// and the first page goes over.
+type negotiatedSessions struct{}
+
+func (negotiatedSessions) FaxSession(context.Context, string) (FaxSessionState, error) {
+	return FaxSessionState{Page: 1, Negotiated: true, RateBPS: 9600}, nil
+}
+
 // A "fax" that brings no page after it took the call from Alice's ringing
 // phones is a missed call for her: the listening segment says "missed",
-// and the call's end says MissedAsFax. A fax with pages is none.
+// and the call's end says MissedAsFax. A fax with pages is none, nor is
+// one whose first page began and broke off: that is a failed fax in the
+// box (FaxResult.PageStarted), so it is no missed call as well.
 func TestADetectedFaxWithoutAPageIsAMissedCall(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		vars   map[string]string
+		began  bool
 		missed bool
 	}{
-		{"no page", failedVars, true},
-		{"three pages", successVars, false},
+		{"no page", failedVars, false, true},
+		{"three pages", successVars, false, false},
+		{"a page began and broke off", failedVars, true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newFaxHarness(t, listenDID)
+			if tc.began {
+				h.eng.cfg.FaxSessions = negotiatedSessions{}
+			}
 			ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "03023125950"}, nil)
 			h.settle()
 			if !h.a1.Ringing() {
@@ -65,7 +81,11 @@ func TestADetectedFaxWithoutAPageIsAMissedCall(t *testing.T) {
 			if s, ok := h.answeredSnapshot("c1"); !ok || !s.FaxDiverted {
 				t.Fatalf("the fax's answer does not say the call was diverted from ringing phones: %+v", s)
 			}
-			h.advance(20 * time.Second)
+			for range 20 {
+				h.advance(time.Second)
+				time.Sleep(2 * time.Millisecond)
+				h.settle()
+			}
 			if err := h.ast.ReturnToApp(ch, []string{astconf.FaxDoneArg}, tc.vars); err != nil {
 				t.Fatal(err)
 			}
@@ -76,6 +96,9 @@ func TestADetectedFaxWithoutAPageIsAMissedCall(t *testing.T) {
 			}
 			if s := h.lastEnded("c1"); s.MissedAsFax != tc.missed || !s.FaxDiverted {
 				t.Fatalf("call.ended %+v", s)
+			}
+			if len(h.results) != 1 || h.results[0].PageStarted != (tc.began || !tc.missed) {
+				t.Fatalf("results %+v", h.results)
 			}
 			h.assertClean()
 		})

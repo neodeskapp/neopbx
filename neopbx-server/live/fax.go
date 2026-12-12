@@ -1,6 +1,9 @@
 package live
 
-import "github.com/neodeskapp/neopbx/neopbx-server/events"
+import (
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+)
 
 // TypeFax is a change of a fax: it arrived or was queued, its sending
 // went on, it was read, marked unread or deleted. The web caller's Fax
@@ -14,9 +17,25 @@ type Fax struct {
 	DepartmentID string `json:"department_id"`
 	Direction    string `json:"direction"`
 	Status       string `json:"status"`
-	// Event says what happened: received, queued, sending, sent, failed,
-	// retry_scheduled, cancelled, read, unread or deleted.
+	// Event says what happened: received, queued, sending, receiving,
+	// progress (a running fax got further: a page, the speed, the
+	// stage), sent, failed, retry_scheduled, cancelled, read, unread or
+	// deleted.
 	Event string `json:"event"`
+	// How far the fax got, as GET /api/faxes/{id} says it (docs/fax.md,
+	// Progress): the stage, the page going over now, the pages done and
+	// the page count, the speed, the tries and the next one, the reason.
+	// A running fax's change comes at most once a second.
+	Stage         string      `json:"stage"`
+	Page          int         `json:"page"`
+	PagesDone     int         `json:"pages_done"`
+	Pages         int         `json:"pages"`
+	RateBPS       int         `json:"rate_bps"`
+	T38           bool        `json:"t38"`
+	Attempts      int         `json:"attempts"`
+	MaxAttempts   int         `json:"max_attempts"`
+	NextAttemptAt *httpx.Time `json:"next_attempt_at"`
+	Error         string      `json:"error"`
 }
 
 // PublishFax puts a fax event on the bus for whoever may read the fax
