@@ -2,6 +2,7 @@ package fax
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -93,4 +94,49 @@ func TestCancellingAFaxIsAuditedOnceAndWinsTheRace(t *testing.T) {
 			t.Errorf("%d audit entries for one cancelled fax", audited)
 		}
 	})
+}
+
+// Forward domains are compared in one form (#1541): a domain listed or
+// typed in either form of an internationalised name matches, in any case
+// and with a trailing dot; the list keeps the readable form, and an entry
+// that is no domain, or the same domain twice, is named.
+func TestForwardDomainsMatchInEitherForm(t *testing.T) {
+	list := ForwardDomainsOf([]string{" Bücher.Example. ", "@fernhill.example", ""})
+	if want := []string{"bücher.example", "fernhill.example"}; !slices.Equal(list, want) {
+		t.Fatalf("list %q, want %q", list, want)
+	}
+	if bad := BadForwardDomain(list); bad != "" {
+		t.Fatalf("a good list was refused at %q", bad)
+	}
+	for _, c := range []struct {
+		list    []string
+		address string
+		want    bool
+	}{
+		{[]string{"xn--bcher-kva.example"}, "anna@bücher.example", true},
+		{[]string{"bücher.example"}, "anna@xn--bcher-kva.example", true},
+		{[]string{"bücher.example"}, "anna@BÜCHER.example", true},
+		{[]string{"bücher.example"}, "anna@bucher.example", false},
+		{[]string{"fernhill.example"}, "anna@fernhill.example.", true},
+		{[]string{"fernhill.example"}, "anna@mail.fernhill.example", false},
+	} {
+		set := DefaultSettings()
+		set.Forward, set.ForwardDomainList = ForwardDomains, c.list
+		if err := set.Check(); err != nil {
+			t.Errorf("%q: %v", c.list, err)
+		}
+		if got := set.ForwardAllowed(c.address); got != c.want {
+			t.Errorf("%q to %s: %v, want %v", c.list, c.address, got, c.want)
+		}
+	}
+	for _, c := range [][]string{
+		{"*.fernhill.example"},
+		{"fernhill"},
+		{"bücher.example", "xn--bcher-kva.example"},
+		{"fern hill.example"},
+	} {
+		if bad := BadForwardDomain(ForwardDomainsOf(c)); bad == "" {
+			t.Errorf("%q was taken", c)
+		}
+	}
 }

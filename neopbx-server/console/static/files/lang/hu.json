@@ -443,6 +443,7 @@
     "fax_extension_invalid": "Egy személy faxdobozához a saját részlegéből kell egy mellék.",
     "fax_form_invalid": "A faxküldő űrlap hiányos, vagy olyan mezői vannak, amelyeket a szerver nem ismer.",
     "fax_forward_domain": "Faxot csak ezekre a domainekre lehet továbbítani: {domains}.",
+    "fax_forward_domain_invalid": "„{domain}” nem tartománynév, vagy kétszer szerepel. Adj meg egy tartományt, például fernhill.example, * és cím nélkül.",
     "fax_forward_invalid": "Adj meg 1–5 egyszerű e-mail-címet.",
     "fax_forward_limited": "Az elmúlt órában 20 faxot továbbítottál. Próbáld később.",
     "fax_forward_off": "Ezen a szerveren ki van kapcsolva a faxok e-mailes továbbítása.",

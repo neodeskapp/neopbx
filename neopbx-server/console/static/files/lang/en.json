@@ -443,6 +443,7 @@
     "fax_extension_invalid": "A person's fax box needs an extension of its department.",
     "fax_form_invalid": "The form to send a fax is incomplete or has fields the server does not know.",
     "fax_forward_domain": "Faxes can only be forwarded to addresses at {domains}.",
+    "fax_forward_domain_invalid": "\"{domain}\" is no domain name, or is listed twice. Type a domain such as fernhill.example, without * or an address.",
     "fax_forward_invalid": "Enter 1 to 5 plain email addresses.",
     "fax_forward_limited": "You forwarded 20 faxes in the last hour. Try again later.",
     "fax_forward_off": "Forwarding faxes by mail is off on this server.",

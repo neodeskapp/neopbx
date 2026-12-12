@@ -662,3 +662,22 @@ func TestTheSendAllowanceIsOnePerAccount(t *testing.T) {
 		owner.sendFax(map[string]string{"number": "030 23125950"}, faxPNG()).want(t, 201, "the owner as ben")
 	})
 }
+
+// The forward domains take a domain in either form of an internationalised
+// name and refuse an entry that is no domain by naming it (#1541).
+func TestForwardDomainsAreTakenInEitherForm(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		got := owner.do("PATCH", "/api/fax/settings", map[string]any{"forward": "domains", "forward_domains": []string{"Bücher.example.", "xn--mnchen-3ya.example"}}).
+			want(t, 200, "domains in both forms").data()
+		if d, _ := got["forward_domains"].([]any); len(d) != 2 || d[0] != "bücher.example" || d[1] != "münchen.example" {
+			t.Errorf("forward_domains %v", got["forward_domains"])
+		}
+		a := owner.do("PATCH", "/api/fax/settings", map[string]any{"forward_domains": []string{"fernhill.example", "*.fernhill.example"}})
+		if a.status != 422 || a.code() != "fax_forward_domain_invalid" || !strings.Contains(string(a.raw), "*.fernhill.example") {
+			t.Errorf("a wildcard: %d %s", a.status, a.raw)
+		}
+	})
+}

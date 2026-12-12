@@ -443,6 +443,7 @@
     "fax_extension_invalid": "Kotak faks seseorang memerlukan ekstensi dari departemennya.",
     "fax_form_invalid": "Formulir untuk mengirim faks belum lengkap atau memiliki kolom yang tidak dikenal server.",
     "fax_forward_domain": "Faks hanya bisa diteruskan ke alamat di {domains}.",
+    "fax_forward_domain_invalid": "\"{domain}\" bukan nama domain, atau tercantum dua kali. Ketik domain seperti fernhill.example, tanpa * atau alamat.",
     "fax_forward_invalid": "Masukkan 1 sampai 5 alamat email biasa.",
     "fax_forward_limited": "Kamu sudah meneruskan 20 faks dalam satu jam terakhir. Coba lagi nanti.",
     "fax_forward_off": "Meneruskan faks lewat email dinonaktifkan di server ini.",

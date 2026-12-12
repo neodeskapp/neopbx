@@ -443,6 +443,7 @@
     "fax_extension_invalid": "En persons faxboks skal have et lokalnummer i sin afdeling.",
     "fax_form_invalid": "Formularen til at sende en fax er ufuldstændig eller har felter, serveren ikke kender.",
     "fax_forward_domain": "Faxer kan kun videresendes til adresser hos {domains}.",
+    "fax_forward_domain_invalid": "\"{domain}\" er ikke et domænenavn eller står der to gange. Skriv et domæne som fernhill.example uden * eller en adresse.",
     "fax_forward_invalid": "Skriv 1 til 5 almindelige mailadresser.",
     "fax_forward_limited": "Du har videresendt 20 faxer den seneste time. Prøv igen senere.",
     "fax_forward_off": "Videresendelse af faxer med mail er slået fra på denne server.",

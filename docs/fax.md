@@ -953,7 +953,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `detect_new_numbers` | `all`; `off` after the update of an install from before | Which newly entered numbers listen: `all`, `direct` (those that lead straight to a person) or `off` |
 | `retention_days` | 365 | How long faxes are kept |
 | `forward` | `any` | Where a fax may be forwarded by mail: `any` address, only `domains` of `forward_domains`, or `off` |
-| `forward_domains` | empty | The domains of `forward: domains`, at most 50, in lower case; needed for `domains` |
+| `forward_domains` | empty | The domains of `forward: domains`, at most 50; needed for `domains`. Each is a domain name of at least two labels, taken without a leading @ or a trailing dot and in either form of an internationalised name (`bücher.example` or `xn--bcher-kva.example`), kept in lower case in the readable form. A domain and an address's domain are compared in the ASCII form of IDNA, so either form matches the other. `*`, an address or the same domain twice is refused with `fax_forward_domain_invalid` (422), whose sentence names the entry |
 | `forward_addresses`, `forwards_per_hour` | 5, 20 | Addresses per forward (1 to 20) and forwards per person and hour (1 to 1000) |
 
 ## The API

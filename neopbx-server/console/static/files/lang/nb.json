@@ -443,6 +443,7 @@
     "fax_extension_invalid": "En persons faksboks trenger et internnummer i sin avdeling.",
     "fax_form_invalid": "Skjemaet for å sende et faks er ufullstendig eller har felt serveren ikke kjenner.",
     "fax_forward_domain": "Faks kan bare videresendes til adresser hos {domains}.",
+    "fax_forward_domain_invalid": "«{domain}» er ikke et domenenavn eller står der to ganger. Skriv et domene som fernhill.example, uten * eller en adresse.",
     "fax_forward_invalid": "Skriv inn 1 til 5 vanlige e-postadresser.",
     "fax_forward_limited": "Du har videresendt 20 fakser den siste timen. Prøv igjen senere.",
     "fax_forward_off": "Videresending av faks med e-post er slått av på denne serveren.",

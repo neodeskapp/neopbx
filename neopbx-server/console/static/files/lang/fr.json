@@ -443,6 +443,7 @@
     "fax_extension_invalid": "La boîte de fax d'une personne a besoin d'un poste de son service.",
     "fax_form_invalid": "Le formulaire d'envoi de fax est incomplet ou contient des champs inconnus du serveur.",
     "fax_forward_domain": "Les fax ne peuvent être transférés qu’à des adresses de {domains}.",
+    "fax_forward_domain_invalid": "« {domain} » n'est pas un nom de domaine ou figure deux fois. Saisissez un domaine comme fernhill.example, sans * ni adresse.",
     "fax_forward_invalid": "Saisissez de 1 à 5 adresses e-mail simples.",
     "fax_forward_limited": "Vous avez transféré 20 fax au cours de la dernière heure. Réessayez plus tard.",
     "fax_forward_off": "Le transfert des fax par e-mail est désactivé sur ce serveur.",

@@ -443,6 +443,7 @@
     "fax_extension_invalid": "Faxová schránka osoby potřebuje linku ze svého oddělení.",
     "fax_form_invalid": "Formulář pro odeslání faxu je neúplný nebo má pole, která server nezná.",
     "fax_forward_domain": "Faxy lze přeposílat jen na adresy v doménách {domains}.",
+    "fax_forward_domain_invalid": "„{domain}“ není název domény, nebo je v seznamu dvakrát. Zadejte doménu jako fernhill.example, bez * a bez adresy.",
     "fax_forward_invalid": "Zadej 1 až 5 prostých e-mailových adres.",
     "fax_forward_limited": "Za poslední hodinu jsi přeposlal(a) 20 faxů. Zkus to později.",
     "fax_forward_off": "Přeposílání faxů e-mailem je na tomto serveru vypnuté.",

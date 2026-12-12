@@ -443,6 +443,7 @@
     "fax_extension_invalid": "En persons faxlåda behöver en anknytning i sin avdelning.",
     "fax_form_invalid": "Formuläret för att skicka ett fax är ofullständigt eller har fält som servern inte känner till.",
     "fax_forward_domain": "Fax kan bara vidarebefordras till adresser hos {domains}.",
+    "fax_forward_domain_invalid": "”{domain}” är inget domännamn eller står två gånger. Skriv en domän som fernhill.example, utan * eller en adress.",
     "fax_forward_invalid": "Ange 1 till 5 vanliga e-postadresser.",
     "fax_forward_limited": "Du har vidarebefordrat 20 fax den senaste timmen. Försök igen senare.",
     "fax_forward_off": "Vidarebefordran av fax via e-post är avstängd på den här servern.",

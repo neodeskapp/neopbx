@@ -50278,7 +50278,7 @@
           "fax"
         ],
         "summary": "Change the fax settings",
-        "description": "A browser session needs a step-up; an API token does not (decision P26). 422 `fax_settings_invalid`.",
+        "description": "A browser session needs a step-up; an API token does not (decision P26). 422 `fax_settings_invalid`; `fax_forward_domain_invalid` for an entry of `forward_domains` that is no domain name or is there twice, naming it.",
         "x-permission": "server.config",
         "security": [
           {
@@ -50411,7 +50411,7 @@
                         "type": "string",
                         "maxLength": 253
                       },
-                      "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them exactly. Kept in lower case without a leading @."
+                      "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them. Taken in either form of an internationalised name (bücher.example or xn--bcher-kva.example) and compared in the ASCII form of IDNA, without a leading @ or a trailing dot; kept in lower case in the readable form. An entry that is no domain, or the same domain twice, is refused with 422 `fax_forward_domain_invalid`, naming it."
                     },
                   "forward_addresses": {
                       "type": "integer",
@@ -85269,7 +85269,7 @@
                 "type": "string",
                 "maxLength": 253
               },
-              "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them exactly. Kept in lower case without a leading @."
+              "description": "The domains a fax may be forwarded to with `domains`; an address's domain must be one of them. Taken in either form of an internationalised name (bücher.example or xn--bcher-kva.example) and compared in the ASCII form of IDNA, without a leading @ or a trailing dot; kept in lower case in the readable form. An entry that is no domain, or the same domain twice, is refused with 422 `fax_forward_domain_invalid`, naming it."
             },
           "forward_addresses": {
               "type": "integer",

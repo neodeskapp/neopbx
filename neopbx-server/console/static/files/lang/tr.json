@@ -443,6 +443,7 @@
     "fax_extension_invalid": "Bir kişinin faks kutusu, kendi departmanından bir dahili hat ister.",
     "fax_form_invalid": "Faks gönderme formu eksik veya sunucunun tanımadığı alanlar içeriyor.",
     "fax_forward_domain": "Fakslar yalnızca {domains} adreslerine iletilebilir.",
+    "fax_forward_domain_invalid": "\"{domain}\" bir alan adı değil veya iki kez yazılmış. fernhill.example gibi bir alan adını * ve adres olmadan yazın.",
     "fax_forward_invalid": "1 ile 5 arasında düz e-posta adresi gir.",
     "fax_forward_limited": "Son bir saatte 20 faks ilettin. Daha sonra yeniden dene.",
     "fax_forward_off": "Bu sunucuda faksları e-postayla iletme kapalı.",

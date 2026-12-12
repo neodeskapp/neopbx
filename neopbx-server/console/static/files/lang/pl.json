@@ -443,6 +443,7 @@
     "fax_extension_invalid": "Skrzynka faksowa osoby potrzebuje numeru wewnętrznego z jej działu.",
     "fax_form_invalid": "Formularz wysyłania faksu jest niekompletny albo ma pola, których serwer nie zna.",
     "fax_forward_domain": "Faksy można przekazywać tylko na adresy w {domains}.",
+    "fax_forward_domain_invalid": "„{domain}” nie jest nazwą domeny albo występuje dwa razy. Wpisz domenę, np. fernhill.example, bez * i bez adresu.",
     "fax_forward_invalid": "Wpisz od 1 do 5 zwykłych adresów e-mail.",
     "fax_forward_limited": "W ciągu ostatniej godziny przekazano już 20 twoich faksów. Spróbuj później.",
     "fax_forward_off": "Przekazywanie faksów mailem jest na tym serwerze wyłączone.",

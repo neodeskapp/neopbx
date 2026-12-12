@@ -443,6 +443,7 @@
     "fax_extension_invalid": "De faxbox van een persoon heeft een toestel van de eigen afdeling nodig.",
     "fax_form_invalid": "Het formulier om een fax te versturen is onvolledig of heeft velden die de server niet kent.",
     "fax_forward_domain": "Faxen kunnen alleen worden doorgestuurd naar adressen bij {domains}.",
+    "fax_forward_domain_invalid": "‘{domain}’ is geen domeinnaam of staat er twee keer in. Typ een domein zoals fernhill.example, zonder * of een adres.",
     "fax_forward_invalid": "Vul 1 tot 5 gewone e-mailadressen in.",
     "fax_forward_limited": "Je hebt het afgelopen uur 20 faxen doorgestuurd. Probeer het later opnieuw.",
     "fax_forward_off": "Faxen doorsturen per mail staat uit op deze server.",

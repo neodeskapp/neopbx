@@ -443,6 +443,7 @@
     "fax_extension_invalid": "La casella fax di una persona ha bisogno di un interno del suo reparto.",
     "fax_form_invalid": "Il modulo per inviare un fax è incompleto o ha campi che il server non conosce.",
     "fax_forward_domain": "I fax si possono inoltrare solo a indirizzi di {domains}.",
+    "fax_forward_domain_invalid": "«{domain}» non è un nome di dominio o compare due volte. Scrivi un dominio come fernhill.example, senza * né un indirizzo.",
     "fax_forward_invalid": "Inserisci da 1 a 5 indirizzi email semplici.",
     "fax_forward_limited": "Hai inoltrato 20 fax nell'ultima ora. Riprova più tardi.",
     "fax_forward_off": "L’inoltro dei fax per e-mail è disattivato su questo server.",

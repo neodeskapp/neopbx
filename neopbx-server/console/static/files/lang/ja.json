@@ -443,6 +443,7 @@
     "fax_extension_invalid": "個人のファクスボックスには、その部署の内線が必要です。",
     "fax_form_invalid": "ファクス送信フォームが不完全か、サーバーが知らない項目があります。",
     "fax_forward_domain": "ファクスは {domains} のアドレスにのみ転送できます。",
+    "fax_forward_domain_invalid": "「{domain}」はドメイン名ではないか、二度入っています。fernhill.example のようなドメインを、* やアドレスなしで入力してください。",
     "fax_forward_invalid": "メールアドレスを 1〜5 件入力してください。",
     "fax_forward_limited": "直近 1 時間に 20 件のファクスを転送しました。しばらくしてからお試しください。",
     "fax_forward_off": "このサーバーではファクスのメール転送はオフです。",

@@ -443,6 +443,7 @@
     "fax_extension_invalid": "Hộp fax của một người cần một máy nhánh trong phòng ban của họ.",
     "fax_form_invalid": "Biểu mẫu gửi fax chưa đầy đủ hoặc có trường máy chủ không biết.",
     "fax_forward_domain": "Chỉ có thể chuyển tiếp fax tới địa chỉ thuộc {domains}.",
+    "fax_forward_domain_invalid": "\"{domain}\" không phải tên miền hoặc bị ghi hai lần. Hãy nhập tên miền như fernhill.example, không có * hay địa chỉ.",
     "fax_forward_invalid": "Nhập từ 1 đến 5 địa chỉ email thường.",
     "fax_forward_limited": "Bạn đã chuyển tiếp 20 fax trong giờ qua. Hãy thử lại sau.",
     "fax_forward_off": "Chuyển tiếp fax qua thư đang tắt trên máy chủ này.",

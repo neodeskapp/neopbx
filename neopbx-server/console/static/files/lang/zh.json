@@ -443,6 +443,7 @@
     "fax_extension_invalid": "个人传真箱需要其部门中的一个分机。",
     "fax_form_invalid": "发送传真的表单不完整，或包含服务器不认识的字段。",
     "fax_forward_domain": "传真只能转发到 {domains} 的地址。",
+    "fax_forward_domain_invalid": "“{domain}”不是域名，或重复出现。请输入像 fernhill.example 这样的域名，不带 * 或地址。",
     "fax_forward_invalid": "请输入 1 到 5 个普通电子邮件地址。",
     "fax_forward_limited": "你在过去一小时内已转发 20 份传真。请稍后再试。",
     "fax_forward_off": "此服务器已关闭通过邮件转发传真。",

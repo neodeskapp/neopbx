@@ -1295,7 +1295,14 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 		changed = append(changed, "forward")
 	}
 	if in.ForwardDomains != nil {
-		if list := fax.ForwardDomainsOf(*in.ForwardDomains); !slices.Equal(list, set.ForwardDomainList) {
+		list := fax.ForwardDomainsOf(*in.ForwardDomains)
+		if bad := fax.BadForwardDomain(list); bad != "" {
+			// Name the entry, so the person knows what to change
+			kit.FailCode(w, r, http.StatusUnprocessableEntity, kit.T(r, "api_errors.fax_forward_domain_invalid", kit.Vars{"domain": bad}),
+				"fax_forward_domain_invalid")
+			return
+		}
+		if !slices.Equal(list, set.ForwardDomainList) {
 			set.ForwardDomainList = list
 			changed = append(changed, "forward_domains")
 		}
