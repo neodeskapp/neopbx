@@ -141,6 +141,7 @@ const call = (over: Partial<Call>): Call => ({
 	anonymous: false,
 	emergency: false,
 	help_line: false,
+	missed_as_fax: false,
 	started_at: '2026-12-05T09:00:00.000Z',
 	answered_at: null,
 	ended_at: '2026-12-05T09:00:20.000Z',

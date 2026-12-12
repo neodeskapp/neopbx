@@ -1516,6 +1516,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopDockWhereText => '此屏幕两侧都连着其他显示器。请选择屏幕和边缘。';
 
   @override
+  String get desktopEnrolAccountNote => '继续之前，请确认你信任此电话系统。此电脑将登录到创建该代码的账户。';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return '此电脑已在此电话系统上登录了 $account。继续将替换该登录。';
+  }
+
+  @override
   String get desktopIncomingTitle => '来电';
 
   @override
@@ -1539,6 +1547,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopLinkTitle => '通过电话链接拨号';
 
   @override
+  String get desktopMicText => 'NeoPBX 需要麦克风才能拨打和接听电话。请在电脑设置中允许 NeoPBX 使用麦克风，然后返回。';
+
+  @override
+  String get desktopMoveBack => '移回此电脑';
+
+  @override
   String get desktopNameOnComputer => '在此电脑上的名称';
 
   @override
@@ -1549,6 +1563,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => '打开系统设置';
+
+  @override
+  String get desktopPasskeyNone => '在此电脑上未找到此电话系统的通行密钥。';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line';
+  }
+
+  @override
+  String get desktopRecoveryText => '如果你无法再使用此电脑，每个代码可让你登录一次。请妥善保存。它们只显示这一次。';
 
   @override
   String get desktopRemoveFromComputer => '从此电脑移除';
@@ -1564,6 +1589,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => '此电脑';
+
+  @override
+  String get desktopSetupPasskey => '在此电脑上使用通行密钥';
 
   @override
   String get desktopShortcutCallSelection => '拨打选中的号码';
@@ -1671,6 +1699,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopTrayShow => '显示 NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied => 'NeoPBX 需要麦克风来录制问候语。请在电脑设置中允许 NeoPBX 使用麦克风，然后重试。';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -5054,6 +5085,14 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopDockWhereText => '此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。';
 
   @override
+  String get desktopEnrolAccountNote => '繼續之前，請確認你信任此電話系統。此電腦將登入建立該代碼的帳號。';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return '此電腦已在此電話系統上登入 $account。繼續將取代該登入。';
+  }
+
+  @override
   String get desktopIncomingTitle => '來電';
 
   @override
@@ -5077,6 +5116,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopLinkTitle => '透過電話連結撥號';
 
   @override
+  String get desktopMicText => 'NeoPBX 需要麥克風才能撥打和接聽電話。請在電腦設定中允許 NeoPBX 使用麥克風，然後返回。';
+
+  @override
+  String get desktopMoveBack => '移回此電腦';
+
+  @override
   String get desktopNameOnComputer => '在此電腦上的名稱';
 
   @override
@@ -5087,6 +5132,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenSystemSettings => '開啟系統設定';
+
+  @override
+  String get desktopPasskeyNone => '此電腦上找不到此電話系統的通行金鑰。';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line';
+  }
+
+  @override
+  String get desktopRecoveryText => '如果你無法再使用此電腦，每個代碼可讓你登入一次。請妥善保存。它們只顯示這一次。';
 
   @override
   String get desktopRemoveFromComputer => '從這台電腦移除';
@@ -5102,6 +5158,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopSessionsThisComputer => '此電腦';
+
+  @override
+  String get desktopSetupPasskey => '在此電腦上使用密碼金鑰';
 
   @override
   String get desktopShortcutCallSelection => '撥打選取的號碼';
@@ -5209,6 +5268,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopTrayShow => '顯示 NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied => 'NeoPBX 需要麥克風來錄製問候語。請在電腦設定中允許 NeoPBX 使用麥克風，然後再試一次。';
 
   @override
   String dialCallAgain(String name, String number) {

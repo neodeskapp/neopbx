@@ -1525,6 +1525,15 @@ class AppLocalizationsHi extends AppLocalizations {
       'इस स्क्रीन के दोनों ओर दूसरे मॉनिटर शुरू होते हैं। एक स्क्रीन और एक किनारा चुनें।';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'जारी रखने से पहले पक्का करें कि आप इस फ़ोन सिस्टम पर भरोसा करते हैं। यह इस कंप्यूटर को उस खाते में साइन इन करेगा जिसने कोड बनाया।';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'इस कंप्यूटर पर इस फ़ोन सिस्टम में पहले से $account साइन इन है। जारी रखने पर वह साइन-इन बदल जाएगा।';
+  }
+
+  @override
   String get desktopIncomingTitle => 'आने वाली कॉल';
 
   @override
@@ -1548,6 +1557,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopLinkTitle => 'फ़ोन लिंक से कॉल करें';
 
   @override
+  String get desktopMicText =>
+      'कॉल करने और लेने के लिए NeoPBX को माइक्रोफ़ोन चाहिए। कंप्यूटर की सेटिंग में NeoPBX के लिए माइक्रोफ़ोन की अनुमति दें, फिर वापस आएँ।';
+
+  @override
+  String get desktopMoveBack => 'वापस इस कंप्यूटर पर लाएँ';
+
+  @override
   String get desktopNameOnComputer => 'इस कंप्यूटर पर नाम';
 
   @override
@@ -1558,6 +1574,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'सिस्टम सेटिंग खोलें';
+
+  @override
+  String get desktopPasskeyNone => 'इस कंप्यूटर पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली।';
+
+  @override
+  String desktopPopupOn(String line) {
+    return '$line पर';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'अगर आप यह कंप्यूटर इस्तेमाल नहीं कर पाते, तो हर कोड आपको एक बार साइन इन करता है। इन्हें सुरक्षित जगह रखें। ये आपको सिर्फ़ अभी दिखेंगे।';
 
   @override
   String get desktopRemoveFromComputer => 'इस कंप्यूटर से हटाएँ';
@@ -1574,6 +1602,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'यह कंप्यूटर';
+
+  @override
+  String get desktopSetupPasskey => 'इस कंप्यूटर पर पासकी इस्तेमाल करें';
 
   @override
   String get desktopShortcutCallSelection => 'चुने गए नंबर पर कॉल करें';
@@ -1684,6 +1715,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'NeoPBX दिखाएँ';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'अभिवादन रिकॉर्ड करने के लिए NeoPBX को माइक्रोफ़ोन चाहिए। कंप्यूटर की सेटिंग में NeoPBX के लिए माइक्रोफ़ोन की अनुमति दें, फिर दोबारा कोशिश करें।';
 
   @override
   String dialCallAgain(String name, String number) {

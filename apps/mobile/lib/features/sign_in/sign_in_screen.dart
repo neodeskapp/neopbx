@@ -77,7 +77,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     SignInProblem.certificate => l10n.addErrorCertificate,
     SignInProblem.refused => s.serverMessage.isEmpty ? l10n.signInErrorUnknown : s.serverMessage,
     SignInProblem.mustEnrol => l10n.signInMustEnrol,
-    SignInProblem.passkeyNoCredential => l10n.signInPasskeyNone,
+    SignInProblem.passkeyNoCredential => isDesktopPlatform ? l10n.desktopPasskeyNone : l10n.signInPasskeyNone,
     SignInProblem.passkeyFailed => l10n.signInPasskeyFailed,
     SignInProblem.providerUnsupported => l10n.signInProviderUnsupported(s.problemProvider),
     SignInProblem.providerFailed => l10n.signInProviderFailed(s.problemProvider),
@@ -219,7 +219,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           NoticeBox(text: l10n.signInEnrolServer(serverDisplay), icon: NeoIcons.system),
           if (s.existingEnrolAccount.isNotEmpty) ...[
             const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: l10n.signInEnrolReplaceNote(s.existingEnrolAccount), icon: NeoIcons.about),
+            NoticeBox(
+              text: (isDesktopPlatform
+                  ? l10n.desktopEnrolReplaceNote(s.existingEnrolAccount)
+                  : l10n.signInEnrolReplaceNote(s.existingEnrolAccount)),
+              icon: NeoIcons.about,
+            ),
           ],
           const SizedBox(height: NeoSpace.s3),
           Text(
@@ -257,7 +262,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const SizedBox(height: NeoSpace.s5),
           if (invite?.passkey ?? false) ...[
             NeoButton(
-              label: l10n.signInSetupPasskey,
+              label: isDesktopPlatform ? l10n.desktopSetupPasskey : l10n.signInSetupPasskey,
               icon: NeoIcons.passkey,
               kind: NeoButtonKind.primary,
               expand: true,
@@ -315,7 +320,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         body = [
           PageTitle(l10n.signInRecoveryTitle),
           const SizedBox(height: NeoSpace.s3),
-          Text(l10n.signInRecoveryText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          Text(
+            isDesktopPlatform ? l10n.desktopRecoveryText : l10n.signInRecoveryText,
+            style: NeoText.body.copyWith(color: context.neo.ink2),
+          ),
           const SizedBox(height: NeoSpace.s4),
           for (final code in s.recoveryCodes)
             Padding(
@@ -352,10 +360,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ],
           if (s.existingEnrolAccount.isNotEmpty) ...[
             const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: l10n.signInEnrolReplaceNote(s.existingEnrolAccount), icon: NeoIcons.about),
+            NoticeBox(
+              text: (isDesktopPlatform
+                  ? l10n.desktopEnrolReplaceNote(s.existingEnrolAccount)
+                  : l10n.signInEnrolReplaceNote(s.existingEnrolAccount)),
+              icon: NeoIcons.about,
+            ),
           ],
           const SizedBox(height: NeoSpace.s3),
-          Text(l10n.signInEnrolAccountNote, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          Text(
+            isDesktopPlatform ? l10n.desktopEnrolAccountNote : l10n.signInEnrolAccountNote,
+            style: NeoText.body.copyWith(color: context.neo.ink2),
+          ),
           if (problem != null) ...[
             const SizedBox(height: NeoSpace.s3),
             NoticeBox(text: problem, icon: NeoIcons.problem),

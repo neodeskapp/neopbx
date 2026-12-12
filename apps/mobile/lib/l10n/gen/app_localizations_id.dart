@@ -1526,6 +1526,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopDockWhereText => 'Monitor lain dimulai di kedua sisi layar ini. Pilih layar dan tepi.';
 
   @override
+  String get desktopEnrolAccountNote =>
+      'Pastikan Anda memercayai sistem telepon ini sebelum melanjutkan. Komputer ini akan masuk ke akun yang membuat kode tersebut.';
+
+  @override
+  String desktopEnrolReplaceNote(String account) {
+    return 'Komputer ini sudah masuk sebagai $account di sistem telepon ini. Melanjutkan akan menggantikan sesi masuk tersebut.';
+  }
+
+  @override
   String get desktopIncomingTitle => 'Panggilan masuk';
 
   @override
@@ -1549,6 +1558,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopLinkTitle => 'Telepon dari tautan telepon';
 
   @override
+  String get desktopMicText =>
+      'NeoPBX memerlukan mikrofon untuk melakukan dan menerima panggilan. Izinkan mikrofon untuk NeoPBX di pengaturan komputer, lalu kembali.';
+
+  @override
+  String get desktopMoveBack => 'Pindahkan kembali ke komputer ini';
+
+  @override
   String get desktopNameOnComputer => 'Nama di komputer ini';
 
   @override
@@ -1559,6 +1575,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopOpenSystemSettings => 'Buka pengaturan sistem';
+
+  @override
+  String get desktopPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di komputer ini.';
+
+  @override
+  String desktopPopupOn(String line) {
+    return 'Di $line';
+  }
+
+  @override
+  String get desktopRecoveryText =>
+      'Setiap kode memasukkan Anda sekali jika Anda tidak bisa lagi memakai komputer ini. Simpan di tempat yang aman. Anda hanya melihatnya sekarang.';
 
   @override
   String get desktopRemoveFromComputer => 'Hapus dari komputer ini';
@@ -1575,6 +1603,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Komputer ini';
+
+  @override
+  String get desktopSetupPasskey => 'Gunakan kunci sandi di komputer ini';
 
   @override
   String get desktopShortcutCallSelection => 'Telepon nomor yang dipilih';
@@ -1685,6 +1716,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopTrayShow => 'Tampilkan NeoPBX';
+
+  @override
+  String get desktopVoicemailMicDenied =>
+      'NeoPBX memerlukan mikrofon untuk merekam salam. Izinkan mikrofon untuk NeoPBX di pengaturan komputer, lalu coba lagi.';
 
   @override
   String dialCallAgain(String name, String number) {

@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../core/platform/desktop_links.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/desktop_window.dart';
+import 'badge.dart';
 import 'call_notifications.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
@@ -233,6 +234,8 @@ void startDesktopIntegration(ProviderContainer container) {
   container.listen(windowKeeperProvider, (_, _) {});
   container.listen(trayProvider, (_, _) {});
   container.listen(shortcutsProvider, (_, _) {});
+  container.listen(incomingPopupProvider, (_, _) {});
+  container.listen(badgeProvider, (_, _) {});
   if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }

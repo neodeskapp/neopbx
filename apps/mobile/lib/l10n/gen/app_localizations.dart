@@ -2851,6 +2851,18 @@ abstract class AppLocalizations {
   /// **'Other monitors begin at both sides of this screen. Pick a screen and an edge.'**
   String get desktopDockWhereText;
 
+  /// Product key mobile.desktop.enrol_account_note
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure you trust this phone system before continuing. It will sign this computer into the account that created the code.'**
+  String get desktopEnrolAccountNote;
+
+  /// Product key mobile.desktop.enrol_replace_note
+  ///
+  /// In en, this message translates to:
+  /// **'This computer already has {account} on this phone system. Continuing replaces that sign-in.'**
+  String desktopEnrolReplaceNote(String account);
+
   /// Product key desktop.incoming_title
   ///
   /// In en, this message translates to:
@@ -2893,6 +2905,18 @@ abstract class AppLocalizations {
   /// **'Call from phone link'**
   String get desktopLinkTitle;
 
+  /// Product key mobile.desktop.mic_text
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone to make and take calls. Allow the microphone for NeoPBX in the computer\'s settings, then come back.'**
+  String get desktopMicText;
+
+  /// Product key mobile.desktop.move_back
+  ///
+  /// In en, this message translates to:
+  /// **'Move back to this computer'**
+  String get desktopMoveBack;
+
   /// Product key mobile.desktop.name_on_computer
   ///
   /// In en, this message translates to:
@@ -2916,6 +2940,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open system settings'**
   String get desktopOpenSystemSettings;
+
+  /// Product key mobile.desktop.passkey_none
+  ///
+  /// In en, this message translates to:
+  /// **'No passkey for this phone system was found on this computer.'**
+  String get desktopPasskeyNone;
+
+  /// Product key mobile.desktop.popup_on
+  ///
+  /// In en, this message translates to:
+  /// **'On {line}'**
+  String desktopPopupOn(String line);
+
+  /// Product key mobile.desktop.recovery_text
+  ///
+  /// In en, this message translates to:
+  /// **'Each code signs you in once if you can no longer use this computer. Keep them somewhere safe. You see them only now.'**
+  String get desktopRecoveryText;
 
   /// Product key mobile.desktop.remove_from_computer
   ///
@@ -2946,6 +2988,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This computer'**
   String get desktopSessionsThisComputer;
+
+  /// Product key mobile.desktop.setup_passkey
+  ///
+  /// In en, this message translates to:
+  /// **'Use a passkey on this computer'**
+  String get desktopSetupPasskey;
 
   /// Product key desktop.settings_hotkey_label
   ///
@@ -3144,6 +3192,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show NeoPBX'**
   String get desktopTrayShow;
+
+  /// Product key mobile.desktop.voicemail_mic_denied
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone to record a greeting. Allow the microphone for NeoPBX in the computer\'s settings, then try again.'**
+  String get desktopVoicemailMicDenied;
 
   /// Product key mobile.dial.call_again
   ///
