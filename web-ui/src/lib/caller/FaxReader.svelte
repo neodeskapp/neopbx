@@ -53,7 +53,7 @@
 	<!-- The reader takes the keys that move through the pages -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div
-		class={['np-fax-reader', side && 'side']}
+		class={['np-fax-reader', side && f.pages > 1 && 'side']}
 		role="region"
 		tabindex="0"
 		aria-label={t('caller.fax.page_of', { page: current, pages: f.pages })}

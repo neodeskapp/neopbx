@@ -179,13 +179,7 @@
 				>
 			{/if}
 			{#if f.has_document && callerFax.forward !== 'off'}
-				<!-- Signed in as someone else, the server refuses forwarding: the item says why -->
-				<MenuItem
-					haspopup={session.impersonation ? undefined : 'dialog'}
-					disabled={!!session.impersonation}
-					hint={session.impersonation ? t('api_errors.not_while_impersonating') : undefined}
-					onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem
-				>
+				<MenuItem haspopup="dialog" onselect={() => (forwardOpen = true)}>{t('caller.fax.forward')}</MenuItem>
 			{/if}
 			{#if f.direction === 'in' && f.read_at}
 				<MenuItem onselect={() => void act(() => callerFax.unreadAgain(f))}
@@ -214,35 +208,38 @@
 	anchor={moreButton}
 	onclose={() => (forwardOpen = false)}
 >
-	<form
-		id={`${uid}-forward`}
-		class="forward"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void forward();
-		}}
-	>
-		<label for={`${uid}-to`}>{t('caller.fax.forward_to')}</label>
-		<input
-			id={`${uid}-to`}
-			type="text"
-			inputmode="email"
-			autocomplete="email"
-			placeholder={t('caller.fax.forward_placeholder')}
-			aria-describedby={domainsHint ? `${uid}-domains` : undefined}
-			bind:value={forwardTo}
-		/>
-		{#if domainsHint}<p class="hint" id={`${uid}-domains`}>{domainsHint}</p>{/if}
-		{#if forwardError}<p class="error" role="alert">{forwardError}</p>{/if}
-	</form>
-	{#snippet foot()}
-		<Btn
-			variant="primary"
-			type="submit"
-			form={`${uid}-forward`}
-			disabled={forwarding || !forwardTo.trim()}
-			wide>{t('caller.fax.forward_send')}</Btn
+	{#if session.impersonation}
+		<!-- Signed in as someone else, the server refuses forwarding: the sheet says why -->
+		<p class="hint">{t('api_errors.not_while_impersonating')}</p>
+	{:else}<form
+			id={`${uid}-forward`}
+			class="forward"
+			onsubmit={(e) => {
+				e.preventDefault();
+				void forward();
+			}}
 		>
+			<label for={`${uid}-to`}>{t('caller.fax.forward_to')}</label>
+			<input
+				id={`${uid}-to`}
+				type="text"
+				inputmode="email"
+				autocomplete="email"
+				placeholder={t('caller.fax.forward_placeholder')}
+				aria-describedby={domainsHint ? `${uid}-domains` : undefined}
+				bind:value={forwardTo}
+			/>
+			{#if domainsHint}<p class="hint" id={`${uid}-domains`}>{domainsHint}</p>{/if}
+			{#if forwardError}<p class="error" role="alert">{forwardError}</p>{/if}
+		</form>{/if}
+	{#snippet foot()}
+		{#if !session.impersonation}<Btn
+				variant="primary"
+				type="submit"
+				form={`${uid}-forward`}
+				disabled={forwarding || !forwardTo.trim()}
+				wide>{t('caller.fax.forward_send')}</Btn
+			>{/if}
 	{/snippet}
 </Sheet>
 

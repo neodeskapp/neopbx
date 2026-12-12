@@ -15,7 +15,8 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { confirm, dialog, open } from '../people/actions.ts';
-import { csrfOf } from '../stack.ts';
+import { UI, e2ePassword } from '../roles.ts';
+import { csrfOf, signInApi } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -179,7 +180,10 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		// Opening reads it: the count goes down
 		await expect(tabLink(page)).toHaveAccessibleName(tabName(before - 1));
 		if (limits.data.pdf) {
-			await expect(detail.getByRole('img', { name: 'Page 1 of 1' })).toBeVisible();
+			const picture = detail.getByRole('img', { name: 'Page 1 of 1' });
+			await expect(picture).toBeVisible();
+			// A single page takes the column, not the strip's place
+			expect((await picture.boundingBox())!.width).toBeGreaterThan(400);
 		} else {
 			await expect(detail.getByText('This server cannot show the pages.', { exact: false })).toBeVisible();
 		}
@@ -222,7 +226,8 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 	});
 
 	test('offers forwarding as the server allows it, and says why not while signed in as someone else', async ({
-		page
+		page,
+		baseURL
 	}) => {
 		const subject = `Caller forward ${Date.now()}`;
 		await sendByAPI(page.request, own.a, '882', subject);
@@ -257,34 +262,49 @@ test.describe('the fax tab of someone who reads two boxes', () => {
 		await expect(page.getByRole('menuitem', { name: 'Forward by mail…' })).toHaveCount(0);
 		await page.keyboard.press('Escape');
 
-		// Signed in as someone else the server refuses forwarding: the item stays, disabled, and says why
-		forward = {};
-		await page.route('**/api/console/bootstrap', async (route) => {
-			const res = await route.fetch();
-			const body = (await res.json()) as { data: Record<string, unknown> };
-			const now = Date.now();
-			const at = (ms: number) => new Date(ms).toISOString();
-			const impersonation = {
-				admin_username: 'e2e_owner',
-				admin_display_name: 'Owner',
-				reason: 'Fax test',
-				started_at: at(now),
-				expires_at: at(now + 15 * 60_000),
-				can_extend: false,
-				server_now: at(now)
-			};
-			await route.fulfill({ response: res, json: { ...body, data: { ...body.data, impersonation } } });
-		});
-		await open(page, '/phone/fax', 'Fax');
-		await more();
-		const item = page.getByRole('menuitem', { name: 'Forward by mail…' });
-		await expect(item).toHaveAttribute('aria-disabled', 'true');
-		await expect(item).toHaveAccessibleDescription(
-			'Not possible while you view the console as another account.'
-		);
-		await item.click();
-		await expect(dialog(page, 'Forward by mail')).toBeHidden();
-		await expectNoAxeViolations(page);
+		// Signed in as someone else the server refuses forwarding: the item stays, disabled, and says why.
+		// The owner signs in as Ben in a session of its own, so the other tests keep theirs.
+		await page.unroute('**/api/fax/limits');
+		const owner = await signInApi(baseURL!, 'e2e_owner', e2ePassword());
+		const users = (await (await owner.ctx.get('/api/users?q=e2e_user')).json()) as {
+			data: { items: { id: string; username: string }[] };
+		};
+		const ben = users.data.items.find((u) => u.username === 'e2e_user')!;
+		const ctx = await page
+			.context()
+			.browser()!
+			.newContext({ viewport: { width: 1440, height: 900 } });
+		try {
+			await ctx.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+			await ctx.addCookies((await owner.ctx.storageState()).cookies);
+			const as = await ctx.newPage();
+			await as.goto(`${UI}/admin/people/users/${ben.id}`);
+			await as.getByRole('button', { name: 'More' }).click();
+			await as.getByRole('menuitem', { name: 'Sign in as…' }).click();
+			const start = as.getByRole('dialog', { name: /Sign in as/ });
+			await start.getByLabel('Your password').fill(e2ePassword());
+			await start.getByLabel(/^Reason/).fill('Check the fax tab');
+			await start.getByRole('button', { name: 'Start' }).click();
+			await expect(as).toHaveURL(/\/phone$/);
+			await as.goto(`${UI}/phone/fax`);
+			await row(as, 'Nordlicht Logistik').click();
+			await as
+				.locator('.np-fax-detail')
+				.getByRole('button', { name: /^More for the fax/ })
+				.click();
+			await as.getByRole('menuitem', { name: 'Forward by mail…' }).click();
+			const sheet = as.getByRole('dialog', { name: 'Forward by mail' });
+			await expect(sheet).toContainText('Not possible while you view the console as another account.');
+			await expect(sheet.getByLabel('To')).toHaveCount(0);
+			await expect(sheet.getByRole('button', { name: 'Forward' })).toHaveCount(0);
+			await expectNoAxeViolations(as);
+			await sheet.getByRole('button', { name: 'Close' }).click();
+			await as.getByRole('button', { name: 'Stop' }).click();
+			await expect(as).toHaveURL(/\/admin$/);
+		} finally {
+			await ctx.close();
+			await owner.ctx.dispose();
+		}
 	});
 
 	test('shows a fax that arrives while the tab is open, without a reload', async ({ page }) => {
