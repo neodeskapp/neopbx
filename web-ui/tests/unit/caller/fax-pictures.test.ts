@@ -71,4 +71,19 @@ describe('the pictures of the open fax', () => {
 		await going;
 		expect(faxPictures.url('7', 1, 640)).toBeUndefined();
 	});
+
+	test('a fetch on its way stops when its fax goes', async () => {
+		let signal: AbortSignal | undefined;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn((_url: string, init?: RequestInit) => {
+				signal = init?.signal ?? undefined;
+				return new Promise(() => undefined);
+			})
+		);
+		void faxPictures.load('7', 1, 640);
+		expect(signal?.aborted).toBe(false);
+		faxPictures.forget();
+		expect(signal?.aborted).toBe(true);
+	});
 });

@@ -41,7 +41,7 @@
 	// Side by side, the newest fax that is not on its way is open from the start, unread still
 	$effect(() => {
 		if (!roomy || callerFax.openId || callerFax.state !== 'ready') return;
-		const first = shown.find((f) => !isLive(f, callerFax.progress[f.id])) ?? shown[0];
+		const first = shown.find((f) => !isLive(f, callerFax.progressFor(f))) ?? shown[0];
 		if (first) callerFax.open(first, false);
 	});
 </script>

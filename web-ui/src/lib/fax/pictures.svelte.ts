@@ -22,6 +22,8 @@ class FaxPictures {
 	urls = $state<Record<string, string>>({});
 	private faxId = '';
 	private pending = new Map<string, Promise<void>>();
+	/** The fetches on their way, stopped when their fax goes (a deleted fax has no pages to ask for) */
+	private aborts = new Map<string, AbortController>();
 
 	private key(id: string, page: number, width: number): string {
 		return `${id}/${page}/${width}`;
@@ -40,16 +42,22 @@ class FaxPictures {
 		if (this.urls[key]) return Promise.resolve();
 		const going = this.pending.get(key);
 		if (going) return going;
+		const abort = new AbortController();
+		this.aborts.set(key, abort);
 		const p = fetch(pageURL(id, page, w), {
 			credentials: 'same-origin',
-			headers: { 'X-NeoPBX-Background': '1' }
+			headers: { 'X-NeoPBX-Background': '1' },
+			signal: abort.signal
 		})
 			.then(async (res) => {
 				if (!res.ok || id !== this.faxId) return;
 				this.urls = { ...this.urls, [key]: URL.createObjectURL(await res.blob()) };
 			})
 			.catch(() => undefined)
-			.finally(() => this.pending.delete(key));
+			.finally(() => {
+				this.pending.delete(key);
+				this.aborts.delete(key);
+			});
 		this.pending.set(key, p);
 		return p;
 	}
@@ -64,6 +72,7 @@ class FaxPictures {
 		}
 		this.urls = kept;
 		this.faxId = keep;
+		for (const [key, abort] of this.aborts) if (!keep || !key.startsWith(keep + '/')) abort.abort();
 		this.pending.clear();
 	}
 }

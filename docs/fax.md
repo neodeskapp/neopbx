@@ -19,7 +19,7 @@ The code:
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
 | `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/lib/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages ([In the console](#in-the-console)) |
-| `web-ui/src/lib/caller/Fax*.svelte`, `fax.ts`, `fax.svelte.ts`, `fax-send.svelte.ts` | The web caller's Fax tab at `/phone/fax` |
+| `web-ui/src/lib/caller/Fax*.svelte`, `web-ui/src/lib/caller/fax.svelte.ts`, `web-ui/src/lib/fax` | The web caller's Fax tab at `/phone/fax`; the list, reader, sender and store it shares with the console |
 | `neopbx-server/carriersim` | The carrier simulator's fax peer for the call tests |
 
 ## Fax boxes

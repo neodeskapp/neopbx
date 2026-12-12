@@ -6,8 +6,8 @@
  */
 
 import type { Fax } from '#lib/api/fax.ts';
-import { formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
-import { t } from '#lib/i18n/i18n.svelte.ts';
+import { LANGUAGE_FORMATS, formatLocale, formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
+import { has, i18n, t } from '#lib/i18n/i18n.svelte.ts';
 
 /**
  * Where a fax that goes out or comes in stands. The server reports the
@@ -29,6 +29,8 @@ export interface FaxProgress {
 	attempts: number;
 	/** The reason of a retry or a failure: a code of fax.error */
 	reason: string;
+	/** The pages that went over whole */
+	pagesDone: number;
 }
 
 /** The members of a fax.changed message that say how far a fax got (docs/fax.md, Progress) */
@@ -37,6 +39,7 @@ export interface FaxStageMembers {
 	stage?: string;
 	page?: number;
 	pages?: number;
+	pages_done?: number;
 	rate_bps?: number;
 	attempts?: number;
 	max_attempts?: number;
@@ -57,7 +60,8 @@ export function progressOf(m: FaxStageMembers): FaxProgress | null {
 		retryAt: null,
 		attempt: (m.attempts ?? 0) + 1,
 		attempts: m.max_attempts ?? 0,
-		reason: m.error ?? ''
+		reason: m.error ?? '',
+		pagesDone: m.pages_done ?? 0
 	};
 	switch (m.stage) {
 		case 'queued':
@@ -119,8 +123,18 @@ export function matches(f: Fax, name: string, box: string, query: string): boole
 	return numberKey(f.remote_number).includes(numberKey(q));
 }
 
-function kbit(bps: number): string {
-	return formatNumber(bps / 1000, { maximumFractionDigits: 1 });
+/**
+ * The speed in the page's language: "14.4" on an English page, "14,4" on a
+ * German one, also in a browser set to another region. The Formats
+ * setting's region counts when its language is the page's.
+ */
+export function kbit(bps: number): string {
+	const formats = formatLocale();
+	const lang = i18n.lang || 'en';
+	const base = (tag: string) => tag.split('-')[0]?.toLowerCase() ?? '';
+	const locale =
+		base(formats) === base(lang) ? formats : (LANGUAGE_FORMATS[lang] ?? LANGUAGE_FORMATS[base(lang)] ?? lang);
+	return formatNumber(bps / 1000, { maximumFractionDigits: 1, locale });
 }
 
 /** The one line that says where a fax stands, in plain words; empty for a fax that is simply there */
@@ -142,12 +156,7 @@ export function stateText(f: Fax, p?: FaxProgress): string {
 						})
 					: t('caller.fax.progress.receiving', { page: p.page, speed: kbit(p.rateBps) });
 			case 'retry':
-				return t('caller.fax.progress.retry', {
-					reason: reasonText(p.reason),
-					time: p.retryAt ? formatTime(p.retryAt) : '',
-					attempt: p.attempt,
-					attempts: p.attempts
-				});
+				return retryText(p.reason, p.pagesDone, p.retryAt, p.attempt, p.attempts);
 			case 'done':
 				return '';
 			case 'failed':
@@ -157,12 +166,7 @@ export function stateText(f: Fax, p?: FaxProgress): string {
 	switch (f.status) {
 		case 'queued':
 			if (f.attempts > 0 && f.next_attempt_at)
-				return t('caller.fax.progress.retry', {
-					reason: reasonText(f.error),
-					time: formatTime(f.next_attempt_at),
-					attempt: f.attempts + 1,
-					attempts: f.max_attempts
-				});
+				return retryText(f.error, f.pages_done ?? 0, f.next_attempt_at, f.attempts + 1, f.max_attempts);
 			return t('caller.fax.progress.waiting');
 		case 'sending':
 			return t('fax.status_sending');
@@ -177,25 +181,55 @@ export function stateText(f: Fax, p?: FaxProgress): string {
 	}
 }
 
-/** The reasons a retry names in a word or two */
-const RETRY_REASONS: Record<string, string> = {
-	busy: 'caller.fax.reason.busy',
-	no_answer: 'caller.fax.reason.no_answer',
-	unavailable: 'caller.fax.reason.unavailable',
-	trunks_failed: 'caller.fax.reason.trunks_failed',
-	fax_failed: 'caller.fax.reason.fax_failed',
-	hung_up: 'caller.fax.reason.hung_up',
-	timeout: 'caller.fax.reason.timeout'
-};
+/**
+ * The sentence for a reason a fax failed or waits for a retry: main's
+ * fax.error texts, the API's words for a refused number (docs/fax.md,
+ * Reasons), else that the fax failed. line_dropped names the page it
+ * broke at.
+ */
+export function reasonText(code: string, pagesDone = 0): string {
+	if (code && has(`fax.error.${code}`)) return t(`fax.error.${code}`, { page: pagesDone + 1 });
+	if (code && has(`api_errors.fax_${code}`)) return t(`api_errors.fax_${code}`);
+	return t('fax.error.failed');
+}
 
-function reasonText(code: string): string {
-	return t(RETRY_REASONS[code] ?? 'caller.fax.reason.failed');
+/** Reasons a new try cannot change: the number, the sender or the document is the problem */
+const FINAL_REASONS = new Set([
+	'number_not_allowed',
+	'number_unreachable',
+	'recipient_emergency',
+	'recipient_internal',
+	'recipient_invalid',
+	'no_extension',
+	'sender_left',
+	'not_a_fax',
+	'document_error',
+	'no_route',
+	'barred',
+	'blocked',
+	'refused',
+	'unknown_number'
+]);
+
+/** A failed fax that a new try can get through */
+export function retryable(code: string): boolean {
+	return !FINAL_REASONS.has(code);
+}
+
+function retryText(
+	code: string,
+	pagesDone: number,
+	at: string | null,
+	attempt: number,
+	attempts: number
+): string {
+	const when = t('fax.progress.retry_at', { time: at ? formatTime(at) : '', attempt, attempts });
+	return `${reasonText(code, pagesDone)} ${when}`;
 }
 
 function failedText(f: Fax, code: string): string {
-	const reason = t(`fax.error.${code || 'failed'}`);
 	return t(f.direction === 'in' ? 'caller.fax.progress.not_received' : 'caller.fax.progress.failed', {
-		reason
+		reason: reasonText(code, f.pages_done ?? 0)
 	});
 }
 

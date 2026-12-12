@@ -17,7 +17,7 @@
 
 	let { fax: f, store }: Props = $props();
 
-	const p = $derived(store.progress[f.id]);
+	const p = $derived(store.progressFor(f));
 	const line = $derived(stateText(f, p));
 	const shown = $derived(!!line && (isLive(f, p) || isFailed(f, p) || f.status === 'cancelled' || !!f.error));
 	const meter = $derived(share(f, p));

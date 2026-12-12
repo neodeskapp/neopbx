@@ -8,7 +8,7 @@
  */
 
 import { ApiError } from '#lib/api/client.ts';
-import { getLimits, previewFax, sendFax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
+import { getLimits, previewFax, sendFax, type Fax, type FaxLimits, type FaxPreview } from '#lib/api/fax.ts';
 import { listPhonebook } from '#lib/api/phonebook.ts';
 import { formatPhone } from '#lib/i18n/format.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -47,6 +47,14 @@ export class FaxSend {
 	sending = $state(false);
 	matches = $state.raw<FaxContact[]>([]);
 	limits = $state.raw<FaxLimits | null>(null);
+	/** The page opened large to read before sending, null while the sender shows */
+	viewing = $state<number | null>(null);
+	/** The pages drawn large enough to read, once they are here; asked once while the fields stay */
+	large = $state.raw<string[] | null>(null);
+	private largeAbort: AbortController | null = null;
+	private largeWidth = 0;
+	/** The fields the large pages were drawn from */
+	private largeFor = '';
 	private timer: ReturnType<typeof setTimeout> | undefined;
 	private abort: AbortController | null = null;
 	private searchGen = 0;
@@ -190,6 +198,8 @@ export class FaxSend {
 		const abort = new AbortController();
 		this.abort = abort;
 		this.previewing = true;
+		// The large pages belong to the fields as they were
+		if (this.signature() !== this.largeFor) this.dropLarge();
 		try {
 			this.preview = await previewFax(this.fields(), 640, abort.signal);
 			this.problem = '';
@@ -219,17 +229,17 @@ export class FaxSend {
 		};
 	}
 
-	/** Sends the fax; true when the server took it */
-	async send(): Promise<boolean> {
-		if (!this.ready) return false;
+	/** Sends the fax; the fax when the server took it (status sent: it went straight into an internal box), else null */
+	async send(): Promise<Fax | null> {
+		if (!this.ready) return null;
 		this.sending = true;
 		try {
 			const f = await sendFax(this.fields());
 			this.store.add(f);
-			return true;
+			return f;
 		} catch (err) {
 			this.problem = this.refuse(err);
-			return false;
+			return null;
 		} finally {
 			this.sending = false;
 		}
@@ -238,5 +248,59 @@ export class FaxSend {
 	stop(): void {
 		clearTimeout(this.timer);
 		this.abort?.abort();
+		this.dropLarge();
+	}
+
+	/**
+	 * Opens a page of the preview large enough to read: the pages are asked
+	 * again at the width the viewer shows (the fax's real width at most,
+	 * 1728 px), once for all of them, so moving through them fetches
+	 * nothing. Nothing is lost: closing the viewer shows the sender as it was.
+	 */
+	openPage(page: number, width: number): void {
+		if (!this.preview) return;
+		this.viewing = Math.min(Math.max(page, 1), this.preview.pages);
+		void this.loadLarge(width);
+	}
+
+	closePage(): void {
+		this.viewing = null;
+	}
+
+	/** The width the large pages are asked at: what the viewer shows, between the preview's 640 and the fax's 1728 */
+	static largeWidth(shown: number): number {
+		return Math.min(1728, Math.max(640, Math.round(shown)));
+	}
+
+	async loadLarge(width: number): Promise<void> {
+		const w = FaxSend.largeWidth(width);
+		if (this.large && this.largeWidth >= w) return;
+		if (this.largeAbort && this.largeWidth >= w) return;
+		this.largeAbort?.abort();
+		const abort = new AbortController();
+		this.largeAbort = abort;
+		this.largeWidth = w;
+		this.largeFor = this.signature();
+		try {
+			const p = await previewFax(this.fields(), w, abort.signal);
+			if (!abort.signal.aborted) this.large = p.images;
+		} catch {
+			// The small pages stay in the viewer
+		} finally {
+			if (this.largeAbort === abort) this.largeAbort = null;
+		}
+	}
+
+	/** What the pages depend on: a change drops the large pages */
+	private signature(): string {
+		const files = this.files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|');
+		return [this.number, this.boxId, this.cover, this.cover ? this.note : '', files].join('\n');
+	}
+
+	private dropLarge(): void {
+		this.largeAbort?.abort();
+		this.largeAbort = null;
+		this.large = null;
+		this.largeWidth = 0;
 	}
 }

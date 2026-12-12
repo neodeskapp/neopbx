@@ -59,7 +59,17 @@ function fax(over: Partial<Fax>): Fax {
 }
 
 function progress(over: Partial<FaxProgress> & Pick<FaxProgress, 'phase'>): FaxProgress {
-	return { page: 0, pages: 0, rateBps: 14400, retryAt: null, attempt: 1, attempts: 3, reason: '', ...over };
+	return {
+		page: 0,
+		pages: 0,
+		rateBps: 14400,
+		retryAt: null,
+		attempt: 1,
+		attempts: 3,
+		reason: '',
+		pagesDone: 0,
+		...over
+	};
 }
 
 describe('the fax tab', () => {
@@ -110,7 +120,7 @@ describe('the fax tab', () => {
 					next_attempt_at: '2026-12-11T13:05:00.000Z'
 				})
 			)
-		).toMatch(/^Busy, trying again at .+ \(2 of 3\)$/);
+		).toMatch(/^The line was busy\. Trying again at .+ \(2 of 3\)$/);
 		expect(stateText(fax({ direction: 'out', status: 'failed', error: 'no_answer' }))).toBe(
 			`Not sent. ${en.fax.error.no_answer}`
 		);
@@ -138,9 +148,9 @@ describe('the fax tab', () => {
 				out,
 				progress({ phase: 'retry', reason: 'busy', retryAt: '2026-12-11T13:05:00.000Z', attempt: 2 })
 			)
-		).toMatch(/^Busy, trying again at .+ \(2 of 3\)$/);
+		).toMatch(/^The line was busy\. Trying again at .+ \(2 of 3\)$/);
 		expect(stateText(out, progress({ phase: 'retry', reason: 'something_new', attempt: 2 }))).toMatch(
-			/^Failed, trying again/
+			/^The fax failed\. Trying again/
 		);
 		expect(stateText(out, progress({ phase: 'failed', reason: 'busy' }))).toBe(
 			`Not sent. ${en.fax.error.busy}`

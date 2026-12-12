@@ -15,6 +15,12 @@
 	}
 
 	let { send, layout }: Props = $props();
+
+	/** The width the large page will get: the sheet's, at the screen's density */
+	function openWidth(el: HTMLElement): number {
+		const sheet = el.closest('[role="dialog"]') as HTMLElement | null;
+		return (sheet?.clientWidth ?? 800) * (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+	}
 	const uid = $props.id();
 </script>
 
@@ -24,7 +30,14 @@
 		<ol class={['pages', send.previewing && 'stale']}>
 			{#each send.preview.images as src, i (i)}
 				<li>
-					<img {src} alt={t('caller.fax.page_of', { page: i + 1, pages: send.preview.pages })} />
+					<!-- A page opens large enough to read before it goes -->
+					<button
+						type="button"
+						class="open"
+						onclick={(e) => send.openPage(i + 1, openWidth(e.currentTarget))}
+					>
+						<img {src} alt={t('caller.fax.page_of', { page: i + 1, pages: send.preview.pages })} />
+					</button>
 					{#if layout !== 'column'}<span class="n" aria-hidden="true">{i + 1}</span>{/if}
 				</li>
 			{/each}
@@ -56,6 +69,18 @@
 	}
 	.stale {
 		opacity: 0.5;
+	}
+	.open {
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: zoom-in;
+	}
+	.open:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
 	}
 	.grid .pages {
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

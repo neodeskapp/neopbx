@@ -6,8 +6,11 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { Fax } from '../../../src/lib/api/fax.ts';
-import { progressOf, share, stateText } from '../../../src/lib/fax/faxes.ts';
+import { kbit, progressOf, share, stateText } from '../../../src/lib/fax/faxes.ts';
+import de from '../../../../neopbx-server/console/static/files/lang/de.json';
+import { formatPrefs } from '#lib/i18n/prefs.svelte.ts';
 import { FaxStore } from '../../../src/lib/fax/store.svelte.ts';
+import { faxCallView } from '../../../src/lib/caller/views.ts';
 import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -68,6 +71,8 @@ describe('what the fax store offers', () => {
 		store.canSend = false;
 		expect(store.allows(received, 'answer')).toBe(false);
 		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'new_to')).toBe(false);
+		// nor sends a failed fax again: the server would queue it and fail it for want of an extension
+		expect(store.allows(fax({ direction: 'out', status: 'failed', error: 'busy' }), 'retry')).toBe(false);
 	});
 
 	test("asks the box's allowed together with the state, and the state alone without it", () => {
@@ -123,7 +128,7 @@ describe('what the fax store offers', () => {
 describe('the progress fax.changed carries', () => {
 	test('a page going out is drawn from the message alone, without loading the list', async () => {
 		const store = new FaxStore({ mine: true });
-		const f = fax({ id: '41', direction: 'out', status: 'sending', pages: 7 });
+		store.items = [fax({ id: '41', direction: 'out', status: 'sending', pages: 7, stage: 'dialling' })];
 		await store.changed({
 			id: '41',
 			box_id: '2',
@@ -135,8 +140,9 @@ describe('the progress fax.changed carries', () => {
 			rate_bps: 14400
 		});
 		expect(store.state).toBe('loading');
-		expect(stateText(f, store.progress['41'])).toBe('Sending page 3 of 7, 14.4 kbit/s');
-		expect(share(f, store.progress['41'])).toBeCloseTo(2.5 / 7);
+		const f = store.items[0]!;
+		expect(stateText(f, store.progressFor(f))).toBe('Sending page 3 of 7, 14.4 kbit/s');
+		expect(share(f, store.progressFor(f))).toBeCloseTo(2.5 / 7);
 	});
 
 	test('a retry names the try and the time; a received page has no count', () => {
@@ -149,10 +155,51 @@ describe('the progress fax.changed carries', () => {
 			max_attempts: 3,
 			next_attempt_at: '2026-12-11T13:05:00.000Z'
 		});
-		expect(stateText(out, wait!)).toMatch(/^Busy, trying again at \d{1,2}:05( [AP]M)? \(2 of 3\)$/);
+		expect(stateText(out, wait!)).toMatch(
+			/^The line was busy\. Trying again at \d{1,2}:05( [AP]M)? \(2 of 3\)$/
+		);
 		const inbound = fax({ id: '31', direction: 'in', status: 'receiving' });
 		const page = progressOf({ direction: 'in', stage: 'receiving', page: 2, pages: 1, rate_bps: 9600 });
 		expect(stateText(inbound, page!)).toBe('Receiving page 2, 9.6 kbit/s');
+	});
+
+	test('a failure names its reason, and Send again only where a new try can get through', () => {
+		const store = new FaxStore({ mine: true });
+		const busy = fax({ direction: 'out', status: 'failed', error: 'busy', stage: 'failed' });
+		const left = fax({ direction: 'out', status: 'failed', error: 'sender_left', stage: 'failed' });
+		const refused = fax({ direction: 'out', status: 'failed', error: 'number_not_allowed', stage: 'failed' });
+		const dropped = fax({
+			direction: 'out',
+			status: 'failed',
+			error: 'line_dropped',
+			pages_done: 2,
+			stage: 'failed'
+		});
+		expect(stateText(busy)).toBe('Not sent. The line was busy.');
+		expect(stateText(left)).toBe('Not sent. The sender may no longer send from this box.');
+		expect(stateText(refused)).toMatch(/^Not sent\. Your extension may not call this number/);
+		expect(stateText(dropped)).toBe('Not sent. The line dropped at page 3.');
+		expect(store.allows(busy, 'retry')).toBe(true);
+		expect(store.allows(dropped, 'retry')).toBe(true);
+		expect(store.allows(left, 'retry')).toBe(false);
+		expect(store.allows(refused, 'retry')).toBe(false);
+	});
+
+	test('a fax on its way may be deleted by who may send from its box, which stops it first', () => {
+		const store = new FaxStore({ mine: true });
+		const going = fax({
+			direction: 'out',
+			status: 'sending',
+			stage: 'sending',
+			page: 1,
+			pages: 2,
+			box_id: '2'
+		});
+		expect(store.allows(going, 'delete')).toBe(false);
+		store.sendable = [{ id: '2' }] as unknown as typeof store.sendable;
+		expect(store.allows(going, 'delete')).toBe(true);
+		const coming = fax({ direction: 'in', status: 'receiving', stage: 'receiving', page: 1, box_id: '2' });
+		expect(store.allows(coming, 'delete')).toBe(false);
 	});
 
 	test("at rest the live line goes and the fax's status says where it stands", () => {
@@ -160,5 +207,47 @@ describe('the progress fax.changed carries', () => {
 		expect(progressOf({ stage: 'failed', error: 'busy' })).toBeNull();
 		expect(progressOf({ stage: 'cancelled' })).toBeNull();
 		expect(progressOf({})).toBeNull();
+	});
+});
+
+describe('a fax call on the call screen', () => {
+	const fx = {
+		box_id: '4',
+		direction: 'out' as const,
+		stage: 'connected' as const,
+		page: 0,
+		pages_done: 0,
+		page_count: 7,
+		rate_bps: 0,
+		t38: true
+	};
+	const box = (id: string) => (id === '4' ? 'Office fax' : '');
+
+	test('is drawn from kind fax with its box, direction and pages; a voice call is not', () => {
+		expect(faxCallView({ kind: 'voice', fax: null }, box)).toBeNull();
+		expect(faxCallView({ kind: 'fax', fax: fx }, box)).toEqual({
+			direction: 'out',
+			box: 'Office fax',
+			page: null,
+			pages: 7
+		});
+		expect(faxCallView({ kind: 'fax', fax: { ...fx, page: 3 } }, box)).toMatchObject({ page: 3, pages: 7 });
+		expect(faxCallView(null, box)).toBeNull();
+	});
+});
+
+describe("a fax's speed", () => {
+	test("follows the page's language: 14.4 in English, 14,4 in German, also with Formats of another region", () => {
+		formatPrefs.formats = 'de-DE';
+		try {
+			setStrings('en', 'ltr', en as unknown as Strings);
+			expect(kbit(14400)).toBe('14.4');
+			setStrings('de', 'ltr', de as unknown as Strings);
+			expect(kbit(14400)).toBe('14,4');
+			formatPrefs.formats = 'en-GB';
+			expect(kbit(9600)).toBe('9,6');
+		} finally {
+			formatPrefs.formats = 'auto';
+		}
 	});
 });
