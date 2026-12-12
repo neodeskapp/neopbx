@@ -189,9 +189,10 @@
 					>{t('caller.fax.new_to')}</MenuItem
 				>
 			{/if}
-			<MenuItem danger disabled={!callerFax.allows(f, 'delete')} onselect={() => void remove()}
-				>{t('caller.fax.delete_ask')}</MenuItem
-			>
+			<!-- Offered only where it can be done: a fax coming in finishes first -->
+			{#if callerFax.allows(f, 'delete')}
+				<MenuItem danger onselect={() => void remove()}>{t('caller.fax.delete_ask')}</MenuItem>
+			{/if}
 		</Menu>
 	</div>
 

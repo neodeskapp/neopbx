@@ -5,7 +5,7 @@
  * page and, while the tab is hidden, by the browser.
  */
 
-import type { Fax, FaxBox } from '#lib/api/fax.ts';
+import { getMyFaxMail, renewMyFaxMailSecret, type Fax, type FaxBox, type FaxMailMe } from '#lib/api/fax.ts';
 import { tn, t } from '#lib/i18n/i18n.svelte.ts';
 import { goto } from '$app/navigation';
 import { link } from '#lib/nav.ts';
@@ -23,6 +23,44 @@ export const callerFax: FaxStore = new FaxStore({
 	nameOf: (n) => caller.nameOf(n, ''),
 	onArrived: tellArrived
 });
+
+/**
+ * The person's own fax number and their address for faxes by mail
+ * (GET /api/fax/mail-to-fax/me), for the Fax part of Settings and the
+ * sender's line about it. The address holds a secret: a new one
+ * (POST /api/fax/mail-to-fax/me/secret) ends the old.
+ */
+class FaxByMail {
+	me = $state.raw<FaxMailMe | null>(null);
+	private asked: Promise<void> | null = null;
+
+	/** Mail to fax is on and the person may send that way */
+	get usable(): boolean {
+		return !!this.me?.enabled && !!this.me.can_send && !!this.me.personal_address;
+	}
+
+	load(): Promise<void> {
+		this.asked ??= getMyFaxMail()
+			.then((m) => void (this.me = m))
+			.catch(() => {
+				this.asked = null;
+			});
+		return this.asked;
+	}
+
+	async renew(): Promise<void> {
+		this.me = await renewMyFaxMailSecret();
+	}
+}
+
+export const faxByMail = new FaxByMail();
+
+/** The number faxes to the person's own box arrive on and their faxes go out with, '' when there is none */
+export function ownFaxNumber(): string {
+	const own = caller.profile?.extension?.id;
+	const box = callerFax.boxes.find((b) => b.kind === 'user' && !!own && b.extension_id === own);
+	return box?.fax_number || faxByMail.me?.fax_number || '';
+}
 
 /** The box a fax goes out from by default: the person's own, else the first */
 export function defaultBox(boxes: FaxBox[]): FaxBox | null {
