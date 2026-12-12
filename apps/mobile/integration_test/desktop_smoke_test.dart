@@ -343,7 +343,15 @@ void main() {
           pumpWhileWaiting(tester, readPolicyFile('${folder.path}\\policy.json', platform: TargetPlatform.windows));
       final open = await readIt();
       debugPrint('desktop smoke: the policy file with ProgramData\'s access: ${open.problem}');
-      expect(open.problem, 'file_writable');
+      // Made by hand, the folder belongs to the account that made it and
+      // every user may add files to it: not used either way.
+      expect(open.problem, isIn(['file_owner', 'file_writable']));
+      expect(open.text, isNull);
+      final owned = await pumpWhileWaiting(
+        tester,
+        Process.run('icacls', [folder.path, '/setowner', '*S-1-5-32-544', '/T']),
+      );
+      expect(owned.exitCode, 0, reason: '${owned.stdout}');
       final locked = await pumpWhileWaiting(
         tester,
         Process.run('icacls', [

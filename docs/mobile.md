@@ -1053,9 +1053,12 @@ Who else can use the install key and the session on the same computer:
   it while it is open, checks the file and every folder up to ProgramData (no junction or other
   reparse point, the owner is Administrators, SYSTEM or TrustedInstaller, nobody else may write,
   delete, rename or change their access), and reads the bytes through that handle. A folder made
-  in ProgramData inherits the right of every user to add files, so an administrator locks it:
+  in ProgramData by hand belongs to the account that made it and inherits the right of every user
+  to add files, so an administrator gives it to Administrators and locks it (Intune and a group
+  policy write as SYSTEM, which is already one of the owners allowed):
 
   ```
+  icacls "%ProgramData%\NeoPBX" /setowner *S-1-5-32-544 /T
   icacls "%ProgramData%\NeoPBX" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX
   ```
 
