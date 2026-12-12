@@ -1280,6 +1280,10 @@ shows in Settings and the log's start line.
   /qn SERVER=https://pbx.example.com` makes the Start menu entry start the app with `--server=`,
   which sets that phone system up on the first start; for a server the person cannot change, use
   the policy file. A newer MSI replaces an older one. The package kinds are `exe` and `msi`.
+- macOS (`tool/package_macos.sh`): a disk image with `NeoPBX.app` (both processor types) and a
+  link to Applications. Its `package-kind` (`dmg`) is next to the program inside the app, which is
+  then signed again ad hoc, for no developer ID: a downloaded copy needs the owner's signature and
+  notarisation before Gatekeeper opens it without a warning.
 - The job `desktop-packages` (`tool/ci_desktop_packages.sh`) builds and packages the app, then
   installs the deb with apt, starts it as a new person under its own X server and checks the log's
   start line for the version, and removes it again, nothing left behind. The AppImage is started
@@ -1287,6 +1291,8 @@ shows in Settings and the log's start line.
   installer silently, checks Apps & features and starts the app with a folder of its own, then
   uninstalls it; it installs the MSI with a preset server, checks the Start menu entry's
   `--server=`, starts the app and removes the MSI, nothing left behind.
+  The macOS job `desktop-app-macos` does the same with the disk image: copies its app to
+  Applications, checks its kind and signature, starts it as a new person and deletes it.
 
 ## Push
 
