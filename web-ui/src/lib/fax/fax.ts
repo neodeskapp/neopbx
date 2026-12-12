@@ -103,9 +103,12 @@ function folded(s: string): string {
  * The boxes of a list or a picker in the order people look for them:
  * `first` (the box the server chose, or the one in use) on top, then the
  * department and team boxes, and apart the people's own boxes, which a
- * server has one of for every person. With a query, only the boxes whose
- * name holds it (letters without accents, any case), so a person's name
- * finds their box.
+ * server has one of for every person. Inside each group the boxes keep
+ * the order the server answered them in (GET /api/fax/boxes sorts them by
+ * name, the same for the API, the command line and every page, #1556), so
+ * nothing here sorts names again. With a query, only the boxes whose name
+ * holds it (letters without accents, any case), so a person's name finds
+ * their box.
  */
 export function boxGroups<B extends Sortable>(
 	boxes: readonly B[],
@@ -118,7 +121,8 @@ export function boxGroups<B extends Sortable>(
 	const sorted = boxes
 		.filter(hit)
 		.slice()
-		.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+		// A stable sort by group only: the server's order holds inside each
+		.sort((a, b) => rank(a) - rank(b));
 	return {
 		shared: sorted.filter((b) => b.kind !== 'user' || b.id === first),
 		people: sorted.filter((b) => b.kind === 'user' && b.id !== first)

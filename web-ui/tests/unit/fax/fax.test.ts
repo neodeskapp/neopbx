@@ -38,13 +38,13 @@ describe('the order of boxes in lists and pickers', () => {
 	const box = (id: string, kind: 'user' | 'department' | 'shared', name: string) => ({ id, kind, name });
 	// A server of 200 people: their own boxes would bury the few others
 	const people = Array.from({ length: 200 }, (_, i) => box(`u${i}`, 'user', `Person ${i}`));
+	// As GET /api/fax/boxes answers them: departments, teams, people, each by name
 	const boxes = [
-		...people.slice(0, 100),
-		box('s1', 'shared', 'Invoices'),
-		box('d2', 'department', 'Sales'),
-		box('u-tina', 'user', 'Tina Müller'),
 		box('d1', 'department', 'Accounting'),
-		...people.slice(100)
+		box('d2', 'department', 'Sales'),
+		box('s1', 'shared', 'Invoices'),
+		...people,
+		box('u-tina', 'user', 'Tina Müller')
 	];
 	const ids = (bs: { id: string }[]) => bs.map((b) => b.id);
 
@@ -57,6 +57,17 @@ describe('the order of boxes in lists and pickers', () => {
 	test("the box in use comes first, a person's too", () => {
 		expect(ids(boxGroups(boxes, '', 'u-tina').shared)).toEqual(['u-tina', 'd1', 'd2', 's1']);
 		expect(ids(boxGroups(boxes, '', 'u-tina').people)).not.toContain('u-tina');
+	});
+
+	test("keeps the server's order of names, also for names outside ASCII (#1556)", () => {
+		// The server puts Zentrale before Ärger (#1515); the browser's locale order would not
+		const g = boxGroups([
+			box('d1', 'department', 'Zentrale'),
+			box('d2', 'department', 'Ärger'),
+			box('s1', 'shared', 'Zoll'),
+			box('s2', 'shared', 'Éditions')
+		]);
+		expect(ids(g.shared)).toEqual(['d1', 'd2', 's1', 's2']);
 	});
 
 	test("a person's name finds their box, without accents or case", () => {
