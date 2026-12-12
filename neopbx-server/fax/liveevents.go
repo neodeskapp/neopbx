@@ -2,7 +2,6 @@ package fax
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
@@ -48,6 +47,3 @@ func (s *Service) Notify(ctx context.Context, event string, f Fax) {
 	}
 	s.prog.mu.Unlock()
 }
-
-// liveEvent is the event of a bus kind ("fax.received" is "received").
-func liveEvent(kind string) string { return strings.TrimPrefix(kind, "fax.") }
