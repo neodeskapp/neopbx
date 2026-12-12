@@ -135,7 +135,8 @@
 			<Button
 				class="fax-retry"
 				icon={ICONS.retry}
-				onclick={() => void act(() => store.retry(f), t('caller.fax.retried'))}>{t('caller.fax.send_again')}</Button
+				onclick={() => void act(() => store.retry(f), t('caller.fax.retried'))}
+				>{t('caller.fax.send_again')}</Button
 			>
 		{:else if store.allows(f, 'answer')}
 			<Button class="fax-answer" icon={ICONS.send} onclick={() => store.compose(answerDraft)}
@@ -208,8 +209,12 @@
 		</form>
 		{#snippet footer()}
 			<Button onclick={() => (forwardOpen = false)}>{t('common.cancel')}</Button>
-			<Button variant="primary" type="submit" form="fax-forward-form" busy={forwarding} disabled={!forwardTo.trim()}
-				>{t('caller.fax.forward_send')}</Button
+			<Button
+				variant="primary"
+				type="submit"
+				form="fax-forward-form"
+				busy={forwarding}
+				disabled={!forwardTo.trim()}>{t('caller.fax.forward_send')}</Button
 			>
 		{/snippet}
 	</Dialog>

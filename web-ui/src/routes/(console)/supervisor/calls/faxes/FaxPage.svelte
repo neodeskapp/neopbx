@@ -23,7 +23,6 @@
 	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import { listDetection, listLineDetection, type FaxBox } from '#lib/api/fax.ts';
 	import { allExtensions, type ExtensionChoice } from '#lib/api/ringgroups.ts';
@@ -73,6 +72,8 @@
 	const tab = $derived(page.url.searchParams.get('tab') === 'boxes' ? 'boxes' : 'faxes');
 
 	function show(next: { tab?: string; box?: string }) {
+		// A one-off to build the address, not state
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const params = new URLSearchParams();
 		const nextTab = next.tab ?? tab;
 		if (nextTab === 'boxes') params.set('tab', 'boxes');
@@ -94,7 +95,8 @@
 	onMount(() => {
 		void store.load();
 		const off = onConsoleEvents((e) => {
-			if (e.type === 'fax.changed' && e.fax && typeof e.fax === 'object') void store.changed(e.fax as FaxEvent);
+			if (e.type === 'fax.changed' && e.fax && typeof e.fax === 'object')
+				void store.changed(e.fax as FaxEvent);
 		});
 		return () => {
 			off();
@@ -214,10 +216,11 @@
 			onclick={() => (editing = b)}>{b.name}</button
 		>{:else}{b.name}{/if}{/snippet}
 {#snippet kindCell(b: FaxBox)}{t(boxKindKey(b))}{/snippet}
-{#snippet arrivesCell(b: FaxBox)}{@const d = deliveries.get(b.id)}{#if d?.numbers.length || d?.lines.length || b.number}{#each d?.numbers ?? [] as n (n)}<span
+{#snippet arrivesCell(b: FaxBox)}{@const d = deliveries.get(
+		b.id
+	)}{#if d?.numbers.length || d?.lines.length || b.number}{#each d?.numbers ?? [] as n (n)}<span
 				class="arrives">{formatPhone(n)}</span
-			>{/each}{#each d?.lines ?? [] as l (l)}<span class="arrives"
-				>{t('fax.arrives_line', { line: l })}</span
+			>{/each}{#each d?.lines ?? [] as l (l)}<span class="arrives">{t('fax.arrives_line', { line: l })}</span
 			>{/each}{#if b.number}<span class="arrives">{t('fax.arrives_internal', { number: b.number })}</span
 			>{/if}{:else}<Empty word={t('common.none')} />{/if}{/snippet}
 {#snippet unreadCell(b: FaxBox)}{#if b.unread}<a href={link(`${appPath(page.url.pathname)}?box=${b.id}`)}
@@ -235,7 +238,9 @@
 
 <div class="page page-wide fax-page">
 	<div class="page-head">
-		<h1>{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.faxes')) : t('server.nav.faxes')}</h1>
+		<h1>
+			{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.faxes')) : t('server.nav.faxes')}
+		</h1>
 		{#if store.canSend && store.sendable.length}
 			<div class="page-actions">
 				<Button
@@ -324,9 +329,7 @@
 				label={t('fax.boxes_title')}
 				loading={store.state === 'loading' && !store.boxes.length}
 				loadingText={t('fax.boxes_loading')}
-				error={store.state === 'error' && !store.boxes.length
-					? store.error || t('fax.boxes_failed')
-					: null}
+				error={store.state === 'error' && !store.boxes.length ? store.error || t('fax.boxes_failed') : null}
 				onretry={() => void store.load()}
 				emptyText={t('fax.boxes_empty')}
 			/>

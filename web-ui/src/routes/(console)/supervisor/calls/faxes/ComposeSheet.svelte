@@ -107,7 +107,12 @@
 		{/if}
 		{#snippet footer()}
 			<Button class="sheet-footer-start" onclick={() => (store.draft = null)}>{t('common.cancel')}</Button>
-			<Button variant="primary" icon={ICONS.send} busy={sending} disabled={!send.ready} onclick={() => void go()}
+			<Button
+				variant="primary"
+				icon={ICONS.send}
+				busy={sending}
+				disabled={!send.ready}
+				onclick={() => void go()}
 				>{send.pages
 					? tn('caller.fax.send_pages_one', 'caller.fax.send_pages_other', send.pages)
 					: t('caller.fax.send_now')}</Button

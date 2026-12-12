@@ -73,7 +73,10 @@ describe('the caller tokens', () => {
 		for (const rule of rootRules) {
 			const [root, ...rest] = rule.split(/,\s*\n\s*/).map((x) => x.trim());
 			expect(root!.endsWith(SCOPE), rule).toBe(true);
-			expect(rest.every((x) => x === '.np-shared'), rule).toBe(true);
+			expect(
+				rest.every((x) => x === '.np-shared'),
+				rule
+			).toBe(true);
 		}
 	});
 
