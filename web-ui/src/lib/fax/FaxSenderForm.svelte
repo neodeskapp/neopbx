@@ -2,7 +2,8 @@
   The few fields of a fax to send: To (a number, or a name that finds
   contacts with a fax number), From when the person reads several boxes,
   the documents in order (drop them or choose them), the cover page with
-  a note, and the sentence that says why the fax would be refused.
+  a subject and a note, and the sentence that says why the fax would be
+  refused.
   `toFixed` leaves To out (the timeline of one number has it).
 -->
 <script lang="ts">
@@ -148,6 +149,15 @@
 			}}
 		/>
 		{#if send.cover}
+			<label class="sr-only" for={`${uid}-subject`}>{t('caller.fax.subject')}</label>
+			<input
+				id={`${uid}-subject`}
+				type="text"
+				maxlength="200"
+				placeholder={t('caller.fax.subject')}
+				bind:value={send.subject}
+				oninput={() => send.schedule()}
+			/>
 			<label class="sr-only" for={`${uid}-note`}>{t('caller.fax.note')}</label>
 			<textarea
 				id={`${uid}-note`}
