@@ -1715,6 +1715,7 @@
       "escape_again": "再按一次 Escape 掛斷",
       "fax_in": "來電傳真，{box}",
       "fax_out": "外撥傳真，{box}",
+      "fax_page": "第 {page} 頁",
       "fax_taken": "傳真將進入你的傳真箱。",
       "good_connection": "連線良好",
       "hangup": "掛斷",
@@ -1856,11 +1857,22 @@
         "not_received": "未收到。{reason}",
         "receiving": "正在接收第 {page} 頁，{speed} kbit/s",
         "receiving_of": "正在接收第 {page} 頁，共 {pages} 頁，{speed} kbit/s",
+        "retry": "{reason}，將於 {time} 重試（第 {attempt} 次，共 {attempts} 次）",
         "sending_of": "正在傳送第 {page} 頁，共 {pages} 頁，{speed} kbit/s",
         "waiting": "等待傳送"
       },
       "queued_one": "{count} 頁的傳真正在傳送。",
       "queued_other": "{count} 頁的傳真正在傳送。",
+      "reason": {
+        "busy": "忙線",
+        "failed": "失敗",
+        "fax_failed": "傳真機之間無法溝通",
+        "hung_up": "對方已掛斷",
+        "no_answer": "無人接聽",
+        "timeout": "耗時太長",
+        "trunks_failed": "沒有空閒線路",
+        "unavailable": "無法接通"
+      },
       "received": "已收到",
       "refuse": {
         "corrupt": "有檔案無法讀取。請開啟它，另存為 PDF 後重新加入。",
@@ -6296,6 +6308,7 @@
       "your_room": "你的會議室"
     },
     "chat": {
+      "camera_off": "NeoPBX 的相機已關閉。請在手機設定中為 NeoPBX 開啟相機，然後再試一次。",
       "camera_unavailable": "此裝置沒有可用的相機。",
       "choose_file": "選擇檔案",
       "choose_photo": "選擇相片",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "剪貼簿中的號碼",
       "star": "星號"
     },
+    "fax": {
+      "file_down": "將 {name} 下移",
+      "files": "檔案",
+      "no_camera": "這台裝置沒有可用來掃描的相機。",
+      "notify_failed": "給 {name} 的傳真未送出。{reason}",
+      "notify_sent": "給 {name} 的傳真已送出。",
+      "photos": "照片",
+      "scan": "掃描",
+      "scan_again": "重拍",
+      "scan_crop": "把四個角拖到頁面邊緣。",
+      "scan_name": "掃描 {page}",
+      "scan_use": "使用此頁",
+      "share": "分享 PDF",
+      "switch": "語音信箱或傳真",
+      "tab_new": "語音信箱和傳真，{count} 則新項目"
+    },
     "push": {
       "check_battery": "NeoPBX 在背景時，省電功能可能讓來電不響鈴。",
       "check_do_not_disturb": "勿擾模式擋住了來電。允許所有人的來電才能聽到響鈴。",
@@ -6443,6 +6472,7 @@
       "checks_text": "檢查 NeoPBX 關閉時來電能否到達這支手機。",
       "checks_title": "App 關閉時的來電",
       "ended_offline": "這支手機離線時通話已結束。",
+      "new_fax": "新傳真",
       "new_voicemail": "新語音留言",
       "only_while_open": "此版本沒有推播服務，因此只有在 NeoPBX 開啟時才會收到來電。",
       "provisional_caller": "NeoPBX 來電",
@@ -6469,6 +6499,7 @@
       "fact_quality": "品質",
       "fact_queue": "佇列",
       "load_more": "載入更多",
+      "missed_as_fax": "未接來電，聽起來像傳真機",
       "no_extension": "你的帳號還沒有分機號碼。",
       "open_dial_pad": "開啟撥號鍵盤",
       "pause": "暫停",
@@ -6518,6 +6549,7 @@
       "move_up": "上移",
       "noise_default": "預設開啟降噪",
       "notify_calls": "來電",
+      "notify_fax": "傳真",
       "notify_hide_preview": "隱藏寄件者與訊息內容",
       "notify_hide_preview_hint": "只顯示 NeoPBX 與新訊息，不提供快速回覆。",
       "notify_messages": "訊息",

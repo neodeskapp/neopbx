@@ -1715,6 +1715,7 @@
       "escape_again": "Trykk Escape igjen for å legge på",
       "fax_in": "Innkommende faks, {box}",
       "fax_out": "Utgående faks, {box}",
+      "fax_page": "Side {page}",
       "fax_taken": "Faksen går til faksboksen din.",
       "good_connection": "God tilkobling",
       "hangup": "Legg på",
@@ -1856,11 +1857,22 @@
         "not_received": "Ikke mottatt. {reason}",
         "receiving": "Mottar side {page}, {speed} kbit/s",
         "receiving_of": "Mottar side {page} av {pages}, {speed} kbit/s",
+        "retry": "{reason}, prøver igjen kl. {time} ({attempt} av {attempts})",
         "sending_of": "Sender side {page} av {pages}, {speed} kbit/s",
         "waiting": "Venter på å bli sendt"
       },
       "queued_one": "Faksen med {count} side er på vei.",
       "queued_other": "Faksen med {count} sider er på vei.",
+      "reason": {
+        "busy": "Opptatt",
+        "failed": "Mislyktes",
+        "fax_failed": "Faksmaskinene forsto ikke hverandre",
+        "hung_up": "Den andre siden la på",
+        "no_answer": "Ikke svar",
+        "timeout": "Tok for lang tid",
+        "trunks_failed": "Ingen ledig linje",
+        "unavailable": "Ikke tilgjengelig"
+      },
       "received": "mottatt",
       "refuse": {
         "corrupt": "En fil kan ikke leses. Åpne den, lagre den som PDF og legg den til igjen.",
@@ -6296,6 +6308,7 @@
       "your_room": "Ditt rom"
     },
     "chat": {
+      "camera_off": "Kameraet er slått av for NeoPBX. Slå på Kamera for NeoPBX i telefonens innstillinger, og prøv igjen.",
       "camera_unavailable": "Ingen kamera er tilgjengelig på denne enheten.",
       "choose_file": "Velg en fil",
       "choose_photo": "Velg et bilde",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "Nummer fra utklippstavlen",
       "star": "Stjerne"
     },
+    "fax": {
+      "file_down": "Flytt {name} ned",
+      "files": "Filer",
+      "no_camera": "Denne enheten har ikke noe kamera å skanne med.",
+      "notify_failed": "Faksen til {name} ble ikke sendt. {reason}",
+      "notify_sent": "Faksen til {name} er sendt.",
+      "photos": "Bilder",
+      "scan": "Skann",
+      "scan_again": "Ta på nytt",
+      "scan_crop": "Dra hjørnene ut til kantene av siden.",
+      "scan_name": "Skanning {page}",
+      "scan_use": "Bruk siden",
+      "share": "Del PDF",
+      "switch": "Talepost eller faks",
+      "tab_new": "Talepost og faks, {count} nye"
+    },
     "push": {
       "check_battery": "Batterisparing kan hindre samtaler i å ringe når NeoPBX er i bakgrunnen.",
       "check_do_not_disturb": "Ikke forstyrr holder samtaler tilbake. Slipp gjennom samtaler fra alle for å høre dem ringe.",
@@ -6443,6 +6472,7 @@
       "checks_text": "Sjekk at samtaler kommer frem til denne telefonen når NeoPBX er lukket.",
       "checks_title": "Samtaler når appen er lukket",
       "ended_offline": "Samtalen ble avsluttet mens denne telefonen var frakoblet.",
+      "new_fax": "Ny faks",
       "new_voicemail": "Ny talemelding",
       "only_while_open": "Denne versjonen har ingen push-tjeneste, så anrop kommer bare frem mens NeoPBX er åpen.",
       "provisional_caller": "NeoPBX-anrop",
@@ -6469,6 +6499,7 @@
       "fact_quality": "Kvalitet",
       "fact_queue": "Kø",
       "load_more": "Last flere",
+      "missed_as_fax": "Tapt anrop, hørtes ut som en faksmaskin",
       "no_extension": "Kontoen din har ikke noe internnummer ennå.",
       "open_dial_pad": "Åpne tastaturet",
       "pause": "Pause",
@@ -6518,6 +6549,7 @@
       "move_up": "Flytt opp",
       "noise_default": "Støyreduksjon som standard",
       "notify_calls": "Innkommende anrop",
+      "notify_fax": "Fakser",
       "notify_hide_preview": "Skjul avsender og meldingstekst",
       "notify_hide_preview_hint": "Viser bare NeoPBX og Ny melding, uten hurtigsvar.",
       "notify_messages": "Meldinger",

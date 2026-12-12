@@ -1715,6 +1715,7 @@
       "escape_again": "Drück noch einmal Escape, um aufzulegen",
       "fax_in": "Eingehendes Fax, {box}",
       "fax_out": "Ausgehendes Fax, {box}",
+      "fax_page": "Seite {page}",
       "fax_taken": "Das Fax geht in deine Faxbox.",
       "good_connection": "Gute Verbindung",
       "hangup": "Auflegen",
@@ -1856,11 +1857,22 @@
         "not_received": "Nicht empfangen. {reason}",
         "receiving": "Empfängt Seite {page}, {speed} kbit/s",
         "receiving_of": "Empfängt Seite {page} von {pages}, {speed} kbit/s",
+        "retry": "{reason}, neuer Versuch um {time} ({attempt} von {attempts})",
         "sending_of": "Sendet Seite {page} von {pages}, {speed} kbit/s",
         "waiting": "Wartet auf das Senden"
       },
       "queued_one": "Das Fax mit {count} Seite ist unterwegs.",
       "queued_other": "Das Fax mit {count} Seiten ist unterwegs.",
+      "reason": {
+        "busy": "Besetzt",
+        "failed": "Fehlgeschlagen",
+        "fax_failed": "Die Faxgeräte haben sich nicht verstanden",
+        "hung_up": "Die Gegenseite hat aufgelegt",
+        "no_answer": "Keine Antwort",
+        "timeout": "Hat zu lange gedauert",
+        "trunks_failed": "Keine Leitung frei",
+        "unavailable": "Nicht erreichbar"
+      },
       "received": "empfangen",
       "refuse": {
         "corrupt": "Eine Datei lässt sich nicht lesen. Öffne sie, speichere sie neu als PDF und füg sie noch mal hinzu.",
@@ -6296,6 +6308,7 @@
       "your_room": "Dein Raum"
     },
     "chat": {
+      "camera_off": "Die Kamera ist für NeoPBX ausgeschaltet. Schalte in den Einstellungen deines Telefons die Kamera für NeoPBX ein und versuch es dann noch mal.",
       "camera_unavailable": "Auf diesem Gerät ist keine Kamera verfügbar.",
       "choose_file": "Datei auswählen",
       "choose_photo": "Foto auswählen",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "Nummer aus der Zwischenablage",
       "star": "Stern"
     },
+    "fax": {
+      "file_down": "{name} nach unten schieben",
+      "files": "Dateien",
+      "no_camera": "Dieses Gerät hat keine Kamera zum Scannen.",
+      "notify_failed": "Das Fax an {name} wurde nicht gesendet. {reason}",
+      "notify_sent": "Das Fax an {name} ist raus.",
+      "photos": "Fotos",
+      "scan": "Scannen",
+      "scan_again": "Neu aufnehmen",
+      "scan_crop": "Zieh die Ecken an die Kanten der Seite.",
+      "scan_name": "Scan {page}",
+      "scan_use": "Seite übernehmen",
+      "share": "PDF teilen",
+      "switch": "Mailbox oder Fax",
+      "tab_new": "Mailbox und Fax, {count} neu"
+    },
     "push": {
       "check_battery": "Akkusparen kann Anrufe vom Klingeln abhalten, wenn NeoPBX im Hintergrund ist.",
       "check_do_not_disturb": "Nicht stören hält Anrufe zurück. Lass Anrufe von allen durch, damit sie klingeln.",
@@ -6443,6 +6472,7 @@
       "checks_text": "Prüfe, ob Anrufe dieses Telefon erreichen, wenn NeoPBX geschlossen ist.",
       "checks_title": "Anrufe bei geschlossener App",
       "ended_offline": "Der Anruf endete, während dieses Telefon offline war.",
+      "new_fax": "Neues Fax",
       "new_voicemail": "Neue Mailbox-Nachricht",
       "only_while_open": "Diese Version hat keinen Push-Dienst, daher kommen Anrufe nur an, während NeoPBX geöffnet ist.",
       "provisional_caller": "NeoPBX-Anruf",
@@ -6469,6 +6499,7 @@
       "fact_quality": "Qualität",
       "fact_queue": "Warteschlange",
       "load_more": "Mehr laden",
+      "missed_as_fax": "Verpasster Anruf, klang wie ein Faxgerät",
       "no_extension": "Dein Konto hat noch keine Nebenstelle.",
       "open_dial_pad": "Wähltastatur öffnen",
       "pause": "Pause",
@@ -6518,6 +6549,7 @@
       "move_up": "Nach oben",
       "noise_default": "Rauschunterdrückung standardmäßig an",
       "notify_calls": "Eingehende Anrufe",
+      "notify_fax": "Faxe",
       "notify_hide_preview": "Absender und Nachrichtentext ausblenden",
       "notify_hide_preview_hint": "Zeigt nur NeoPBX und Neue Nachricht, ohne Direktantwort.",
       "notify_messages": "Nachrichten",

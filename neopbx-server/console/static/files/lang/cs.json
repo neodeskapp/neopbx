@@ -1715,6 +1715,7 @@
       "escape_again": "Stiskněte znovu Escape a zavěsíte",
       "fax_in": "Příchozí fax, {box}",
       "fax_out": "Odchozí fax, {box}",
+      "fax_page": "Stránka {page}",
       "fax_taken": "Fax půjde do tvé faxové schránky.",
       "good_connection": "Dobré spojení",
       "hangup": "Zavěsit",
@@ -1856,11 +1857,22 @@
         "not_received": "Nepřijato. {reason}",
         "receiving": "Přijímá stránku {page}, {speed} kbit/s",
         "receiving_of": "Přijímá stránku {page} z {pages}, {speed} kbit/s",
+        "retry": "{reason}, další pokus v {time} ({attempt} z {attempts})",
         "sending_of": "Odesílá stránku {page} z {pages}, {speed} kbit/s",
         "waiting": "Čeká na odeslání"
       },
       "queued_one": "Fax s {count} stránkou je na cestě.",
       "queued_other": "Fax se stránkami ({count}) je na cestě.",
+      "reason": {
+        "busy": "Obsazeno",
+        "failed": "Nezdařilo se",
+        "fax_failed": "Faxy se nedorozuměly",
+        "hung_up": "Druhá strana zavěsila",
+        "no_answer": "Bez odpovědi",
+        "timeout": "Trvalo příliš dlouho",
+        "trunks_failed": "Žádná volná linka",
+        "unavailable": "Nedostupné"
+      },
       "received": "přijatý",
       "refuse": {
         "corrupt": "Soubor nejde přečíst. Otevři ho, ulož znovu jako PDF a přidej znovu.",
@@ -6296,6 +6308,7 @@
       "your_room": "Tvoje místnost"
     },
     "chat": {
+      "camera_off": "Fotoaparát je pro NeoPBX vypnutý. Zapněte Fotoaparát pro NeoPBX v nastavení telefonu a zkuste to znovu.",
       "camera_unavailable": "Na tomto zařízení není dostupný fotoaparát.",
       "choose_file": "Vybrat soubor",
       "choose_photo": "Vybrat fotku",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "Číslo ze schránky",
       "star": "Hvězdička"
     },
+    "fax": {
+      "file_down": "Posunout {name} dolů",
+      "files": "Soubory",
+      "no_camera": "Toto zařízení nemá fotoaparát ke skenování.",
+      "notify_failed": "Fax pro {name} nebyl odeslán. {reason}",
+      "notify_sent": "Fax pro {name} byl odeslán.",
+      "photos": "Fotky",
+      "scan": "Skenovat",
+      "scan_again": "Vyfotit znovu",
+      "scan_crop": "Přetáhni rohy k okrajům stránky.",
+      "scan_name": "Sken {page}",
+      "scan_use": "Použít stránku",
+      "share": "Sdílet PDF",
+      "switch": "Hlasová schránka nebo fax",
+      "tab_new": "Hlasová schránka a fax, nové: {count}"
+    },
     "push": {
       "check_battery": "Úspora baterie může bránit vyzvánění hovorů, když běží NeoPBX na pozadí.",
       "check_do_not_disturb": "Režim Nerušit zadržuje hovory. Aby zvonily, povolte hovory od kohokoli.",
@@ -6443,6 +6472,7 @@
       "checks_text": "Ověřte, že hovory dorazí na tento telefon, i když je NeoPBX zavřený.",
       "checks_title": "Hovory při zavřené aplikaci",
       "ended_offline": "Hovor skončil, když byl tento telefon offline.",
+      "new_fax": "Nový fax",
       "new_voicemail": "Nová hlasová zpráva",
       "only_while_open": "Tato verze nemá službu push, proto hovory přicházejí jen tehdy, když je NeoPBX otevřený.",
       "provisional_caller": "Hovor NeoPBX",
@@ -6469,6 +6499,7 @@
       "fact_quality": "Kvalita",
       "fact_queue": "Fronta",
       "load_more": "Načíst další",
+      "missed_as_fax": "Zmeškaný hovor, zněl jako fax",
       "no_extension": "Váš účet zatím nemá klapku.",
       "open_dial_pad": "Otevřít klávesnici",
       "pause": "Pozastavit",
@@ -6518,6 +6549,7 @@
       "move_up": "Posunout nahoru",
       "noise_default": "Potlačení hluku ve výchozím nastavení",
       "notify_calls": "Příchozí hovory",
+      "notify_fax": "Faxy",
       "notify_hide_preview": "Skrýt odesílatele a text zprávy",
       "notify_hide_preview_hint": "Zobrazí jen NeoPBX a Nová zpráva, bez rychlé odpovědi.",
       "notify_messages": "Zprávy",

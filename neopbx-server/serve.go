@@ -383,6 +383,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	notifier := notifications.New(push, mobile)
 	registry.Add("push notifications", notifier.Run)
 	vm.SetPush(notifier.Voicemail)
+	faxes.SetPush(notifier.Fax)
 	// Call recording gives every answered call a recorder and turns
 	// Asterisk's recordings into files of the media folder.
 	rec, err := recording.New(recording.Options{Store: db, MediaDir: cfg.MediaDir, Secret: secret,

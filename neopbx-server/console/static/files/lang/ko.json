@@ -1715,6 +1715,7 @@
       "escape_again": "끊으려면 Escape를 한 번 더 누르세요",
       "fax_in": "받는 팩스, {box}",
       "fax_out": "보내는 팩스, {box}",
+      "fax_page": "{page}페이지",
       "fax_taken": "팩스가 내 팩스함으로 갑니다.",
       "good_connection": "연결 양호",
       "hangup": "끊기",
@@ -1856,11 +1857,22 @@
         "not_received": "받지 못했습니다. {reason}",
         "receiving": "{page}페이지 받는 중, {speed} kbit/s",
         "receiving_of": "{pages}페이지 중 {page}페이지 받는 중, {speed} kbit/s",
+        "retry": "{reason}, {time}에 다시 시도 ({attempts}회 중 {attempt}회)",
         "sending_of": "{pages}페이지 중 {page}페이지 보내는 중, {speed} kbit/s",
         "waiting": "보내기 대기 중"
       },
       "queued_one": "{count}페이지 팩스를 보내는 중입니다.",
       "queued_other": "{count}페이지 팩스를 보내는 중입니다.",
+      "reason": {
+        "busy": "통화 중",
+        "failed": "실패",
+        "fax_failed": "팩스기끼리 통신하지 못했습니다",
+        "hung_up": "상대방이 끊었습니다",
+        "no_answer": "응답 없음",
+        "timeout": "너무 오래 걸렸습니다",
+        "trunks_failed": "빈 회선 없음",
+        "unavailable": "연결할 수 없음"
+      },
       "received": "받음",
       "refuse": {
         "corrupt": "파일을 읽을 수 없습니다. 열어서 PDF로 다시 저장한 뒤 다시 추가하세요.",
@@ -6296,6 +6308,7 @@
       "your_room": "내 회의실"
     },
     "chat": {
+      "camera_off": "NeoPBX의 카메라가 꺼져 있습니다. 휴대전화 설정에서 NeoPBX의 카메라를 켠 다음 다시 시도하세요.",
       "camera_unavailable": "이 기기에서 카메라를 사용할 수 없습니다.",
       "choose_file": "파일 선택",
       "choose_photo": "사진 선택",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "클립보드의 번호",
       "star": "별표"
     },
+    "fax": {
+      "file_down": "{name} 아래로 이동",
+      "files": "파일",
+      "no_camera": "이 기기에는 스캔할 카메라가 없습니다.",
+      "notify_failed": "{name}에게 팩스를 보내지 못했습니다. {reason}",
+      "notify_sent": "{name}에게 팩스를 보냈습니다.",
+      "photos": "사진",
+      "scan": "스캔",
+      "scan_again": "다시 찍기",
+      "scan_crop": "모서리를 페이지 가장자리로 끌어 놓으세요.",
+      "scan_name": "스캔 {page}",
+      "scan_use": "페이지 사용",
+      "share": "PDF 공유",
+      "switch": "음성 사서함 또는 팩스",
+      "tab_new": "음성 사서함과 팩스, 새 항목 {count}개"
+    },
     "push": {
       "check_battery": "NeoPBX가 백그라운드에 있을 때 배터리 절약 기능 때문에 통화 벨이 울리지 않을 수 있습니다.",
       "check_do_not_disturb": "방해 금지 모드가 통화를 막고 있습니다. 벨소리를 들으려면 모든 사람의 전화를 허용하세요.",
@@ -6443,6 +6472,7 @@
       "checks_text": "NeoPBX가 닫혀 있을 때도 이 전화로 통화가 오는지 확인하세요.",
       "checks_title": "앱이 닫혀 있을 때의 통화",
       "ended_offline": "이 전화가 오프라인인 동안 통화가 끝났습니다.",
+      "new_fax": "새 팩스",
       "new_voicemail": "새 음성 메시지",
       "only_while_open": "이 빌드에는 푸시 서비스가 없어 NeoPBX가 열려 있을 때만 전화가 옵니다.",
       "provisional_caller": "NeoPBX 전화",
@@ -6469,6 +6499,7 @@
       "fact_quality": "품질",
       "fact_queue": "대기열",
       "load_more": "더 불러오기",
+      "missed_as_fax": "부재중 전화, 팩스기 소리였습니다",
       "no_extension": "계정에 아직 내선 번호가 없습니다.",
       "open_dial_pad": "다이얼 패드 열기",
       "pause": "일시정지",
@@ -6518,6 +6549,7 @@
       "move_up": "위로 이동",
       "noise_default": "기본으로 소음 억제 사용",
       "notify_calls": "수신 전화",
+      "notify_fax": "팩스",
       "notify_hide_preview": "보낸 사람과 메시지 내용 숨기기",
       "notify_hide_preview_hint": "빠른 답장 없이 NeoPBX와 새 메시지만 표시합니다.",
       "notify_messages": "메시지",

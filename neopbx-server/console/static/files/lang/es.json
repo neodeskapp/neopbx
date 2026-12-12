@@ -1715,6 +1715,7 @@
       "escape_again": "Pulsa Escape otra vez para colgar",
       "fax_in": "Fax entrante, {box}",
       "fax_out": "Fax saliente, {box}",
+      "fax_page": "Página {page}",
       "fax_taken": "El fax va a tu buzón de fax.",
       "good_connection": "Buena conexión",
       "hangup": "Colgar",
@@ -1856,11 +1857,22 @@
         "not_received": "No recibido. {reason}",
         "receiving": "Recibiendo página {page}, {speed} kbit/s",
         "receiving_of": "Recibiendo página {page} de {pages}, {speed} kbit/s",
+        "retry": "{reason}, nuevo intento a las {time} ({attempt} de {attempts})",
         "sending_of": "Enviando página {page} de {pages}, {speed} kbit/s",
         "waiting": "Esperando para enviarse"
       },
       "queued_one": "El fax de {count} página va en camino.",
       "queued_other": "El fax de {count} páginas va en camino.",
+      "reason": {
+        "busy": "Ocupado",
+        "failed": "Falló",
+        "fax_failed": "Los faxes no se entendieron",
+        "hung_up": "La otra parte colgó",
+        "no_answer": "Sin respuesta",
+        "timeout": "Tardó demasiado",
+        "trunks_failed": "Ninguna línea libre",
+        "unavailable": "No disponible"
+      },
       "received": "recibido",
       "refuse": {
         "corrupt": "No se puede leer un archivo. Ábrelo, guárdalo como PDF y añádelo de nuevo.",
@@ -6296,6 +6308,7 @@
       "your_room": "Tu sala"
     },
     "chat": {
+      "camera_off": "La cámara está desactivada para NeoPBX. Activa Cámara para NeoPBX en los ajustes del teléfono y vuelve a intentarlo.",
       "camera_unavailable": "No hay cámara disponible en este dispositivo.",
       "choose_file": "Elegir un archivo",
       "choose_photo": "Elegir una foto",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "Número del portapapeles",
       "star": "Asterisco"
     },
+    "fax": {
+      "file_down": "Bajar {name}",
+      "files": "Archivos",
+      "no_camera": "Este dispositivo no tiene cámara para escanear.",
+      "notify_failed": "El fax a {name} no se envió. {reason}",
+      "notify_sent": "El fax a {name} se envió.",
+      "photos": "Fotos",
+      "scan": "Escanear",
+      "scan_again": "Repetir foto",
+      "scan_crop": "Arrastra las esquinas hasta los bordes de la página.",
+      "scan_name": "Escaneo {page}",
+      "scan_use": "Usar página",
+      "share": "Compartir PDF",
+      "switch": "Buzón de voz o fax",
+      "tab_new": "Buzón de voz y fax, {count} nuevos"
+    },
     "push": {
       "check_battery": "El ahorro de batería puede impedir que suenen las llamadas con NeoPBX en segundo plano.",
       "check_do_not_disturb": "No molestar retiene las llamadas. Permite las llamadas de cualquiera para oírlas sonar.",
@@ -6443,6 +6472,7 @@
       "checks_text": "Comprueba que las llamadas llegan a este teléfono con NeoPBX cerrado.",
       "checks_title": "Llamadas con la app cerrada",
       "ended_offline": "La llamada terminó mientras este teléfono estaba sin conexión.",
+      "new_fax": "Fax nuevo",
       "new_voicemail": "Nuevo mensaje de voz",
       "only_while_open": "Esta versión no tiene servicio push, así que las llamadas solo llegan mientras NeoPBX está abierta.",
       "provisional_caller": "Llamada de NeoPBX",
@@ -6469,6 +6499,7 @@
       "fact_quality": "Calidad",
       "fact_queue": "Cola",
       "load_more": "Cargar más",
+      "missed_as_fax": "Llamada perdida, sonaba como un fax",
       "no_extension": "Tu cuenta todavía no tiene extensión.",
       "open_dial_pad": "Abrir el teclado",
       "pause": "Pausar",
@@ -6518,6 +6549,7 @@
       "move_up": "Subir",
       "noise_default": "Reducción de ruido por defecto",
       "notify_calls": "Llamadas entrantes",
+      "notify_fax": "Faxes",
       "notify_hide_preview": "Ocultar remitente y texto del mensaje",
       "notify_hide_preview_hint": "Muestra solo NeoPBX y Mensaje nuevo, sin respuesta rápida.",
       "notify_messages": "Mensajes",

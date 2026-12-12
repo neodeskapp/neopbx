@@ -393,6 +393,10 @@ class _FakeApiCaller implements ApiCaller {
 
   List<Map<String, Object?>> ownDevices = <Map<String, Object?>>[];
   List<Map<String, Object?>> ownCalls = <Map<String, Object?>>[];
+
+  /// The person's fax boxes by id, for a fax call's screen.
+  Map<String, String> faxBoxes = <String, String>{};
+  ApiException? takeFaxError;
   List<Map<String, Object?>> liveCalls = <Map<String, Object?>>[];
   Map<String, String> phonebookNames = <String, String>{};
 
@@ -479,6 +483,39 @@ class _FakeApiCaller implements ApiCaller {
     }
     if (method == 'GET' && path == '/api/me/calls') {
       return <String, Object?>{'items': ownCalls, 'total': ownCalls.length, 'limit': 20, 'offset': 0};
+    }
+    if (method == 'POST' && path.startsWith('/api/calls/') && path.endsWith('/fax')) {
+      if (takeFaxError != null) throw takeFaxError!;
+      return null;
+    }
+    if (method == 'GET' && path == '/api/fax/boxes') {
+      return <String, Object?>{
+        'items': [
+          for (final e in faxBoxes.entries)
+            <String, Object?>{
+              'id': e.key,
+              'department_id': '1',
+              'name': e.value,
+              'kind': 'user',
+              'extension_id': null,
+              'number': '',
+              'fax_number': '',
+              'station_id': '',
+              'header': '',
+              'mail_to': <Object?>[],
+              'mail_members': false,
+              'member_ids': <Object?>[],
+              'automatic': true,
+              'user_id': null,
+              'unread': 0,
+              'created_at': '2026-12-01T00:00:00.000Z',
+              'updated_at': '2026-12-01T00:00:00.000Z',
+            },
+        ],
+        'total': faxBoxes.length,
+        'limit': 200,
+        'offset': 0,
+      };
     }
     if (method == 'GET' && path == '/api/calls/live') {
       return <String, Object?>{'items': liveCalls, 'total': liveCalls.length, 'limit': 50, 'offset': 0};
@@ -635,6 +672,10 @@ class _FakePushAlerts implements PushAlertSink {
       voicemails.add((systemId, messageId));
 
   final List<String> endedOffline = [];
+  final List<(String, String)> faxes = [];
+
+  @override
+  Future<void> fax({required String systemId, required String faxId}) async => faxes.add((systemId, faxId));
 
   @override
   Future<void> callEndedOffline({required String systemId}) async => endedOffline.add(systemId);
@@ -2073,6 +2114,130 @@ void main() {
       expect(service.current?.moveAllowed, isFalse);
     });
 
+    Map<String, Object?> ownCall({
+      required String id,
+      String extension = '',
+      String trunk = 'tr-1',
+      String number = '+493023125417',
+      Map<String, Object?>? fax,
+    }) => <String, Object?>{
+      'id': id,
+      'state': 'answered',
+      'direction': 'outbound',
+      'device_id': 'dev-app-1',
+      'device_name': 'Phone app on Pixel 8',
+      'ringing_device_ids': <Object?>[],
+      'remote': <String, Object?>{
+        'extension_id': '',
+        'extension': extension,
+        'name': 'Nordlicht Bäckerei',
+        'device_id': '',
+        'number': number,
+        'trunk_id': trunk,
+      },
+      'on_hold': false,
+      'emergency': false,
+      'help_line': false,
+      'movable': false,
+      'started_at': now.toIso8601String(),
+      'kind': fax == null ? 'voice' : 'fax',
+      'fax': fax,
+    };
+
+    test('Take as fax: offered on an answered call from outside, and asks the server for it', () async {
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..ownCalls = [ownCall(id: 'srv-fax-1', number: '201')];
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+      await service.call('201');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      service.handleLiveMessage('fernhill', LiveMessage('call.answered', now, const {'type': 'call.answered'}));
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+      expect(service.current?.takeFaxAllowed, isTrue);
+      expect(service.current?.fax, isNull);
+      // A second press while the first request runs asks nothing more.
+      service.takeAsFax();
+      service.takeAsFax();
+      await _pumpMicrotasks();
+      expect(api.requests.where((r) => r.method == 'POST' && r.path == '/api/calls/srv-fax-1/fax'), hasLength(1));
+    });
+
+    test('Take as fax is not offered on a call on hold', () async {
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..ownCalls = [ownCall(id: 'srv-fax-4', number: '201')];
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+      await service.call('201');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      service.handleLiveMessage('fernhill', LiveMessage('call.answered', now, const {'type': 'call.answered'}));
+      await _pumpMicrotasks();
+      expect(service.current?.takeFaxAllowed, isTrue);
+      service.setHeld(true);
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.held);
+      expect(service.current?.takeFaxAllowed, isFalse);
+    });
+
+    test('Take as fax is not offered for a colleague', () async {
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..ownCalls = [ownCall(id: 'srv-fax-2', extension: '201', trunk: '', number: '201')];
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+      await service.call('201');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      service.handleLiveMessage('fernhill', LiveMessage('call.answered', now, const {'type': 'call.answered'}));
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+      expect(service.current?.takeFaxAllowed, isFalse);
+    });
+
+    test('a call that became a fax shows as one, with its box and page', () async {
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..faxBoxes = {'7': 'Clara Fernhill'}
+        ..ownCalls = [ownCall(id: 'srv-fax-3', number: '201')];
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+      await service.call('201');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      api.ownCalls = [
+        ownCall(
+          id: 'srv-fax-3',
+          number: '201',
+          fax: <String, Object?>{
+            'box_id': '7',
+            'direction': 'in',
+            'stage': 'connected',
+            'page': 2,
+            'pages_done': 1,
+            'page_count': 0,
+            'rate_bps': 9600,
+            't38': true,
+          },
+        ),
+      ];
+      service.handleLiveMessage('fernhill', LiveMessage('call.fax', now, const {'type': 'call.fax'}));
+      // The box's name comes with a request of its own.
+      for (var i = 0; i < 50 && (service.current?.fax?.boxName ?? '').isEmpty; i++) {
+        await _pumpMicrotasks();
+      }
+      final fax = service.current?.fax;
+      expect(fax, isNotNull);
+      expect(fax!.incoming, isTrue);
+      expect(fax.page, 2);
+      expect(fax.boxName, 'Clara Fernhill');
+      expect(service.current?.takeFaxAllowed, isFalse, reason: 'a fax is a fax already');
+    });
+
     test('second call swap, join, ask-first transfer, move call, take call, and hangup while reconnecting', () async {
       final s1 = _system('fernhill');
       final api = _FakeApiCaller()
@@ -2779,6 +2944,38 @@ void main() {
         expect(telecom.calls[missed]?.endReason, tc.TelecomEndReason.unanswered);
         expect(missedCalls.map((m) => m.$2.name), ['Jonas Weber']);
       });
+
+      // A call fax detection took from the ringing phones (#1488, #1493): the
+      // server closes the woken call when the fax brought a page and makes
+      // it missed when it brought none.
+      for (final (state, reason, missed) in [
+        ('closed', tc.TelecomEndReason.answeredElsewhere, 0),
+        ('missed', tc.TelecomEndReason.unanswered, 1),
+      ]) {
+        test('a woken call taken as a fax ends $state', () async {
+          await sync([_system('fernhill')]);
+          await startPush();
+          pushApi.items['h-fax'] = [_ringing('h-fax', 'pending-fax')];
+          final provisional = await wake('h-fax');
+          expect(telecom.calls[provisional]?.state, tc.FakeCallState.ringing);
+
+          pushApi.items['h-fax'] = [
+            PushItem(
+              handle: 'h-fax',
+              kind: 'incoming_call',
+              itemId: 'pending-fax',
+              state: state,
+              fromName: 'Nordlicht Bäckerei',
+              fromNumber: '+493023125417',
+            ),
+          ];
+          await Future<void>.delayed(const Duration(milliseconds: 60));
+          await _pumpMicrotasks();
+          expect(telecom.calls[provisional]?.state, tc.FakeCallState.ended);
+          expect(telecom.calls[provisional]?.endReason, reason);
+          expect(missedCalls, hasLength(missed), reason: 'a fax with a page is no missed call');
+        });
+      }
 
       test('a call that stops ringing while the phone shows it leaves the screen', () async {
         await sync([_system('fernhill')]);

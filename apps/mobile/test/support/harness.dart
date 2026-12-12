@@ -36,6 +36,10 @@ import 'package:neopbx/features/contacts/contacts_repository.dart';
 import 'package:neopbx/features/desktop/policy.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/fax/fax_files.dart';
+import 'package:neopbx/features/fax/fax_providers.dart';
+import 'package:neopbx/features/fax/fax_repository.dart';
+import 'package:neopbx/features/fax/fax_scan.dart';
 import 'package:neopbx/features/push/phone_checks.dart';
 import 'package:neopbx/features/push/push_providers.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
@@ -178,6 +182,9 @@ Future<ProviderContainer> pumpApp(
   ChatCacheStore? chatCache,
   ChatLocalNotifier? chatNotifier,
   ChatPlatform? chatPlatform,
+  FaxRepository? faxRepository,
+  FaxFilePlatform? faxFiles,
+  FaxScanner? faxScanner,
 }) async {
   tester.view
     ..physicalSize = size * pixelRatio
@@ -209,6 +216,11 @@ Future<ProviderContainer> pumpApp(
     dialContactsProvider.overrideWithValue(const FakeDialContacts()),
     contactsRepositoryProvider.overrideWithValue(FakeContactsRepository.empty()),
     recentRepositoryProvider.overrideWithValue(FakeRecentRepository.empty()),
+    // No fax unless a test gives the account a fax server: what a plain SIP
+    // account shows (P81).
+    faxRepositoryProvider.overrideWithValue(faxRepository),
+    faxFilePlatformProvider.overrideWithValue(faxFiles ?? FakeFaxFiles()),
+    faxScannerProvider.overrideWithValue(faxScanner ?? FakeFaxScanner()),
     teamRepositoryProvider.overrideWithValue(FakeTeamRepository.empty()),
     chatCacheStoreProvider.overrideWithValue(resolvedCache),
     chatLocalNotifierProvider.overrideWithValue(resolvedNotifier),

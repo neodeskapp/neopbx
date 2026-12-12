@@ -1715,6 +1715,7 @@
       "escape_again": "再按一次 Escape 挂断",
       "fax_in": "来电传真，{box}",
       "fax_out": "外发传真，{box}",
+      "fax_page": "第 {page} 页",
       "fax_taken": "传真将进入你的传真箱。",
       "good_connection": "连接良好",
       "hangup": "挂断",
@@ -1856,11 +1857,22 @@
         "not_received": "未收到。{reason}",
         "receiving": "正在接收第 {page} 页，{speed} kbit/s",
         "receiving_of": "正在接收第 {page} 页，共 {pages} 页，{speed} kbit/s",
+        "retry": "{reason}，将于 {time} 重试（第 {attempt} 次，共 {attempts} 次）",
         "sending_of": "正在发送第 {page} 页，共 {pages} 页，{speed} kbit/s",
         "waiting": "等待发送"
       },
       "queued_one": "{count} 页的传真正在发送。",
       "queued_other": "{count} 页的传真正在发送。",
+      "reason": {
+        "busy": "占线",
+        "failed": "失败",
+        "fax_failed": "传真机之间无法通信",
+        "hung_up": "对方已挂断",
+        "no_answer": "无人接听",
+        "timeout": "耗时太长",
+        "trunks_failed": "没有空闲线路",
+        "unavailable": "无法接通"
+      },
       "received": "已收到",
       "refuse": {
         "corrupt": "有文件无法读取。请打开它，另存为 PDF 后重新添加。",
@@ -6296,6 +6308,7 @@
       "your_room": "你的会议室"
     },
     "chat": {
+      "camera_off": "NeoPBX 的相机已关闭。请在手机设置中为 NeoPBX 开启相机，然后重试。",
       "camera_unavailable": "此设备没有可用的摄像头。",
       "choose_file": "选择文件",
       "choose_photo": "选择照片",
@@ -6433,6 +6446,22 @@
       "smart_paste_label": "剪贴板中的号码",
       "star": "星号"
     },
+    "fax": {
+      "file_down": "将 {name} 下移",
+      "files": "文件",
+      "no_camera": "此设备没有可用于扫描的相机。",
+      "notify_failed": "发给 {name} 的传真未发出。{reason}",
+      "notify_sent": "发给 {name} 的传真已发出。",
+      "photos": "照片",
+      "scan": "扫描",
+      "scan_again": "重拍",
+      "scan_crop": "把四个角拖到页面边缘。",
+      "scan_name": "扫描 {page}",
+      "scan_use": "使用此页",
+      "share": "分享 PDF",
+      "switch": "语音信箱或传真",
+      "tab_new": "语音信箱和传真，{count} 条新项目"
+    },
     "push": {
       "check_battery": "NeoPBX 在后台时，省电功能可能让来电不响铃。",
       "check_do_not_disturb": "勿扰模式拦住了来电。允许所有人的来电才能听到响铃。",
@@ -6443,6 +6472,7 @@
       "checks_text": "检查 NeoPBX 关闭时来电能否到达此手机。",
       "checks_title": "应用关闭时的来电",
       "ended_offline": "此手机离线时通话已结束。",
+      "new_fax": "新传真",
       "new_voicemail": "新语音留言",
       "only_while_open": "此版本没有推送服务，因此只有在 NeoPBX 打开时才能接到来电。",
       "provisional_caller": "NeoPBX 来电",
@@ -6469,6 +6499,7 @@
       "fact_quality": "质量",
       "fact_queue": "队列",
       "load_more": "加载更多",
+      "missed_as_fax": "未接来电，听起来像传真机",
       "no_extension": "你的账号还没有分机号。",
       "open_dial_pad": "打开拨号盘",
       "pause": "暂停",
@@ -6518,6 +6549,7 @@
       "move_up": "上移",
       "noise_default": "默认开启降噪",
       "notify_calls": "来电",
+      "notify_fax": "传真",
       "notify_hide_preview": "隐藏发送者和消息正文",
       "notify_hide_preview_hint": "仅显示 NeoPBX 和新消息，不提供快捷回复。",
       "notify_messages": "消息",
