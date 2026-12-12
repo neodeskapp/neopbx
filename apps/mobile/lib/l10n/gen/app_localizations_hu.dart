@@ -1532,6 +1532,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopIncomingTitle => 'Bejövő hívás';
 
   @override
+  String get desktopKeepInTray => 'Az ablak bezárása után fusson tovább a tálcán';
+
+  @override
   String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
 
   @override
@@ -1575,6 +1578,36 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Ez a számítógép';
+
+  @override
+  String get desktopShortcutCallSelection => 'A kijelölt szám hívása';
+
+  @override
+  String get desktopShortcutCopy => 'Másoljon ki egy számot bármelyik programban, és nyomja meg a billentyűparancsot.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Ez a billentyűparancs nem működik. Használj egy módosítóbillentyűt, például Ctrl, Alt vagy Shift, egy billentyűvel, például Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Nincs';
+
+  @override
+  String get desktopShortcutPress => 'Nyomja le a billentyűket, vagy a Backspace-t, ha nem kell';
+
+  @override
+  String get desktopShortcutSelect =>
+      'Jelöljön ki egy számot bármelyik programban, és nyomja meg a billentyűparancsot.';
+
+  @override
+  String get desktopShortcutTaken => 'Egy másik program használja ezt a billentyűparancsot. Válassz másikat.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Ez az asztal nem ad billentyűparancsot alkalmazásoknak, amíg másik program van elöl.';
+
+  @override
+  String get desktopShortcutsTitle => 'Billentyűzet';
 
   @override
   String get desktopSignOutComputer => 'Kijelentkezés erről a számítógépről';
@@ -1623,6 +1656,40 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Név vagy szám';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name hívása';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Hívás innen: $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'A hívások akkor is csörögnek, ha az ablak zárva van.';
+
+  @override
+  String get desktopTrayInCall => 'Hívásban';
+
+  @override
+  String get desktopTrayKeepRunning => 'Fusson tovább';
+
+  @override
+  String get desktopTrayQuit => 'Kilépés';
+
+  @override
+  String get desktopTrayReady => 'Hívásra kész';
+
+  @override
+  String get desktopTrayRinging => 'Hívás csörög';
+
+  @override
+  String get desktopTraySettings => 'Beállítások…';
+
+  @override
+  String get desktopTrayShow => 'A NeoPBX megjelenítése';
 
   @override
   String dialCallAgain(String name, String number) {

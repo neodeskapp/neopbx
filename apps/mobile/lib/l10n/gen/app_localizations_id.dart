@@ -1529,6 +1529,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopIncomingTitle => 'Panggilan masuk';
 
   @override
+  String get desktopKeepInTray => 'Tetap berjalan di baki sistem saat jendela ditutup';
+
+  @override
   String get desktopLinkEmergency => 'Ini nomor darurat. Periksa sebelum menelepon.';
 
   @override
@@ -1572,6 +1575,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Komputer ini';
+
+  @override
+  String get desktopShortcutCallSelection => 'Telepon nomor yang dipilih';
+
+  @override
+  String get desktopShortcutCopy => 'Salin nomor di program apa pun lalu tekan pintasannya.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Pintasan ini tidak berfungsi. Pakai tombol pengubah seperti Ctrl, Alt, atau Shift dengan satu tombol, misalnya Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Tidak ada';
+
+  @override
+  String get desktopShortcutPress => 'Tekan tombolnya, atau Backspace untuk tidak ada';
+
+  @override
+  String get desktopShortcutSelect => 'Pilih nomor di program apa pun lalu tekan pintasannya.';
+
+  @override
+  String get desktopShortcutTaken => 'Program lain memakai pintasan ini. Pilih yang lain.';
+
+  @override
+  String get desktopShortcutWayland => 'Desktop ini tidak memberi aplikasi pintasan saat program lain berada di depan.';
+
+  @override
+  String get desktopShortcutsTitle => 'Keyboard';
 
   @override
   String get desktopSignOutComputer => 'Keluar dari komputer ini';
@@ -1620,6 +1651,40 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nama atau nomor';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Telepon $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Telepon dari $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Panggilan tetap berdering saat jendela tertutup.';
+
+  @override
+  String get desktopTrayInCall => 'Dalam panggilan';
+
+  @override
+  String get desktopTrayKeepRunning => 'Tetap berjalan';
+
+  @override
+  String get desktopTrayQuit => 'Keluar';
+
+  @override
+  String get desktopTrayReady => 'Siap menelepon';
+
+  @override
+  String get desktopTrayRinging => 'Ada panggilan berdering';
+
+  @override
+  String get desktopTraySettings => 'Pengaturan…';
+
+  @override
+  String get desktopTrayShow => 'Tampilkan NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

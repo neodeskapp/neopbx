@@ -199,7 +199,8 @@ func TestBoxesKeepTheirNumberAndWhoReadsThem(t *testing.T) {
 			}
 			return strings.Join(out, ", ")
 		}
-		if got := names(jana, access.Scope{}); got != "Jana's fax" {
+		// The default department has the box the server made for it (migration 0063).
+		if got := names(jana, access.Scope{}); got != "Jana's fax, Main" {
 			t.Errorf("Jana reads %q", got)
 		}
 		if got := names(tom, access.Scope{}); got != "Sales fax, Team fax" {
@@ -278,7 +279,7 @@ func TestAReceivedFaxBecomesAPDFAndGoesOutByMail(t *testing.T) {
 		token := newToken()
 		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: "c1", at: f.now})
 		f.s.RunOnce(f.ctx)
-		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}}, 10, 0)
+		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 10, 0)
 		if len(list) != 1 || list[0].Status != StatusReceiving || list[0].RemoteNumber != "+493023125950" {
 			t.Fatalf("while receiving: %+v", list)
 		}
@@ -328,7 +329,7 @@ func TestAFaxThatIsNoImageIsRecordedAsFailed(t *testing.T) {
 		_ = os.WriteFile(f.s.spoolFile(token), []byte("II*\x00garbage that a stranger sent"), 0o640)
 		f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{Status: "FAILED", Error: "HANGUP", Outcome: engine.OutcomeAnswered}})
 		f.s.RunOnce(f.ctx)
-		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}}, 10, 0)
+		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}, EditScope: access.Scope{All: true}}, 10, 0)
 		if len(list) != 1 || list[0].Status != StatusFailed || list[0].Error != "hung_up" || list[0].HasDocument {
 			t.Fatalf("faxes %+v", list)
 		}

@@ -1532,6 +1532,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopIncomingTitle => 'Llamada entrante';
 
   @override
+  String get desktopKeepInTray => 'Seguir en la bandeja del sistema al cerrar la ventana';
+
+  @override
   String get desktopLinkEmergency => 'Es un número de emergencia. Compruébalo antes de llamar.';
 
   @override
@@ -1575,6 +1578,35 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Este ordenador';
+
+  @override
+  String get desktopShortcutCallSelection => 'Llamar al número seleccionado';
+
+  @override
+  String get desktopShortcutCopy => 'Copia un número en cualquier programa y pulsa el atajo.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Este atajo no funciona. Usa una tecla modificadora como Ctrl, Alt o Mayús con una tecla, por ejemplo Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Ninguna';
+
+  @override
+  String get desktopShortcutPress => 'Pulsa las teclas, o Retroceso para ninguna';
+
+  @override
+  String get desktopShortcutSelect => 'Selecciona un número en cualquier programa y pulsa el atajo.';
+
+  @override
+  String get desktopShortcutTaken => 'Otro programa usa este atajo. Elige otro.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Este escritorio no deja a las apps tener atajos mientras otro programa está delante.';
+
+  @override
+  String get desktopShortcutsTitle => 'Teclado';
 
   @override
   String get desktopSignOutComputer => 'Cerrar sesión en este ordenador';
@@ -1623,6 +1655,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nombre o número';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Llamar a $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Llamar desde $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Las llamadas siguen sonando con la ventana cerrada.';
+
+  @override
+  String get desktopTrayInCall => 'En una llamada';
+
+  @override
+  String get desktopTrayKeepRunning => 'Seguir activo';
+
+  @override
+  String get desktopTrayQuit => 'Salir';
+
+  @override
+  String get desktopTrayReady => 'Listo para llamar';
+
+  @override
+  String get desktopTrayRinging => 'Está sonando una llamada';
+
+  @override
+  String get desktopTraySettings => 'Ajustes…';
+
+  @override
+  String get desktopTrayShow => 'Mostrar NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

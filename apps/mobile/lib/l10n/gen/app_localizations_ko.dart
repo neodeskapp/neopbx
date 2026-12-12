@@ -1519,6 +1519,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopIncomingTitle => '수신 전화';
 
   @override
+  String get desktopKeepInTray => '창을 닫아도 트레이에서 계속 실행';
+
+  @override
   String get desktopLinkEmergency => '긴급 번호입니다. 전화하기 전에 확인하세요.';
 
   @override
@@ -1561,6 +1564,33 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => '이 컴퓨터';
+
+  @override
+  String get desktopShortcutCallSelection => '선택한 번호로 전화';
+
+  @override
+  String get desktopShortcutCopy => '아무 프로그램에서 번호를 복사하고 단축키를 누르세요.';
+
+  @override
+  String get desktopShortcutInvalid => '이 단축키는 쓸 수 없습니다. Ctrl, Alt, Shift 같은 보조 키와 키 하나를 함께 쓰세요. 예: Ctrl+Shift+D';
+
+  @override
+  String get desktopShortcutNone => '없음';
+
+  @override
+  String get desktopShortcutPress => '키를 누르세요. 없애려면 Backspace';
+
+  @override
+  String get desktopShortcutSelect => '아무 프로그램에서 번호를 선택하고 단축키를 누르세요.';
+
+  @override
+  String get desktopShortcutTaken => '다른 프로그램이 이 단축키를 쓰고 있습니다. 다른 것을 고르세요.';
+
+  @override
+  String get desktopShortcutWayland => '이 데스크톱은 다른 프로그램이 앞에 있는 동안 앱에 단축키를 주지 않습니다.';
+
+  @override
+  String get desktopShortcutsTitle => '키보드';
 
   @override
   String get desktopSignOutComputer => '이 컴퓨터에서 로그아웃';
@@ -1607,6 +1637,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get desktopStripSearch => '이름 또는 번호';
+
+  @override
+  String desktopTrayCall(String name) {
+    return '$name에게 전화';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return '$system에서 전화 걸기';
+  }
+
+  @override
+  String get desktopTrayCloseText => '창을 닫아도 전화가 울립니다.';
+
+  @override
+  String get desktopTrayInCall => '통화 중';
+
+  @override
+  String get desktopTrayKeepRunning => '계속 실행';
+
+  @override
+  String get desktopTrayQuit => '종료';
+
+  @override
+  String get desktopTrayReady => '전화 걸 준비 완료';
+
+  @override
+  String get desktopTrayRinging => '전화가 울리고 있습니다';
+
+  @override
+  String get desktopTraySettings => '설정…';
+
+  @override
+  String get desktopTrayShow => 'NeoPBX 보기';
 
   @override
   String dialCallAgain(String name, String number) {

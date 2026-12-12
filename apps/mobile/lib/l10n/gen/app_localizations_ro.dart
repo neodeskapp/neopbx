@@ -1531,6 +1531,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopIncomingTitle => 'Apel primit';
 
   @override
+  String get desktopKeepInTray => 'Rămâi activ în zona de notificare când închizi fereastra';
+
+  @override
   String get desktopLinkEmergency => 'Acesta este un număr de urgență. Verifică-l înainte să suni.';
 
   @override
@@ -1574,6 +1577,35 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get desktopSessionsThisComputer => 'Acest computer';
+
+  @override
+  String get desktopShortcutCallSelection => 'Sună la numărul selectat';
+
+  @override
+  String get desktopShortcutCopy => 'Copiază un număr în orice program și apasă comanda rapidă.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Această comandă rapidă nu merge. Folosește o tastă de modificare precum Ctrl, Alt sau Shift cu o tastă, de exemplu Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Niciuna';
+
+  @override
+  String get desktopShortcutPress => 'Apasă tastele sau Backspace pentru niciuna';
+
+  @override
+  String get desktopShortcutSelect => 'Selectează un număr în orice program și apasă comanda rapidă.';
+
+  @override
+  String get desktopShortcutTaken => 'Alt program folosește această comandă rapidă. Alege alta.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Acest desktop nu dă aplicațiilor comenzi rapide cât timp alt program este în față.';
+
+  @override
+  String get desktopShortcutsTitle => 'Tastatură';
 
   @override
   String get desktopSignOutComputer => 'Deconectează-te de pe acest computer';
@@ -1622,6 +1654,40 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get desktopStripSearch => 'Nume sau număr';
+
+  @override
+  String desktopTrayCall(String name) {
+    return 'Apelează $name';
+  }
+
+  @override
+  String desktopTrayCallFrom(String system) {
+    return 'Apelează din $system';
+  }
+
+  @override
+  String get desktopTrayCloseText => 'Apelurile sună și când fereastra este închisă.';
+
+  @override
+  String get desktopTrayInCall => 'În apel';
+
+  @override
+  String get desktopTrayKeepRunning => 'Rămâi activ';
+
+  @override
+  String get desktopTrayQuit => 'Ieșire';
+
+  @override
+  String get desktopTrayReady => 'Gata de apel';
+
+  @override
+  String get desktopTrayRinging => 'Sună un apel';
+
+  @override
+  String get desktopTraySettings => 'Setări…';
+
+  @override
+  String get desktopTrayShow => 'Arată NeoPBX';
 
   @override
   String dialCallAgain(String name, String number) {

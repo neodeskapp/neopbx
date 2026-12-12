@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/report-schedules/{id}/runs",
+ "id": "GET /api/users/{id}/fax",
  "request": {
-  "method": "HEAD",
-  "path": "/api/report-schedules/999999999/runs"
+  "method": "GET",
+  "path": "/api/users/999999999/fax"
  },
  "answers": [
   {
@@ -27,15 +27,18 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "system_admin"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -55,12 +58,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission number.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "group_admin",
     "manager",
+    "system_admin",
     "owner"
    ],
    "status": 404,
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "account_not_found",
+     "error": "This account does not exist.",
+     "success": false
+    }
    }
   }
  ]

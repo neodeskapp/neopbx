@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -250,7 +252,23 @@ func UpdateDepartment(ctx context.Context, tx *store.Tx, d Department) error {
 	return err
 }
 
-// DeleteDepartment removes an empty department that is not the default.
+var departmentCleanups struct {
+	sync.Mutex
+	fns []func(ctx context.Context, tx *store.Tx, department int64) error
+}
+
+// RegisterDepartmentCleanup adds a function DeleteDepartment runs in its
+// transaction before the department goes, for what a part made for the
+// department itself (its automatic fax box). A package calls it from
+// init.
+func RegisterDepartmentCleanup(fn func(ctx context.Context, tx *store.Tx, department int64) error) {
+	departmentCleanups.Lock()
+	defer departmentCleanups.Unlock()
+	departmentCleanups.fns = append(departmentCleanups.fns, fn)
+}
+
+// DeleteDepartment removes an empty department that is not the default,
+// with what the parts made for it (RegisterDepartmentCleanup).
 func DeleteDepartment(ctx context.Context, tx *store.Tx, id int64) error {
 	d, ok, err := GetDepartment(ctx, tx, id)
 	if err != nil || !ok {
@@ -261,6 +279,14 @@ func DeleteDepartment(ctx context.Context, tx *store.Tx, id int64) error {
 	}
 	if d.Members > 0 {
 		return ErrDepartmentNotEmpty
+	}
+	departmentCleanups.Lock()
+	fns := slices.Clone(departmentCleanups.fns)
+	departmentCleanups.Unlock()
+	for _, fn := range fns {
+		if err := fn(ctx, tx, id); err != nil {
+			return err
+		}
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM departments WHERE id = ?`, id)
 	return err

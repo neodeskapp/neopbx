@@ -433,7 +433,8 @@ func TestFaxUnreadAndForwardForWhoReadsTheFax(t *testing.T) {
 }
 
 // Fax events reach whoever may read the fax, on the console's events
-// socket: the box's readers and fax.view in its department, and nobody of
+// socket: the box's readers, fax.edit in its department and fax.view
+// there for every box but a person's own (decision P107), and nobody of
 // another department.
 func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
@@ -467,23 +468,30 @@ func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
 		}
 		assertNoLiveEvent(t, benSock, 500*time.Millisecond, is(w.salesBox, "unread"), "ben, of another department")
 
-		// Ben's own box: ben, and fax.view in his department, but not fax.view
-		// in another one (vic sees the main department's faxes, vera sales')
+		// Ben's own box: ben, and fax.edit in his department, but not
+		// fax.view, in his department or another one (decision P107: vic
+		// sees the main department's box, not ben's; vera sales')
 		ls.addUser(w.owner, "vic", defaultDepartment(t, w.owner), "fax_reader")
-		vicSock, _ := ls.dial(ls.login("vic", "vic-password", "192.0.2.207"))
+		vic := ls.login("vic", "vic-password", "192.0.2.207")
+		vicSock, _ := ls.dial(vic)
+		ownerSock, _ := ls.dial(w.owner)
 		w.tina.sendFax(map[string]string{"box_id": w.salesBox, "number": "887"}, faxPNG()).want(t, 201, "tina to ben")
-		if waitLiveEvent(t, benSock, 3*time.Second, is(w.benBox, "received")) == nil {
-			t.Error("ben got no fax.changed for his own box")
+		ev := waitLiveEvent(t, benSock, 3*time.Second, is(w.benBox, "received"))
+		if ev == nil {
+			t.Fatal("ben got no fax.changed for his own box")
 		}
-		if waitLiveEvent(t, vicSock, 3*time.Second, is(w.benBox, "received")) == nil {
-			t.Error("vic, whose fax.view reaches ben's department, got no fax.changed")
+		if waitLiveEvent(t, ownerSock, 3*time.Second, is(w.benBox, "received")) == nil {
+			t.Error("the owner, whose fax.edit reaches ben's department, got no fax.changed")
 		}
+		assertNoLiveEvent(t, vicSock, 500*time.Millisecond, is(w.benBox, "received"), "vic, whose fax.view reaches ben's department but not his own box")
 		assertNoLiveEvent(t, veraSock, 500*time.Millisecond, is(w.benBox, "received"), "vera, whose fax.view reaches only sales")
+		if a := vic.do("GET", "/api/faxes/"+ev["fax"].(map[string]any)["id"].(string), nil); a.status != 404 {
+			t.Errorf("vic reads ben's fax over HTTP: %d", a.status)
+		}
 
 		// A team's box: who gets its events is exactly who may read the
 		// fax over HTTP, also after a member left the box while the socket
 		// stays open
-		ownerSock, _ := ls.dial(w.owner)
 		team := w.owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Team fax", "kind": "shared", "department_id": w.sales,
 			"number": "889", "member_ids": []string{w.tinaID}}).want(t, 201, "team box").data()["id"].(string)
 		socks := []struct {
@@ -515,31 +523,48 @@ func TestFaxLiveEventsReachTheBoxsReaders(t *testing.T) {
 }
 
 // mine=true lists only the boxes one reads oneself and their faxes, as
-// the web caller's Fax tab shows them, without what fax.view reaches.
+// the web caller's Fax tab shows them, without what fax.view and fax.edit
+// reach.
 func TestFaxListsOfOnesOwnBoxes(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, map[string]string{"NEOPBX_MEDIA_DIR": t.TempDir(), "NEOPBX_ASTERISK_SPOOL_DIR": t.TempDir()})
 		w := newFaxWorld(t, s)
 		s.addUser(w.owner, "vic", defaultDepartment(t, w.owner), "fax_reader")
 		vic := s.login("vic", "vic-password", "192.0.2.208")
+		// Head office is the main department's own box, which vic reads as
+		// a member; ben's own box neither fax.view (decision P107) nor
+		// mine=true reaches; fax.edit reaches it, but not with mine=true.
 		for _, c := range []struct {
 			name, path, want string
 			who              *client
 		}{
-			{"vic's boxes, by fax.view", "/api/fax/boxes", "Ben's fax", vic},
-			{"vic's own boxes", "/api/fax/boxes?mine=true", "", vic},
-			{"tina's own boxes", "/api/fax/boxes?mine=true", "Sales fax", w.tina},
-			{"vera's own boxes, as a member of sales", "/api/fax/boxes?mine=true", "Sales fax", w.vera},
+			{"vic's boxes, by fax.view", "/api/fax/boxes", "Head office", vic},
+			{"vic's own boxes", "/api/fax/boxes?mine=true", "Head office", vic},
+			{"tina's own boxes", "/api/fax/boxes?mine=true", "Sales fax, tina", w.tina},
+			{"vera's own boxes, as a member of sales", "/api/fax/boxes?mine=true", "Sales fax, vera", w.vera},
+			{"the owner's boxes, by fax.edit", "/api/fax/boxes?kind=user", "Ben's fax, tina, vera", w.owner},
+			{"the owner's own boxes", "/api/fax/boxes?mine=true", "Head office", w.owner},
 		} {
 			if got := namesOf(c.who.do("GET", c.path, nil).want(t, 200, c.name).items()); got != c.want {
 				t.Errorf("%s: %q, want %q", c.name, got, c.want)
 			}
 		}
-		if n := len(vic.do("GET", "/api/faxes", nil).want(t, 200, "vic's faxes").items()); n == 0 {
-			t.Error("vic's fax.view shows no faxes")
+		has := func(items []any, id string) bool {
+			for _, it := range items {
+				if it.(map[string]any)["id"] == id {
+					return true
+				}
+			}
+			return false
 		}
-		if items := vic.do("GET", "/api/faxes?mine=true", nil).want(t, 200, "vic's own faxes").items(); len(items) != 0 {
-			t.Errorf("vic reads no box, yet mine=true lists %d faxes", len(items))
+		if has(vic.do("GET", "/api/faxes", nil).want(t, 200, "vic's faxes").items(), w.benFax) {
+			t.Error("vic's fax.view lists a fax of ben's own box")
+		}
+		if !has(w.owner.do("GET", "/api/faxes", nil).want(t, 200, "the owner's faxes").items(), w.benFax) {
+			t.Error("the owner's fax.edit does not list ben's fax")
+		}
+		if has(w.owner.do("GET", "/api/faxes?mine=true", nil).want(t, 200, "the owner's own faxes").items(), w.benFax) {
+			t.Error("mine=true lists a fax the owner reaches only by fax.edit")
 		}
 		if items := w.tina.do("GET", "/api/faxes?mine=true&direction=in", nil).want(t, 200, "tina's own faxes").items(); len(items) != 1 {
 			t.Errorf("tina's own received faxes: %d", len(items))

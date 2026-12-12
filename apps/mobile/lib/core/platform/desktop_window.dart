@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -124,16 +126,44 @@ abstract interface class DesktopWindow {
   Future<Rect?> frame();
 
   Future<void> setFrame(Rect frame);
+
+  /// Brings the window up and gives it the keyboard (from the tray or the
+  /// shortcut).
+  Future<void> show();
+
+  /// Hides the window; the tray brings it back.
+  Future<void> hide();
+
+  /// While on, closing the window hides it: the tray is there to bring it
+  /// back and to quit.
+  Future<void> setCloseToTray(bool on);
+
+  /// Ends the app, giving back the screen edge first.
+  Future<void> quit();
+
+  /// The person closed the window while [setCloseToTray] is on: the app
+  /// decides whether it keeps running in the tray or quits.
+  Stream<void> get closeRequests;
 }
 
 /// [DesktopWindow] over `org.neopbx.app/desktop_window`, in the runners
 /// (`windows/runner/desktop_window.cpp`, `linux/runner/desktop_window.cc`,
 /// `macos/Runner/AppDelegate.swift`).
 class PlatformDesktopWindow implements DesktopWindow {
-  const PlatformDesktopWindow([MethodChannel? channel]) : _channel = channel ?? defaultChannel;
+  PlatformDesktopWindow([MethodChannel? channel]) : _channel = channel ?? defaultChannel {
+    _channel.setMethodCallHandler((call) async {
+      // Answered at once: the runner hides the window itself only when
+      // nobody answers.
+      if (call.method == 'onClose') _closes.add(null);
+    });
+  }
 
   static const defaultChannel = MethodChannel('org.neopbx.app/desktop_window');
   final MethodChannel _channel;
+  final _closes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get closeRequests => _closes.stream;
 
   @override
   Future<DockCapabilities> capabilities() async {
@@ -161,11 +191,25 @@ class PlatformDesktopWindow implements DesktopWindow {
   }
 
   @override
-  Future<void> undock() async {
+  Future<void> undock() => _call('undock');
+
+  @override
+  Future<void> show() => _call('show');
+
+  @override
+  Future<void> hide() => _call('hide');
+
+  @override
+  Future<void> setCloseToTray(bool on) => _call('closeToTray', on);
+
+  @override
+  Future<void> quit() => _call('quit');
+
+  Future<void> _call(String method, [Object? args]) async {
     try {
-      await _channel.invokeMethod<void>('undock');
+      await _channel.invokeMethod<void>(method, args);
     } on MissingPluginException {
-      // As above.
+      // A host without the runner's channel: the window stays as it is.
     }
   }
 
@@ -228,6 +272,13 @@ class FixedDesktopWindow implements DesktopWindow {
 
   final DockCapabilities caps;
   final List<ScreenInfo> screenList;
+  final _closes = StreamController<void>.broadcast();
+
+  /// The person clicks the window's close button.
+  void close() => _closes.add(null);
+
+  @override
+  Stream<void> get closeRequests => _closes.stream;
   final docks = <({DockEdge edge, int width, int reserve, bool focus})>[];
   int undocks = 0;
 
@@ -260,4 +311,20 @@ class FixedDesktopWindow implements DesktopWindow {
 
   @override
   Future<void> undock() async => undocks++;
+
+  /// What happened to the window, in order: show, hide, quit.
+  final events = <String>[];
+  bool closeToTray = false;
+
+  @override
+  Future<void> show() async => events.add('show');
+
+  @override
+  Future<void> hide() async => events.add('hide');
+
+  @override
+  Future<void> setCloseToTray(bool on) async => closeToTray = on;
+
+  @override
+  Future<void> quit() async => events.add('quit');
 }

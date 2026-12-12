@@ -61,7 +61,17 @@ type Options struct {
 	// MailRootCAs are the certificates the fax mailbox's must chain to;
 	// nil is the system's. Tests set their own.
 	MailRootCAs *x509.CertPool
+	// Conversions is how many uploads are turned into fax pages at once;
+	// zero means two. An upload waits up to ConvertWait (zero: 30
+	// seconds) for its turn and is then refused with ErrBusy (#490).
+	Conversions int
+	ConvertWait time.Duration
 }
+
+// SendWindow is the time the setting max_faxes_per_10_minutes counts a
+// person's faxes from the console or the API in (#490). Mail to fax has
+// its own limit (max_per_hour).
+const SendWindow = 10 * time.Minute
 
 // Service runs fax: the boxes the engine resolves, the faxes received,
 // the queue of faxes to send, mails and retention.
@@ -80,6 +90,11 @@ type Service struct {
 
 	mail     mailState
 	mailWake chan struct{}
+
+	// converting holds a token per upload being turned into pages.
+	converting chan struct{}
+	sendsMu    sync.Mutex
+	sends      map[int64][]time.Time
 
 	// pages draws page pictures and previews (pages.go); forwards
 	// counts the faxes people forward by mail (forward.go).
@@ -132,7 +147,14 @@ func New(o Options) *Service {
 	if o.Zone == nil {
 		o.Zone = time.UTC
 	}
-	s := &Service{o: o, wake: make(chan struct{}, 1), mailWake: make(chan struct{}, 1)}
+	if o.Conversions <= 0 {
+		o.Conversions = 2
+	}
+	if o.ConvertWait <= 0 {
+		o.ConvertWait = 30 * time.Second
+	}
+	s := &Service{o: o, wake: make(chan struct{}, 1), mailWake: make(chan struct{}, 1),
+		converting: make(chan struct{}, o.Conversions), sends: map[int64][]time.Time{}}
 	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}, lines: map[string]int64{}})
 	return s
 }
@@ -183,6 +205,59 @@ func (s *Service) Changed(ctx context.Context) {
 	s.mu.Unlock()
 	for _, fn := range fns {
 		fn()
+	}
+}
+
+// Ensure makes the boxes of people and departments that have none yet
+// (EnsureBoxes) and reads the boxes again when it made one.
+func (s *Service) Ensure(ctx context.Context) error {
+	made, err := EnsureBoxes(ctx, s.o.DB, s.now())
+	if err != nil || !made {
+		return err
+	}
+	return s.Reload(ctx)
+}
+
+// AllowSend counts a fax a person sends from the console or the API. It
+// reports false, with the wait until the oldest one in the window falls
+// out, when they sent the setting max_faxes_per_10_minutes in the last
+// SendWindow.
+func (s *Service) AllowSend(accountID int64) (bool, time.Duration) {
+	now := s.now()
+	limit := s.Settings().MaxFaxesPer10Minutes
+	s.sendsMu.Lock()
+	defer s.sendsMu.Unlock()
+	kept := s.sends[accountID][:0]
+	for _, t := range s.sends[accountID] {
+		if now.Sub(t) < SendWindow {
+			kept = append(kept, t)
+		}
+	}
+	if len(kept) >= limit {
+		s.sends[accountID] = kept
+		return false, SendWindow - now.Sub(kept[0])
+	}
+	s.sends[accountID] = append(kept, now)
+	for id, list := range s.sends {
+		if len(list) == 0 || now.Sub(list[len(list)-1]) >= SendWindow {
+			delete(s.sends, id)
+		}
+	}
+	return true, 0
+}
+
+// convertTurn waits for a free converter; release gives it back. It fails
+// with ErrBusy when none is free within ConvertWait.
+func (s *Service) convertTurn(ctx context.Context) (release func(), err error) {
+	t := time.NewTimer(s.o.ConvertWait)
+	defer t.Stop()
+	select {
+	case s.converting <- struct{}{}:
+		return func() { <-s.converting }, nil
+	case <-t.C:
+		return nil, ErrBusy
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
 }
 
@@ -401,6 +476,9 @@ func (s *Service) Run(ctx context.Context) {
 	s.running.Add(1)
 	defer s.running.Done()
 	s.recover(ctx)
+	if err := s.Ensure(ctx); err != nil {
+		logging.Logf("fax", "WARN: making the fax boxes: %v", err)
+	}
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	hourly := time.NewTicker(time.Hour)
@@ -616,6 +694,18 @@ func (s *Service) sweep(ctx context.Context) {
 				}
 			}
 		}
+	}
+	if files, n, err := s.removeOrphanBoxes(ctx); err != nil {
+		logging.Logf("fax", "WARN: the boxes of deleted extensions: %v", err)
+	} else if n > 0 {
+		s.RemoveFolders(files)
+		logging.Logf("fax", "deleted %d fax boxes of deleted extensions", n)
+		if err := s.Reload(ctx); err != nil {
+			logging.Logf("fax", "WARN: reload: %v", err)
+		}
+	}
+	if err := s.Ensure(ctx); err != nil {
+		logging.Logf("fax", "WARN: making the fax boxes: %v", err)
 	}
 	s.removeOrphans(ctx, now)
 	s.pruneMail(ctx)

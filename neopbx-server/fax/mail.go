@@ -250,7 +250,7 @@ func (s *Service) mailReport(ctx context.Context, f Fax) error {
 // fax.error.<code> in the language files.
 var ErrorCodes = []string{"busy", "no_answer", "unavailable", "trunks_failed", "no_route", "barred", "blocked", "refused",
 	"unknown_number", "fax_failed", "hung_up", "timeout", "incomplete", "no_pages", "too_large", "no_extension",
-	"recipient_invalid", "cancelled", "failed"}
+	"recipient_invalid", "sender_left", "cancelled", "failed"}
 
 // ErrorKey is the language key of an error code.
 func ErrorKey(code string) string {
