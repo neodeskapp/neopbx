@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/ui/Icon.svelte';
+	import { listBoxes } from '#lib/api/fax.ts';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -245,7 +246,21 @@
 			);
 		});
 	});
-	const names = $derived(callNameLookupFrom(filters));
+	// The names of the fax boxes in reach, for fax calls; read once a fax call shows
+	let faxBoxNames = $state.raw(new Map<string, string>());
+	let faxBoxesAsked = false;
+	$effect(() => {
+		if (faxBoxesAsked || !rows.some((c) => c.kind === 'fax')) return;
+		faxBoxesAsked = true;
+		listBoxes({ limit: 500, offset: 0 }).then(
+			(p) => (faxBoxNames = new Map(p.items.map((b) => [b.id, b.name]))),
+			() => {}
+		);
+	});
+	const names = $derived({
+		...callNameLookupFrom(filters),
+		faxBox: (id: string) => faxBoxNames.get(id) ?? ''
+	});
 	const quickQueues = $derived((filters?.queues ?? []).slice(0, 3));
 
 	// Live call.ended updates over WebSocket (zero polling loop)

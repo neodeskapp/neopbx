@@ -5,6 +5,7 @@
  * extraction, and transcript playback synchronisation.
  */
 
+import { faxCallBox } from '#lib/fax/calls.ts';
 import type { Call, CallFilters, CallLeg, CallQuality, CallQuery, CallSegment } from '#lib/api/calls.ts';
 import { DIRECTION_KEY, OUTCOME_KEY, RESULT_KEY } from '#lib/calls/calllog.ts';
 import { dayStart, formatClock, formatDuration, formatPhone, shiftDay } from '#lib/i18n/format.ts';
@@ -138,6 +139,8 @@ export interface CallNameLookup {
 	trunk(id: string): string;
 	department(id: string): string;
 	queue(id: string): string;
+	/** A fax box's name, for fax calls; '' when it is out of sight */
+	faxBox?(id: string): string;
 }
 
 export function callNameLookupFrom(f: CallFilters | null): CallNameLookup {
@@ -272,8 +275,8 @@ export function callRowSummaryParts(
 	}
 
 	if (c.kind === 'fax') {
-		// A fax call is a fax, never a missed or answered voice call
-		parts.push(t('fax.call_fax'));
+		// A fax call is a fax, never a missed or answered voice call: its box and direction say it
+		parts.push(faxCallBox(c.direction, names.faxBox?.(c.fax_box_id ?? '') ?? '', t));
 	} else if (c.missed_as_fax) {
 		parts.push(t('caller.recent.missed_fax'));
 	} else if (isMissedCall(c)) {

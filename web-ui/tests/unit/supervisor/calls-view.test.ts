@@ -183,7 +183,11 @@ describe('call presentation helpers', () => {
 			has_transcript: false
 		});
 		const parts = callRowSummaryParts(fax, NAMES, T);
-		expect(parts).toContain(T('fax.call_fax'));
+		// The direction alone while the box is out of sight, its name when it is known
+		expect(parts).toContain(T('fax.call_in'));
+		expect(
+			callRowSummaryParts(fax, { ...NAMES, faxBox: (id) => (id === '3' ? 'Office fax' : '') }, T)
+		).toContain(T('fax.call_into', { box: 'Office fax' }));
 		expect(parts).not.toContain(T('calls.outcome_no_answer'));
 		const missed = sampleCall({
 			missed_as_fax: true,
