@@ -135,6 +135,25 @@ void main() {
       expect(calls.done, ['answer', 'hangUp', 'decline', 'hangUp']);
     });
 
+    test('with no call, a press that still reaches the app does nothing', () async {
+      final (:c, :buttons, :calls) = start();
+      await _settle();
+      expect(buttons.active, [false], reason: 'the buttons are the music player\'s');
+      for (final b in HeadsetButton.values) {
+        buttons.press(b);
+      }
+      await _settle();
+      expect(calls.done, isEmpty);
+      // A call that just ended, still on screen as moved: nothing either.
+      calls.set(_call(CallPhase.moved));
+      for (final b in HeadsetButton.values) {
+        buttons.press(b);
+      }
+      await _settle();
+      expect(calls.done, isEmpty);
+      c.dispose();
+    });
+
     test('the microphone button mutes and unmutes a running call, and nothing without a microphone', () async {
       final (c: _, :buttons, :calls) = start(_call(CallPhase.active));
       await _settle();
