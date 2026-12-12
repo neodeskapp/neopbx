@@ -43,6 +43,16 @@ function box(over: Partial<FaxBox>): FaxBox {
 		unread: 0,
 		created_at: at,
 		updated_at: at,
+		allowed: {
+			read: true,
+			send: true,
+			retry: true,
+			cancel: true,
+			delete: true,
+			unread: true,
+			forward: true,
+			edit: true
+		},
 		...over
 	};
 }

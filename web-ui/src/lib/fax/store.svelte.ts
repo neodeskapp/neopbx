@@ -8,7 +8,8 @@
  * a fax that arrived is handed to the page (onArrived).
  *
  * What a person may do with a fax is the server's to say: allows() asks
- * the scope first and falls back to what the fax's state permits.
+ * the scope first, then the box's `allowed` (what the server lets the
+ * person do with that box) together with what the fax's state permits.
  */
 
 import { ApiError } from '#lib/api/client.ts';
@@ -155,6 +156,36 @@ export class FaxStore {
 	allows(f: Fax, action: FaxAction): boolean {
 		const said = this.scope.allows?.(f, action);
 		if (said !== undefined) return said;
+		return this.allowedByBox(f, action) && this.allowedByState(f, action);
+	}
+
+	/**
+	 * What the server says the person may do with the fax's box (its
+	 * `allowed`, decision P107), for the actions it names; a box from a
+	 * server without the member leaves it to the fax's state.
+	 */
+	private allowedByBox(f: Fax, action: FaxAction): boolean {
+		const a = this.boxes.find((b) => b.id === f.box_id)?.allowed;
+		if (!a) return true;
+		switch (action) {
+			case 'cancel':
+				return a.cancel;
+			case 'retry':
+				return a.retry;
+			case 'forward':
+				return a.forward;
+			case 'unread':
+				return a.unread;
+			case 'delete':
+				return a.delete;
+			default:
+				// Answering opens the sender with the boxes one may send from
+				return true;
+		}
+	}
+
+	/** What the fax's state permits */
+	private allowedByState(f: Fax, action: FaxAction): boolean {
 		const p = this.progress[f.id];
 		const live = isLive(f, p);
 		switch (action) {

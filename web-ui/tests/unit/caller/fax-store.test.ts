@@ -1,7 +1,7 @@
 /**
- * The shared fax store's word on what can be done with a fax: the fax's
- * state by default, the scope's answer where it gives one (the console
- * passes what the server allows in a colleague's box).
+ * The shared fax store's word on what can be done with a fax: the box's
+ * `allowed` from the server together with the fax's state, the state alone
+ * for a box without it, and the scope's answer where it gives one.
  */
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
@@ -68,6 +68,34 @@ describe('what the fax store offers', () => {
 		store.canSend = false;
 		expect(store.allows(received, 'answer')).toBe(false);
 		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'new_to')).toBe(false);
+	});
+
+	test("asks the box's allowed together with the state, and the state alone without it", () => {
+		const store = new FaxStore({ mine: false });
+		const allowed = {
+			read: true,
+			send: false,
+			retry: true,
+			cancel: true,
+			delete: false,
+			unread: true,
+			forward: false,
+			edit: true
+		};
+		// fax.edit on a colleague's own box: retry and cancel, no delete, no forward
+		store.boxes = [{ id: '2', allowed } as unknown as FaxStore['boxes'][number]];
+		const failed = fax({ direction: 'out', status: 'failed', error: 'busy' });
+		const received = fax({ read_at: '2026-12-11T10:05:00.000Z' });
+		expect(store.allows(failed, 'retry')).toBe(true);
+		expect(store.allows(failed, 'delete')).toBe(false);
+		expect(store.allows(received, 'forward')).toBe(false);
+		expect(store.allows(received, 'unread')).toBe(true);
+		// The state still has its say: a fax that went is not sent again
+		expect(store.allows(fax({ direction: 'out', status: 'sent' }), 'retry')).toBe(false);
+		// A box from a server without the member: the state alone
+		store.boxes = [{ id: '2' } as unknown as FaxStore['boxes'][number]];
+		expect(store.allows(received, 'forward')).toBe(true);
+		expect(store.allows(failed, 'delete')).toBe(true);
 	});
 
 	test("takes the scope's answer over the state", () => {

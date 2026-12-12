@@ -194,23 +194,19 @@
 			? [{ id: 'arrives', label: t('fax.col_arrives'), cell: arrivesCell, minWidth: '10rem' }]
 			: []),
 		{ id: 'unread', label: t('fax.col_unread'), cell: unreadCell, align: 'num' as const },
-		...(canEditBoxes
-			? [
-					{
-						id: 'actions',
-						label: t('fax.col_actions'),
-						labelHidden: true,
-						cell: boxActionsCell,
-						align: 'actions' as const
-					}
-				]
-			: [])
+		{
+			id: 'actions',
+			label: t('fax.col_actions'),
+			labelHidden: true,
+			cell: boxActionsCell,
+			align: 'actions' as const
+		}
 	]);
 
 	const loadError = $derived(store.state === 'error' ? store.error : null);
 </script>
 
-{#snippet boxNameCell(b: FaxBox)}{#if canEditBoxes}<button
+{#snippet boxNameCell(b: FaxBox)}{#if b.allowed.edit}<button
 			type="button"
 			class="link-button fax-box-open"
 			onclick={() => (editing = b)}>{b.name}</button
@@ -228,8 +224,11 @@
 		>{:else}{formatNumber(0)}{/if}{/snippet}
 {#snippet boxActionsCell(b: FaxBox)}
 	<MenuButton kebab label={t('fax.box_actions_for', { name: b.name })}>
-		<MenuItem class="act-edit" icon={ICONS.edit} onselect={() => (editing = b)}>{t('fax.edit_menu')}</MenuItem
-		>
+		{#if b.allowed.edit}
+			<MenuItem class="act-edit" icon={ICONS.edit} onselect={() => (editing = b)}
+				>{t('fax.edit_menu')}</MenuItem
+			>
+		{/if}
 		<MenuItem icon={ICONS.view} href={link(`${appPath(page.url.pathname)}?box=${b.id}`)}
 			>{t('fax.box_faxes_menu')}</MenuItem
 		>

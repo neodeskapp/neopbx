@@ -10,6 +10,19 @@ import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
 import { pageOf } from './users.ts';
 
+/** What the request may do with a box and its faxes (decision P107), from the same checks the routes run */
+export const FaxAllowed = v.object({
+	read: v.boolean(),
+	send: v.boolean(),
+	retry: v.boolean(),
+	cancel: v.boolean(),
+	delete: v.boolean(),
+	unread: v.boolean(),
+	forward: v.boolean(),
+	edit: v.boolean()
+});
+export type FaxAllowed = v.InferOutput<typeof FaxAllowed>;
+
 export const FaxBox = v.object({
 	id: v.string(),
 	department_id: v.string(),
@@ -29,7 +42,8 @@ export const FaxBox = v.object({
 	automatic: v.boolean(),
 	unread: v.number(),
 	created_at: v.string(),
-	updated_at: v.string()
+	updated_at: v.string(),
+	allowed: FaxAllowed
 });
 export type FaxBox = v.InferOutput<typeof FaxBox>;
 export const FaxBoxPage = pageOf(FaxBox);
