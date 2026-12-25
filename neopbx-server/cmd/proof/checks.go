@@ -249,7 +249,12 @@ func (r *rig) phonesBack(ctx context.Context) {
 		poll(ctx, 3*time.Minute, func() string {
 			return fmt.Sprintf("FINDING: Admin Home does not come to one missing phone: %v\n%s", n, tail(carl.Log(), 30))
 		}, func() bool { n = notice(); return str(n, "count") == "1" })
-		say("  one phone is missing %.0f s after the restart, late %s", time.Since(start).Seconds(), str(n, "details", "late"))
+		took := time.Since(start)
+		say("  one phone is missing %.0f s after the restart, late %s", took.Seconds(), str(n, "details", "late"))
+		// 90 seconds of registration, and the time Asterisk was away
+		if took > 110*time.Second {
+			fail("FINDING: a phone on TCP came back only %.0f s after the restart", took.Seconds())
+		}
 	}
 	r.api.stepUp(ctx)
 	start := time.Now()

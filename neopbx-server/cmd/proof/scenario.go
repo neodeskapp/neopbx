@@ -110,7 +110,7 @@ func (r *rig) phone(ctx context.Context, number, name, account string, tone floa
 		in["account_id"] = account
 	}
 	ext := str(r.api.do(ctx, "POST", "/api/extensions", in), "id")
-	dev := str(r.api.do(ctx, "POST", "/api/devices", obj{"extension_id": ext, "name": name + "'s desk", "kind": "desk_phone"}), "id")
+	dev := str(r.api.do(ctx, "POST", "/api/devices", obj{"extension_id": ext, "name": name + "'s desk", "kind": "desk_phone", "transport": string(over)}), "id")
 	sip := r.api.do(ctx, "POST", "/api/devices/"+dev+"/password/reveal", obj{})
 	hide(str(sip, "sip_password"))
 	p, err := phonefarm.NewPhone(phonefarm.Config{User: str(sip, "sip_username"), Password: str(sip, "sip_password"),
