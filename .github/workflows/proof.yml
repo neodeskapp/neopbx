@@ -1,0 +1,55 @@
+name: Proof
+on:
+  push:
+    branches: [proof-1.2.0]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: m
+        run: echo "matrix=$(jq -c . proof/matrix.json)" >> "$GITHUB_OUTPUT"
+      # Built once: every job runs the same program
+      - uses: ./.github/actions/go
+      - run: cd neopbx-server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/proof" ./cmd/proof
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: proof-program
+          path: ${{ runner.temp }}/proof
+          retention-days: 1
+  proof:
+    needs: plan
+    name: ${{ matrix.p.kind }} ${{ matrix.p.how }} ${{ matrix.p.from }} to ${{ matrix.p.to }} on ${{ matrix.p.system }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        p: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/docker-mirror
+      - name: Get the proof program
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n proof-program -D "$RUNNER_TEMP" && chmod +x "$RUNNER_TEMP/proof"
+      - name: Prove it
+        env:
+          P: ${{ toJSON(matrix.p) }}
+        run: |
+          get() { jq -r ".$1 // empty" <<<"$P"; }
+          level=$(get level)
+          proof/run.sh "$(get system)" -kind "$(get kind)" -how "$(get how)" -from "$(get from)" -to "$(get to)" -via "$(get via)" -level "${level:-0}" $([ "$(get known)" != true ] || echo -known-no-way-back)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: shots-${{ strategy.job-index }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 3

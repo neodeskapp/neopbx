@@ -1,0 +1,6 @@
+[
+  {"system": "runner", "kind": "docker", "how": "tarballs", "from": "1.1.0", "to": "NEXT", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "undo", "from": "1.1.0", "to": "NEXT", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "back-and-forth", "from": "1.1.0", "to": "NEXT", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "automatic", "from": "1.1.0", "to": "NEXT", "level": 13}
+]

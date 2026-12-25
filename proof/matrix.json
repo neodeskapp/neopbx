@@ -1,0 +1,8 @@
+[
+  {"system": "runner", "kind": "docker", "how": "update", "from": "1.1.0", "to": "main", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "main", "level": 13},
+  {"system": "runner", "kind": "docker", "how": "fresh", "from": "", "to": "main", "level": 13},
+  {"system": "debian:12", "kind": "native", "how": "fresh", "from": "", "to": "main", "level": 13},
+  {"system": "runner", "kind": "docker", "how": "chain", "from": "1.0.0", "to": "main", "level": 13, "via": "1.1.0"},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "chain", "from": "1.0.0", "to": "main", "level": 13, "via": "1.1.0"}
+]
