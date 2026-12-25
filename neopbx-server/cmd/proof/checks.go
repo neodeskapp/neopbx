@@ -44,7 +44,10 @@ func (r *rig) seedAccess(ctx context.Context) {
 	}
 	r.api.do(ctx, "POST", "/api/park-slots", obj{"number": parkSlot, "name": "Front desk", "timeout_seconds": parkSeconds})
 	// A speed the releases before offered and did not hold
-	r.api.do(ctx, "PATCH", "/api/fax/settings", obj{"min_rate_bps": 2400, "max_rate_bps": 7200})
+	if _, err := r.api.try(ctx, "PATCH", "/api/fax/settings", obj{"min_rate_bps": 2400, "max_rate_bps": 7200}); err != nil {
+		// 1.2.0 has neither (the restore jobs start on it)
+		r.api.do(ctx, "PATCH", "/api/fax/settings", obj{"max_rate_bps": 9600})
+	}
 	pass("a receptionist, a role and an API token with status.edit, a parking slot, 7200 as the highest fax speed")
 }
 

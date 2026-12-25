@@ -13,7 +13,7 @@ version that never gets healthy), for when the install scripts changed.
 |---|---|
 | `system` | `runner` (Ubuntu 24.04) or an image such as `debian:12`, run with systemd |
 | `kind` | `docker` or `native` |
-| `how` | `update` or `command` (by hand), `console`, `fresh`, `chain` (over the release `via`), `tarballs` (Docker), `advice`, `undo`, `back-and-forth`, `back-and-forth-console`, `automatic` (native) |
+| `how` | `update` or `command` (by hand), `console`, `fresh`, `chain` (over the release `via`), `tarballs` (Docker), `advice`, `undo`, `back-and-forth`, `back-and-forth-console`, `automatic`, `failing`, `refused`, `restore` (native: `to` alone, a restore in the console and on the command line) |
 | `from`, `to` | releases as X.Y.Z; `to` may be `main`, the build this checkout pins (not with `console`) |
 | `link` | native: folders that are links to a second file system, `data` or `data,config`. `matrix-links.json` has the update by hand and from the console; `matrix-final.json` is for the final 1.2.0, not for 1.2.0-rc.1: `refused` (a link to a folder of root's), `failing` (an update that fails and goes back, a rollback with the database, a restore; once with `postgres`) and `undo` with `refusals` |
 | `level` | the level of Asterisk's build after the update; the build itself is compared with the one `neopbx.sh` of `to` names |
