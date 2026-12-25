@@ -64,6 +64,7 @@ func (r *rig) restores(ctx context.Context, from, to string) {
 	r.upload(ctx, laterTone)
 	r.hear(ctx, "uploaded after the restore on the command line", laterTone)
 	r.owners(ctx)
+	r.upload(ctx, greetingTone) // the one calls listens for
 	r.calls(ctx, true)
 	if r.unheard > 0 {
 		fail("FINDING: %d greetings are silent", r.unheard)
