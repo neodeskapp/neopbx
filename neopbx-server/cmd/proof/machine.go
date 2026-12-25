@@ -258,13 +258,26 @@ func (m *machine) update(ctx context.Context, to string) {
 	case m.kind == "docker":
 		m.run(ctx, "bash /opt/neopbx/neopbx-docker.sh update --release "+to)
 	case to == "main":
-		m.run(ctx, "bash "+m.repo+"/install/neopbx.sh update --download")
+		m.run(ctx, m.nativeUpdate(to))
 	case to == "1.0.0":
 		dir := m.files(ctx, to)
 		m.run(ctx, "bash "+dir+"/neopbx.sh update --from "+dir)
 	default:
-		m.run(ctx, "cd "+m.work+" && curl -fsSLO "+releases+"/v"+to+"/neopbx.sh && bash neopbx.sh update --download")
+		m.run(ctx, m.nativeUpdate(to))
 	}
+}
+
+// nativeUpdate is the update by hand of a native install.
+func (m *machine) nativeUpdate(to string) string {
+	if to == "main" {
+		return "bash " + m.repo + "/install/neopbx.sh update --download"
+	}
+	return "cd " + m.work + " && curl -fsSLO " + releases + "/v" + to + "/neopbx.sh && bash neopbx.sh update --download"
+}
+
+// tryUpdate is a native update that may fail.
+func (m *machine) tryUpdate(ctx context.Context, to string) (string, error) {
+	return m.attempt(ctx, m.nativeUpdate(to))
 }
 
 // rollback goes back to the version before and says whether it could.

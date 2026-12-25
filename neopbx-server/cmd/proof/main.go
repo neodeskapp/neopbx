@@ -88,6 +88,7 @@ func main() {
 	flag.StringVar(&m.work, "work", "/var/tmp/proof", "a folder for downloads, the same path in the container")
 	flag.StringVar(&m.shots, "shots", "shots", "where the screenshots go")
 	network := flag.String("network", "neopbx-proof", "the internal Docker network of the simulator")
+	link := flag.String("link", "", "native: folders to turn into links before the data is made: data, or data,config")
 	level := flag.Int("level", 0, "the build level of Asterisk after the update; 0 checks none")
 	noWayBack := flag.Bool("known-no-way-back", false, "native: the way back after a console update is known to fail in this release (#3051); say what a person sees and go on")
 	flag.Parse()
@@ -95,6 +96,9 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
 	defer cancel()
 	r := &rig{m: m, noWayBack: *noWayBack}
+	if *link != "" {
+		r.links = strings.Split(*link, ",")
+	}
 	code := 0
 	func() {
 		defer func() {
@@ -205,7 +209,9 @@ func (r *rig) check(ctx context.Context, version string, level int, progress boo
 			r.printing = true
 		}
 	}
+	r.linksHold(ctx)
 	r.calls(ctx, progress)
+	r.backupAgain(ctx)
 	if r.kept != nil {
 		r.audit(ctx, since, proving)
 	}
@@ -246,9 +252,16 @@ func (r *rig) update(ctx context.Context, how, from, to string, level int) {
 	r.m.installOld(ctx, from)
 	r.connect(ctx)
 	r.waitUp(ctx, from)
+	if len(r.links) > 0 {
+		r.moveToDisk(ctx, from)
+	}
 	r.setUp(ctx, true)
 	r.seed(ctx)
 	r.home(ctx, "before-"+from)
+	if how == "refused" {
+		r.refused(ctx, from, to, level)
+		return
+	}
 
 	step("update %s to %s (%s, %s)", from, to, r.m.kind, how)
 	want := r.proving

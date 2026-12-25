@@ -36,6 +36,7 @@ type rig struct {
 	trunk, box string // the line, Bob's mailbox
 	faxBox     string
 	noWayBack  bool
+	links      []string // the folders that are links (links.go)
 	bobExt     string
 	seededAt   time.Time
 	token      string // an API token from before the update

@@ -1,0 +1,4 @@
+[
+  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "NEXT", "level": 13, "link": "data,config"},
+  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.1.0", "to": "NEXT", "level": 13, "link": "data"}
+]
