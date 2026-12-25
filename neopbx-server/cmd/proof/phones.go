@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
 // A desk phone that fetched its file before the update, and wrong sign-ins
@@ -53,22 +54,16 @@ func (r *rig) fetchDesk(ctx context.Context) (account, why string) {
 	} else {
 		u.Host = r.m.ip
 	}
-	u.Path = strings.TrimSuffix(u.Path, "/") + "/" + strings.ToLower(strings.ReplaceAll(deskMAC, ":", "")) + ".cfg"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	must(err)
-	req.Header.Set("User-Agent", deskAgent)
-	c := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{DisableKeepAlives: true,
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // the throwaway server's own certificate
-	res, err := c.Do(req)
-	if err != nil {
+	status, body := deskGet(ctx, *u, strings.ToLower(strings.ReplaceAll(deskMAC, ":", ""))+".cfg")
+	if status == 0 {
 		return "", "no answer"
 	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
-	must(err)
-	if res.StatusCode != http.StatusOK {
-		return "", fmt.Sprintf("status %d", res.StatusCode)
+	if status != http.StatusOK {
+		return "", fmt.Sprintf("status %d", status)
 	}
+	// The phone loads the authority of the server's certificate by itself;
+	// 1.0.0 has none for it
+	_, _ = deskGet(ctx, *u, provisioning.AuthorityFile)
 	var lines []string
 	for l := range strings.Lines(string(body)) {
 		for _, key := range []string{"account.1.user_name", "account.1.auth_name", "account.1.password"} {
@@ -81,6 +76,24 @@ func (r *rig) fetchDesk(ctx context.Context) (account, why string) {
 		return "", fmt.Sprintf("a file of %d bytes with %d of the 3 lines of its sign-in", len(body), len(lines))
 	}
 	return strings.Join(lines, "\n"), ""
+}
+
+// deskGet fetches one file as the phone; the status is 0 without an answer.
+func deskGet(ctx context.Context, u url.URL, file string) (int, []byte) {
+	u.Path = strings.TrimSuffix(u.Path, "/") + "/" + file
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	must(err)
+	req.Header.Set("User-Agent", deskAgent)
+	c := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{DisableKeepAlives: true,
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // the throwaway server's own certificate
+	res, err := c.Do(req)
+	if err != nil {
+		return 0, nil
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	must(err)
+	return res.StatusCode, body
 }
 
 // deskStill fetches the file again from the address of before.
