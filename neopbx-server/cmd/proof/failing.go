@@ -176,7 +176,11 @@ func (r *rig) failing(ctx context.Context, from, to string, level int) {
 	r.m.run(ctx, "set -e; install -d -m 0755 /srv/other; cd "+dataDir+"; cp neopbx.db /srv/other/neopbx.db; chown root:root /srv/other/neopbx.db; "+
 		"chmod 0600 /srv/other/neopbx.db; mv neopbx.db neopbx.db.kept; ln -s /srv/other/neopbx.db neopbx.db")
 	r.m.untouched(ctx, func() {
-		r.m.expecting(ctx, back, "The server's account may not change /srv/other/neopbx.db", "The copy cannot be put in place")
+		out := r.m.expecting(ctx, back, "The server's account may not change /srv/other/neopbx.db", "The copy cannot be put in place",
+			"Put a file of the server's own there and run the rollback again.")
+		if strings.Contains(out, "Free some disk space") {
+			fail("FINDING: the error speaks of a full disk")
+		}
 	})
 	r.m.run(ctx, "set -e; cd "+dataDir+"; rm neopbx.db; mv neopbx.db.kept neopbx.db; [ \"$(stat -c '%U %a' /srv/other/neopbx.db)\" = 'root 600' ]; rm -r /srv/other")
 	r.waitUp(ctx, want)
