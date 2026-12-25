@@ -68,7 +68,7 @@ func (r *rig) backupAgain(ctx context.Context) {
 // the update stops before it touches anything.
 func (r *rig) refused(ctx context.Context, from, to string, level int) {
 	step("the linked data folder belongs to root, the service writes there through its group")
-	r.m.run(ctx, "systemctl stop neopbx-server && chown root:neopbx "+disk+"/data && chmod 2770 "+disk+"/data && systemctl start neopbx-server")
+	r.m.run(ctx, "systemctl stop neopbx-server && chown root:neopbx "+disk+"/data && chmod 0770 "+disk+"/data && systemctl start neopbx-server")
 	r.waitUp(ctx, from)
 	r.api.signIn(ctx)
 	r.calls(ctx, true)
@@ -78,7 +78,7 @@ func (r *rig) refused(ctx context.Context, from, to string, level int) {
 	r.m.untouched(ctx, func() {
 		r.m.expecting(ctx, r.m.nativeUpdate(to), "Could not set the rights of /var/lib/neopbx.", "Is it a link? It has to be a folder.")
 	})
-	r.m.run(ctx, "[ \"$(stat -c '%U:%G %a' "+disk+"/data)\" = 'root:neopbx 2770' ]")
+	r.m.run(ctx, "[ \"$(stat -c '%U:%G %a' "+disk+"/data)\" = 'root:neopbx 770' ]")
 	r.waitUp(ctx, from)
 	r.stillThere(ctx)
 	r.calls(ctx, true)

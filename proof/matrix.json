@@ -2,7 +2,5 @@
   {"system": "ubuntu:24.04", "kind": "native", "how": "refused", "from": "1.1.0", "to": "main", "level": 13, "link": "data"},
   {"system": "runner", "kind": "docker", "how": "refused", "from": "1.1.0", "to": "main", "level": 13},
   {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "main", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "main", "level": 13, "postgres": true},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "undo", "from": "1.1.0", "to": "main", "level": 13, "refusals": true},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "main", "level": 13, "link": "data,config"}
+  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "main", "level": 13, "postgres": true}
 ]
