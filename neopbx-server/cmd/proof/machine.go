@@ -112,14 +112,14 @@ func (m *machine) ownerPassword(ctx context.Context) string {
 
 // versionOf is the version the server says after an install of to.
 func (m *machine) versionOf(to string) string {
-	if to != "main" {
+	if to != "main" && to != "branch" {
 		return to
 	}
 	name := "VERSION"
 	b, err := os.ReadFile(filepath.Join(m.repo, name))
 	must(err)
 	v := strings.TrimSpace(string(b))
-	if m.kind == "native" {
+	if m.kind == "native" && to == "main" {
 		b, err = os.ReadFile(filepath.Join(m.repo, "install/neopbx.sh"))
 		must(err)
 		_, rest, _ := strings.Cut(string(b), `PIN_VERSION="`)
@@ -189,7 +189,7 @@ func (m *machine) installOld(ctx context.Context, version string) {
 // recipe is the Asterisk build a release brings, as its neopbx.sh names it.
 func (m *machine) recipe(ctx context.Context, version string) string {
 	text := ""
-	if version == "main" {
+	if version == "main" || version == "branch" {
 		b, err := os.ReadFile(filepath.Join(m.repo, "install/neopbx.sh"))
 		must(err)
 		text = string(b)
@@ -247,7 +247,7 @@ func (m *machine) website(ctx context.Context, to string) string {
 // update is the command CHANGELOG.md prints under Upgrading from 1.1.0.
 func (m *machine) update(ctx context.Context, to string) {
 	switch {
-	case m.kind == "docker" && to == "main":
+	case m.kind == "docker" && (to == "main" || to == "branch"):
 		m.run(ctx, m.dockerUpdate(to))
 	case m.kind == "docker" && to == "1.0.0":
 		// The rehearsal: 1.0.0's own images come from its files
@@ -273,6 +273,18 @@ func (m *machine) update(ctx context.Context, to string) {
 
 // nativeUpdate is the update by hand of a native install.
 func (m *machine) nativeUpdate(to string) string {
+	if to == "branch" {
+		// The build of this checkout, made in the workflow's first job, with
+		// the Asterisk its script pins
+		return `set -e; d=` + m.work + `/branch; rm -rf $d; mkdir -p $d; cp ` + m.repo + `/branch-build/neopbx-server-* $d/; cd $d
+pin() { sed -n "s/^PIN_$1=\"\(.*\)\"$/\1/p" ` + m.repo + `/install/neopbx.sh; }
+a=neopbx-asterisk-$(pin ASTERISK_REF)-linux-amd64.tar.gz; h=$(pin ASTERISK_AMD64)
+t=$(curl -fsS "https://ghcr.io/token?scope=repository:neo-stk/neopbx-asterisk:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+curl -fsSL --retry 3 -H "Authorization: Bearer $t" -o $a "https://ghcr.io/v2/neo-stk/neopbx-asterisk/blobs/$h"
+echo "${h#sha256:}  $a" | sha256sum -c --quiet
+for f in neopbx-*; do sha256sum $f >$f.sha256; done
+bash ` + m.repo + `/install/neopbx.sh update --from $d`
+	}
 	if to == "main" {
 		return "bash " + m.repo + "/install/neopbx.sh update --download"
 	}
@@ -281,6 +293,9 @@ func (m *machine) nativeUpdate(to string) string {
 
 // dockerUpdate is the update by hand of a Docker install.
 func (m *machine) dockerUpdate(to string) string {
+	if to == "branch" {
+		return "bash " + m.repo + "/install/neopbx-docker.sh update --images-from " + m.repo + "/branch-build --load-unchecked-images --dir /opt/neopbx"
+	}
 	if to == "main" {
 		return "bash " + m.repo + "/install/neopbx-docker.sh update --pull --dir /opt/neopbx"
 	}

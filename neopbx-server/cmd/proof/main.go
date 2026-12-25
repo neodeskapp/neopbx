@@ -127,7 +127,7 @@ func main() {
 		case "fresh":
 			r.fresh(ctx, *to, *level)
 		case "restore":
-			r.restores(ctx, *to)
+			r.restores(ctx, *from, *to)
 		case "chain":
 			r.chain(ctx, *from, *via, *to, *level)
 		case "automatic":

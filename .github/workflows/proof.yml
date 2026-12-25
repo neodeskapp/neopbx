@@ -8,7 +8,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
@@ -22,6 +22,30 @@ jobs:
         with:
           name: proof-program
           path: ${{ runner.temp }}/proof
+          retention-days: 1
+      # "to": "branch" is the build of this checkout: the image and its binary
+      - uses: ./.github/actions/docker-mirror
+        if: contains(steps.m.outputs.matrix, '"branch"')
+      - name: Build this checkout
+        if: contains(steps.m.outputs.matrix, '"branch"')
+        run: |
+          git submodule update --init web-ui/kit
+          v=$(tr -d '[:space:]' <VERSION) image=ghcr.io/neo-stk/neopbx
+          asterisk=ghcr.io/neo-stk/neopbx-asterisk:$(sed -n 's/^PIN_ASTERISK_REF="\(.*\)"$/\1/p' install/neopbx.sh)
+          DOCKER_BUILDKIT=1 docker build -q -f docker/Dockerfile --target image --build-arg COMMIT="$(git rev-parse --short=12 HEAD)" \
+            --label org.opencontainers.image.version="$v" -t "$image:$v" .
+          docker pull -q "$asterisk"
+          mkdir branch-build
+          docker save "$image:$v" | gzip -1 >branch-build/server-image.tar.gz
+          docker save "$asterisk" | gzip -1 >branch-build/asterisk-image.tar.gz
+          id=$(docker create "$image:$v")
+          docker cp "$id:/usr/local/bin/neopbx-server" "branch-build/neopbx-server-$v-linux-amd64"
+          "branch-build/neopbx-server-$v-linux-amd64" version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: contains(steps.m.outputs.matrix, '"branch"')
+        with:
+          name: branch-build
+          path: branch-build
           retention-days: 1
   proof:
     needs: plan
@@ -39,6 +63,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n proof-program -D "$RUNNER_TEMP" && chmod +x "$RUNNER_TEMP/proof"
+      - name: Get the build of this checkout
+        if: matrix.p.to == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n branch-build -D branch-build && chmod +x branch-build/neopbx-server-*
       - name: Prove it
         env:
           P: ${{ toJSON(matrix.p) }}

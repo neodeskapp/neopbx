@@ -39,6 +39,7 @@ type rig struct {
 	postgres   bool
 	desk       *deskPhone
 	refusals   bool
+	unheard    int      // silent greetings (restore.go)
 	links      []string // the folders that are links (links.go)
 	bobExt     string
 	seededAt   time.Time
