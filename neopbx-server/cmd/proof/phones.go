@@ -30,7 +30,7 @@ type deskPhone struct {
 
 // addDesk adds a desk phone with the shortest window and fetches its file.
 func (r *rig) addDesk(ctx context.Context) {
-	r.api.do(ctx, "PATCH", "/api/provisioning/settings", obj{"window_seconds": 300})
+	r.api.do(ctx, "PATCH", "/api/provisioning/settings", obj{"window_seconds": 300, "base_url": "https://" + r.m.ip + ":3377"})
 	ext := str(r.api.do(ctx, "POST", "/api/extensions", obj{"number": "205", "name": "Front desk"}), "id")
 	id := str(r.api.do(ctx, "POST", "/api/phones", obj{"mac": deskMAC, "model": "yealink-t54w", "new_device": obj{"extension_id": ext}}), "id")
 	r.desk = &deskPhone{id: id, url: str(r.api.get(ctx, "/api/phones/"+id+"/provisioning"), "url")}
