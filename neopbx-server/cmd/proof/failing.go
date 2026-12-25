@@ -248,10 +248,10 @@ func (r *rig) postgresBack(ctx context.Context, from, to string, level int) {
 // media folder of the server, inside its data.
 func (r *rig) refusedDocker(ctx context.Context, from, to string, level int) {
 	const data = "/opt/neopbx/data/neopbx"
+	// The image does not start on a media folder that is not its own, so the
+	// link comes while the server runs
 	step("the media folder is a link to a folder of root's, the service writes there through its group")
-	r.m.run(ctx, "set -e; docker stop neopbx-server; cd "+data+"; mv media media.root; ln -s media.root media; chown 0:5060 media.root; chmod 2770 media.root; docker start neopbx-server")
-	r.waitUp(ctx, from)
-	r.api.signIn(ctx)
+	r.m.run(ctx, "set -e; cd "+data+"; chown 0:5060 media; chmod 2770 media; mv media media.root; ln -s media.root media")
 	r.calls(ctx, true)
 	step("update to %s, which has to refuse", to)
 	r.m.untouched(ctx, func() {
@@ -261,8 +261,7 @@ func (r *rig) refusedDocker(ctx context.Context, from, to string, level int) {
 	r.stillThere(ctx)
 	r.calls(ctx, true)
 	pass("the update stops with its reason, and %s goes on running", from)
-	r.m.run(ctx, "set -e; docker stop neopbx-server; cd "+data+"; rm media; mv media.root media; chown 5061:5060 media; docker start neopbx-server")
-	r.waitUp(ctx, from)
+	r.m.run(ctx, "set -e; cd "+data+"; rm media; mv media.root media; chown 5061:5060 media; chmod 2750 media")
 	r.m.update(ctx, to)
 	r.check(ctx, r.proving, level, true, "after-refusal-"+to)
 }
