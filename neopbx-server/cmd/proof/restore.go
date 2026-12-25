@@ -42,10 +42,16 @@ func (r *rig) restores(ctx context.Context, from, to string) {
 	step("update that server to %s", to)
 	r.m.update(ctx, to)
 	r.waitUp(ctx, r.proving)
+	r.api.signIn(ctx)
+	r.stillThere(ctx)
 	r.hear(ctx, "after the update, with no other command", greetingTone)
 	r.mediaRights(ctx)
 	r.upload(ctx, laterTone)
 	r.hear(ctx, "uploaded after the update", laterTone)
+	if r.m.kind == "native" {
+		r.settled(ctx)
+		r.hear(ctx, "after one more restart", laterTone)
+	}
 
 	step("a restore in the console of %s", to)
 	r.api.signIn(ctx)
@@ -67,7 +73,7 @@ func (r *rig) restores(ctx context.Context, from, to string) {
 	r.upload(ctx, greetingTone) // the one calls listens for
 	r.calls(ctx, true)
 	if r.unheard > 0 {
-		fail("FINDING: %d greetings are silent", r.unheard)
+		fail("FINDING: %d of these checks failed", r.unheard)
 	}
 }
 
@@ -102,6 +108,42 @@ func (r *rig) hear(ctx context.Context, when string, tone float64) {
 		return
 	}
 	pass("callers hear the greeting %s", when)
+}
+
+// settled restarts the server and checks that it leaves the media folder
+// alone: the same folders and files, by inode, with the same rights.
+func (r *rig) settled(ctx context.Context) {
+	const list = "cd /var/lib/neopbx-media && find . -printf '%i %y %u:%g %m %p\\n' | sort -k5"
+	step("one more restart")
+	before, err := r.m.try(ctx, list)
+	must(err)
+	for l := range strings.Lines(before) {
+		if f := strings.Fields(l); len(f) >= 4 && (f[1] == "d" && f[3] != "2750" || f[1] == "f" && f[3] != "640" || f[1] != "l" && f[2] != "neopbx:asterisk") {
+			say("NOTE other rights than 2750 and 640 for neopbx:asterisk: %s", strings.TrimSpace(l))
+		}
+	}
+	r.m.run(ctx, "touch /var/tmp/restarted; systemctl restart neopbx-server")
+	r.waitUp(ctx, r.proving)
+	pause(ctx, 5*time.Second)
+	after, err := r.m.try(ctx, list)
+	must(err)
+	out, _ := r.m.try(ctx, "journalctl -u neopbx-server --no-pager -o cat --since \"$(stat -c %y /var/tmp/restarted | cut -c1-19)\" | grep -F '[media]'")
+	say("  the server says of the media folder: %q", strings.TrimSpace(out))
+	if after != before {
+		had := map[string]bool{}
+		for l := range strings.Lines(before) {
+			had[l] = true
+		}
+		for l := range strings.Lines(after) {
+			if !had[l] {
+				say("    new or changed: %s", strings.TrimSpace(l))
+			}
+		}
+		r.unheard++
+		say("NOTE CHANGED: the second start changed the media folder")
+		return
+	}
+	pass("the second start changes nothing in the media folder, %d folders and files", strings.Count(before, "\n"))
 }
 
 // mediaRights shows whom the voicemail folders belong to.

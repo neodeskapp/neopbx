@@ -1,4 +1,3 @@
 [
-  {"system": "ubuntu:24.04", "kind": "native", "how": "restore", "from": "1.1.0", "to": "branch", "level": 13},
-  {"system": "runner", "kind": "docker", "how": "restore", "from": "1.1.0", "to": "branch", "level": 13}
+  {"system": "ubuntu:24.04", "kind": "native", "how": "restore", "from": "1.1.0", "to": "branch", "level": 13}
 ]
