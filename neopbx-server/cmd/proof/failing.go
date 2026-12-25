@@ -203,7 +203,7 @@ func (r *rig) failing(ctx context.Context, from, to string, level int) {
 	r.m.run(ctx, back)
 	r.check(ctx, from, 0, true, "")
 
-	step("forward again to %s, then a restore of a backup file that belongs to root", to)
+	step("forward again to %s, then a restore as the server's account", to)
 	r.m.update(ctx, to)
 	r.check(ctx, want, level, true, "")
 	id := ""
@@ -212,14 +212,27 @@ func (r *rig) failing(ctx context.Context, from, to string, level int) {
 			id = str(b, "id")
 		}
 	}
-	r.m.run(ctx, "set -e; cp "+dataDir+"/backups/"+id+"*.tar /root/proof-backup.tar; chown root:root /root/proof-backup.tar; chmod 0600 /root/proof-backup.tar; "+
-		"systemctl stop neopbx-server; NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env /opt/neopbx/bin/neopbx-server restore /root/proof-backup.tar --yes; systemctl start neopbx-server")
+	const file = "/var/tmp/proof-backup.tar"
+	r.m.run(ctx, "set -e; install -o neopbx -g neopbx -m 0600 "+dataDir+"/backups/"+id+"*.tar "+file+"; systemctl stop neopbx-server")
+	how := ""
+	for _, c := range []string{"neopbx local restore " + file + " --yes",
+		"runuser -u neopbx -- env NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env /opt/neopbx/bin/neopbx-server restore " + file + " --yes"} {
+		if _, err := r.m.attempt(ctx, "cd /; "+c); err == nil {
+			how = c
+			break
+		}
+		say("NOTE this does not restore: %s", c)
+	}
+	if how == "" {
+		fail("FINDING: no command restores the backup as the server's account")
+	}
+	r.m.run(ctx, "systemctl start neopbx-server")
 	r.waitUp(ctx, want)
 	r.api.signIn(ctx)
 	r.stillThere(ctx)
 	r.owners(ctx)
 	r.calls(ctx, true)
-	pass("the restore brings the data back")
+	pass("the restore brings the data back: %s", how)
 }
 
 // postgresBack is the way back on PostgreSQL: the manager keeps no copy there

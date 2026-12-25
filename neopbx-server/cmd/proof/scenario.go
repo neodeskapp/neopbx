@@ -37,6 +37,7 @@ type rig struct {
 	faxBox     string
 	noWayBack  bool
 	postgres   bool
+	desk       *deskPhone
 	refusals   bool
 	links      []string // the folders that are links (links.go)
 	bobExt     string
@@ -186,6 +187,7 @@ func (r *rig) seed(ctx context.Context) {
 	r.faxOut(ctx, false)
 	r.faxIn(ctx, false)
 	r.seedAccess(ctx)
+	r.addDesk(ctx)
 
 	before := len(r.api.items(ctx, "/api/backups"))
 	r.api.do(ctx, "POST", "/api/backups", obj{"name": "Before the proof"})

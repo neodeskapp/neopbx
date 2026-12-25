@@ -214,6 +214,7 @@ func (r *rig) check(ctx context.Context, version string, level int, progress boo
 			r.printing = true
 		}
 	}
+	r.deskStill(ctx, proving)
 	r.linksHold(ctx)
 	r.owners(ctx)
 	r.calls(ctx, progress)
@@ -308,6 +309,7 @@ func (r *rig) update(ctx context.Context, how, from, to string, level int) {
 	step("forward again to %s", to)
 	r.m.update(ctx, to)
 	r.check(ctx, want, level, progress, "forward-"+to)
+	r.afterwards(ctx)
 }
 
 // undo is a rollback the power cuts off just as the server from before
@@ -377,6 +379,7 @@ func (r *rig) chain(ctx context.Context, from, via, to string, level int) {
 	step("forward again to %s", to)
 	r.m.update(ctx, to)
 	r.check(ctx, r.proving, level, true, "")
+	r.afterwards(ctx)
 }
 
 // backAndForth is what a person may do who is not sure (#3101): a plain

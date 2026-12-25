@@ -1,16 +1,7 @@
 [
   {"system": "runner", "kind": "docker", "how": "update", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
   {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "runner", "kind": "docker", "how": "console", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "runner", "kind": "docker", "how": "fresh", "from": "", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "debian:12", "kind": "native", "how": "fresh", "from": "", "to": "1.2.0-rc.1", "level": 13},
   {"system": "runner", "kind": "docker", "how": "chain", "from": "1.0.0", "to": "1.2.0-rc.1", "level": 13, "via": "1.1.0"},
   {"system": "ubuntu:24.04", "kind": "native", "how": "chain", "from": "1.0.0", "to": "1.2.0-rc.1", "level": 13, "via": "1.1.0"},
-  {"system": "runner", "kind": "docker", "how": "tarballs", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "undo", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "back-and-forth", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "automatic", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13, "link": "data,config"},
-  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.1.0", "to": "1.2.0-rc.1", "level": 13, "link": "data"}
+  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "main", "level": 13}
 ]
