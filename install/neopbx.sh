@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="1.2.0-rc.1"
+VERSION="1.2.0-rc.1.dev.2"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="1.2.0-rc.1"
-PIN_COMMIT="0d95901beb528d096ffe1494a7888336459ca2ed"
-PIN_SERVER_AMD64="sha256:713f39e3c7c2c0bf71d2e50dfc77c8575f0b24fbfcf53a72cd818cb2f73c6f61"
-PIN_SERVER_ARM64="sha256:c9350647dcfd1daac0edb1f0866b0b3d8d088507cbfcd600ae5e35eee9d61bea"
+PIN_VERSION="1.2.0-rc.1.dev.1"
+PIN_COMMIT="08e544bd5a616b6c34af69fe880cc005a0e70675"
+PIN_SERVER_AMD64="sha256:2cae8bf9ea828f8fd06e1c3f29e1175a51e6d0bcb3533d4c76ff78a05ed8d353"
+PIN_SERVER_ARM64="sha256:953cf9d259416f4e33acb4005bddec762fcad531509e20217e64c194962d0393"
 PIN_ASTERISK_REF="24.0.0-6ccabbb46980"
 PIN_ASTERISK_AMD64="sha256:3f5d7b7a9745ce55b120852c7cc142aa4cf8a0729ece5de911e759a96d8b7b19"
 PIN_ASTERISK_ARM64="sha256:33d8e2a0f8647fab3d4de348d7ee57397f65353020eb89a6fcc775a2b87f18ad"
@@ -149,10 +149,11 @@ die() {
 		printf '  %s\n' "$line" >&2
 	done
 	# Inside $(...) this ends only the subshell; the line that used it then
-	# fails too, and its fault report would follow this error. The mark
-	# (trap_faults) says the error was told.
-	[ "${BASH_SUBSHELL:-0}" = 0 ] || [ -z "${TOLD:-}" ] ||
-		printf 'told\n' >&"$TOLD" || true
+	# fails too, and its fault report would follow this error. The mark,
+	# named by the script's process ($$ is the same in a subshell), says
+	# the error was told.
+	[ "${BASH_SUBSHELL:-0}" = 0 ] || [ "${FAULTS_TRAPPED:-}" != yes ] ||
+		: >"${TMPDIR:-/tmp}/neopbx-told.$$" 2>/dev/null || true
 	exit 1
 }
 
@@ -658,18 +659,15 @@ make_users() {
 
 # folder PATH OWNER:GROUP MODE: the folder exists with that owner and mode;
 # a folder whose top had another owner (a restored backup) gets the owner
-# for everything below it too. A service may put a link in a folder of its
-# own, so its account sets the mode: that reaches nothing but its own.
+# for everything below it too
 folder() {
-	local path user=${2%%:*} group
+	local path
 	path=$(at "$1")
-	mkdir -p "$path" || die "Could not make $path."
+	mkdir -p "$path"
 	if [ "$(stat -c '%U:%G' "$path")" != "$2" ]; then
-		chown -hR "$2" "$path"
+		chown -R "$2" "$path"
 	fi
-	group=$(getent group "${2#*:}" | cut -d: -f3)
-	(cd "$(dirname "$path")" && setpriv --reuid="$(id -u "$user")" --regid="$(id -g "$user")" --groups "$group" \
-		chmod "$3" "$(basename "$path")") || die "Could not set the rights of $path." "Is it a link? It has to be a folder."
+	chmod "$3" "$path"
 }
 
 # make_folders gives every folder the owner and mode docs/install.md names
@@ -2929,15 +2927,6 @@ as_server() {
 	setpriv --reuid="$(id -u "$SERVER_USER")" --regid="$(id -g "$SERVER_USER")" --clear-groups "$@"
 }
 
-# server_reads FILE...: the server's account may read those that are there.
-# Asked before root copies a file of the data folder for the server.
-server_reads() {
-	local f
-	for f in "$@"; do
-		[ ! -f "$f" ] || as_server test -r "$f" || return 1
-	done
-}
-
 # write_as_server FILE: standard input into FILE, as the server's account,
 # mode 0600 before anything goes in, through a new file and a rename
 write_as_server() {
@@ -3269,7 +3258,7 @@ migrations_of() {
 	free=$(free_bytes "${TMPDIR:-/var/tmp}")
 	[ -n "$best" ] && [ "$size" -le $((512 * 1024 * 1024)) ] && [ "${free:-0}" -ge $((size + 64 * 1024 * 1024)) ] || return 0
 	dir=$(mktemp -d "${TMPDIR:-/var/tmp}/neopbx-copy.XXXXXX") || return 0
-	if server_reads "$1" "$1-wal" && cp "$1" "$dir/db" && { [ ! -f "$1-wal" ] || cp "$1-wal" "$dir/db-wal"; }; then
+	if cp "$1" "$dir/db" && { [ ! -f "$1-wal" ] || cp "$1-wal" "$dir/db-wal"; }; then
 		chown -R "$SERVER_USER:$SERVER_USER" "$dir"
 		listed "$most" as_server env -i PATH=/usr/bin:/bin NEOPBX_DATA_DIR="$dir" NEOPBX_DATABASE_URL="sqlite://$dir/db" timeout 60 "$best"
 	fi
@@ -3388,7 +3377,7 @@ snapshot_db() {
 	rm -rf "$snap"
 	mkdir -p "$snap"
 	for f in "$db" "$db-wal" "$db-shm"; do
-		if [ -f "$f" ] && ! { server_reads "$f" && cp -p "$f" "$snap/"; }; then
+		if [ -f "$f" ] && ! cp -p "$f" "$snap/"; then
 			rm -rf "$snap"
 			warn "The copy of the database failed."
 			return 1
@@ -4460,21 +4449,19 @@ main() {
 # script under set -e; this says where and that the fault is the
 # installer's, instead of ending without a word. Only the script itself,
 # not a subshell, says it: a failure inside $(...) is said once, at the
-# line that used it. TOLD is an open file with no name, which subshells
-# share: die marks there that it told the error.
+# line that used it.
 trap_faults() {
-	local file
-	if file=$(mktemp 2>/dev/null); then
-		exec {TOLD}<>"$file"
-		rm -f "$file"
-	fi
+	FAULTS_TRAPPED=yes
 	trap 'installer_fault "$LINENO" "$BASH_COMMAND" "$?"' ERR
 }
 
 # installer_fault LINE COMMAND STATUS
 installer_fault() {
 	[ "$BASH_SUBSHELL" = 0 ] || return 0
-	[ -z "${TOLD:-}" ] || [ ! -s "/dev/fd/$TOLD" ] || return 0
+	if [ -e "${TMPDIR:-/tmp}/neopbx-told.$$" ]; then
+		rm -f "${TMPDIR:-/tmp}/neopbx-told.$$"
+		return 0
+	fi
 	printf '%sERROR:%s %s stopped at line %s: %s failed (status %s).\n' "$RED" "$NC" \
 		"$(basename "${BASH_SOURCE[1]:-$0}")" "$1" "$2" "$3" >&2
 	printf '  This is a fault in the installer, not in your system. Report these lines at github.com/neo-stk/neopbx/issues\n' >&2
