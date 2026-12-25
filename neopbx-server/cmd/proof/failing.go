@@ -21,7 +21,7 @@ const (
 
 // refusals are the manager's words when it may not go on. attempt fails the
 // proof when one shows in a run that does not expect it.
-var refusals = []string{"Could not set the rights of", "account may not change", "cannot be put in place", "cannot be taken back",
+var refusals = []string{"Could not set the rights of", "account may not", "cannot be put in place", "cannot be taken back",
 	"The copy of the database failed", "stopped before it changed anything"}
 
 func refusal(out string) string {
@@ -188,6 +188,16 @@ func (r *rig) failing(ctx context.Context, from, to string, level int) {
 
 	step("rollback --with-database with a copy that belongs to root")
 	r.m.run(ctx, "chown root:root "+dataDir+"/before-update/*")
+	const give = "chown -hR neopbx:neopbx " + dataDir + "/before-update"
+	r.m.untouched(ctx, func() {
+		out := r.m.expecting(ctx, back, "The server's account may not read and change "+dataDir+"/before-update", "The copy cannot be put in place",
+			"Give the kept copy to it and run the rollback again: sudo "+give)
+		if strings.Contains(out, "Free some disk space") {
+			fail("FINDING: the error speaks of a full disk")
+		}
+	})
+	r.waitUp(ctx, want)
+	r.m.run(ctx, give)
 	r.m.run(ctx, back)
 	r.check(ctx, from, 0, true, "")
 
