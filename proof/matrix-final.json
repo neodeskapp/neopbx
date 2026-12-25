@@ -1,0 +1,7 @@
+[
+  {"system": "ubuntu:24.04", "kind": "native", "how": "refused", "from": "1.1.0", "to": "NEXT", "level": 13, "link": "data"},
+  {"system": "runner", "kind": "docker", "how": "refused", "from": "1.1.0", "to": "NEXT", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "NEXT", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "NEXT", "level": 13, "postgres": true},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "undo", "from": "1.1.0", "to": "NEXT", "level": 13, "refusals": true}
+]

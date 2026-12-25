@@ -78,6 +78,7 @@ func poll(ctx context.Context, d time.Duration, what func() string, done func() 
 
 func main() {
 	m := &machine{}
+	r := &rig{m: m}
 	flag.StringVar(&m.kind, "kind", "docker", "docker or native")
 	how := flag.String("how", "update", "update or tarballs (Docker), console, command, advice, back-and-forth, back-and-forth-console, undo, chain or automatic (native), fresh")
 	from := flag.String("from", "", "the installed release, X.Y.Z")
@@ -89,13 +90,15 @@ func main() {
 	flag.StringVar(&m.shots, "shots", "shots", "where the screenshots go")
 	network := flag.String("network", "neopbx-proof", "the internal Docker network of the simulator")
 	link := flag.String("link", "", "native: folders to turn into links before the data is made: data, or data,config")
+	flag.BoolVar(&r.refusals, "refusals", false, "undo: also check that it says no when it may not change the database")
+	flag.BoolVar(&r.postgres, "postgres", false, "native: the server uses PostgreSQL on the same machine")
 	level := flag.Int("level", 0, "the build level of Asterisk after the update; 0 checks none")
 	noWayBack := flag.Bool("known-no-way-back", false, "native: the way back after a console update is known to fail in this release (#3051); say what a person sees and go on")
 	flag.Parse()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
 	defer cancel()
-	r := &rig{m: m, noWayBack: *noWayBack}
+	r.noWayBack = *noWayBack
 	if *link != "" {
 		r.links = strings.Split(*link, ",")
 	}
@@ -203,13 +206,16 @@ func (r *rig) check(ctx context.Context, version string, level int, progress boo
 	if r.sim != nil {
 		r.access(ctx, proving)
 		if proving {
-			r.wayBack(ctx)
+			if !r.postgres {
+				r.wayBack(ctx)
+			}
 			r.faxSettings(ctx)
 			r.printer(ctx)
 			r.printing = true
 		}
 	}
 	r.linksHold(ctx)
+	r.owners(ctx)
 	r.calls(ctx, progress)
 	r.backupAgain(ctx)
 	if r.kept != nil {
@@ -249,6 +255,9 @@ func (r *rig) home(ctx context.Context, shot string) map[string]bool {
 
 func (r *rig) update(ctx context.Context, how, from, to string, level int) {
 	step("install %s (%s)", from, r.m.kind)
+	if r.postgres {
+		r.m.usePostgres(ctx)
+	}
 	r.m.installOld(ctx, from)
 	r.connect(ctx)
 	r.waitUp(ctx, from)
@@ -258,8 +267,15 @@ func (r *rig) update(ctx context.Context, how, from, to string, level int) {
 	r.setUp(ctx, true)
 	r.seed(ctx)
 	r.home(ctx, "before-"+from)
-	if how == "refused" {
+	switch {
+	case how == "refused" && r.m.kind == "docker":
+		r.refusedDocker(ctx, from, to, level)
+		return
+	case how == "refused":
 		r.refused(ctx, from, to, level)
+		return
+	case how == "failing":
+		r.failing(ctx, from, to, level)
 		return
 	}
 
@@ -312,6 +328,16 @@ func (r *rig) undo(ctx context.Context, from, want string, level int) {
 	r.check(ctx, from, 0, false, "")
 	step("status after the cut, then rollback --undo")
 	_, _ = r.m.attempt(ctx, "bash /opt/neopbx/neopbx.sh status")
+	if r.refusals {
+		// The service's account may not change the database; the server that
+		// runs has it open already
+		r.m.run(ctx, "chown root:root "+dataDir+"/neopbx.db")
+		r.m.untouched(ctx, func() {
+			r.m.expecting(ctx, manager+"rollback --undo --yes", "The server's account may not change "+dataDir+"/neopbx.db", "The database cannot be taken back")
+		})
+		r.m.run(ctx, "chown neopbx:neopbx "+dataDir+"/neopbx.db")
+		pass("rollback --undo says no before it stops the server")
+	}
 	if _, err := r.m.attempt(ctx, "bash /opt/neopbx/neopbx.sh rollback --undo --yes"); err != nil {
 		fail("FINDING: rollback --undo after a cut: %v; health answers %v", err, r.api.health(ctx))
 	}

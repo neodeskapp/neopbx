@@ -15,7 +15,7 @@ version that never gets healthy), for when the install scripts changed.
 | `kind` | `docker` or `native` |
 | `how` | `update` or `command` (by hand), `console`, `fresh`, `chain` (over the release `via`), `tarballs` (Docker), `advice`, `undo`, `back-and-forth`, `back-and-forth-console`, `automatic` (native) |
 | `from`, `to` | releases as X.Y.Z; `to` may be `main`, the build this checkout pins (not with `console`) |
-| `link` | native: folders that are links to a second file system, `data` or `data,config`. `matrix-links.json` has the update by hand and from the console; `matrix-links-final.json` has `how` `refused`: the link leads to a folder of root's and the update has to stop (from #3185 on, so not for 1.2.0-rc.1) |
+| `link` | native: folders that are links to a second file system, `data` or `data,config`. `matrix-links.json` has the update by hand and from the console; `matrix-final.json` is for the final 1.2.0, not for 1.2.0-rc.1: `refused` (a link to a folder of root's), `failing` (an update that fails and goes back, a rollback with the database, a restore; once with `postgres`) and `undo` with `refusals` |
 | `level` | the level of Asterisk's build after the update; the build itself is compared with the one `neopbx.sh` of `to` names |
 
 A fresh install types what the website says at that moment (docs.neopbx.org), with the release under proof

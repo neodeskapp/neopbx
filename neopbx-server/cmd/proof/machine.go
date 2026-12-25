@@ -21,6 +21,7 @@ const releases = "https://github.com/neo-stk/neopbx/releases/download"
 type machine struct {
 	kind, container, repo, work, shots string
 	tarballs                           bool   // update from the release's image tarballs
+	refusing                           bool   // the command may refuse (failing.go)
 	ip                                 string // its address on the simulator's network
 	phoneIP                            string // this program's address there
 }
@@ -59,6 +60,9 @@ func (m *machine) attempt(ctx context.Context, script string) (string, error) {
 	err := cmd.Run()
 	_ = pw.Close()
 	<-done
+	if s := refusal(all.String()); s != "" && !m.refusing {
+		fail("FINDING: a run that should go through says %q", s)
+	}
 	return all.String(), err
 }
 
@@ -244,7 +248,7 @@ func (m *machine) website(ctx context.Context, to string) string {
 func (m *machine) update(ctx context.Context, to string) {
 	switch {
 	case m.kind == "docker" && to == "main":
-		m.run(ctx, "bash "+m.repo+"/install/neopbx-docker.sh update --pull --dir /opt/neopbx")
+		m.run(ctx, m.dockerUpdate(to))
 	case m.kind == "docker" && to == "1.0.0":
 		// The rehearsal: 1.0.0's own images come from its files
 		dir := m.files(ctx, to)
@@ -256,7 +260,7 @@ func (m *machine) update(ctx context.Context, to string) {
 		// docs/install.md: an update without the registry (#3055)
 		m.run(ctx, "bash /opt/neopbx/neopbx-docker.sh update --release "+to+" --images-from "+m.files(ctx, to))
 	case m.kind == "docker":
-		m.run(ctx, "bash /opt/neopbx/neopbx-docker.sh update --release "+to)
+		m.run(ctx, m.dockerUpdate(to))
 	case to == "main":
 		m.run(ctx, m.nativeUpdate(to))
 	case to == "1.0.0":
@@ -275,9 +279,12 @@ func (m *machine) nativeUpdate(to string) string {
 	return "cd " + m.work + " && curl -fsSLO " + releases + "/v" + to + "/neopbx.sh && bash neopbx.sh update --download"
 }
 
-// tryUpdate is a native update that may fail.
-func (m *machine) tryUpdate(ctx context.Context, to string) (string, error) {
-	return m.attempt(ctx, m.nativeUpdate(to))
+// dockerUpdate is the update by hand of a Docker install.
+func (m *machine) dockerUpdate(to string) string {
+	if to == "main" {
+		return "bash " + m.repo + "/install/neopbx-docker.sh update --pull --dir /opt/neopbx"
+	}
+	return "bash /opt/neopbx/neopbx-docker.sh update --release " + to
 }
 
 // rollback goes back to the version before and says whether it could.

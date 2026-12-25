@@ -74,19 +74,11 @@ func (r *rig) refused(ctx context.Context, from, to string, level int) {
 	r.calls(ctx, true)
 	pass("%s works like that", from)
 
-	const state = "stat -c '%U:%G %a' " + disk + "/data; systemctl show -p MainPID neopbx-server neopbx-asterisk; sha256sum /opt/neopbx/bin/neopbx-server"
-	before := r.m.run(ctx, state)
 	step("update to %s, which has to refuse", to)
-	out, err := r.m.tryUpdate(ctx, to)
-	if err == nil || !strings.Contains(out, "Could not set the rights of /var/lib/neopbx.") {
-		fail("FINDING: the update does not stop at the folder of root's: %v", err)
-	}
-	if strings.Contains(out, "fault in the installer") {
-		fail("FINDING: the refusal is reported as a fault in the installer")
-	}
-	if after := r.m.run(ctx, state); after != before {
-		fail("FINDING: the refused update changed something:\n%s\nbefore:\n%s", after, before)
-	}
+	r.m.untouched(ctx, func() {
+		r.m.expecting(ctx, r.m.nativeUpdate(to), "Could not set the rights of /var/lib/neopbx.", "Is it a link? It has to be a folder.")
+	})
+	r.m.run(ctx, "[ \"$(stat -c '%U:%G %a' "+disk+"/data)\" = 'root:neopbx 2770' ]")
 	r.waitUp(ctx, from)
 	r.stillThere(ctx)
 	r.calls(ctx, true)
