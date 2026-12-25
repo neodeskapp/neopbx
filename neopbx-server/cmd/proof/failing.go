@@ -91,25 +91,27 @@ apt-get install -y -q --no-install-recommends postgresql util-linux >/dev/null; 
 until runuser -u postgres -- psql -qc 'select 1' >/dev/null 2>&1; do sleep 1; done
 runuser -u postgres -- psql -qc "create role neopbx login password '`+pw+`'" -c 'create database neopbx owner neopbx'
 install -d -m 0755 /etc/neopbx; umask 027
-printf '%s\n' NEOPBX_HTTPS=on 'NEOPBX_DATABASE_URL=postgres://neopbx:`+pw+`@127.0.0.1:5432/neopbx?sslmode=disable' >/etc/neopbx/neopbx.env`)
+printf '%s\n' NEOPBX_HTTPS=on NEOPBX_PLAIN_HOST=127.0.0.1 'NEOPBX_DATABASE_URL=postgres://neopbx:`+pw+`@127.0.0.1:5432/neopbx?sslmode=disable' >/etc/neopbx/neopbx.env`)
 }
 
 // newFails makes the server of version fail from its next start on, and no
 // other. late: it starts, migrates and is healthy for itself, and root gets no
 // answer from it. Otherwise it ends before it opens the database.
 func (m *machine) newFails(ctx context.Context, version string, late bool) {
-	then := "exit 1"
+	then, unit := "exit 1", `ExecStart=\nExecStart=`+hook
+	last := "exec /opt/neopbx/bin/neopbx-server"
 	if late {
+		unit, last = "ExecStartPre=+"+hook, "exit 0"
 		then = "nft 'add table inet proof; add chain inet proof out { type filter hook output priority 0; }; add rule inet proof out meta skuid 0 tcp dport 3376 drop'"
 	}
 	m.run(ctx, `set -e; mkdir -p `+strings.TrimSuffix(dropIn, "/proof.conf")+`
 cat >`+hook+` <<'E'
 #!/bin/bash
-nft delete table inet proof 2>/dev/null
+[ "$(id -u)" != 0 ] || nft delete table inet proof 2>/dev/null
 case "$(env -u NEOPBX_ENV_FILE /opt/neopbx/bin/neopbx-server version)" in "neopbx-server `+version+` "* | "neopbx-server `+version+`") `+then+` ;; esac
-exit 0
+`+last+`
 E
-chmod 0755 `+hook+`; printf '[Service]\nExecStartPre=+`+hook+`\n' >`+dropIn+`; systemctl daemon-reload`)
+chmod 0755 `+hook+`; printf '[Service]\n`+unit+`\n' >`+dropIn+`; systemctl daemon-reload`)
 }
 
 func (m *machine) newWorks(ctx context.Context) {
