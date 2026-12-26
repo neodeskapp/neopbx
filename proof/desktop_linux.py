@@ -23,6 +23,7 @@ def say(text): print(text, flush=True)
 def fail(text):
     say(f'FAIL {text}')
     say('--- the app\'s log\n' + '\n'.join(lines()[-40:]))
+    say('--- processes\n' + '\n'.join(l for l in subprocess.run(['ps', '-eo', 'pid,ppid,stat,args'], capture_output=True, text=True).stdout.splitlines() if 'eopbx' in l or 'NeoPBX' in l))
     if os.path.exists(f'{home}/out.log'): say('--- its output\n' + open(f'{home}/out.log', errors='replace').read()[-3000:])
     os._exit(1)
 
@@ -109,10 +110,10 @@ def quit_in_tray():
 def start(program, version):
     before = len(logged('"event":"start"', f'"version":"{version}"'))
     out = open(f'{home}/out.log', 'ab')
-    p = subprocess.Popen([program], env=env, stdout=out, stderr=out, start_new_session=True)
+    # Detached, as from a menu: the system collects it once it has ended
+    subprocess.run(['/bin/sh', '-c', '"$0" &', program], env=env, stdout=out, stderr=out, start_new_session=True)
     wait(f'{program} does not start as {version}', 90, lambda: len(logged('"event":"start"', f'"version":"{version}"')) > before)
     wait('no tray icon', 60, lambda: Watcher.items)
-    return p
 
 
 def running(path=''):
@@ -125,7 +126,7 @@ if kind == 'appimage':
     app = f'{home}/apps/NeoPBX.AppImage'
     get(old, app)
     os.chmod(app, 0o755)
-    p = start(app, old)
+    start(app, old)
     say(f'ok   the AppImage {old} runs with an icon in the tray')
     _, size, want = manifest(new)
 
@@ -146,7 +147,7 @@ if kind == 'appimage':
     quit_in_tray()
     wait('the new app does not quit', 60, lambda: not running('/usr/neopbx') and not running('NeoPBX.AppImage'))
     if sha(app) != want: fail('the AppImage changed again')
-    p = start(app, new)
+    start(app, new)
     say(f'ok   it quits and starts again as {new}')
     quit_in_tray()
 else:
