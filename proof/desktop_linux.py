@@ -23,6 +23,7 @@ def say(text): print(text, flush=True)
 def fail(text):
     say(f'FAIL {text}')
     say('--- the app\'s log\n' + '\n'.join(lines()[-40:]))
+    if os.path.exists(f'{home}/out.log'): say('--- its output\n' + open(f'{home}/out.log', errors='replace').read()[-3000:])
     os._exit(1)
 
 

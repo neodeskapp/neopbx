@@ -23,7 +23,7 @@ runs() { # VERSION: starts as it and stays up
 	pkill -f /opt/neopbx/neopbx; sleep 2
 }
 useradd person
-dnf -q install -y xorg-x11-server-Xvfb dbus-daemon procps-ng util-linux "/p/neopbx-desktop-$1-linux-x86_64.rpm" >/dev/null 2>&1
+dnf -q install -y xorg-x11-server-Xvfb dbus-daemon libglvnd-gles libglvnd-egl mesa-libEGL mesa-dri-drivers procps-ng util-linux "/p/neopbx-desktop-$1-linux-x86_64.rpm" >/dev/null 2>&1
 runs "$1"
 dnf -q upgrade -y "/p/neopbx-desktop-$2-linux-x86_64.rpm" >/dev/null 2>&1
 rpm -q neopbx-desktop

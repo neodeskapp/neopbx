@@ -34,7 +34,7 @@ jobs:
         if: matrix.p.kind == 'appimage' || matrix.p.kind == 'deb'
         run: |
           sudo apt-get update -q >/dev/null
-          sudo apt-get install -y -q --no-install-recommends xvfb xauth dbus-x11 python3-dbus python3-gi libfuse2t64 libgtk-3-0t64 libsecret-1-0 libpulse0 >/dev/null
+          sudo apt-get install -y -q --no-install-recommends xvfb xauth dbus-x11 python3-dbus python3-gi libfuse2t64 libgtk-3-0t64 libsecret-1-0 libpulse0 libgles2 libegl1 libgl1-mesa-dri >/dev/null
           xvfb-run -a dbus-run-session -- /usr/bin/python3 proof/desktop_linux.py "$KIND" "$FROM" "$TO"
       - name: rpm
         if: matrix.p.kind == 'rpm'
