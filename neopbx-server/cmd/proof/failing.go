@@ -231,6 +231,7 @@ func (r *rig) failing(ctx context.Context, from, to string, level int) {
 	r.api.signIn(ctx)
 	r.stillThere(ctx)
 	r.owners(ctx)
+	r.printer(ctx) // the backup is from before the printer
 	r.calls(ctx, true)
 	pass("the restore brings the data back: %s", how)
 }

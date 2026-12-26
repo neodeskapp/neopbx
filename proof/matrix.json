@@ -1,4 +1,4 @@
 [
-  {"system": "runner", "kind": "docker", "how": "console", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.0.0", "to": "1.2.0", "level": 13}
+  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.0.0", "to": "1.2.0", "level": 13},
+  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "1.2.0", "level": 13}
 ]
