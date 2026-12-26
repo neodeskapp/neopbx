@@ -210,7 +210,7 @@ func (r *rig) check(ctx context.Context, version string, level int, progress boo
 	}
 	if r.m.kind == "native" {
 		packs, _ := r.m.try(ctx, "ls /var/lib/neopbx-media/sounds")
-		if !strings.Contains(packs, "music-default") {
+		if !strings.Contains(packs, "music-default") && !r.halfway {
 			r.fault(proving, "the sound packs are not installed: %q", packs)
 		}
 	}
@@ -236,6 +236,9 @@ func (r *rig) check(ctx context.Context, version string, level int, progress boo
 	}
 	kinds := r.home(ctx, shot)
 	if r.sim != nil {
+		if r.halfway {
+			delete(kinds, "asterisk_outdated")
+		}
 		r.quiet(kinds, proving)
 	}
 }
@@ -467,7 +470,11 @@ func (r *rig) consoleUpdate(ctx context.Context, to string) {
 	say("NOTE until the next command Asterisk is still %s, the new one is %s; Admin Home says so: %t",
 		str(r.api.get(ctx, "/api/pbx/status"), "asterisk", "build", "recipe"), r.m.recipe(ctx, to), r.home(ctx, "after-console-"+to)["asterisk_outdated"])
 	step("%s goes on with the Asterisk from before", to)
+	// 1.0.0 was installed from files without sound packs, and its Asterisk is
+	// one Admin Home rightly names: both come with the next command
+	r.halfway = true
 	r.check(ctx, to, 0, true, "")
+	r.halfway = false
 	step("neopbx.sh update --download brings the new Asterisk")
 	r.m.run(ctx, "bash /opt/neopbx/neopbx.sh update --download")
 }

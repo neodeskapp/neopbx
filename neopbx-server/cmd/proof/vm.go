@@ -135,7 +135,9 @@ func (r *rig) vmCheck(ctx context.Context, version string) {
 	}
 	r.ringsAtOnce(ctx, proving)
 	r.callInside(ctx)
-	r.quiet(r.home(ctx, "vm-"+version), proving)
+	kinds := r.home(ctx, "vm-"+version)
+	delete(kinds, "appliance_backup_on_vm_only") // right here: there is no backup target
+	r.quiet(kinds, proving)
 }
 
 // vmCallUp updates while 201 and 202 talk.

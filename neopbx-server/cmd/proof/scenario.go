@@ -37,6 +37,7 @@ type rig struct {
 	faxBox     string
 	noWayBack  bool
 	postgres   bool
+	halfway    bool // after a native console update, before update --download
 	vmRun      *vm // the VM of vm.go
 	desk       *deskPhone
 	refusals   bool

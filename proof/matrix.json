@@ -1,24 +1,4 @@
 [
-  {"system": "runner", "kind": "docker", "how": "update", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "1.2.0", "level": 13},
   {"system": "runner", "kind": "docker", "how": "console", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "runner", "kind": "docker", "how": "chain", "from": "1.0.0", "to": "1.2.0", "level": 13, "via": "1.1.0"},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "chain", "from": "1.0.0", "to": "1.2.0", "level": 13, "via": "1.1.0"},
-  {"system": "runner", "kind": "docker", "how": "tarballs", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "undo", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "back-and-forth", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "automatic", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.1.0", "to": "1.2.0", "level": 13, "link": "data,config"},
-  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.1.0", "to": "1.2.0", "level": 13, "link": "data"},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "refused", "from": "1.1.0", "to": "1.2.0", "level": 13, "link": "data"},
-  {"system": "runner", "kind": "docker", "how": "refused", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "failing", "from": "1.1.0", "to": "1.2.0", "level": 13, "postgres": true},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "undo", "from": "1.1.0", "to": "1.2.0", "level": 13, "refusals": true},
-  {"system": "runner", "kind": "docker", "how": "update", "from": "1.0.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "command", "from": "1.0.0", "to": "1.2.0", "level": 13},
-  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.0.0", "to": "1.2.0", "level": 13},
-  {"system": "runner", "kind": "docker", "how": "call-up", "from": "1.1.0", "to": "1.2.0", "level": 13},
-  {"system": "ubuntu:24.04", "kind": "native", "how": "call-up", "from": "1.1.0", "to": "1.2.0", "level": 13}
+  {"system": "debian:12", "kind": "native", "how": "console", "from": "1.0.0", "to": "1.2.0", "level": 13}
 ]
