@@ -123,7 +123,9 @@ func (r *rig) afterwards(ctx context.Context) {
 	if until := str(r.api.get(ctx, "/api/phones/"+r.desk.id+"/provisioning"), "window_until"); until != "" {
 		end, err := time.Parse(time.RFC3339, until)
 		must(err)
-		if left := time.Until(end); left > 6*time.Minute {
+		// Five minutes when the phone was added, ten when the server asked it to
+		// fetch again, as after an update from 1.0.0
+		if left := time.Until(end); left > 11*time.Minute {
 			fail("the phone's window stays open until %s", until)
 		}
 		pause(ctx, time.Until(end)+3*time.Second)
