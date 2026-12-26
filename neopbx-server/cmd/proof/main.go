@@ -286,12 +286,17 @@ func (r *rig) update(ctx context.Context, how, from, to string, level int) {
 	want := r.proving
 	if how == "console" || how == "back-and-forth-console" {
 		r.consoleUpdate(ctx, to)
+	} else if how == "call-up" {
+		r.callUp(ctx, to)
 	} else {
 		r.m.update(ctx, to)
 	}
 	progress := to != "1.0.0"
 	r.check(ctx, want, level, progress, "after-"+to)
 
+	if how == "call-up" {
+		return
+	}
 	if strings.HasPrefix(how, "back-and-forth") {
 		r.backAndForth(ctx, from, to, want, level)
 		return
@@ -451,6 +456,9 @@ func (r *rig) consoleUpdate(ctx context.Context, to string) {
 	pass("the server had /opt/neopbx/neopbx.sh replaced with the release's")
 	say("NOTE until the next command Asterisk is still %s, the new one is %s; Admin Home says so: %t",
 		str(r.api.get(ctx, "/api/pbx/status"), "asterisk", "build", "recipe"), r.m.recipe(ctx, to), r.home(ctx, "after-console-"+to)["asterisk_outdated"])
+	step("%s goes on with the Asterisk from before", to)
+	r.check(ctx, to, 0, true, "")
+	step("neopbx.sh update --download brings the new Asterisk")
 	r.m.run(ctx, "bash /opt/neopbx/neopbx.sh update --download")
 }
 

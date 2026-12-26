@@ -2,6 +2,8 @@ name: Proof
 on:
   push:
     branches: [proof-1.2.0]
+    # A push that changes the jobs starts them
+    paths: [proof/matrix.json]
 permissions:
   contents: read
   actions: read
