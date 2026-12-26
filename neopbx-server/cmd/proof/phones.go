@@ -119,13 +119,15 @@ func (r *rig) deskStill(ctx context.Context, proving bool) {
 // afterwards is what one look at the end is enough for.
 func (r *rig) afterwards(ctx context.Context) {
 	step("the desk phone's file once its window is closed")
-	poll(ctx, 6*time.Minute, func() string { return "the phone's window does not close" }, func() bool {
-		pause(ctx, 10*time.Second)
-		r.api.stepUp(ctx) // it lasts a few minutes, and the window five
-		until := str(r.api.get(ctx, "/api/phones/"+r.desk.id+"/provisioning"), "window_until")
+	r.api.stepUp(ctx)
+	if until := str(r.api.get(ctx, "/api/phones/"+r.desk.id+"/provisioning"), "window_until"); until != "" {
 		end, err := time.Parse(time.RFC3339, until)
-		return until == "" || err == nil && time.Now().After(end.Add(2*time.Second))
-	})
+		must(err)
+		if left := time.Until(end); left > 6*time.Minute {
+			fail("the phone's window stays open until %s", until)
+		}
+		pause(ctx, time.Until(end)+3*time.Second)
+	}
 	r.api.stepUp(ctx)
 	r.deskStill(ctx, true)
 
