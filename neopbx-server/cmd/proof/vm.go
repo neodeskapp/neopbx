@@ -83,6 +83,9 @@ func (r *rig) vmProof(ctx context.Context, how, from, to, disk string) {
 	r.api.signIn(ctx)
 	r.vmResult(ctx, "went_back")
 	r.vmCheck(ctx, from)
+	if how == "upload" {
+		r.looks(ctx, from, to)
+	}
 
 	step("forward again to %s", to)
 	r.vmUpdate(ctx, how, to)
