@@ -9,6 +9,7 @@ Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class Win {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr w, System.Text.StringBuilder t, int n);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr wp, IntPtr lp);
 }
@@ -34,9 +35,21 @@ function Sha($f) { (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
 function Installed { @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'NeoPBX*' } | ForEach-Object { $_.DisplayVersion }) -join ',' }
 function App { @(Get-Process neopbx -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" }) }
 function QuitInTray {
-  $p = (App)[0].Id; $w = [IntPtr]::Zero
-  do { $w = [Win]::FindWindowEx([IntPtr]::Zero, $w, 'FLUTTER_RUNNER_WIN32_WINDOW', 'NeoPBX'); $o = 0; if ($w -ne [IntPtr]::Zero) { [void][Win]::GetWindowThreadProcessId($w, [ref]$o) } } while ($w -ne [IntPtr]::Zero -and $o -ne $p)
-  if ($w -eq [IntPtr]::Zero) { Fail 'the app has no main window' }
+  $ids = @(App | ForEach-Object { $_.Id }); $seen = @(); $found = [IntPtr]::Zero
+  $end = (Get-Date).AddSeconds(30)
+  while ($found -eq [IntPtr]::Zero -and (Get-Date) -lt $end) {
+    $seen = @(); $w = [IntPtr]::Zero
+    while (($w = [Win]::FindWindowEx([IntPtr]::Zero, $w, 'FLUTTER_RUNNER_WIN32_WINDOW', [NullString]::Value)) -ne [IntPtr]::Zero) {
+      $o = [uint32]0; [void][Win]::GetWindowThreadProcessId($w, [ref]$o)
+      $t = New-Object Text.StringBuilder 256; [void][Win]::GetWindowText($w, $t, 256)
+      $seen += "$o '$t'"
+      if ($ids -contains [int]$o -and "$t" -eq 'NeoPBX') { $found = $w }
+    }
+    if ($found -eq [IntPtr]::Zero) { Start-Sleep 1 }
+  }
+  Write-Host "     processes $($ids -join ', '); windows: $($seen -join ', ')"
+  if ($found -eq [IntPtr]::Zero) { Fail 'the app has no main window' }
+  $w = $found
   [void][Win]::PostMessage($w, 0x8000 + 0x4F, [IntPtr]0x00640064, [IntPtr]0x7B)  # the icon's WM_CONTEXTMENU
   Start-Sleep 2
   foreach ($k in 0x26, 0x0D) { [void][Win]::PostMessage($w, 0x100, [IntPtr]$k, [IntPtr]1); Start-Sleep -Milliseconds 500 }  # Up: the last row, Quit; Enter
