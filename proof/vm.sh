@@ -14,7 +14,7 @@ get() { # VERSION NAME OUT, checked against the release's sums
 	[ -n "$want" ] && [ "$(sha256sum "$3" | cut -d' ' -f1)" = "$want" ] || { echo "::error::$2 does not match SHA256SUMS"; exit 1; }
 }
 get "$from" "neopbx-$from-amd64.qcow2" "$dir/image.qcow2"
-[ "$how" != upload ] || get "$to" "neopbx-appliance-$to-linux-amd64.tar" "$dir/bundle.tar"
+[ "$how" = console ] || get "$to" "neopbx-appliance-$to-linux-amd64.tar" "$dir/bundle.tar"
 wait %1
 sudo chmod 0666 /dev/kvm
 qemu-img create -q -f qcow2 -F qcow2 -b "$dir/image.qcow2" "$dir/disk.qcow2"

@@ -85,7 +85,7 @@ func (r *rig) vmProof(ctx context.Context, how, from, to, disk string) {
 	r.vmCheck(ctx, from)
 
 	step("forward again to %s", to)
-	r.vmUpdate(ctx, "console", to)
+	r.vmUpdate(ctx, how, to)
 	r.vmCheck(ctx, to)
 	r.vmScreen(ctx, to, "forward")
 	v.same(boots)
@@ -143,7 +143,7 @@ func (r *rig) vmCheck(ctx context.Context, version string) {
 // vmCallUp updates while 201 and 202 talk.
 func (r *rig) vmCallUp(ctx context.Context, to string) {
 	recipe := func() string { return str(r.api.get(ctx, "/api/pbx/status"), "asterisk", "build", "recipe") }
-	step("update to %s in the console while a call is up", to)
+	step("update to %s from an uploaded file while a call is up", to)
 	out, err := r.alice.Dial(ctx, "202")
 	must(err)
 	in, err := r.bob.WaitCall(ctx)
@@ -161,7 +161,7 @@ func (r *rig) vmCallUp(ctx context.Context, to string) {
 	}
 	hears("before the update")
 	old := recipe()
-	r.vmUpdate(ctx, "console", to)
+	r.vmUpdate(ctx, "upload", to)
 	hears("after the update")
 	if now := recipe(); now != old {
 		fail("FINDING: Asterisk went from %s to %s with a call up", old, now)
