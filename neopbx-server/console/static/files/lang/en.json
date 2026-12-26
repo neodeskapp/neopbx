@@ -9259,6 +9259,7 @@
     "reason_unknown_phone": "No phone has this URL or MAC address.",
     "reason_untrusted_proxy": "The request came through an untrusted proxy, so its address says nothing.",
     "reason_user_agent_mismatch": "The request does not come from this vendor's model.",
+    "reason_window_closed": "The phone asked for its URL while its window was closed. Open the window to let it in.",
     "reason_wrong_token": "The URL is an old one or wrong.",
     "reboot": "Reboot",
     "reboot_confirm": "Phone {mac} restarts now and drops a call in progress.",
@@ -9288,6 +9289,7 @@
     "rotate_confirm": "The old URL stops working at once. The phone keeps fetching from it until it gets the new one.",
     "rotate_done": "The phone has a new URL.",
     "rotate_menu": "Get a new URL…",
+    "rotate_next": "Enter the new URL on the phone, or open its window: a phone set up over DHCP or SIP PnP finds it at its next start, most only after a factory reset.",
     "rotate_title": "Get a new URL?",
     "rps_configured": "An account is set up.",
     "rps_key_id": "Access key ID",
@@ -10247,6 +10249,7 @@
     "allowed_countries_help": "Calls abroad go only to these countries. Your own country is always allowed.",
     "block_help": "0 blocks until someone removes the entry.",
     "block_time": "Block time in minutes",
+    "blocked_phone_hint": "A phone that has not registered from a blocked address in the last day cannot call from there, not even emergency numbers. Remove the entry to let it through.",
     "calls_at_once_one": "{count} call at once",
     "calls_at_once_other": "{count} calls at once",
     "calls_no_limit": "Any number of calls",
@@ -10357,7 +10360,8 @@
       "feed_failed": "Feed failed",
       "feed_fetched": "Feed fetched",
       "limited": "Limited",
-      "spared": "Spared"
+      "spared": "Spared",
+      "unproven": "Sender not proven"
     },
     "length_no_limit": "any length",
     "limits_title": "Limits of outside calls",

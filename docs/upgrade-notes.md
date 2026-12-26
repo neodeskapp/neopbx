@@ -3,6 +3,45 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Desk phones that ask for their address again wait for you
+
+A desk phone set up over DHCP option 66 or 242, or SIP PnP, gets the address of its settings only while its provisioning
+window is open. Phones that work go on working and keep fetching their settings from their own address.
+
+Open the phone's window (**Desk phones**, the phone, **Open the window**) after a factory reset, after **Get a new URL**, and
+after you move the phone to another device. Admin Home names the phones that wait under **Needs attention**. After a new URL
+most phones look for it only after a factory reset, or you enter it on the phone.
+
+Yealink, Avaya, Mitel and Algo phones and Snom's desk and conference phones change over once they have fetched their
+settings from this version. They do so by themselves at their next start or check. Avaya phones fetch only at a start, so
+restart them once. A Yealink phone set up over DHCP or SIP PnP restarts one more time at its first start after the update.
+A phone has changed over when its **Fetch log** says "The phone got its configuration." after the update. Until then it gets
+its address as before: give it a new URL only after that.
+
+From then on Yealink, Avaya and Mitel phones and the Snom C520 and C620 ask NeoPBX directly and no longer the server that
+DHCP or SIP PnP names. If your server gets another name or port, keep the old one answering until each phone has fetched its
+settings once after that. To move a phone to another phone system, reset it to factory settings.
+
+Snom's DECT bases (M300, M400, M700, M900) and AudioCodes phones work as before.
+
+If you go back to 1.1.x and update again later, open the window of each Avaya and Mitel phone before it starts the next time.
+
+## A native install updated from the console keeps its Asterisk
+
+The console updates the server and leaves the running Asterisk alone, so 1.1.0's build goes on after the update. That works,
+and Admin Home does not remind you. To get the new build, run `sudo bash /opt/neopbx/neopbx.sh update --download` at a
+quiet moment, because calls end when Asterisk is replaced. With Docker the new build comes with the update.
+
+## An https address may not lead to http
+
+A sign-in provider, text service, address feed or call flow request at an https address that redirects to http is refused now.
+Enter the address it answers at in the end, with https.
+
+## The browser extension and http
+
+The extension takes plain http only for the computer it runs on. If it was paired with another http address, it asks to be
+paired again. Give the server a certificate and pair it with the https address.
+
 ## Site gateways need the update too
 
 A slow download at a remote site, such as a phone's firmware, no longer holds up the site's calls. This takes the new
@@ -13,6 +52,22 @@ version on the server and on the gateway. An old gateway goes on working as befo
 Only if your network reaches IPv4 addresses through NAT64 with a prefix of its own from `64:ff9b:1::/48`. Mail relays, IMAP
 mailboxes, printers, door cameras and webhooks at such an address are refused unless the allowed networks name it.
 Addresses under `64:ff9b:1::/96` go on as before.
+
+## Automatic blocks after failed SIP requests count TCP and TLS alone
+
+Failed SIP requests over UDP block no address any more. The security events list them as **Sender not proven**. The
+limits per address and per phone hold for UDP as before. If you relied on blocks of UDP scanners, add their addresses
+by hand or use an address feed (**Settings**, **Sign-in and security**, **Attack protection**).
+
+An automatic block after failed SIP requests now holds for SIP alone. The console, the web caller and the apps stay
+open at that address, so emergency calls from them go out. After failed sign-ins, whoever is signed in at the address
+already goes on; nobody signs in from there until the block ends. Entries an admin or a feed made shut off both, as before.
+
+The addresses of your lines, of registered phones and of the gateways of remote sites are not blocked automatically any
+more. If an entry from before holds one of a provider or a gateway, remove it by hand.
+
+Give a sign-in you wrote yourself into `custom/pjsip*.conf` a long random password. Automatic blocks count wrong
+passwords over TCP and TLS. Devices, bridges and apps already have one the server made.
 
 ## Setting a status and changing forwarding are two rights
 
