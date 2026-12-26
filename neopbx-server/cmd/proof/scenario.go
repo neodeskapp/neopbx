@@ -37,6 +37,7 @@ type rig struct {
 	faxBox     string
 	noWayBack  bool
 	postgres   bool
+	vmRun      *vm // the VM of vm.go
 	desk       *deskPhone
 	refusals   bool
 	unheard    int      // silent greetings (restore.go)

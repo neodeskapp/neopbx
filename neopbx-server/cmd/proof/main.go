@@ -89,6 +89,7 @@ func main() {
 	flag.StringVar(&m.work, "work", "/var/tmp/proof", "a folder for downloads, the same path in the container")
 	flag.StringVar(&m.shots, "shots", "shots", "where the screenshots go")
 	network := flag.String("network", "neopbx-proof", "the internal Docker network of the simulator")
+	disk := flag.String("disk", "", "vm: the disk to start")
 	link := flag.String("link", "", "native: folders to turn into links before the data is made: data, or data,config")
 	flag.BoolVar(&r.refusals, "refusals", false, "undo: also check that it says no when it may not change the database")
 	flag.BoolVar(&r.postgres, "postgres", false, "native: the server uses PostgreSQL on the same machine")
@@ -116,6 +117,11 @@ func main() {
 			}
 		}()
 		r.to, r.proving = *to, m.versionOf(*to)
+		if m.kind == "vm" {
+			r.vmProof(ctx, *how, *from, *to, *disk)
+			step("proven")
+			return
+		}
 		m.prepare(ctx, *network)
 		sb, err := sandbox.Outside(ctx, *network, "proof")
 		must(err)
@@ -152,6 +158,10 @@ func (r *rig) explain() {
 	}
 	if r.bob != nil {
 		say("--- Bob's phone\n%s", tail(r.bob.Log(), 60))
+	}
+	if r.vmRun != nil {
+		say("--- the VM's serial port\n%s", tail(r.vmRun.log(), 40))
+		return
 	}
 	out, _ := r.m.try(ctx, r.m.logs())
 	say("--- the server and Asterisk\n%s", tail(out, 160))
